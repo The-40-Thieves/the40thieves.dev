@@ -4,12 +4,12 @@
   "origin": "https://the40thieves.dev",
   "upstream": {
     "repo": "The-40-Thieves/alexandria-mcp",
-    "commit": "0be8f2c3014380f61a7a102406fb61e4a5c61f5a",
+    "commit": "2d782ab0a2b932ab07d25782c7f5783b801cde52",
     "sources": 152
   },
   "routes": {
-    "browser-direct": 70,
-    "visitor-key-relay": 67,
+    "browser-direct": 63,
+    "visitor-key-relay": 74,
     "quota-relay": 3,
     "mcp-only": 12
   },
@@ -235,18 +235,16 @@
       "freshness": "daily",
       "description": "bioRxiv: biological sciences preprints. No API key required. bioRxiv has no free-text search API; search() lists the last 7 days of postings (paged, capped) and filters client-side by title/abstract match, so it can miss older matches or ones past the scan cap. Use read(doi) directly when you already have a DOI.",
       "key": null,
-      "cors": "open",
-      "hosts": [
-        "api.biorxiv.org"
-      ],
+      "cors": "unknown",
+      "hosts": [],
       "terms": {
         "url": "https://www.biorxiv.org",
         "ingest": "allowed"
       },
-      "route": "browser-direct",
+      "route": "visitor-key-relay",
       "probe": {
-        "status": "ok",
-        "detail": null
+        "status": "failed",
+        "detail": "timeout"
       }
     },
     {
@@ -357,17 +355,15 @@
       "freshness": "static",
       "description": "Chronicling America (LOC): full OCR text of US newspapers 1770-1963, now served via the unified loc.gov search/item API.",
       "key": null,
-      "cors": "open",
-      "hosts": [
-        "www.loc.gov"
-      ],
+      "cors": "unknown",
+      "hosts": [],
       "terms": {
         "url": "https://www.loc.gov/collections/chronicling-america/",
         "ingest": "allowed"
       },
-      "route": "browser-direct",
+      "route": "visitor-key-relay",
       "probe": {
-        "status": "ok",
+        "status": "failed",
         "detail": "timeout"
       }
     },
@@ -1468,7 +1464,7 @@
       "freshness": "static",
       "description": "Project Gutenberg — 76k+ public domain books, best for pre-1928 literature.",
       "key": null,
-      "cors": "open",
+      "cors": "closed",
       "hosts": [
         "gutendex.com"
       ],
@@ -1476,10 +1472,10 @@
         "url": "https://www.gutenberg.org",
         "ingest": "allowed"
       },
-      "route": "browser-direct",
+      "route": "visitor-key-relay",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 403"
       }
     },
     {
@@ -1546,7 +1542,7 @@
       "route": "visitor-key-relay",
       "probe": {
         "status": "ok",
-        "detail": "HTTP 403"
+        "detail": "HTTP 406"
       }
     },
     {
@@ -1556,7 +1552,7 @@
       "freshness": "daily",
       "description": "Harvard LibraryCloud: 20M+ records from Harvard Libraries: books, archives, manuscripts, maps, photographs, theses. Public REST API, no key required. Hidden: api.lib.harvard.edu returns 429 from its load balancer for datacenter clients as of 2026-09; revisit.",
       "key": null,
-      "cors": "open",
+      "cors": "closed",
       "hosts": [
         "api.lib.harvard.edu"
       ],
@@ -1564,10 +1560,10 @@
         "url": "https://library.harvard.edu",
         "ingest": "allowed"
       },
-      "route": "browser-direct",
+      "route": "visitor-key-relay",
       "probe": {
         "status": "ok",
-        "detail": "TypeError: (data.items || []).map is not a function"
+        "detail": "HTTP 403"
       }
     },
     {
@@ -1848,18 +1844,16 @@
       "freshness": "daily",
       "description": "Library of Congress — US history, maps, newspapers, manuscripts. 170M+ items. Metadata and discovery.",
       "key": null,
-      "cors": "open",
-      "hosts": [
-        "www.loc.gov"
-      ],
+      "cors": "unknown",
+      "hosts": [],
       "terms": {
         "url": "https://www.loc.gov",
         "ingest": "allowed"
       },
-      "route": "browser-direct",
+      "route": "visitor-key-relay",
       "probe": {
-        "status": "ok",
-        "detail": null
+        "status": "failed",
+        "detail": "Error: This operation was aborted"
       }
     },
     {
@@ -1928,18 +1922,16 @@
       "freshness": "daily",
       "description": "medRxiv: clinical and health sciences preprints. No API key required. medRxiv has no free-text search API; search() lists the last 7 days of postings (paged, capped) and filters client-side by title/abstract match, so it can miss older matches or ones past the scan cap. Use read(doi) directly when you already have a DOI.",
       "key": null,
-      "cors": "open",
-      "hosts": [
-        "api.biorxiv.org"
-      ],
+      "cors": "unknown",
+      "hosts": [],
       "terms": {
         "url": "https://www.medrxiv.org",
         "ingest": "allowed"
       },
-      "route": "browser-direct",
+      "route": "visitor-key-relay",
       "probe": {
-        "status": "ok",
-        "detail": null
+        "status": "failed",
+        "detail": "timeout"
       }
     },
     {
@@ -2062,7 +2054,7 @@
       "freshness": "daily",
       "description": "Japan National Diet Library — 350k+ out-of-copyright digitized books. Metadata and discovery; full text via NDL Digital Collections.",
       "key": null,
-      "cors": "open",
+      "cors": "closed",
       "hosts": [
         "ndlsearch.ndl.go.jp"
       ],
@@ -2070,7 +2062,7 @@
         "url": "https://ndlsearch.ndl.go.jp",
         "ingest": "allowed"
       },
-      "route": "browser-direct",
+      "route": "visitor-key-relay",
       "probe": {
         "status": "ok",
         "detail": null
@@ -2119,7 +2111,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 404"
       }
     },
     {
@@ -3113,7 +3105,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "Error: This operation was aborted"
       }
     },
     {
