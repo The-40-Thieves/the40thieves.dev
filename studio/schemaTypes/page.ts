@@ -1,7 +1,7 @@
 import { DocumentIcon } from '@sanity/icons/Document';
 import { defineField, defineType } from 'sanity';
 
-import { body } from './body';
+import { body, editorialSlug } from './body';
 
 /** A standalone editorial page for the40thieves.dev (rendered once the site routes them). */
 export const page = defineType({
@@ -16,13 +16,7 @@ export const page = defineType({
       type: 'string',
       validation: (Rule) => Rule.required().max(120),
     }),
-    defineField({
-      name: 'slug',
-      title: 'Slug',
-      type: 'slug',
-      options: { source: 'title' },
-      validation: (Rule) => Rule.required(),
-    }),
+    editorialSlug,
     defineField({
       name: 'summary',
       title: 'Summary',

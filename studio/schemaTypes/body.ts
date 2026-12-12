@@ -1,5 +1,6 @@
 import { defineArrayMember, defineField } from 'sanity';
 import { checkMedia } from './media';
+import { checkSlug, slugPattern } from './slug';
 
 /**
  * Rich text for the40thieves.dev. The site reduces the rendered HTML to a strict allowlist, so
@@ -78,6 +79,14 @@ export const body = defineField({
   ],
 });
 
+export const editorialSlug = defineField({
+  name: 'slug',
+  title: 'Slug',
+  type: 'slug',
+  options: { source: 'title' },
+  validation: (rule) => rule.required().custom(checkSlug),
+});
+
 /** Slug of a project listed in the hub manifest, for example `codecalc`. */
 export const project = defineField({
   name: 'project',
@@ -86,7 +95,7 @@ export const project = defineField({
   description:
     'Manifest slug of the project this is about (for example codecalc). Leave empty for site-wide notes.',
   validation: (Rule) =>
-    Rule.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+    Rule.regex(slugPattern, {
       name: 'project slug',
       invert: false,
     }),

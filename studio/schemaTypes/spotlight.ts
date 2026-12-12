@@ -1,7 +1,7 @@
 import { StarIcon } from '@sanity/icons/Star';
 import { defineField, defineType } from 'sanity';
 
-import { body, project, publishedAt } from './body';
+import { body, editorialSlug, project, publishedAt } from './body';
 import { checkMedia } from './media';
 
 /** One highlighted item on the the40thieves.dev home page; the newest published one shows. */
@@ -17,13 +17,7 @@ export const spotlight = defineType({
       type: 'string',
       validation: (Rule) => Rule.required().max(120),
     }),
-    defineField({
-      name: 'slug',
-      title: 'Slug',
-      type: 'slug',
-      options: { source: 'title' },
-      validation: (Rule) => Rule.required(),
-    }),
+    editorialSlug,
     defineField({
       name: 'summary',
       title: 'Summary',

@@ -2,7 +2,7 @@ import { DocumentTextIcon } from '@sanity/icons/DocumentText';
 import { defineField, defineType } from 'sanity';
 
 import { category } from './showcase';
-import { body, project, publishedAt } from './body';
+import { body, editorialSlug, project, publishedAt } from './body';
 
 /** One entry on the40thieves.dev/changelog, newest first. */
 export const changelogPost = defineType({
@@ -17,13 +17,7 @@ export const changelogPost = defineType({
       type: 'string',
       validation: (Rule) => Rule.required().max(120),
     }),
-    defineField({
-      name: 'slug',
-      title: 'Slug',
-      type: 'slug',
-      options: { source: 'title' },
-      validation: (Rule) => Rule.required(),
-    }),
+    editorialSlug,
     defineField({
       name: 'summary',
       title: 'Summary',

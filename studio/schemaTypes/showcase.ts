@@ -1,6 +1,7 @@
 import { defineArrayMember, defineField, defineType } from 'sanity';
 import { body } from './body';
 import { checkMedia } from './media';
+import { checkSlug } from './slug';
 
 const requiredText = (name: string, title: string, length: number) =>
   defineField({
@@ -122,15 +123,7 @@ export const projectShowcase = defineType({
       type: 'slug',
       description:
         'Match the project URL exactly, for example reliquary-tc. Use one showcase per project.',
-      validation: (r) =>
-        r
-          .required()
-          .custom(
-            (s) =>
-              !s ||
-              /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.current ?? '') ||
-              'Enter a lowercase project slug.',
-          ),
+      validation: (r) => r.required().custom(checkSlug),
     }),
     defineField({
       name: 'summary',
