@@ -1,0 +1,31 @@
+{
+  "name": "@the40thieves/studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "sanity dev",
+    "check": "tsc --noEmit && sanity schema validate && node --test tests/*.test.mjs",
+    "build": "sanity build",
+    "deploy": "sanity deploy --schema-required --yes"
+  },
+  "dependencies": {
+    "@sanity/icons": "5.2.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanity": "6.27.0",
+    "sanity-plugin-cloudinary": "2.1.9",
+    "styled-components": "6.6.0"
+  },
+  "devDependencies": {
+    "@sanity/cli": "8.39.1",
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3"
+  }
+}
