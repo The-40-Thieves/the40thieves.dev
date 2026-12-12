@@ -459,6 +459,10 @@ jobs:
           allow_issue_writing: false
           fail_action: true
           artifact_name: zap-baseline
+      - name: Check each CSP alert against the reporting fallback
+        run: |
+          test -s report_json.json
+          jq -e -f .zap/check-csp.jq report_json.json
 
   # P4-S2: an active ZAP API scan of the visitor-key relay, from workers/relay/openapi.json. The
   # stack (scripts/relay-stack.ts) runs the production handler in local workerd with test secrets

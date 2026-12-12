@@ -16,9 +16,9 @@ const notes = [
 <dialog class="studio-dialog" id="vault-dialog" aria-label="Explore sample vault">
   <div class="panel-head">
     <strong>Sample vault</strong>
-    <form method="dialog">
-      <button class="quiet-action">Close</button>
-    </form>
+    <button type="button" class="quiet-action" data-close>
+      Close
+    </button>
   </div>
   <div
     id="network"
@@ -54,6 +54,7 @@ const notes = [
   if (openGraph) {
     openGraph.hidden = false;
     const dialog = document.querySelector<HTMLDialogElement>('#vault-dialog')!;
+    dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
     let pending = false;
     openGraph.addEventListener('click', async () => {
       dialog.showModal();

@@ -24,9 +24,9 @@
 <dialog class="studio-dialog palette" aria-label="Site search" id="search-dialog">
   <div class="panel-head">
     <strong>Site search</strong>
-    <form method="dialog">
-      <button class="quiet-action">Close</button>
-    </form>
+    <button type="button" class="quiet-action" data-close>
+      Close
+    </button>
   </div>
   <div id="palette-host">
     <p role="status">Loading search…</p>
@@ -35,6 +35,7 @@
 <script>
   const trigger = document.querySelector<HTMLButtonElement>('#search-toggle')!;
   const dialog = document.querySelector<HTMLDialogElement>('#search-dialog')!;
+  dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
   const host = document.querySelector<HTMLElement>('#palette-host')!;
   let render: (() => void) | undefined;
   let loading = false;

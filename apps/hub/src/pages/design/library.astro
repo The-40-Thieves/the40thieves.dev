@@ -61,7 +61,7 @@ const pill: Record<string, string> = {
     </dl>
   </details>
 
-  <form id="library-search" role="search" aria-label="Design resources" hidden>
+  <search id="library-search" aria-label="Design resources" hidden>
     <label>
       Search resources
       <input type="search" name="query" placeholder="Name, website or licence" autocomplete="off" />
@@ -84,14 +84,16 @@ const pill: Record<string, string> = {
         ))}
       </select>
     </label>
-    <button type="reset">Reset</button>
+    <button type="button" data-reset>
+      Reset
+    </button>
     <div class="results">
       <output aria-live="polite"></output>
       <button type="button" data-expand>
         Expand all
       </button>
     </div>
-  </form>
+  </search>
   <noscript>
     <nav class="mt-8 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Categories">
       {groups.map((group) => (
@@ -176,9 +178,13 @@ const pill: Record<string, string> = {
 </Base>
 
 <script>
-  function setupLibrary(form: HTMLFormElement) {
-    const output = form.querySelector('output')!;
-    const expand = form.querySelector<HTMLButtonElement>('[data-expand]')!;
+  function setupLibrary(controls: HTMLElement) {
+    const query = controls.querySelector<HTMLInputElement>('[name="query"]')!;
+    const categories = controls.querySelector('[name="category"]');
+    const usage = controls.querySelector('[name="use"]');
+    if (!(categories instanceof HTMLSelectElement && usage instanceof HTMLSelectElement)) return;
+    const output = controls.querySelector('output')!;
+    const expand = controls.querySelector<HTMLButtonElement>('[data-expand]')!;
     const removed = document.getElementById('removed-section');
     const groups = Array.from(
       document.querySelectorAll<HTMLDetailsElement>('details.category'),
@@ -196,11 +202,10 @@ const pill: Record<string, string> = {
         ? 'Expand all'
         : 'Collapse all';
     }
-    function filter() {
-      const values = new FormData(form);
-      const terms = String(values.get('query')).trim().toLowerCase().split(/\s+/).filter(Boolean);
-      const category = values.get('category');
-      const use = values.get('use');
+    const filter = () => {
+      const terms = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const category = categories.value;
+      const use = usage.value;
       const searching = Boolean(terms.length || category || use);
       let total = 0;
       for (const { group, count, entries } of groups) {
@@ -225,28 +230,29 @@ const pill: Record<string, string> = {
           : String(total) + (total === 1 ? ' resource' : ' resources');
       expand.hidden = total === 0;
       syncExpand();
-    }
+    };
     for (const { group } of groups) group.addEventListener('toggle', syncExpand);
     expand.addEventListener('click', () => {
       const open = groups.some(({ group }) => !group.hidden && !group.open);
       for (const { group } of groups) if (!group.hidden) group.open = open;
       syncExpand();
     });
-    form.addEventListener('input', filter);
-    form.addEventListener('submit', (event) => event.preventDefault());
-    // Native reset restores field values after its event listeners return.
-    form.addEventListener('reset', () => requestAnimationFrame(filter));
-    const initialQuery = new URLSearchParams(location.search).get('q');
-    if (initialQuery)
-      form.querySelector<HTMLInputElement>('input[type="search"]')!.value = initialQuery;
-    form.hidden = false;
+    const reset = () => {
+      query.value = '';
+      categories.value = '';
+      usage.value = '';
+      filter();
+    };
+    controls.addEventListener('input', filter);
+    controls.querySelector('[data-reset]')!.addEventListener('click', reset);
+    query.value = new URLSearchParams(location.search).get('q') ?? '';
+    controls.hidden = false;
     filter();
     function followCategory() {
       const selected = groups.find(({ group }) => location.hash === '#' + group.id);
       if (!selected) return;
       if (selected.group.hidden) {
-        form.reset();
-        filter();
+        reset();
       }
       selected.group.open = true;
       selected.group.scrollIntoView({ block: 'start' });
@@ -254,7 +260,7 @@ const pill: Record<string, string> = {
     window.addEventListener('hashchange', followCategory);
     followCategory();
   }
-  const library = document.querySelector<HTMLFormElement>('#library-search');
+  const library = document.querySelector<HTMLElement>('#library-search');
   if (library) setupLibrary(library);
 </script>
 <style>
@@ -278,7 +284,7 @@ const pill: Record<string, string> = {
   .licences summary {
     color: var(--accent);
   }
-  form:not([hidden]) {
+  search:not([hidden]) {
     display: grid;
     grid-template-columns: 1.5fr 1fr 0.8fr auto;
     align-items: end;
@@ -309,7 +315,7 @@ const pill: Record<string, string> = {
     font-size: 13px;
     font-weight: 550;
   }
-  button[type='reset'] {
+  button[data-reset] {
     border: 1px solid var(--muted);
     padding: 0 16px;
     border-radius: 4px;
@@ -354,11 +360,11 @@ const pill: Record<string, string> = {
     padding-block: 20px;
   }
   @media (max-width: 760px) {
-    form:not([hidden]) {
+    search:not([hidden]) {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
     label:first-child,
-    button[type='reset'] {
+    button[data-reset] {
       grid-column: 1/-1;
     }
     .category summary h2 {

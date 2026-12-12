@@ -731,7 +731,7 @@
       "route": "visitor-key-relay",
       "probe": {
         "status": "ok",
-        "detail": "SyntaxError: Unexpected token '<', \"<!doctype \"... is not valid JSON"
+        "detail": "invalid response format"
       }
     },
     {
@@ -834,7 +834,7 @@
       "route": "visitor-key-relay",
       "probe": {
         "status": "failed",
-        "detail": "TypeError: fetch failed"
+        "detail": "network request failed"
       }
     },
     {
@@ -1567,7 +1567,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": "TypeError: (data.items || []).map is not a function"
+        "detail": "source unavailable"
       }
     },
     {
@@ -1985,7 +1985,7 @@
       "route": "visitor-key-relay",
       "probe": {
         "status": "ok",
-        "detail": "SyntaxError: Unexpected token '<', \"<!doctype \"... is not valid JSON"
+        "detail": "invalid response format"
       }
     },
     {
@@ -2730,7 +2730,7 @@
       "route": "visitor-key-relay",
       "probe": {
         "status": "failed",
-        "detail": "Error: searxng requires the SEARXNG_URL environment variable"
+        "detail": "missing configuration"
       }
     },
     {
@@ -3256,7 +3256,7 @@
       "route": "visitor-key-relay",
       "probe": {
         "status": "failed",
-        "detail": "Error: youtube requires YOUTUBE_API_KEY"
+        "detail": "missing configuration"
       }
     },
     {
