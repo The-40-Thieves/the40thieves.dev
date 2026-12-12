@@ -101,6 +101,31 @@ test('the flagship title and vault labels fit without overlap', async ({ page })
   }
 });
 
+test('project artwork stays clear of the text on hover', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const cards = page.locator('.ecosystem > a');
+  await expect(cards).toHaveCount(2);
+  for (const width of [320, 390, 460, 461, 800, 801, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const card of await cards.all()) {
+      await card.hover();
+      const overlaps = await card.evaluate(async (link) => {
+        await document.fonts.ready;
+        const art = link.querySelector('.illustration')?.getBoundingClientRect();
+        if (!art) throw new Error('Missing project artwork');
+        return [...link.querySelectorAll('.project-name, .summary, .destination')]
+          .filter((item) => {
+            const box = item.getBoundingClientRect();
+            return box.right > art.left && box.top < art.bottom && box.bottom > art.top;
+          })
+          .map((item) => `${link.id} .${item.className}`);
+      });
+      expect(overlaps, `Project artwork at ${String(width)}px`).toEqual([]);
+    }
+  }
+});
+
 test('the flagship shows the same sample note across sessions and links to its page', async ({
   page,
 }) => {
@@ -123,6 +148,7 @@ test('the light homepage supports keyboard exploration with reduced motion', asy
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
   await page.getByRole('radio', { name: 'Graph' }).press('ArrowRight');
   await expect(page.getByRole('radio', { name: 'Note' })).toBeChecked();
+  await expect(page.locator('.featured .preview .note')).toHaveCSS('animation-name', 'none');
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('radio', { name: 'Recall' })).toBeChecked();
   await page.keyboard.press('ArrowRight');

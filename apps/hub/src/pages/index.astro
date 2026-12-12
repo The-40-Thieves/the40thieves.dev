@@ -489,6 +489,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     flex: 1;
   }
   .ecosystem > a {
+    --art-width: 37%;
     position: relative;
     isolation: isolate;
     display: flex;
@@ -496,7 +497,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     align-items: start;
     gap: 14px;
     padding: clamp(22px, 2.2vw, 32px);
-    padding-right: 37%;
+    padding-right: var(--art-width);
     border: 1px solid var(--line);
     border-radius: var(--ui-radius);
     background: linear-gradient(110deg, var(--ui-panel) 20%, var(--surface));
@@ -505,7 +506,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
   .illustration {
     pointer-events: none;
     position: absolute;
-    width: 41%;
+    width: var(--art-width);
     top: 50%;
     right: -3%;
     z-index: -1;
@@ -1045,8 +1046,10 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     .illustration {
       top: 0;
       width: min(32%, 104px);
+      max-height: 72px;
+      overflow: hidden;
       transform: translateY(-20%);
-      mask-image: linear-gradient(black 57%, transparent 84%);
+      mask-image: linear-gradient(black 65%, transparent);
     }
     .ecosystem > a:is(:hover, :focus-visible) .illustration {
       transform: translate(-3%, -20%);
