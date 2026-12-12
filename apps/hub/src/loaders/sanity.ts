@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import {
   changelogPostSchema,
   spotlightSchema,
-  type ChangelogPost,
-  type Spotlight,
+  hubHomeSchema,
+  projectShowcaseSchema,
 } from '@the40thieves/schemas';
 import type { Loader, LoaderContext } from 'astro/loaders';
 import { z } from 'zod';
@@ -12,7 +12,13 @@ import { z } from 'zod';
 /** Dated API version, as Sanity asks; bump deliberately, never to `today`. */
 export const SANITY_API_VERSION = '2026-05-09';
 
-export type SanityType = 'spotlight' | 'changelogPost';
+const SCHEMAS = {
+  spotlight: spotlightSchema,
+  changelogPost: changelogPostSchema,
+  hubHome: hubHomeSchema,
+  projectShowcase: projectShowcaseSchema,
+} as const;
+export type SanityType = keyof typeof SCHEMAS;
 
 const FIELDS = [
   '"id": _id',
@@ -34,16 +40,24 @@ function query(type: SanityType, extraFields: string[] = []): string {
   return `*[_type == "${type}" && defined(slug.current)] | order(publishedAt desc) { ${fields} }`;
 }
 
+const media =
+  '"public_id": asset.public_id, "version": asset.version, "format": asset.format, "width": asset.width, "height": asset.height, alt';
+const seo = `seo { title, description, image { ${media} } }`;
 export const QUERIES: Record<SanityType, string> = {
   // The alt text lives beside the asset on the document; the projection folds it in.
   spotlight: query('spotlight', [
     'link',
-    '"image": image { public_id, format, width, height, "alt": ^.imageAlt }',
+    '"image": image { public_id, version, format, width, height, "alt": ^.imageAlt }',
   ]),
-  changelogPost: query('changelogPost'),
+  changelogPost: query('changelogPost', ['category']),
+  hubHome: `*[_type == "hubHome"] | order(_updatedAt desc, _id asc)[0...1] {
+    "id": _id, "slug":"home", intro, team[]{name, role, bio, link, portrait { ${media} }}, ${seo}
+  }`,
+  projectShowcase: `*[_type == "projectShowcase" && defined(slug.current)] {
+    "id": _id, "slug": slug.current, summary, body,
+    gallery[]{${media}, "kind": asset.resource_type, caption}, ${seo}
+  }`,
 };
-
-const SCHEMAS = { spotlight: spotlightSchema, changelogPost: changelogPostSchema } as const;
 
 export interface SanityOptions {
   projectId: string;
@@ -95,7 +109,7 @@ export function readFixture(path: string, type: SanityType): unknown[] {
   return documents;
 }
 
-type EntryOf<T extends SanityType> = T extends 'spotlight' ? Spotlight : ChangelogPost;
+type EntryOf<T extends SanityType> = z.infer<(typeof SCHEMAS)[T]>;
 
 /** Validates every projected document; one bad document fails the build with its field named. */
 export function toEntries<T extends SanityType>(type: T, documents: unknown[]): EntryOf<T>[] {
@@ -160,3 +174,7 @@ export const spotlightLoader = (options: SanityLoaderOptions) =>
 
 export const changelogLoader = (options: SanityLoaderOptions) =>
   loader('changelogPost', changelogPostSchema, options);
+export const homeLoader = (options: SanityLoaderOptions) =>
+  loader('hubHome', hubHomeSchema, options);
+export const showcaseLoader = (options: SanityLoaderOptions) =>
+  loader('projectShowcase', projectShowcaseSchema, options);

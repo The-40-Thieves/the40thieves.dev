@@ -2,8 +2,10 @@ import { fileURLToPath } from 'node:url';
 
 import { defineCollection } from 'astro:content';
 
+import { guideSchema } from './lib/mintlify.ts';
+import { mintlifyLoader } from './loaders/mintlify.ts';
 import { githubLoader } from './loaders/github.ts';
-import { changelogLoader, spotlightLoader } from './loaders/sanity.ts';
+import { changelogLoader, spotlightLoader, homeLoader, showcaseLoader } from './loaders/sanity.ts';
 
 /**
  * Every public, non-fork, non-archived repository of the org, one entry each (P2-04).
@@ -33,4 +35,7 @@ const sanity = {
 const spotlights = defineCollection({ loader: spotlightLoader(sanity) });
 const changelog = defineCollection({ loader: changelogLoader(sanity) });
 
-export const collections = { projects, spotlights, changelog };
+const home = defineCollection({ loader: homeLoader(sanity) });
+const showcases = defineCollection({ loader: showcaseLoader(sanity) });
+const guides = defineCollection({ loader: mintlifyLoader, schema: guideSchema });
+export const collections = { guides, projects, spotlights, changelog, home, showcases };

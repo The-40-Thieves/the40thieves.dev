@@ -1,21 +1,33 @@
 ---
 import { getCollection } from 'astro:content';
 
+import BoardPreview from '../components/BoardPreview.tsx';
+import InstallSnippet from '../components/InstallSnippet.astro';
+import MemoryDemo from '../components/MemoryDemo.astro';
+import ProjectDemo from '../components/ProjectDemo.astro';
 import Base from '../layouts/Base.astro';
-import { imageUrl } from '../lib/cloudinary.ts';
+import { catalog } from '../lib/catalog.ts';
+import { imageUrl, imageSources, portraitUrl } from '../lib/cloudinary.ts';
+import { designLibrary } from '../lib/design-library.ts';
 import { siteLd } from '../lib/json-ld.ts';
 import { renderPortableText } from '../lib/portable-text.ts';
 
 const entries = (await getCollection('projects')).map((entry) => entry.data);
+const home = (await getCollection('home')).at(0)?.data;
+const showcases = new Map((await getCollection('showcases')).map(({ data }) => [data.slug, data]));
+const boardImage = showcases.get('caravanserai')?.gallery?.find((item) => item.kind === 'image');
+const stories = (await getCollection('changelog'))
+  .map((e) => e.data)
+  .filter((p) => p.category && p.category !== 'Update')
+  .sort((a, b) => b.published_at.localeCompare(a.published_at))
+  .slice(0, 3);
 const jsonLd = siteLd(entries, __BUILD_INFO__);
-const listed = entries.filter((entry) => entry.listed);
-const unlisted = entries.filter((entry) => !entry.listed);
+const { flagship, related, listed, tools, other: unlisted } = catalog(entries);
 const releases = entries
   .flatMap((entry) => (entry.release ? [{ project: entry, release: entry.release }] : []))
   .sort((a, b) => b.release.published_at.localeCompare(a.release.published_at))
   .slice(0, 5);
 const day = (iso: string) => iso.slice(0, 10);
-// The newest published spotlight, if an editor wrote one (P2-11).
 const spotlight = (await getCollection('spotlights'))
   .map((entry) => entry.data)
   .sort((a, b) => b.published_at.localeCompare(a.published_at))
@@ -24,112 +36,968 @@ const listedSlugs = new Set(listed.map((project) => project.slug));
 const spotlightHref =
   spotlight?.link ??
   (spotlight?.project && listedSlugs.has(spotlight.project) ? `/${spotlight.project}/` : null);
+const identities: Partial<Record<string, { label: string; path: string }>> = {
+  'alexandria-mcp': {
+    label: 'Research & discovery',
+    path: 'M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1z M12 6v14',
+  },
+  'audio-forge': {
+    label: 'Audio & production',
+    path: 'M2 10v4m4-9v14m4-17v20m4-14v8m4-11v14m4-9v4',
+  },
+  codecalc: { label: 'Code & computation', path: 'M7 7l-5 5 5 5m10-10 5 5-5 5M14 3l-4 18' },
+};
 ---
 
-<Base title="The 40 Thieves" description="The 40 Thieves. Tools first." jsonLd={jsonLd}>
-  <h1 class="text-4xl font-semibold tracking-tight">The 40 Thieves. Tools first.</h1>
-  <p class="mt-4 text-lg text-ink/80">
-    Open-source developer tools, each with one measured claim and a one-line install.
-  </p>
-
-  {spotlight && (
-    <section aria-labelledby="spotlight" class="mt-10 border-l-4 border-ink/20 pl-4">
-      <h2 class="text-sm font-semibold tracking-wide text-ink/70 uppercase" id="spotlight">
-        Spotlight
-      </h2>
-      {spotlight.image && (
-        <img
-          class="mt-3 h-auto w-full rounded"
-          src={imageUrl(spotlight.image.public_id, 1200)}
-          alt={spotlight.image.alt}
-          width={spotlight.image.width ?? undefined}
-          height={spotlight.image.height ?? undefined}
-        />
-      )}
-      <p class="mt-1 text-xl font-semibold">
-        {spotlightHref ? (
-          <a class="underline underline-offset-4 hover:no-underline" href={spotlightHref}>
-            {spotlight.title}
-          </a>
-        ) : (
-          spotlight.title
-        )}
-      </p>
-      <p class="mt-1 text-ink/80">{spotlight.summary}</p>
-      {spotlight.body && (
-        <div class="release-notes mt-2" set:html={renderPortableText(spotlight.body)} />
-      )}
-      <p class="mt-1 text-sm text-ink/70">
-        <time datetime={spotlight.published_at}>{day(spotlight.published_at)}</time>
-      </p>
-    </section>
-  )}
-
-  <section aria-labelledby="projects" class="mt-10">
-    <h2 class="text-xl font-semibold" id="projects">
-      Projects
-    </h2>
-    <ul class="mt-4 space-y-4">
-      {listed.map((project) => (
-        <li>
-          <a
-            class="text-lg underline underline-offset-4 hover:no-underline"
-            href={`/${project.slug}/`}
-          >
-            {project.name}
-          </a>
-          <p class="mt-1 text-ink/80">{project.hub?.tagline ?? project.description}</p>
-          <p class="mt-1 text-sm">
-            <a class="underline underline-offset-2" href={project.url} rel="noopener">
-              GitHub
-            </a>
+<Base
+  title="The 40 Thieves"
+  description="The 40 Thieves. Tools first."
+  seo={home?.seo}
+  fallbackImage={spotlight?.image ?? (flagship && showcases.get(flagship.slug)?.seo?.image)}
+  jsonLd={jsonLd}
+  wide
+>
+  {flagship && (
+    <section class="hero" id="project-reliquary-tc" aria-labelledby="hero-title">
+      <div class="shell hero-copy">
+        <div>
+          <p class="eyebrow">
+            Flagship project {flagship.release && <span>{flagship.release.tag}</span>}
           </p>
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  {releases.length > 0 && (
-    <section aria-labelledby="releases" class="mt-10">
-      <h2 class="text-xl font-semibold" id="releases">
-        Latest releases
-      </h2>
-      <ul class="mt-4 space-y-2">
-        {releases.map(({ project, release }) => (
-          <li>
-            <a class="underline underline-offset-2" href={release.url} rel="noopener">
-              {project.name} {release.tag}
+          <h1 id="hero-title">
+            Reliquary<span>-TC</span>
+          </h1>
+          <p class="hero-description">
+            {home?.intro ??
+              showcases.get(flagship.slug)?.summary ??
+              'Give your agents a memory you own. Connect them to your Obsidian vault and control what they can read and change.'}
+          </p>
+          <div class="hero-actions">
+            <a class="button button-primary" href={`/${flagship.slug}/`}>
+              Explore Reliquary <span aria-hidden="true">→</span>
             </a>
-            <span class="text-ink/70"> {day(release.published_at)}</span>
-          </li>
+            <a class="button button-secondary" href="#projects">
+              All projects <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+          <div class="flagship-links">
+            {flagship.hub?.docs_url && <a href={flagship.hub.docs_url}>Documentation ↗</a>}
+            <a href={flagship.url} aria-label="Reliquary on GitHub">
+              GitHub ↗
+            </a>
+          </div>
+        </div>
+        <MemoryDemo />
+      </div>
+    </section>
+  )}
+  <div class="shell" id="projects">
+    {!flagship && <h1>The 40 Thieves</h1>}
+    {related.length > 0 && (
+      <section aria-labelledby="ecosystem" class="ecosystem">
+        <h2 id="ecosystem">Agent ecosystem</h2>
+        {related.map((project) => (
+          <a
+            href={project.listed ? `/${project.slug}/` : project.url}
+            id={`project-${project.slug}`}
+          >
+            <span class="project-name">
+              {project.slug === 'agent-graph' ? 'Agent Graph' : 'Caravanserai'}
+            </span>
+            <span class="summary">
+              {showcases.get(project.slug)?.summary ??
+                (project.slug === 'agent-graph'
+                  ? 'Trace a file’s history across coding agents and sessions.'
+                  : 'Coordinate agents with messages and a shared Kanban board.')}
+            </span>
+            <span class="destination">
+              {project.listed ? 'Explore' : 'In development · GitHub'}{' '}
+              <span aria-hidden="true">{project.listed ? '→' : '↗'}</span>
+            </span>
+          </a>
         ))}
-      </ul>
-      <p class="mt-2 text-sm">
-        <a class="underline underline-offset-2" href="/releases.xml">
-          RSS feed
-        </a>{' '}
-        <a class="underline underline-offset-2" href="/changelog/">
-          Changelog
+        {related.some((project) => project.slug === 'caravanserai') && (
+          <details class="board-preview">
+            <summary>Preview the task board</summary>
+            <BoardPreview client:visible />
+            {boardImage && (
+              <a class="board-image" href={imageUrl(boardImage, 1920)}>
+                View full-size board screenshot ↗
+              </a>
+            )}
+          </details>
+        )}
+      </section>
+    )}
+    {tools.length > 0 && (
+      <section class="projects-section" aria-labelledby="tools">
+        <div class="section-heading">
+          <h2 id="tools">More open-source tools</h2>
+          <span class="section-count">{String(tools.length).padStart(2, '0')} PROJECTS</span>
+        </div>
+        <div class="project-index">
+          {tools.map((project, index) => {
+            const identity = identities[project.slug] ?? {
+              label: 'Developer tools',
+              path: 'M4 5h16v14H4z M8 10l2 2-2 2m5 0h3',
+            };
+            return (
+              <details class="project-row" id={`project-${project.slug}`}>
+                <summary>
+                  <span class="card-number" aria-hidden="true">
+                    /{String(index + 1).padStart(2, '0')}
+                  </span>
+                  <svg
+                    class="project-glyph"
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d={identity.path} />
+                  </svg>
+                  <span class="project-title">{project.name}</span>
+                  <span class="project-category">{identity.label}</span>
+                  {project.release && <span class="release-version">{project.release.tag}</span>}
+                  <span class="disclosure" aria-hidden="true"></span>
+                </summary>
+                <div class="project-body">
+                  <div>
+                    <p class="project-description">
+                      {showcases.get(project.slug)?.summary ??
+                        project.hub?.tagline ??
+                        project.description}
+                    </p>
+                    <div class="project-links">
+                      <a href={`/${project.slug}/`}>
+                        Explore project <span aria-hidden="true">→</span>
+                      </a>
+                      <a href={project.url} rel="noopener" aria-label={`${project.name} on GitHub`}>
+                        GitHub ↗
+                      </a>
+                    </div>
+                    {project.hub?.install.shell && (
+                      <InstallSnippet
+                        client="shell"
+                        project={project.slug}
+                        snippet={project.hub.install.shell}
+                      />
+                    )}
+                  </div>
+                  <ProjectDemo slug={project.slug} />
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      </section>
+    )}
+    <div class="updates-grid">
+      <section aria-labelledby="releases">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">Changelog</p>
+            <h2 id="releases">Latest releases</h2>
+          </div>
+        </div>
+        {releases.length > 0 ? (
+          <ul class="release-list">
+            {releases.map(({ project, release }) => (
+              <li>
+                <a href={release.url} rel="noopener">
+                  <div>
+                    <span class="release-project">{project.name}</span>
+                    <span class="release-version">{release.tag}</span>
+                  </div>
+                  <time datetime={release.published_at}>{day(release.published_at)}</time>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="empty-releases">The next chapter is taking shape. Follow along on GitHub.</p>
+        )}
+        <div class="release-links">
+          <a href="/changelog/">View changelog →</a>
+          <a href="/releases.xml">RSS feed ↗</a>
+        </div>
+      </section>
+      <aside class="library-card" aria-labelledby="library-title">
+        <span class="library-symbol" aria-hidden="true">
+          ✳
+        </span>
+        <p class="eyebrow">Design library</p>
+        <h2 id="library-title">Creative resources</h2>
+        <p>
+          {designLibrary.items.length} resources across {designLibrary.categories.length}{' '}
+          categories. Search by name, category, or licence.
+        </p>
+        <a href="/design/library/">
+          Explore the design library <span aria-hidden="true">↗</span>
         </a>
-      </p>
-    </section>
-  )}
+      </aside>
+    </div>
 
-  {unlisted.length > 0 && (
-    <section aria-labelledby="more" class="mt-10">
-      <h2 class="text-xl font-semibold" id="more">
-        Also on GitHub
-      </h2>
-      <ul class="mt-4 space-y-1">
-        {unlisted.map((project) => (
-          <li>
-            <a class="underline underline-offset-2" href={project.url} rel="noopener">
-              {project.name}
-            </a>
-            {project.description && <span class="text-ink/70"> {project.description}</span>}
-          </li>
-        ))}
-      </ul>
-    </section>
-  )}
+    {spotlight && (
+      <section aria-labelledby="spotlight" class="spotlight-section">
+        <div class="spotlight-copy">
+          <p class="eyebrow">FROM THE COLLECTIVE</p>
+          <h2 id="spotlight">Spotlight</h2>
+          <h3>
+            {spotlightHref ? <a href={spotlightHref}>{spotlight.title} ↗</a> : spotlight.title}
+          </h3>
+          <p>{spotlight.summary}</p>
+          {spotlight.body && (
+            <div class="release-notes" set:html={renderPortableText(spotlight.body)} />
+          )}
+          <time datetime={spotlight.published_at}>{day(spotlight.published_at)}</time>
+        </div>
+        {spotlight.image && (
+          <img
+            src={imageUrl(spotlight.image, 960)}
+            srcset={imageSources(spotlight.image, 960)}
+            sizes="(max-width: 800px) 94vw, (max-width: 1300px) 36vw, 432px"
+            alt={spotlight.image.alt}
+            width={spotlight.image.width ?? undefined}
+            height={spotlight.image.height ?? undefined}
+            loading="lazy"
+          />
+        )}
+      </section>
+    )}
+
+    {stories.length > 0 && (
+      <section class="more-section" aria-labelledby="stories">
+        <div class="section-heading compact">
+          <h2 id="stories">From the team</h2>
+        </div>
+        <ul class="more-grid">
+          {stories.map((post) => (
+            <li>
+              <span class="panel-label">
+                {post.category} · {day(post.published_at)}
+              </span>
+              <a href={'/changelog/#' + post.slug}>
+                {post.title}
+                <span aria-hidden="true">→</span>
+              </a>
+              <p>{post.summary}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+    {home?.team?.length ? (
+      <section class="more-section" aria-labelledby="people">
+        <div class="section-heading compact">
+          <h2 id="people">Team</h2>
+        </div>
+        <ul class="more-grid">
+          {home.team.map((person) => (
+            <li>
+              {person.portrait && (
+                <img
+                  src={portraitUrl(person.portrait, 80)}
+                  srcset={portraitUrl(person.portrait, 160) + ' 2x'}
+                  alt={person.portrait.alt}
+                  loading="lazy"
+                  width="80"
+                  height="80"
+                  class="mb-4 size-20 rounded-full object-cover"
+                />
+              )}
+              <h3>
+                {person.link ? (
+                  <a href={person.link} rel="noopener">
+                    {person.name} ↗
+                  </a>
+                ) : (
+                  person.name
+                )}
+              </h3>
+              <span class="panel-label">{person.role}</span>
+              {person.bio && <p>{person.bio}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null}
+    {unlisted.length > 0 && (
+      <section aria-labelledby="more" class="more-section">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">KEEP EXPLORING</p>
+            <h2 id="more">
+              Also on GitHub<span>.</span>
+            </h2>
+          </div>
+        </div>
+        <ul class="more-grid">
+          {unlisted.map((project) => (
+            <li>
+              <a href={project.url} rel="noopener">
+                {project.name}
+                <span aria-hidden="true">↗</span>
+              </a>
+              {project.description && <p>{project.description}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
 </Base>
+
+<script>
+  function revealProject() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target instanceof HTMLDetailsElement && target.matches('.project-row')) target.open = true;
+  }
+  revealProject();
+  window.addEventListener('hashchange', revealProject);
+  const image = document.querySelector<HTMLImageElement>('.spotlight-section img');
+  if (image) {
+    if (image.complete && !image.naturalWidth) image.hidden = true;
+    else
+      image.addEventListener(
+        'error',
+        () => {
+          image.hidden = true;
+        },
+        { once: true },
+      );
+  }
+</script>
+
+<style>
+  h1,
+  h2,
+  .project-title {
+    font-family: var(--display);
+    font-style: oblique 7deg;
+    font-variant-caps: small-caps;
+  }
+  .eyebrow,
+  .project-category,
+  .section-count {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .eyebrow::before {
+    content: '';
+    width: 36px;
+    height: 2px;
+    background: var(--red);
+  }
+  .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    background: var(--hero);
+    border-bottom: 1px solid var(--line);
+  }
+  .hero-copy > div {
+    container-type: inline-size;
+    animation: arrive 0.6s ease-out both;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  .hero-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    align-items: center;
+    gap: clamp(34px, 5vw, 84px);
+    padding-block: clamp(52px, 5vw, 84px);
+  }
+  .eyebrow span {
+    color: var(--muted);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  h1 {
+    font-size: min(11.6cqi, 68px);
+    line-height: 1.1;
+    font-weight: 450;
+    margin: 24px 0 20px;
+  }
+  h1 span {
+    color: var(--accent);
+  }
+  .flagship-links {
+    display: flex;
+    gap: 24px;
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 24px;
+  }
+  .flagship-links a:hover {
+    color: var(--accent);
+  }
+  .ecosystem {
+    padding-top: clamp(36px, 4vw, 64px);
+  }
+  .ecosystem h2 {
+    margin: 0 0 24px;
+  }
+  .ecosystem > a {
+    display: grid;
+    grid-template-columns: minmax(170px, 1fr) 2.4fr auto;
+    align-items: center;
+    column-gap: 24px;
+    padding: 26px 0;
+    border-top: 1px solid var(--line);
+  }
+  .ecosystem > a:last-child,
+  .board-preview {
+    border-bottom: 1px solid var(--line);
+  }
+  .board-preview {
+    padding-bottom: 16px;
+  }
+  .board-image {
+    display: inline-block;
+    padding: 14px 0;
+    color: var(--accent);
+    font-size: 14px;
+    text-underline-offset: 4px;
+  }
+  .board-image:hover {
+    text-decoration: underline;
+  }
+  .board-preview summary {
+    color: var(--accent);
+    font-size: 14px;
+    min-height: 44px;
+    padding-block: 10px;
+  }
+  .project-name {
+    font-size: clamp(20px, 1.75vw, 26px);
+    font-weight: 550;
+    letter-spacing: -0.03em;
+  }
+  .summary {
+    color: var(--nav-text);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  .destination {
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .destination span {
+    margin-left: 10px;
+  }
+  .ecosystem a:is(:hover, :focus-visible) .project-name {
+    color: var(--accent);
+  }
+  .hero-description {
+    max-width: 425px;
+    font-size: clamp(16px, 1.25vw, 18px);
+    color: var(--intro);
+    line-height: 1.7;
+    text-wrap: pretty;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 32px;
+  }
+  .button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    min-height: 52px;
+    padding: 13px 23px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .button-primary {
+    color: var(--primary-foreground);
+    background: linear-gradient(var(--primary), #b22234);
+    border-color: #d54049;
+  }
+  .button-primary:hover {
+    background: #cb303d;
+    border-color: #ff858b;
+  }
+  .button-secondary {
+    background: var(--secondary);
+    border-color: var(--secondary-line);
+  }
+  .button-secondary:hover {
+    background: var(--surface);
+    border-color: var(--accent);
+  }
+  .button span {
+    font: 20px/1 var(--font-sans);
+    transition: transform 0.2s;
+  }
+  .button-primary:is(:hover, :focus-visible) span {
+    transform: translateX(3px);
+  }
+  .button-secondary:is(:hover, :focus-visible) span {
+    transform: translateY(3px);
+  }
+  .projects-section {
+    padding-block: 60px;
+  }
+  .section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 20px;
+    margin-bottom: 30px;
+  }
+  h2 {
+    font-size: clamp(24px, 3vw, 40px);
+    font-weight: 500;
+    line-height: 1.2;
+    margin-top: 12px;
+  }
+  .section-count {
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .project-index {
+    border-top: 1px solid var(--line);
+  }
+  .project-row {
+    border-bottom: 1px solid var(--line);
+  }
+  .project-row summary {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 2vw, 32px);
+    list-style: none;
+    padding: 26px 6px;
+  }
+  .project-row summary::-webkit-details-marker {
+    display: none;
+  }
+  .project-glyph {
+    width: 32px;
+    flex: none;
+  }
+  .card-number {
+    font:
+      13px ui-monospace,
+      monospace;
+  }
+  .project-title {
+    font-size: clamp(22px, 2.4vw, 34px);
+    font-weight: 500;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+    margin-right: auto;
+    transition: transform 0.22s;
+  }
+  .card-number,
+  .project-category,
+  .project-glyph,
+  .disclosure {
+    color: var(--muted);
+  }
+  .project-row:is([open], :hover, :focus-within) :is(.card-number, .project-glyph, .disclosure) {
+    color: var(--accent);
+  }
+  .project-row summary:is(:hover, :focus-visible) .project-title {
+    transform: translateX(5px);
+    color: var(--accent);
+  }
+  .project-row[open] {
+    border-top: 1px solid var(--accent);
+  }
+  .project-row .release-version {
+    color: var(--muted);
+    max-width: 130px;
+  }
+  .disclosure {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex: none;
+  }
+  .disclosure::before,
+  .disclosure::after {
+    content: '';
+    width: 18px;
+    height: 1.5px;
+    background: currentColor;
+    grid-area: 1/1;
+  }
+  .disclosure::after {
+    transform: rotate(90deg);
+    transition: transform 0.25s;
+  }
+  [open] .disclosure::after {
+    transform: rotate(0deg);
+  }
+  .project-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: clamp(32px, 5vw, 84px);
+    padding: 6px 4px 40px;
+    animation: arrive 0.34s ease-out;
+  }
+  .project-body > div {
+    min-width: 0;
+  }
+  .project-description {
+    font-size: 16px;
+    line-height: 1.8;
+    color: var(--nav-text);
+    max-width: 50ch;
+  }
+  .project-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 24px;
+    font-size: 14px;
+    margin-top: 16px;
+  }
+  .project-links a:first-child {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .project-links a:hover {
+    text-decoration: underline;
+  }
+  .project-links span {
+    margin-left: 8px;
+  }
+  .updates-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 56px;
+    padding-block: 76px;
+  }
+  .compact h2 {
+    font-size: 28px;
+  }
+  .release-list li {
+    border-bottom: 1px solid var(--line);
+  }
+  .release-list a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-block: 20px;
+  }
+  .release-list a > div {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .release-project {
+    font-size: 14px;
+  }
+  .release-version {
+    font:
+      12px ui-monospace,
+      monospace;
+    padding: 4px 7px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--accent);
+    overflow-wrap: anywhere;
+  }
+  .release-list time {
+    font:
+      12px ui-monospace,
+      monospace;
+    color: var(--muted);
+  }
+  .release-list a > span {
+    color: var(--muted);
+  }
+  .release-list a:hover .release-project {
+    color: var(--accent);
+  }
+  .release-links {
+    display: flex;
+    gap: 28px;
+    margin-top: 24px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .release-links a:hover {
+    color: var(--accent);
+  }
+  .empty-releases {
+    color: var(--muted);
+    font-size: 14px;
+    padding-block: 24px;
+  }
+  .library-card {
+    background: var(--library);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 30px;
+  }
+  .library-symbol {
+    display: block;
+    color: var(--accent);
+    font-size: 54px;
+    line-height: 1;
+    margin-bottom: 27px;
+  }
+  .library-card h2 {
+    font-size: 26px;
+  }
+  .library-card p:not(.eyebrow) {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 18px;
+    line-height: 1.8;
+  }
+  .library-card > a {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 28px;
+    font-size: 12px;
+  }
+  .library-card > a:hover {
+    color: var(--accent);
+  }
+  .spotlight-section {
+    display: flex;
+    gap: 40px;
+    align-items: center;
+    padding-block: 40px;
+    border-top: 1px solid var(--line);
+  }
+  .spotlight-copy {
+    flex: 1;
+    min-width: 0;
+  }
+  .spotlight-section h3 {
+    margin-block: 20px 12px;
+    font-size: 20px;
+  }
+  .spotlight-section p:not(.eyebrow),
+  .spotlight-section .release-notes {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+  .spotlight-section time {
+    display: block;
+    font:
+      12px ui-monospace,
+      monospace;
+    color: var(--muted);
+    margin-top: 20px;
+  }
+  .spotlight-section img {
+    width: 36%;
+    height: auto;
+    border-radius: 6px;
+  }
+  @media (hover: hover) {
+    .spotlight-section img {
+      filter: grayscale(1);
+      transition:
+        filter 0.45s,
+        transform 0.45s;
+    }
+    .spotlight-section:is(:hover, :focus-within) img {
+      filter: none;
+      transform: translateY(-4px);
+    }
+  }
+  .spotlight-section a:hover {
+    color: var(--accent);
+  }
+  .more-section {
+    padding-block: 40px 64px;
+    border-top: 1px solid var(--line);
+  }
+  .more-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+  }
+  .more-grid a {
+    font-size: 14px;
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    overflow-wrap: anywhere;
+  }
+  .more-grid a:hover {
+    color: var(--accent);
+  }
+  .more-grid a span {
+    color: var(--muted);
+  }
+  .more-grid p {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+    margin-top: 10px;
+  }
+  @media (max-width: 1000px) {
+    .button {
+      padding-inline: 16px;
+      gap: 12px;
+    }
+    .updates-grid {
+      gap: 30px;
+    }
+  }
+  @media (max-width: 800px) {
+    .hero-copy {
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: 42px;
+      gap: 28px;
+    }
+    .hero .eyebrow {
+      font-size: 12px;
+    }
+    h1 {
+      font-size: min(10vw, 66px);
+      margin-block: 12px 22px;
+    }
+    .hero-description {
+      max-width: 46ch;
+    }
+    .hero-actions {
+      gap: 10px;
+      margin-top: 24px;
+    }
+    .button {
+      font-size: 13px;
+      padding-inline: 12px;
+      gap: 10px;
+    }
+    .hero-actions .button {
+      flex: 1 0 auto;
+    }
+    .projects-section {
+      padding-block: 48px 40px;
+    }
+    .section-heading {
+      align-items: start;
+    }
+    .section-count {
+      padding-top: 2px;
+    }
+    .project-body {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      padding-bottom: 24px;
+    }
+    .project-category,
+    .project-row .release-version {
+      display: none;
+    }
+    .project-row summary {
+      padding: 20px 0;
+      gap: 12px;
+    }
+    .project-glyph {
+      width: 23px;
+    }
+    .project-title {
+      font-size: clamp(15px, 4.4vw, 24px);
+    }
+    .card-number {
+      display: none;
+    }
+    .ecosystem > a {
+      grid-template-columns: 1fr auto;
+      row-gap: 8px;
+      padding-block: 20px;
+    }
+    .summary {
+      grid-area: 2/1/3/-1;
+    }
+    .destination {
+      font-size: 13px;
+    }
+    .updates-grid {
+      grid-template-columns: 1fr;
+      padding-block: 48px;
+      gap: 40px;
+    }
+    .library-card {
+      padding: 28px;
+    }
+    .more-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .spotlight-section {
+      flex-direction: column;
+      align-items: start;
+    }
+    .spotlight-section img {
+      width: 100%;
+    }
+  }
+  @media (max-width: 460px) {
+    .ecosystem > a {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+    }
+    .destination {
+      margin-top: 6px;
+    }
+    .hero-actions .button {
+      gap: 8px;
+      padding-inline: 10px;
+    }
+    .section-count {
+      display: none;
+    }
+  }
+  @media (max-width: 380px) {
+    .hero .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+    }
+    .hero-actions {
+      flex-direction: column;
+    }
+
+    .more-grid {
+      grid-template-columns: 1fr;
+    }
+    .release-list a {
+      flex-wrap: wrap;
+    }
+    .release-list a > div {
+      flex-basis: 100%;
+    }
+  }
+</style>

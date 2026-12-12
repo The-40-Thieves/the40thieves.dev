@@ -35,7 +35,7 @@
     {
       "$comment": "On-demand responses only (P2-02). Derived from security/csp.directives.json by scripts/lib/csp.ts; tests/csp-report-only.test.ts fails when the two drift. Prerendered pages carry their hashed CSP in a <meta> instead, which cannot report.",
       "name": "Content-Security-Policy-Report-Only",
-      "value": "default-src 'self'; img-src 'self' data: https://res.cloudinary.com/dlju18kt4/; font-src 'self'; connect-src 'self' https://us.i.posthog.com; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'none'; report-uri /csp-report; report-to csp-endpoint",
+      "value": "default-src 'self'; img-src 'self' data: https://res.cloudinary.com/dlju18kt4/; media-src 'self' https://res.cloudinary.com/dlju18kt4/video/upload/; font-src 'self'; connect-src 'self' https://us.i.posthog.com; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'none'; report-uri /csp-report; report-to csp-endpoint",
       "classes": ["ssr"]
     },
     {

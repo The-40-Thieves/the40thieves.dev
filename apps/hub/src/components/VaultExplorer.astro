@@ -1,0 +1,103 @@
+---
+const notes = [
+  ['Coffee Brewing Methods', 'Two brewing methods and two linked notes.'],
+  ['Tea Brewing Methods', 'Green tea uses cooler water than black tea in the sample notes.'],
+  ['Proper Grinding Technique', 'A linked reference from the coffee note.'],
+  ['Pour over', 'Mentioned in Coffee Brewing Methods alongside French press.'],
+  ['French press', 'Recall finds one result in Coffee Brewing Methods.'],
+  ['Green tea', 'Mentioned in Tea Brewing Methods.'],
+  ['Black tea', 'Mentioned in Tea Brewing Methods.'],
+];
+---
+
+<button id="open-graph" hidden type="button" aria-haspopup="dialog">
+  Explore graph <span aria-hidden="true">↗</span>
+</button>
+<dialog class="studio-dialog" id="vault-dialog" aria-label="Explore sample vault">
+  <div class="panel-head">
+    <strong>Sample vault</strong>
+    <button type="button" class="quiet-action" data-close>
+      Close
+    </button>
+  </div>
+  <div
+    id="network"
+    role="img"
+    aria-label="Sample notes and their connections. Select a topic below to explore its links."
+  ></div>
+  <div class="panel-actions">
+    <select aria-label="Select topic" class="quiet-action" id="topic">
+      {notes.map(([label, description], i) => (
+        <option data-description={description} value={i}>
+          {label}
+        </option>
+      ))}
+    </select>
+    <div class="flex gap-2">
+      <button class="quiet-action" data-zoom="out" aria-label="Zoom out">
+        −
+      </button>
+      <button class="quiet-action" data-zoom="in" aria-label="Zoom in">
+        +
+      </button>
+      <button class="quiet-action" data-zoom="fit">
+        Fit
+      </button>
+    </div>
+  </div>
+  <p id="topic-detail" aria-live="polite">
+    Loading graph…
+  </p>
+</dialog>
+<script>
+  const openGraph = document.querySelector<HTMLButtonElement>('#open-graph');
+  if (openGraph) {
+    openGraph.hidden = false;
+    const dialog = document.querySelector<HTMLDialogElement>('#vault-dialog')!;
+    dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+    let pending = false;
+    openGraph.addEventListener('click', async () => {
+      dialog.showModal();
+      if (pending) return;
+      pending = true;
+      try {
+        const { mountGraph } = await import('../scripts/vault-graph.ts');
+        if (dialog.open) mountGraph(dialog);
+      } catch {
+        dialog.querySelector('#topic-detail')!.textContent =
+          'The graph could not load. Close and reopen to retry.';
+      } finally {
+        pending = false;
+      }
+    });
+  }
+</script>
+<style>
+  #open-graph {
+    color: var(--accent);
+    font-weight: 550;
+    min-height: 38px;
+  }
+  #open-graph:hover {
+    text-decoration: underline;
+  }
+  #network {
+    height: clamp(240px, 44dvh, 420px);
+    position: relative;
+    background: var(--color-paper);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    margin-bottom: 16px;
+  }
+  #topic {
+    max-width: 100%;
+  }
+  #topic-detail {
+    color: var(--nav-text);
+    margin-top: 14px;
+    min-height: 3em;
+  }
+  [data-zoom] {
+    min-width: 44px;
+  }
+</style>

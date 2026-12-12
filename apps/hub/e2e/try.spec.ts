@@ -138,7 +138,7 @@ test('a full session: search with a visitor key, results from a direct and a rel
   await page.getByLabel('Anthropic API key').fill('sk-ant-e2e-visitor-key');
   await page.getByLabel('CORE API key', { exact: false }).fill('core-e2e-key');
   await page.getByLabel('Question or keywords').fill('relay test');
-  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
 
   await expect(page.getByRole('link', { name: 'Direct result from OpenAlex' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Relay result from arXiv' })).toBeVisible();

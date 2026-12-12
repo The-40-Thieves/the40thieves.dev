@@ -27,6 +27,14 @@ test('renderReleaseNotes returns an empty string for missing notes', () => {
 const cloudinaryImg =
   '<img src="https://res.cloudinary.com/dlju18kt4/image/upload/f_auto/the40thieves/x" alt="x" />';
 
+test('raw alternate sources cannot override a trusted editorial image', () => {
+  const unsafe = cloudinaryImg.replace(
+    '<img ',
+    '<img srcset="https://elsewhere.example/photo 640w" sizes="99vw" ',
+  );
+  expect(sanitize(unsafe, { images: true })).toBe(cloudinaryImg);
+});
+
 test('release notes never carry images, even from Cloudinary', () => {
   expect(renderReleaseNotes(`Hi ${cloudinaryImg}`)).toBe('<p>Hi </p>');
 });

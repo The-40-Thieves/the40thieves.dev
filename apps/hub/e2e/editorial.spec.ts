@@ -1,0 +1,53 @@
+import { expect, test } from '@playwright/test';
+
+test.skip(
+  !process.env.HUB_SANITY_FIXTURE,
+  'These editorial examples are only in the offline dataset.',
+);
+
+test('published team and article entries appear on the homepage and in the changelog', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Example contributor' })).toBeVisible();
+  await page.getByRole('link', { name: 'Org README rendered from the manifest' }).click();
+  await expect(page).toHaveURL(/changelog\/#org-readme-from-manifest$/);
+  await expect(page.locator('#org-readme-from-manifest')).toContainText('Article');
+  await page.goto('/agent-graph/');
+  await expect(page.locator('#showcase')).toHaveCount(0);
+});
+
+test('project gallery uses a responsive Cloudinary source and click-to-play video alongside the native demo', async ({
+  page,
+}) => {
+  await page.route('https://res.cloudinary.com/dlju18kt4/{image,video}/upload/**', (route) =>
+    route.fulfill({ path: 'public/brand/icon-180.png' }),
+  );
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto('/reliquary-tc/');
+  await page.getByRole('link', { name: 'Showcase', exact: true }).click();
+  await expect(
+    page.getByText('Follow the connections between notes in a sample vault.'),
+  ).toBeVisible();
+  const image = page.getByRole('img', { name: 'The sample vault graph' });
+  await expect(image).toHaveAttribute(
+    'srcset',
+    /v1721358800\/the40thieves\/sample-vault 320w.*1366w/,
+  );
+  await expect
+    .poll(() => image.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.locator('video')).toHaveAttribute('preload', 'none');
+  await expect(page.locator('video source').first()).toHaveAttribute('src', /w_640\/v1721358900\//);
+  await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content', '630');
+  await expect(page.locator('video')).toHaveAttribute('poster', /sample-walkthrough\.jpg$/);
+  await expect(page.locator('video')).not.toHaveAttribute('autoplay');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    /sample-vault$/,
+  );
+  await expect(page.getByRole('button', { name: 'Explore graph' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  const twin = await page.request.get('/reliquary-tc.md');
+  expect(await twin.text()).toContain('Explore connections between notes.');
+});

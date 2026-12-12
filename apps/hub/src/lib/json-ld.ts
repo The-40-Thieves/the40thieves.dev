@@ -5,6 +5,7 @@ import type {
   ProjectEntry,
   SourcesFile,
 } from '@the40thieves/schemas';
+import { catalog } from './catalog.ts';
 
 /**
  * JSON-LD (schema.org) for every page (P3-S2). Pure functions of the collection data, so
@@ -38,9 +39,7 @@ export function projectLd(project: ProjectEntry, build: BuildInfo): Record<strin
 
 /** `WebSite` for the home page, listing the projects that have a page. */
 export function siteLd(entries: ProjectEntry[], build: BuildInfo): Record<string, unknown> {
-  const listed = [...entries]
-    .filter((entry) => entry.listed && entry.hub)
-    .sort((a, b) => a.slug.localeCompare(b.slug));
+  const { listed } = catalog(entries);
   return {
     '@context': CONTEXT,
     '@type': 'WebSite',

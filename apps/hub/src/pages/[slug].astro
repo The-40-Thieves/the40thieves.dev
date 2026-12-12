@@ -3,9 +3,12 @@ import { hubProvenance } from '@the40thieves/manifest';
 import { INSTALL_CLIENTS, type ProjectEntry } from '@the40thieves/schemas';
 import { getCollection } from 'astro:content';
 
-import InstallSnippet from '../components/InstallSnippet.astro';
+import InstallTabs from '../components/InstallTabs.tsx';
+import ProjectDemo from '../components/ProjectDemo.astro';
+import Showcase from '../components/Showcase.astro';
 import Provenance from '../components/Provenance.astro';
 import Base from '../layouts/Base.astro';
+import { projectGuides } from '../lib/mintlify.ts';
 import { projectLd } from '../lib/json-ld.ts';
 import { renderReleaseNotes } from '../lib/markdown.ts';
 
@@ -21,6 +24,25 @@ interface Props {
 }
 
 const { project } = Astro.props;
+const showcase = (await getCollection('showcases')).find((e) => e.data.slug === project.slug)?.data;
+const posts = (await getCollection('changelog'))
+  .map((e) => e.data)
+  .filter((p) => p.project === project.slug)
+  .sort((a, b) => b.published_at.localeCompare(a.published_at))
+  .slice(0, 4);
+const hasDemo = [
+  'reliquary-tc',
+  'agent-graph',
+  'alexandria-mcp',
+  'audio-forge',
+  'codecalc',
+].includes(project.slug);
+const title =
+  project.slug === 'reliquary-tc'
+    ? 'Reliquary-TC'
+    : project.slug === 'agent-graph'
+      ? 'Agent Graph'
+      : project.name;
 const hub = project.hub;
 if (!hub) throw new Error(`${project.name} has no hub data`);
 const build = __BUILD_INFO__;
@@ -31,7 +53,12 @@ const docsSource = hub.docs
   : null;
 // The docs published on the hub (P2-07) once the repo's docs-deploy workflow runs; the
 // source tree until then. A project whose docs live elsewhere (the docs hub) names the URL.
-const published = hub.docs_url ?? (hub.docs_site ? `/${project.slug}/docs/` : null);
+const guides = projectGuides(
+  project.slug,
+  (await getCollection('guides')).map((e) => e.data),
+);
+const published =
+  hub.docs_url ?? guides.overview?.href ?? (hub.docs_site ? `/${project.slug}/docs/` : null);
 const docsUrl = published ?? docsSource;
 // A repo whose homepage is the hub or its own published docs gets no separate Homepage link.
 const sameUrl = (a: string, b: string | null) => a.replace(/\/$/, '') === b?.replace(/\/$/, '');
@@ -49,30 +76,46 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
 ---
 
 <Base
-  title={`${project.name} | The 40 Thieves`}
-  description={hub.tagline}
+  title={`${title} | The 40 Thieves`}
+  description={showcase?.summary ?? hub.tagline}
+  seo={showcase?.seo}
+  fallbackImage={showcase?.gallery?.find((item) => item.kind === 'image')}
   jsonLd={projectLd(project, build)}
 >
-  <p class="text-sm">
-    <a class="underline underline-offset-2" href="/">
-      The 40 Thieves
-    </a>
+  <p class="project-trail">
+    <a href="/#projects">← Projects</a>
+    {project.release && <a href="#release">{project.release.tag} ↓</a>}
   </p>
-  <h1 class="mt-4 text-4xl font-semibold tracking-tight">{project.name}</h1>
-  <p class="mt-4 text-lg text-ink/80">{hub.tagline}</p>
+  <h1 class="mt-4 text-4xl font-semibold tracking-tight">{title}</h1>
+  <p class="mt-4 text-lg text-ink/80">{showcase?.summary ?? hub.tagline}</p>
+  <nav class="sections" aria-label="Project sections">
+    {hasDemo && <a href="#demo">Demo</a>}
+    {showcase?.body?.length || showcase?.gallery?.length ? <a href="#showcase">Showcase</a> : null}
+    <a href="#claim">Measured</a>
+    <a href="#install">Install</a>
+    <a href="#links">Links</a>
+    {project.release && <a href="#release">Release</a>}
+    {posts.length > 0 && <a href="#updates">Updates</a>}
+  </nav>
+  {hasDemo && (
+    <div id="demo">
+      <ProjectDemo slug={project.slug} />
+    </div>
+  )}
 
+  {showcase && <Showcase data={showcase} />}
   <section aria-labelledby="claim" class="mt-10">
     <h2 class="text-xl font-semibold" id="claim">
       Measured
     </h2>
     <p class="mt-2">
-      {hub.claim.text}
+      {hub.claim.text}{' '}
       <span class="text-ink/70">
-        (
         <a class="underline underline-offset-2" href={hub.claim.source} rel="noopener">
-          source
+          Source
         </a>
-        , measured {hub.claim.measured_on})
+        {' · '}
+        {hub.claim.measured_on}
       </span>
     </p>
   </section>
@@ -81,11 +124,37 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     <h2 class="text-xl font-semibold" id="install">
       Install
     </h2>
-    {installs.map(({ client, snippet }) => (
-      <InstallSnippet client={client} snippet={snippet} />
-    ))}
+    <InstallTabs client:load installs={installs} />
+    {guides.links.length > 0 && (
+      <nav class="guides" aria-label="Documentation">
+        {guides.links.map(({ href, title }) => (
+          <a href={href}>
+            {title} <span aria-hidden="true">↗</span>
+          </a>
+        ))}
+      </nav>
+    )}
   </section>
 
+  {posts.length > 0 && (
+    <section class="mt-10" aria-labelledby="updates">
+      <h2 class="text-xl font-semibold" id="updates">
+        Project updates
+      </h2>
+      <ul>
+        {posts.map((post) => (
+          <li class="mt-4">
+            <span class="panel-label">
+              {post.category ?? 'Update'} · {day(post.published_at)}
+            </span>
+            <a class="block underline underline-offset-4" href={'/changelog/#' + post.slug}>
+              {post.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
   <section aria-labelledby="links" class="mt-10">
     <h2 class="text-xl font-semibold" id="links">
       Links
@@ -139,3 +208,76 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
 
   <Provenance source={source} head={project.head} />
 </Base>
+
+<style>
+  .guides {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin-top: 1rem;
+    font-size: 0.9375rem;
+  }
+  .guides a {
+    padding-block: 0.5rem;
+    color: var(--accent);
+    text-underline-offset: 0.25em;
+  }
+  .guides a:is(:hover, :focus-visible) {
+    text-decoration: underline;
+  }
+  .project-trail,
+  .sections {
+    display: flex;
+    align-items: center;
+    gap: 12px 24px;
+    flex-wrap: wrap;
+  }
+  .project-trail {
+    color: var(--accent);
+    font:
+      13px ui-monospace,
+      monospace;
+  }
+  .project-trail a:last-child:not(:first-child) {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 6px 12px;
+    background: var(--surface);
+  }
+  .project-trail a:hover {
+    text-decoration: underline;
+  }
+  .sections {
+    margin: 30px 0;
+    border-block: 1px solid var(--line);
+    font-size: 14px;
+    gap: 0 24px;
+  }
+  .sections a {
+    padding: 14px 0;
+    border-bottom: 2px solid transparent;
+  }
+  .sections a:is(:hover, :focus-visible) {
+    border-color: var(--red);
+  }
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  h2::before {
+    content: '';
+    width: 25px;
+    height: 2px;
+    background: var(--red);
+  }
+  :target:is(h2) {
+    color: var(--accent);
+  }
+  section[aria-labelledby='claim'] {
+    background: var(--card);
+    padding: clamp(18px, 3vw, 32px);
+    border-left: 2px solid var(--accent);
+    line-height: 1.8;
+  }
+</style>

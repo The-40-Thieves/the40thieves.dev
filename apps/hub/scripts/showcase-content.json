@@ -1,0 +1,31 @@
+[
+  {
+    "slug": "reliquary-tc",
+    "title": "Reliquary-TC",
+    "summary": "Give your agents a memory you own. Connect them to your Obsidian vault and control what they can read and change.",
+    "keywords": ["obsidian", "knowledge-graph", "memory"],
+    "preview": "The sample vault links Coffee Brewing Methods to tea and grinding notes, pour over and French press.",
+    "caption": "Follow the links from a single saved note.",
+    "share": "Reliquary-TC shows how a saved note connects to related topics in an Obsidian vault.",
+    "walkthrough": "In the sample vault, Note opens Coffee Brewing Methods from session one. In a new session, Recall searches for French press and finds the same note.",
+    "videoCaption": "Find the same note in a second session."
+  },
+  {
+    "slug": "agent-graph",
+    "title": "Agent Graph",
+    "summary": "Trace a file across coding sessions. See which changes came from Claude Code, Codex and Cursor.",
+    "keywords": ["file-history", "coding-agents", "timeline"],
+    "preview": "A sample timeline shows Claude Code adding prefix matching to search.ts, Codex fixing duplicate results and Cursor adding a test.",
+    "caption": "Three sessions, one file history.",
+    "share": "Agent Graph shows changes to search.ts across three sample coding sessions."
+  },
+  {
+    "slug": "caravanserai",
+    "title": "Caravanserai",
+    "summary": "Coordinate agents with messages and a shared Kanban board. Try a handoff with sample tasks.",
+    "keywords": ["kanban", "task-board", "coding-agents"],
+    "preview": "The sample board has a Codex search task ready, a Claude Code review in progress and a Cursor import check done.",
+    "caption": "Each sample task has an agent and a status.",
+    "share": "Caravanserai preview with sample tasks in Ready, In progress and Done."
+  }
+]

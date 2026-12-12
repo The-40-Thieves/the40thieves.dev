@@ -63,7 +63,7 @@ test('projectTwin renders the product page as Markdown: claim, installs, links, 
     '- Documentation source: https://github.com/The-40-Thieves/codecalc/tree/main/docs',
   );
   expect(md).toContain('## Provenance');
-  expect(md).toContain('apps/hub/content/hub/codecalc.json');
+  expect(md).toContain('The-40-Thieves/codecalc at hub.json');
   expect(md).toContain(`- Built from The-40-Thieves/the40thieves.dev commit ${build.commit}`);
   // No raw HTML anywhere in a twin.
   expect(md).not.toMatch(/<[a-z][^>]*>/i);
@@ -174,7 +174,11 @@ test('indexTwin lists the projects with their twins, the releases and the spotli
     '## Spotlight\n\n**codecalc 0.13: one calculator for 31 languages** (2026-11-03)',
   );
   expect(md).toContain('https://the40thieves.dev/codecalc.md');
-  expect(md).toContain('## Projects\n');
+  expect(md).toContain('## Projects\n\n- [reliquary-tc]');
+  expect(md).toContain('[agent-graph](https://the40thieves.dev/agent-graph.md)');
+  expect(md).toContain(
+    '[caravanserai](https://github.com/The-40-Thieves/caravanserai) (in development)',
+  );
   for (const slug of ['codecalc', 'alexandria-mcp', 'audio-forge']) {
     expect(md).toContain(`- [${slug}](https://the40thieves.dev/${slug}.md): `);
     expect(md).toContain(`HTML: https://the40thieves.dev/${slug}/`);

@@ -5,11 +5,15 @@ test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
 test('every copy button on /codecalc/ writes its snippet to the clipboard', async ({ page }) => {
   await page.goto('/codecalc/');
-  const snippets = page.locator('[data-snippet]');
-  const count = await snippets.count();
+  const tabs = page.getByRole('tab');
+  await expect(tabs.first()).toBeVisible();
+  const count = await tabs.count();
   expect(count).toBeGreaterThanOrEqual(4);
   for (let i = 0; i < count; i += 1) {
-    const snippet = snippets.nth(i);
+    await tabs.nth(i).click();
+    const panel = page.getByRole('tabpanel', { name: await tabs.nth(i).innerText(), exact: true });
+    await expect(panel).toBeVisible();
+    const snippet = panel.locator('[data-snippet]');
     const expected = await snippet.locator('code').innerText();
     // Located by attribute, not by name: the label flips to "Copied" after the click.
     const button = snippet.locator('button[data-copy]');
@@ -24,6 +28,7 @@ test('every copy button on /codecalc/ writes its snippet to the clipboard', asyn
 
 test('the Claude Code snippet is the one-line claude mcp add command', async ({ page }) => {
   await page.goto('/codecalc/');
+  await page.getByRole('tab', { name: 'Claude Code' }).click();
   const code = page.locator('[data-snippet="claude-code"] code');
   await expect(code).toContainText('claude mcp add codecalc');
 });

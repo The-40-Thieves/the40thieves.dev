@@ -7,6 +7,7 @@ import { activeTrialTokens } from '../src/lib/origin-trials.ts';
 // The Cloudflare adapter writes the deployable site to dist/client (dist/server stays empty
 // while every page is prerendered).
 const dist = 'dist/client';
+const products = ['reliquary-tc', 'agent-graph', 'alexandria-mcp', 'audio-forge', 'codecalc'];
 const html = () => readFileSync(`${dist}/index.html`, 'utf8');
 
 test('built home page carries a hashed CSP meta and no unsafe-inline script-src', () => {
@@ -17,10 +18,20 @@ test('built home page carries a hashed CSP meta and no unsafe-inline script-src'
   expect(meta).toContain("object-src 'none'");
 });
 
-test('built home page carries the hub copy and the three project links', () => {
+test('built home page carries the hub copy and the product links', () => {
   const page = html();
-  expect(page).toContain('The 40 Thieves. Tools first.');
-  for (const name of ['codecalc', 'alexandria-mcp', 'audio-forge']) {
+  const description = /<meta name="description" content="([^"]+)"/.exec(page)?.[1];
+  expect(description).toBeTruthy();
+  expect(page).toContain(`property="og:description" content="${description ?? ''}"`);
+  if (process.env.HUB_SANITY_FIXTURE) {
+    const fixture = JSON.parse(readFileSync(process.env.HUB_SANITY_FIXTURE, 'utf8')) as {
+      hubHome: { seo?: { description?: string } }[];
+    };
+    expect(description).toBe(
+      fixture.hubHome.at(0)?.seo?.description ?? 'The 40 Thieves. Tools first.',
+    );
+  }
+  for (const name of products) {
     expect(page).toContain(`https://github.com/The-40-Thieves/${name}`);
   }
 });
@@ -89,7 +100,7 @@ test('build serves only dist/client and keeps the generated wrangler.json out of
 });
 
 test('build emits a product page per listed project with JSON-LD SoftwareSourceCode', () => {
-  for (const slug of ['codecalc', 'alexandria-mcp', 'audio-forge']) {
+  for (const slug of products) {
     expect(existsSync(`${dist}/${slug}/index.html`), slug).toBe(true);
   }
   const page = readFileSync(`${dist}/codecalc/index.html`, 'utf8');
@@ -135,7 +146,7 @@ test('build emits the sitemap, the releases feed and a generated llms.txt', () =
   expect(feed).toContain('<rss');
   expect(feed).toContain('codecalc');
   const llms = readFileSync(`${dist}/llms.txt`, 'utf8');
-  for (const name of ['codecalc', 'alexandria-mcp', 'audio-forge']) {
+  for (const name of products) {
     expect(llms).toContain(`- [${name}](https://the40thieves.dev/${name}.md)`);
   }
   expect(llms).toContain('/manifest.json');
@@ -148,6 +159,8 @@ test('build emits a Markdown twin per page, the agent files and JSON-LD on every
     'index.md',
     '404.md',
     'changelog.md',
+    'reliquary-tc.md',
+    'agent-graph.md',
     'codecalc.md',
     'alexandria-mcp.md',
     'audio-forge.md',
@@ -205,7 +218,7 @@ test('pages print only live Origin Trial tokens and the WebMCP module is a lazy 
 test('build ships the org banner and one card per listed project, all self-contained SVG', () => {
   // P2-10: the org README embeds these through Camo, so nothing in them may reach out.
   expect(existsSync(`${dist}/og/banner.svg`)).toBe(true);
-  for (const name of ['codecalc', 'alexandria-mcp', 'audio-forge']) {
+  for (const name of products) {
     expect(existsSync(`${dist}/og/card/${name}.svg`), name).toBe(true);
   }
   const svgs = readdirSync(`${dist}/og/card`).map((f) => `${dist}/og/card/${f}`);
@@ -222,7 +235,7 @@ test('a project with docs published elsewhere links there, not to a hub docs pat
   const manifest = JSON.parse(readFileSync(`${dist}/manifest.json`, 'utf8')) as {
     projects: { slug: string; docs: string | null }[];
   };
-  for (const slug of ['codecalc', 'alexandria-mcp', 'audio-forge']) {
+  for (const slug of ['codecalc', 'alexandria-mcp', 'audio-forge', 'reliquary-tc']) {
     const docs = `https://docs.the40thieves.dev/${slug}`;
     const page = readFileSync(`${dist}/${slug}/index.html`, 'utf8');
     expect(page, slug).toContain(`href="${docs}"`);

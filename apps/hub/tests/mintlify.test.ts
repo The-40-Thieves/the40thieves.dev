@@ -1,0 +1,41 @@
+import { expect, test, vi } from 'vitest';
+import { docsHome, parseGuides, projectGuides } from '../src/lib/mintlify.ts';
+import { mintlifyLoader } from '../src/loaders/mintlify.ts';
+
+test('only canonical Mintlify pages from the docs host become destinations', () => {
+  const pages = parseGuides(
+    [
+      '- [Root](' + docsHome + 'index.md)',
+      '- [Overview](' + docsHome + 'agent-graph/index.md): Getting started',
+      '- [Duplicate](' + docsHome + 'agent-graph.md)',
+      '- [File history](' + docsHome + 'agent-graph/file-history.md)',
+      '- [Spoof](https://docs.the40thieves.dev.example.org/agent-graph.md)',
+      '- [Traversal](' + docsHome + '../private.md)',
+      '- [Query](' + docsHome + 'example.md?x=1)',
+      '- [Bad](javascript:alert)',
+    ].join('\r\n'),
+  );
+  expect(pages).toHaveLength(2);
+  const project = projectGuides('agent-graph', pages);
+  expect(project.overview).toMatchObject({
+    href: docsHome + 'agent-graph',
+    summary: 'Getting started',
+  });
+  expect(project.links.map((g) => g.href)).toEqual([docsHome + 'agent-graph/file-history']);
+  expect(projectGuides('codecalc', pages).links).toEqual([]);
+});
+
+test('a docs outage does not fail a hub build', async () => {
+  vi.stubEnv('HUB_DOCS_FIXTURE', undefined);
+  vi.stubEnv('HUB_GITHUB_FIXTURE', undefined);
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 503 })));
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  try {
+    expect(await mintlifyLoader()).toEqual([]);
+    expect(warn).toHaveBeenCalledOnce();
+  } finally {
+    warn.mockRestore();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
+});

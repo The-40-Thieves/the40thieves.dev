@@ -1,0 +1,308 @@
+---
+import MemoryDemo from './MemoryDemo.astro';
+import AgentHistory from './AgentHistory.tsx';
+
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+const searches = [
+  { label: 'Papers', query: 'Neural networks', sources: ['arXiv', 'OpenAlex', 'Crossref'] },
+  {
+    label: 'Medicine',
+    query: 'Sleep and memory',
+    sources: ['Europe PMC', 'Semantic Scholar', 'CORE'],
+  },
+  { label: 'News', query: 'Urban transport', sources: ['The Guardian'] },
+];
+---
+
+{slug === 'reliquary-tc' && <MemoryDemo />}
+{slug === 'agent-graph' && <AgentHistory client:visible />}
+
+{slug === 'alexandria-mcp' && (
+  <fieldset class="demo routing">
+    <legend class="sr-only">Example search routes</legend>
+    <div class="demo-top">
+      <span>Sample search</span>
+      <div class="choices">
+        {searches.map((example, i) => (
+          <label>
+            <input
+              class="sr-only"
+              type="radio"
+              name="route"
+              value={example.label}
+              checked={i === 0}
+            />
+            {example.label}
+          </label>
+        ))}
+      </div>
+    </div>
+    {searches.map((example) => (
+      <div class="route">
+        <strong>{example.query}</strong>
+        <svg viewBox="0 0 100 120" preserveAspectRatio="none" aria-hidden="true">
+          {example.sources.map((_, i) => (
+            <path
+              d={`M0 60 C55 60 45 ${String(example.sources.length === 1 ? 60 : i * 40 + 20)} 100 ${String(example.sources.length === 1 ? 60 : i * 40 + 20)}`}
+            />
+          ))}
+        </svg>
+        <ul>
+          {example.sources.map((source) => (
+            <li>{source}</li>
+          ))}
+        </ul>
+      </div>
+    ))}
+    <a href="/alexandria/try/">Run a real search ↗</a>
+  </fieldset>
+)}
+
+{slug === 'audio-forge' && (
+  <div class="demo waveform">
+    <div class="demo-top">
+      <span>Sample waveform</span>
+      <output for="gain">0 dB</output>
+    </div>
+    <svg viewBox="0 0 480 120" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 60H480" stroke="var(--muted)" />
+      <g>
+        {Array.from({ length: 120 }, (_, i) => {
+          const amplitude =
+            4 +
+            Math.abs(Math.sin(i * 0.092) * Math.sin(i * 1.72)) * 34 +
+            Math.abs(Math.cos(i * 0.71)) * 9;
+          return <line x1={i * 4 + 2} x2={i * 4 + 2} y1={60 - amplitude} y2={60 + amplitude} />;
+        })}
+      </g>
+    </svg>
+    <label>
+      Preview gain <input type="range" min="-12" max="6" value="0" id="gain" />
+    </label>
+  </div>
+)}
+
+{slug === 'codecalc' && (
+  <div class="demo conversion">
+    <div class="demo-top">
+      <span>Base conversion</span>
+      <span>16 bit</span>
+    </div>
+    <label>
+      Decimal <input id="decimal" type="number" min="0" max="65535" step="1" value="40" />
+    </label>
+    <output for="decimal">
+      <span>
+        Hex <b>0x28</b>
+      </span>
+      <span>
+        Binary <b>0000 0000 0010 1000</b>
+      </span>
+    </output>
+    <p hidden role="alert">
+      Enter a whole number from 0 to 65535.
+    </p>
+  </div>
+)}
+
+<script>
+  const gain = document.querySelector<HTMLInputElement>('#gain');
+  const wave = document.querySelector('.waveform g');
+  const level = document.querySelector<HTMLOutputElement>('.waveform output');
+  if (gain && wave && level) {
+    const draw = () => {
+      const value = gain.valueAsNumber;
+      const scale = 10 ** (value / 20);
+      wave.setAttribute('transform', `translate(0 60) scale(1 ${String(scale)}) translate(0 -60)`);
+      level.value = `${value > 0 ? '+' : ''}${gain.value} dB`;
+      gain.setAttribute('aria-valuetext', level.value);
+    };
+    gain.addEventListener('input', draw);
+    draw();
+  }
+  const decimal = document.querySelector<HTMLInputElement>('#decimal');
+  const results = document.querySelector<HTMLOutputElement>('.conversion output');
+  const error = document.querySelector<HTMLElement>('.conversion p');
+  if (decimal && results && error) {
+    const [hex, binary] = results.querySelectorAll('b');
+    const convert = () => {
+      const value = decimal.valueAsNumber;
+      const valid = Number.isInteger(value) && value >= 0 && value <= 65535;
+      decimal.setAttribute('aria-invalid', String(!valid));
+      results.hidden = !valid;
+      error.hidden = valid;
+      if (valid) {
+        hex.textContent = '0x' + value.toString(16).toUpperCase();
+        binary.textContent = value
+          .toString(2)
+          .padStart(16, '0')
+          .replace(/(.{4})(?=.)/g, '$1 ');
+      }
+    };
+    decimal.addEventListener('input', convert);
+    convert();
+  }
+</script>
+
+<style>
+  .demo {
+    --wire: color-mix(in srgb, var(--muted) 22%, transparent);
+    position: relative;
+    min-width: 0;
+    padding: clamp(16px, 2vw, 28px);
+    background:
+      radial-gradient(var(--wire) 0.7px, transparent 0.9px) 0 0 / 14px 14px,
+      var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font:
+      13px/1.5 ui-monospace,
+      monospace;
+    color: var(--color-ink);
+  }
+  .demo::before {
+    content: '';
+    position: absolute;
+    inset: -1px auto auto -1px;
+    width: 16px;
+    height: 16px;
+    border-top: 2px solid var(--accent);
+    border-left: 2px solid var(--accent);
+    border-radius: 6px 0 0;
+  }
+  .demo-top,
+  .conversion output:not([hidden]) > span,
+  .waveform label,
+  .conversion label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .demo-top {
+    margin-bottom: 16px;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .demo a,
+  output,
+  b {
+    color: var(--accent);
+  }
+  .demo a:hover {
+    text-decoration: underline;
+  }
+  .choices {
+    display: flex;
+    gap: 3px;
+    flex-wrap: wrap;
+  }
+  .choices label {
+    padding: 9px 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    border-radius: 4px;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 12px;
+  }
+  .choices label:has(:checked) {
+    color: var(--accent);
+    background: var(--color-paper);
+    border-color: var(--accent);
+  }
+  .choices label:has(:focus-visible) {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 1px;
+  }
+  .route {
+    display: none;
+    grid-template-columns: minmax(0, 1fr) 20% minmax(0, 1fr);
+    align-items: center;
+    margin: 12px 0 20px;
+  }
+  .routing:has([value='Papers']:checked) .route:nth-of-type(2),
+  .routing:has([value='Medicine']:checked) .route:nth-of-type(3),
+  .routing:has([value='News']:checked) .route:nth-of-type(4) {
+    display: grid;
+  }
+  .route strong,
+  .route li {
+    background: var(--color-paper);
+    border: 1px solid var(--line);
+    padding: 8px;
+    text-align: center;
+    border-radius: 4px;
+    font-size: clamp(11px, 1vw, 13px);
+    overflow-wrap: anywhere;
+  }
+  .route strong {
+    border-color: var(--accent);
+  }
+  .route ul {
+    display: grid;
+    gap: 4px;
+  }
+  .route svg,
+  .waveform svg {
+    width: 100%;
+    height: 120px;
+  }
+  .route path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.6;
+    stroke-dasharray: 3 4;
+    animation: flow 8s linear infinite;
+  }
+  @keyframes flow {
+    to {
+      stroke-dashoffset: -140;
+    }
+  }
+  .waveform line {
+    stroke: var(--accent);
+    stroke-width: 2.5;
+  }
+  .waveform line:nth-child(7n) {
+    stroke: var(--red);
+  }
+  .waveform input {
+    flex: 1;
+    min-width: 80px;
+    accent-color: var(--red);
+  }
+  .conversion label,
+  .conversion output span {
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
+  }
+  .conversion output span {
+    color: var(--muted);
+  }
+  .conversion input {
+    width: 108px;
+    background: var(--color-paper);
+    padding: 8px 12px;
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+  }
+  @media (max-width: 480px) {
+    .demo {
+      font-size: 12px;
+    }
+    .route {
+      grid-template-columns: minmax(0, 1fr) 14% minmax(0, 1fr);
+    }
+    .route strong,
+    .route li {
+      padding: 7px 3px;
+    }
+  }
+</style>

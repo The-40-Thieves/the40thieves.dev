@@ -1,0 +1,12 @@
+{
+  "tagline": "Trace a file across coding sessions. Search one history for changes made by Claude Code, Codex, Cursor and other agents.",
+  "claim": {
+    "text": "Agent Graph supports 15 session adapters and exposes 10 tools through its MCP server.",
+    "source": "https://github.com/The-40-Thieves/agent-graph#run-it",
+    "measured_on": "2026-12-12"
+  },
+  "install": {
+    "shell": "cargo install --git https://github.com/The-40-Thieves/agent-graph.git agent-graph --locked"
+  },
+  "listed": true
+}

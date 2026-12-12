@@ -41,6 +41,8 @@ test('siteLd describes the site and lists only the projects with a page', () => 
     url: 'https://the40thieves.dev',
   });
   expect(ld.hasPart.map((part) => part.url)).toEqual([
+    'https://the40thieves.dev/reliquary-tc/',
+    'https://the40thieves.dev/agent-graph/',
     'https://the40thieves.dev/alexandria-mcp/',
     'https://the40thieves.dev/audio-forge/',
     'https://the40thieves.dev/codecalc/',

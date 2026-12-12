@@ -136,17 +136,15 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | typeof TIM
   });
 }
 
-/** A short, URL-free account of why a search threw; `HTTP <code>` when the message carries one. */
+/** Public probe data must never copy exception text or fragments of upstream responses. */
 export function probeDetail(error: unknown): string {
+  if (error instanceof SyntaxError) return 'invalid response format';
   const message = error instanceof Error ? error.message : String(error);
-  const http = /\bHTTP (\d{3})\b/.exec(message);
+  const http = /^HTTP ([1-5]\d{2})\b/.exec(message);
   if (http?.[1]) return `HTTP ${http[1]}`;
-  const name = error instanceof Error ? error.name : 'Error';
-  const clean = message
-    .replace(/https?:\/\/\S+/g, '<url>')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return `${name}: ${clean}`.slice(0, 120);
+  if (message === 'fetch failed') return 'network request failed';
+  if (message.includes('requires ')) return 'missing configuration';
+  return 'source unavailable';
 }
 
 function requestUrl(input: Parameters<typeof fetch>[0]): string {

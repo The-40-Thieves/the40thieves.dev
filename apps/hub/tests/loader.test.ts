@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 import { expect, test } from 'vitest';
 
+import { catalog } from '../src/lib/catalog.ts';
 import {
   HUB_EXCLUDE_TOPIC,
   fetchOrganization,
@@ -18,16 +19,38 @@ const fetchedAt = '2026-11-02T20:00:00.000Z';
 
 const clone = () => structuredClone(fixture);
 
-test('the recorded org yields one entry per public repo, three listed via hub-side hub.json', () => {
+test('the public catalog combines repository files and hub overrides', () => {
   const entries = toEntries(clone(), readHubOverrides(overridesDir), fetchedAt);
-  expect(entries).toHaveLength(9);
+  expect(entries).toHaveLength(13);
   const listed = entries.filter((entry) => entry.listed).map((entry) => entry.slug);
-  expect(listed).toEqual(['alexandria-mcp', 'audio-forge', 'codecalc']);
+  expect(listed).toEqual([
+    'agent-graph',
+    'alexandria-mcp',
+    'audio-forge',
+    'codecalc',
+    'reliquary-tc',
+  ]);
+  expect(entries.find((entry) => entry.slug === 'reliquary-tc')?.hub_source).toBe('hub');
+  expect(entries.find((entry) => entry.slug === 'caravanserai')?.hub).toBeNull();
   const codecalc = entries.find((entry) => entry.slug === 'codecalc');
-  expect(codecalc?.hub_source).toBe('hub');
+  expect(codecalc?.hub_source).toBe('repo');
   expect(codecalc?.release?.tag).toBe('v0.13.0');
   expect(codecalc?.mcpb).not.toBeNull();
   expect(codecalc?.head.sha).toMatch(/^[0-9a-f]{40}$/);
+});
+
+test('editorial order survives a shuffled feed and honors opt-outs', () => {
+  const entries = toEntries(clone(), readHubOverrides(overridesDir), fetchedAt).reverse();
+  const { flagship, related, tools, other } = catalog(entries);
+  expect(flagship?.slug).toBe('reliquary-tc');
+  expect(related.map((entry) => entry.slug)).toEqual(['agent-graph', 'caravanserai']);
+  expect(tools.map((entry) => entry.slug)).toEqual(['alexandria-mcp', 'audio-forge', 'codecalc']);
+  expect(other).not.toContainEqual(expect.objectContaining({ slug: 'caravanserai' }));
+  const withoutFeatures = catalog(
+    entries.map((entry) => ({ ...entry, listed: false, hub: flagship?.hub ?? null })),
+  );
+  expect(withoutFeatures.flagship).toBeUndefined();
+  expect(withoutFeatures.related).toEqual([]);
 });
 
 test('slugs are url-safe and the taxonomy drops hub control topics', () => {
@@ -35,7 +58,11 @@ test('slugs are url-safe and the taxonomy drops hub control topics', () => {
   expect(entries.map((entry) => entry.slug)).toContain('suavecitos-soundboost-ai-toolkit');
   const own = entries.find((entry) => entry.slug === 'own-the-house');
   expect(own?.taxonomy).toEqual(own?.topics);
-  expect(entries.every((entry) => !entry.listed)).toBe(true);
+  expect(entries.filter((entry) => entry.listed).map((entry) => entry.slug)).toEqual([
+    'alexandria-mcp',
+    'audio-forge',
+    'codecalc',
+  ]);
 });
 
 test('a repo topic hub-exclude drops the repo entirely', () => {
@@ -45,7 +72,7 @@ test('a repo topic hub-exclude drops the repo entirely', () => {
   target?.repositoryTopics.nodes.push({ topic: { name: HUB_EXCLUDE_TOPIC } });
   const entries = toEntries(raw, new Map(), fetchedAt);
   expect(entries.map((entry) => entry.name)).not.toContain('homebrew-tap');
-  expect(entries).toHaveLength(8);
+  expect(entries).toHaveLength(12);
 });
 
 test('a hub.json in the repo wins over the hub-side file', () => {
@@ -108,9 +135,9 @@ test('a malformed hub.json fails with the repo, the file and the path in the mes
 
 test('a malformed hub-side file names the file', () => {
   const overrides = new Map([
-    ['codecalc', { file: 'content/hub/codecalc.json', raw: { tagline: 1 } }],
+    ['agent-graph', { file: 'content/hub/agent-graph.json', raw: { tagline: 1 } }],
   ]);
-  expect(() => toEntries(clone(), overrides, fetchedAt)).toThrow(/content\/hub\/codecalc\.json/);
+  expect(() => toEntries(clone(), overrides, fetchedAt)).toThrow(/content\/hub\/agent-graph\.json/);
 });
 
 test('fetchOrganization refuses to run without a token', async () => {
@@ -127,7 +154,7 @@ test('fetchOrganization sends one query with the org variable and a bearer token
     return Promise.resolve(new Response(JSON.stringify(fixture), { status: 200 }));
   };
   const raw = await fetchOrganization({ org: 'The-40-Thieves', token: 'tok', fetchImpl });
-  expect(raw.data.organization.repositories.nodes).toHaveLength(9);
+  expect(raw.data.organization.repositories.nodes).toHaveLength(13);
   expect(calls).toHaveLength(1);
   const headers = new Headers(calls[0]?.init.headers);
   expect(calls[0]?.url).toBe('https://api.github.com/graphql');

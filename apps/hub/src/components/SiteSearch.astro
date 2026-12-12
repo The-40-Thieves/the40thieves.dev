@@ -1,0 +1,139 @@
+<button
+  hidden
+  id="search-toggle"
+  aria-haspopup="dialog"
+  aria-keyshortcuts="Control+k Meta+k"
+  title="Search site (Ctrl or ⌘ K)"
+>
+  <svg
+    aria-hidden="true"
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+  >
+    <circle cx="10.5" cy="10.5" r="7" />
+    <path d="m16 16 5 5" />
+  </svg>
+  <span class="sr-only">Search site</span>
+  <kbd>Ctrl K</kbd>
+</button>
+<dialog class="studio-dialog palette" aria-label="Site search" id="search-dialog">
+  <div class="panel-head">
+    <strong>Site search</strong>
+    <button type="button" class="quiet-action" data-close>
+      Close
+    </button>
+  </div>
+  <div id="palette-host">
+    <p role="status">Loading search…</p>
+  </div>
+</dialog>
+<script>
+  const trigger = document.querySelector<HTMLButtonElement>('#search-toggle')!;
+  const dialog = document.querySelector<HTMLDialogElement>('#search-dialog')!;
+  dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+  const host = document.querySelector<HTMLElement>('#palette-host')!;
+  let render: (() => void) | undefined;
+  let loading = false;
+  async function openSearch() {
+    dialog.showModal();
+    if (loading) return;
+    loading = true;
+    try {
+      render ??= await (await import('./Palette.tsx')).createPalette(dialog, host);
+      if (dialog.open) render();
+    } catch {
+      host.textContent = 'Could not load search. Close and reopen to retry.';
+    } finally {
+      loading = false;
+    }
+  }
+  trigger.hidden = false;
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector('kbd')!.textContent = '⌘ K';
+  trigger.addEventListener('click', () => void openSearch());
+  document.addEventListener('keydown', (event) => {
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      event.key.toLowerCase() === 'k' &&
+      !event.altKey &&
+      !event.isComposing
+    ) {
+      event.preventDefault();
+      if (dialog.open) dialog.close();
+      else if (!document.querySelector('dialog[open]')) void openSearch();
+    }
+  });
+</script>
+<style>
+  #search-toggle:not([hidden]) {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    border: 1px solid var(--control-line);
+    border-radius: var(--ui-radius);
+    padding-inline: 12px;
+    color: var(--nav-text);
+  }
+  #search-toggle:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  kbd {
+    font-size: 12px;
+  }
+  .palette {
+    max-width: 580px;
+  }
+  #palette-host {
+    min-height: 112px;
+  }
+  #palette-host > p {
+    padding: 24px;
+  }
+  .palette :global([cmdk-root]) {
+    background: transparent;
+  }
+  .palette :global([cmdk-input]) {
+    padding: 8px;
+    font-size: 16px;
+    min-width: 0;
+  }
+  .palette :global([data-slot='input-group']) {
+    min-height: 50px;
+    border-color: var(--control-line);
+  }
+  .palette :global([cmdk-input]:focus-visible) {
+    outline: none;
+  }
+  .palette :global([data-slot='input-group']:focus-within) {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .palette :global([cmdk-list]) {
+    max-height: min(50dvh, 420px);
+    margin-top: 6px;
+  }
+  .palette :global([cmdk-item]) {
+    padding: 10px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .palette :global([cmdk-item][aria-selected='true']) {
+    background: var(--surface);
+    color: var(--accent);
+  }
+  .palette :global([cmdk-item] > svg:last-child) {
+    display: none;
+  }
+  @media (max-width: 1199px) {
+    kbd {
+      display: none;
+    }
+  }
+</style>

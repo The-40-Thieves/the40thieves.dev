@@ -38,6 +38,7 @@ const day = (iso: string) => iso.slice(0, 10);
     <ol class="mt-10 space-y-10">
       {posts.map((post) => (
         <li id={post.slug}>
+          {post.category && <span class="panel-label">{post.category}</span>}
           <h2 class="text-xl font-semibold">
             <a class="hover:underline" href={`#${post.slug}`}>
               {post.title}

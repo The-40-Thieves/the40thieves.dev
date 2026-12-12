@@ -1,4 +1,5 @@
 import { getCollection } from 'astro:content';
+import { catalog } from '../lib/catalog.ts';
 
 function line(name: string, url: string, summary: string | null | undefined): string {
   return summary ? `- [${name}](${url}): ${summary}` : `- [${name}](${url})`;
@@ -11,8 +12,7 @@ function line(name: string, url: string, summary: string | null | undefined): st
 export async function GET(): Promise<Response> {
   const entries = (await getCollection('projects')).map((entry) => entry.data);
   const site = __BUILD_INFO__.site;
-  const listed = entries.filter((entry) => entry.listed);
-  const unlisted = entries.filter((entry) => !entry.listed);
+  const { projects, other: unlisted } = catalog(entries);
   const lines = [
     '# The 40 Thieves',
     '',
@@ -24,7 +24,11 @@ export async function GET(): Promise<Response> {
     '',
     '## Projects',
     '',
-    ...listed.map((entry) => line(entry.name, `${site}/${entry.slug}.md`, entry.hub?.tagline)),
+    ...projects.map((entry) =>
+      entry.listed
+        ? line(entry.name, `${site}/${entry.slug}.md`, entry.hub?.tagline)
+        : line(entry.name, entry.url, `In development. ${entry.description ?? ''}`.trim()),
+    ),
     '',
     '## Also on GitHub',
     '',

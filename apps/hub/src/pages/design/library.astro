@@ -25,12 +25,13 @@ const pill: Record<string, string> = {
   description="Design, motion and graphics resources the studio works from, each with whether it can ship in paid work, its licence and the terms page that was read."
   jsonLd={jsonLd}
 >
+  <p class="library-count">
+    {file.items.length} resources <span aria-hidden="true">/</span> {groups.length} categories
+  </p>
   <h1 class="text-4xl font-semibold tracking-tight">Design resource library</h1>
-  <p class="mt-4 text-lg text-ink/80">
-    The tools, references and research behind the studio's design, motion and video work. Each row
-    says whether it can ship in paid work, under which licence, and which terms page was read. Every
-    link was fetched and every licence read on <time datetime={file.verified}>{file.verified}</time>
-    .
+  <p class="mt-4 text-ink/80">
+    Find tools and references for design, motion and video. We checked the links and licence terms
+    on <time datetime={file.verified}>{file.verified}</time>.
   </p>
   <p class="mt-2 text-sm">
     <a class="underline underline-offset-2" href="/design/library.json">
@@ -46,38 +47,78 @@ const pill: Record<string, string> = {
     </a>
   </p>
 
-  <p class="mt-8 font-medium">{useSummary(file)}</p>
-  <dl class="mt-4 space-y-2 text-sm text-ink/80">
-    {DESIGN_USES.map((use) => (
-      <div>
-        <dt class={`inline rounded px-1.5 py-0.5 font-medium ${pill[use]}`}>
-          {USE_NOTES[use].label}
-        </dt>
-        <dd class="inline">: {USE_NOTES[use].note}.</dd>
-      </div>
-    ))}
-  </dl>
+  <details class="licences">
+    <summary>{useSummary(file)}</summary>
+    <dl class="mt-4 space-y-2 text-sm text-ink/80">
+      {DESIGN_USES.map((use) => (
+        <div>
+          <dt class={`inline rounded px-1.5 py-0.5 font-medium ${pill[use]}`}>
+            {USE_NOTES[use].label}
+          </dt>
+          <dd class="inline">: {USE_NOTES[use].note}.</dd>
+        </div>
+      ))}
+    </dl>
+  </details>
 
-  <nav class="mt-8 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Categories">
-    {groups.map((group) => (
-      <a class="underline underline-offset-2" href={`#${group.category.id}`}>
-        {group.category.name}
-      </a>
-    ))}
-  </nav>
-
-  {groups.map((group) => (
-    <section class="mt-10">
-      <h2 id={group.category.id} class="text-xl font-semibold">
-        <a class="hover:underline" href={`#${group.category.id}`}>
+  <search id="library-search" aria-label="Design resources" hidden>
+    <label>
+      Search resources
+      <input type="search" name="query" placeholder="Name, website or licence" autocomplete="off" />
+    </label>
+    <label>
+      Category
+      <select name="category">
+        <option value="">All categories</option>
+        {groups.map(({ category }) => (
+          <option value={category.id}>{category.name}</option>
+        ))}
+      </select>
+    </label>
+    <label>
+      Usage
+      <select name="use">
+        <option value="">All uses</option>
+        {DESIGN_USES.map((use) => (
+          <option value={use}>{USE_NOTES[use].label}</option>
+        ))}
+      </select>
+    </label>
+    <button type="button" data-reset>
+      Reset
+    </button>
+    <div class="results">
+      <output aria-live="polite"></output>
+      <button type="button" data-expand>
+        Expand all
+      </button>
+    </div>
+  </search>
+  <noscript>
+    <nav class="mt-8 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Categories">
+      {groups.map((group) => (
+        <a class="underline underline-offset-2" href={`#${group.category.id}`}>
           {group.category.name}
         </a>
-        <span class="ml-2 text-sm font-normal text-ink/60">{group.items.length}</span>
-      </h2>
-      <p class="mt-1 text-sm text-ink/70">{group.category.intro}</p>
+      ))}
+    </nav>
+  </noscript>
+
+  {groups.map((group) => (
+    <details class="category" id={group.category.id} open>
+      <summary>
+        <h2 class="text-xl font-semibold">{group.category.name}</h2>
+        <span class="result-count">{group.items.length}</span>
+      </summary>
+      <p class="mt-1 text-sm text-ink/70">
+        {group.category.intro}{' '}
+        <a class="underline" href={`#${group.category.id}`}>
+          Permalink
+        </a>
+      </p>
       <ul class="mt-3 divide-y divide-ink/10 border-t border-ink/10">
         {group.items.map((item) => (
-          <li class="py-3">
+          <li class="py-3" data-use={item.use}>
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <a
                 class="font-medium underline underline-offset-2 [overflow-wrap:anywhere]"
@@ -90,7 +131,7 @@ const pill: Record<string, string> = {
               </span>
             </div>
             {item.blurb && <p class="mt-1 text-sm text-ink/70">{item.blurb}</p>}
-            <p class="mt-1 font-mono text-xs text-ink/60">
+            <p class="mt-1 font-mono text-xs text-ink/70">
               {hostOf(item.url)}
               {item.licence && <span> · {item.licence}</span>}
               {item.terms && (
@@ -107,11 +148,11 @@ const pill: Record<string, string> = {
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   ))}
 
   {file.removed.length > 0 && (
-    <section class="mt-10">
+    <section class="mt-10" id="removed-section">
       <h2 id="removed" class="text-xl font-semibold">
         Removed in the last pass
       </h2>
@@ -135,3 +176,202 @@ const pill: Record<string, string> = {
     </a>
   </p>
 </Base>
+
+<script>
+  function setupLibrary(controls: HTMLElement) {
+    const query = controls.querySelector<HTMLInputElement>('[name="query"]')!;
+    const categories = controls.querySelector('[name="category"]');
+    const usage = controls.querySelector('[name="use"]');
+    if (!(categories instanceof HTMLSelectElement && usage instanceof HTMLSelectElement)) return;
+    const output = controls.querySelector('output')!;
+    const expand = controls.querySelector<HTMLButtonElement>('[data-expand]')!;
+    const removed = document.getElementById('removed-section');
+    const groups = Array.from(
+      document.querySelectorAll<HTMLDetailsElement>('details.category'),
+      (group) => ({
+        group,
+        count: group.querySelector('.result-count')!,
+        entries: Array.from(group.querySelectorAll<HTMLElement>('li[data-use]'), (row) => ({
+          row,
+          text: (row.textContent ?? '').toLowerCase().replace(/\s+/g, ' '),
+        })),
+      }),
+    );
+    function syncExpand() {
+      expand.textContent = groups.some(({ group }) => !group.hidden && !group.open)
+        ? 'Expand all'
+        : 'Collapse all';
+    }
+    const filter = () => {
+      const terms = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const category = categories.value;
+      const use = usage.value;
+      const searching = Boolean(terms.length || category || use);
+      let total = 0;
+      for (const { group, count, entries } of groups) {
+        let matches = 0;
+        for (const { row, text } of entries) {
+          const show =
+            (!category || category === group.id) &&
+            (!use || use === row.dataset.use) &&
+            terms.every((term) => text.includes(term));
+          row.hidden = !show;
+          if (show) matches++;
+        }
+        total += matches;
+        count.textContent = String(matches);
+        group.hidden = matches === 0;
+        group.open = matches > 0 && (searching || location.hash === '#' + group.id);
+      }
+      if (removed) removed.hidden = searching;
+      output.value =
+        total === 0
+          ? 'No matches. Try another search.'
+          : String(total) + (total === 1 ? ' resource' : ' resources');
+      expand.hidden = total === 0;
+      syncExpand();
+    };
+    for (const { group } of groups) group.addEventListener('toggle', syncExpand);
+    expand.addEventListener('click', () => {
+      const open = groups.some(({ group }) => !group.hidden && !group.open);
+      for (const { group } of groups) if (!group.hidden) group.open = open;
+      syncExpand();
+    });
+    const reset = () => {
+      query.value = '';
+      categories.value = '';
+      usage.value = '';
+      filter();
+    };
+    controls.addEventListener('input', filter);
+    controls.querySelector('[data-reset]')!.addEventListener('click', reset);
+    query.value = new URLSearchParams(location.search).get('q') ?? '';
+    controls.hidden = false;
+    filter();
+    function followCategory() {
+      const selected = groups.find(({ group }) => location.hash === '#' + group.id);
+      if (!selected) return;
+      if (selected.group.hidden) {
+        reset();
+      }
+      selected.group.open = true;
+      selected.group.scrollIntoView({ block: 'start' });
+    }
+    window.addEventListener('hashchange', followCategory);
+    followCategory();
+  }
+  const library = document.querySelector<HTMLElement>('#library-search');
+  if (library) setupLibrary(library);
+</script>
+<style>
+  .library-count,
+  .result-count,
+  output {
+    color: var(--accent);
+    font:
+      13px/1.6 ui-monospace,
+      monospace;
+  }
+  .library-count {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 14px;
+  }
+  .licences {
+    margin-top: 24px;
+    font-size: 14px;
+  }
+  .licences summary {
+    color: var(--accent);
+  }
+  search:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 0.8fr auto;
+    align-items: end;
+    gap: 12px;
+    margin: 32px 0 20px;
+    padding: clamp(16px, 3vw, 28px);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--accent);
+    border-radius: 6px;
+  }
+  label {
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 550;
+  }
+  input,
+  select {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    border: 1px solid;
+    border-radius: 4px;
+    margin-top: 8px;
+    font: 400 14px var(--font-sans);
+  }
+  button {
+    font-size: 13px;
+    font-weight: 550;
+  }
+  button[data-reset] {
+    border: 1px solid var(--muted);
+    padding: 0 16px;
+    border-radius: 4px;
+  }
+  button:hover,
+  .category summary:hover,
+  .category[open] summary {
+    color: var(--accent);
+  }
+  .results {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+  }
+  .category {
+    border-bottom: 1px solid var(--line);
+  }
+  .category summary {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 22px 2px;
+    list-style: none;
+    transition: color 0.2s;
+  }
+  .category summary::-webkit-details-marker {
+    display: none;
+  }
+  .category summary::after {
+    content: '+';
+    font: 24px monospace;
+  }
+  .category[open] summary::after {
+    content: '−';
+  }
+  .result-count {
+    margin-left: auto;
+  }
+  .category li {
+    padding-block: 20px;
+  }
+  @media (max-width: 760px) {
+    search:not([hidden]) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    label:first-child,
+    button[data-reset] {
+      grid-column: 1/-1;
+    }
+    .category summary h2 {
+      font-size: 17px;
+    }
+    .library-count {
+      letter-spacing: 0.04em;
+    }
+  }
+</style>

@@ -1,12 +1,19 @@
 ---
 import { twinPath, WEBMCP_TOOLS_META, webmcpToolsFor } from '@the40thieves/manifest';
+import { docsHome } from '../lib/mintlify.ts';
+import SiteSearch from '../components/SiteSearch.astro';
+import type { HubHome, CloudinaryImage } from '@the40thieves/schemas';
+import { shareUrl } from '../lib/cloudinary.ts';
 
 import { activeTrialTokens, TRIAL_ENTRIES } from '../lib/origin-trials.ts';
+import themeSource from '../scripts/theme.js?raw';
 import '../styles/global.css';
 
 interface Props {
   title: string;
   description: string;
+  seo?: HubHome['seo'];
+  fallbackImage?: CloudinaryImage | null | undefined;
   /** schema.org JSON-LD for the page (P3-S2); the contract test keeps it inside the manifest. */
   jsonLd: Record<string, unknown>;
   /**
@@ -14,9 +21,34 @@ interface Props {
    * policy allows no third-party origin the visitor's own search does not need.
    */
   analytics?: boolean;
+  wide?: boolean;
 }
 
-const { title, description, jsonLd, analytics = true } = Astro.props;
+const { seo, jsonLd, analytics = true, wide = false } = Astro.props;
+const title = seo?.title ?? Astro.props.title;
+const description = seo?.description ?? Astro.props.description;
+const socialImage = seo?.image ?? Astro.props.fallbackImage;
+const preview = socialImage ? shareUrl(socialImage) : undefined;
+const structuredData = {
+  ...jsonLd,
+  ...(seo?.description && { description }),
+  ...(preview && { image: preview }),
+};
+const navigation = [
+  { label: 'Projects', href: '/#projects', active: Astro.url.pathname === '/' },
+  {
+    label: 'Playground',
+    href: '/alexandria/try/',
+    active: Astro.url.pathname.startsWith('/alexandria/'),
+  },
+  {
+    label: 'Design library',
+    href: '/design/library/',
+    active: Astro.url.pathname.startsWith('/design/'),
+  },
+  { label: 'Docs', href: docsHome, active: false },
+  { label: 'Changelog', href: '/changelog/', active: Astro.url.pathname === '/changelog/' },
+];
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 // The page's Markdown twin (P3-S2); the `_headers` Link rule says the same thing.
 const pathname = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
@@ -29,6 +61,18 @@ const trialTokens = activeTrialTokens(
   Date.parse(__BUILD_INFO__.generatedAt),
 );
 const pageTools = webmcpToolsFor(pathname);
+// Run before first paint. Astro only hashes bundled scripts automatically.
+const themeScript = themeSource.replaceAll('\r\n', '\n').trim();
+if (Astro.csp) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(themeScript));
+  Astro.csp.insertScriptHash(`sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}`);
+  // Cytoscape inserts this one static rule when its canvas renderer starts.
+  if (pathname === '/' || pathname === '/reliquary-tc/') {
+    const rule = '.__________cytoscape_container { position: relative; }';
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rule));
+    Astro.csp.insertStyleHash(`sha256-${btoa(String.fromCharCode(...new Uint8Array(hash)))}`);
+  }
+}
 ---
 
 <!doctype html>
@@ -36,13 +80,46 @@ const pageTools = webmcpToolsFor(pathname);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#080909" />
+    <script is:inline set:html={themeScript}></script>
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/brand/icon-180.png" />
+    <link
+      rel="preload"
+      href="/fonts/ThievesIncised-Variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content={socialImage ? 'summary_large_image' : 'summary'} />
+    {socialImage && (
+      <>
+        <meta property="og:image" content={preview} />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={socialImage.alt} />
+        <meta name="twitter:image" content={preview} />
+        <meta name="twitter:image:alt" content={socialImage.alt} />
+      </>
+    )}
     <link rel="canonical" href={canonical} />
     <link rel="alternate" type="text/markdown" href={twin} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title="Releases" href="/releases.xml" />
-    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify(structuredData).replaceAll('<', '\\u003c')}
+    />
     {trialTokens.map((token) => (
       <meta http-equiv="origin-trial" content={token} />
     ))}
@@ -52,8 +129,148 @@ const pageTools = webmcpToolsFor(pathname);
     <slot name="head" />
   </head>
   <body class="min-h-dvh bg-paper font-sans text-ink antialiased">
-    <main class="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center px-6 py-16">
+    <a class="skip-link" href="#main-content">
+      Skip to content
+    </a>
+    <header class="masthead">
+      <div class="site-header shell">
+        <a class="brand" href="/">
+          <img
+            class="on-dark"
+            src="/brand/Veil-Horizontal-Ivory.svg"
+            width="1540"
+            height="288"
+            alt="The 40 Thieves"
+          />
+          <img
+            class="on-light"
+            src="/brand/Veil-Horizontal-Black.svg"
+            width="1540"
+            height="288"
+            alt="The 40 Thieves"
+          />
+        </a>
+        <button
+          hidden
+          class="menu-toggle"
+          type="button"
+          aria-label="Menu"
+          aria-controls="main-nav"
+          aria-expanded="false"
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <path d="M2 8h20" />
+            <path d="M2 16h20" />
+          </svg>
+        </button>
+        <nav id="main-nav" class="site-nav" aria-label="Main navigation">
+          {navigation.map((item) => (
+            <a href={item.href} aria-current={item.active ? 'location' : undefined}>
+              {item.label}
+            </a>
+          ))}
+          <a class="mobile-github" href="https://github.com/The-40-Thieves">
+            GitHub ↗
+          </a>
+        </nav>
+        <div class="header-actions">
+          <SiteSearch />
+          <a class="header-github" href="https://github.com/The-40-Thieves" aria-label="GitHub">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5a12 12 0 0 0-3.79 23.38c.6.11.82-.26.82-.58v-2.24c-3.34.73-4.04-1.41-4.04-1.41-.54-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.46-1.33-5.46-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18a4.64 4.64 0 0 1 1.23 3.22c0 4.61-2.8 5.62-5.47 5.92.43.37.81 1.1.81 2.22v3.3c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z" />
+            </svg>
+            <span>GitHub</span> <span aria-hidden="true">↗</span>
+          </a>
+          <button id="theme-toggle" type="button">
+            <span class="on-dark sr-only">Switch to light mode</span>
+            <span class="on-light sr-only">Switch to dark mode</span>
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <g class="on-dark">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+              </g>
+              <path class="on-light" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <script>
+      const menu = document.querySelector<HTMLButtonElement>('.menu-toggle');
+      const header = document.querySelector<HTMLElement>('.masthead');
+      if (menu && header) {
+        const close = () => menu.setAttribute('aria-expanded', 'false');
+        menu.hidden = false;
+        menu.addEventListener('click', () =>
+          menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true')),
+        );
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+            close();
+            menu.focus();
+          }
+        });
+        document.addEventListener('click', (event) => {
+          if (event.target instanceof Element && !menu.contains(event.target)) close();
+        });
+        header.addEventListener('focusout', (event) => {
+          if (event.relatedTarget instanceof Node && !header.contains(event.relatedTarget)) close();
+        });
+        matchMedia('(max-width: 960px)').addEventListener('change', close);
+      }
+    </script>
+    <main id="main-content" tabindex="-1" class:list={wide ? 'page-wide' : 'shell page-content'}>
       <slot />
     </main>
+    <footer class="site-footer shell">
+      <div>
+        <a class="footer-brand" href="/">
+          <img
+            class="on-dark"
+            src="/brand/Joined-Wordmark-Ivory.svg"
+            width="1200"
+            height="180"
+            alt="The 40 Thieves"
+          />
+          <img
+            class="on-light"
+            src="/brand/Joined-Wordmark-Black.svg"
+            width="1200"
+            height="180"
+            alt="The 40 Thieves"
+          />
+        </a>
+        <p>Independent tools. Open possibilities.</p>
+      </div>
+      <nav aria-label="Footer navigation">
+        <a href="/alexandria/sources/">Source directory</a>
+        <a href="/design/library/">Design library</a>
+        <a href={docsHome}>Docs</a>
+        <a href="/changelog/">Changelog</a>
+        <a href="https://github.com/The-40-Thieves">GitHub ↗</a>
+      </nav>
+      <div class="footer-bottom">
+        <span>Built in the open.</span>
+        <a href="/llms.txt">
+          For humans &amp; agents <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </footer>
   </body>
 </html>

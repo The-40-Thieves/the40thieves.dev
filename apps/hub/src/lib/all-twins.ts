@@ -24,6 +24,10 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
   const build = __BUILD_INFO__;
   const entries = (await getCollection('projects')).map((entry) => entry.data);
   const posts = (await getCollection('changelog')).map((entry) => entry.data);
+  const home = (await getCollection('home')).at(0)?.data;
+  const showcases = new Map(
+    (await getCollection('showcases')).map(({ data }) => [data.slug, data]),
+  );
   const manifest = buildManifest(entries, build, posts);
   const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
   const listed = new Set(entries.filter((entry) => entry.listed).map((entry) => entry.slug));
@@ -34,7 +38,8 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
       .at(0) ?? null;
   const twins = manifest.pages.map((page): Twin => {
     const path = twinPath(page);
-    if (page === '/') return { path, markdown: indexTwin(entries, spotlight, build) };
+    if (page === '/')
+      return { path, markdown: indexTwin(entries, spotlight, build, home, showcases, posts) };
     if (page === '/404/') return { path, markdown: notFoundTwin(build) };
     if (page === '/changelog/') return { path, markdown: changelogTwin(posts, listed, build) };
     if (page === '/alexandria/sources/') return { path, markdown: sourcesTwin(sourcesFile, build) };
@@ -44,7 +49,7 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
     const slug = page.replace(/^\/|\/$/g, '');
     const project = bySlug.get(slug);
     if (!project) throw new Error(`manifest page ${page} has no project entry`);
-    return { path, markdown: projectTwin(project, build) };
+    return { path, markdown: projectTwin(project, build, showcases.get(slug), posts) };
   });
   return { manifest, twins };
 }

@@ -1,4 +1,72 @@
 {
+  "hubHome": [
+    {
+      "id": "homepage-test",
+      "slug": "home",
+      "team": [
+        {
+          "name": "Example contributor",
+          "role": "Documentation",
+          "bio": "Maintains the setup guides."
+        }
+      ],
+      "seo": { "description": "Open-source tools from The 40 Thieves." }
+    }
+  ],
+  "projectShowcase": [
+    {
+      "id": "showcase-reliquary",
+      "slug": "reliquary-tc",
+      "summary": "Give your agents a memory you own. Connect them to your Obsidian vault and control what they can read and change.",
+      "body": [
+        {
+          "_type": "block",
+          "_key": "intro",
+          "style": "normal",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "s",
+              "text": "Follow the connections between notes in a sample vault.",
+              "marks": []
+            }
+          ]
+        }
+      ],
+      "gallery": [
+        {
+          "kind": "image",
+          "version": 1721358800,
+          "public_id": "the40thieves/sample-vault",
+          "width": 1366,
+          "height": 880,
+          "format": "png",
+          "alt": "The sample vault graph",
+          "caption": "Explore connections between notes."
+        },
+        {
+          "kind": "video",
+          "version": 1721358900,
+          "public_id": "the40thieves/sample-walkthrough",
+          "width": 1280,
+          "height": 720,
+          "format": "mp4",
+          "alt": "Selecting a topic reveals its linked notes."
+        }
+      ],
+      "seo": {
+        "title": "Reliquary-TC | The 40 Thieves",
+        "image": {
+          "public_id": "the40thieves/sample-vault",
+          "width": 1366,
+          "height": 880,
+          "format": "png",
+          "alt": "Sample vault overview"
+        }
+      }
+    }
+  ],
   "spotlight": [
     {
       "id": "7f3c1a0e-spotlight-codecalc",
@@ -50,6 +118,7 @@
   "changelogPost": [
     {
       "id": "9b2d4c11-changelog-org-readme",
+      "category": "Article",
       "title": "Org README rendered from the manifest",
       "slug": "org-readme-from-manifest",
       "summary": "The GitHub org page now shows the banner, one card per project and the install table.",

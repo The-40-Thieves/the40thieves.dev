@@ -12,6 +12,17 @@ import {
 // from) the served HTML here, so the checks do not depend on which tokens are committed, and the
 // `/mcp` Worker (not part of `wrangler dev` for the hub) is mocked at the network.
 
+// The recorded Sanity spotlight references a sample Cloudinary asset that isn't
+// published. Keep console assertions strict without relying on its availability.
+test.beforeEach(async ({ page }) => {
+  if (process.env.HUB_SANITY_FIXTURE) {
+    await page.route(
+      'https://res.cloudinary.com/dlju18kt4/image/upload/f_auto,q_auto,w_*/the40thieves/codecalc-0-13',
+      (route) => route.fulfill({ path: 'public/brand/icon-180.png' }),
+    );
+  }
+});
+
 const DEFINITIONS = [
   { name: 'search_projects', description: 'Search.', inputSchema: { type: 'object' } },
   { name: 'get_install', description: 'Install.', inputSchema: { type: 'object' } },

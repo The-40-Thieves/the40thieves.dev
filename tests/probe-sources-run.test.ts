@@ -8,11 +8,21 @@ import { afterEach, expect, test } from 'vitest';
 import { PROBE_ORIGIN, type UpstreamSource } from '../scripts/lib/probe-sources.ts';
 import {
   parseProbeArgs,
+  probeDetail,
   runProbe,
   type ProbeHost,
   type ProbeOptions,
   type Registry,
 } from '../scripts/probe-sources.ts';
+
+test('the public probe detail never embeds exception text or upstream content', () => {
+  expect(probeDetail(new SyntaxError('Unexpected token from private response'))).toBe(
+    'invalid response format',
+  );
+  expect(probeDetail(new Error('HTTP 403, url: https://example.org/secret'))).toBe('HTTP 403');
+  expect(probeDetail(new Error('provider requires PRIVATE_KEY'))).toBe('missing configuration');
+  expect(probeDetail('internal service failure')).toBe('source unavailable');
+});
 
 // The orchestrator with a fake host: no clone, no install, no network. Six sources cover the
 // shapes the real registry has: a keyless REST source, a keyed one whose header and JSON body need
@@ -293,7 +303,7 @@ test('runProbe writes a valid file with one route per source and restores fetch 
     route: 'visitor-key-relay',
     cors: 'unknown',
     hosts: [],
-    probe: { status: 'failed', detail: 'TypeError: fetch failed' },
+    probe: { status: 'failed', detail: 'network request failed' },
   });
   expect(byName.golf).toMatchObject({
     route: 'visitor-key-relay',
