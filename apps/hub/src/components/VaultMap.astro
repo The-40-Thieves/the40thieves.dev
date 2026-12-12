@@ -1,0 +1,151 @@
+---
+// The upper nodes are terms in the note, the lower ones are linked notes.
+const topics = [
+  { label: 'Pour over', x: 132, y: 93, labelY: 64 },
+  { label: 'French press', x: 456, y: 76, labelY: 47 },
+  { label: 'Proper Grinding', suffix: 'Technique', x: 145, y: 282, labelY: 326 },
+  { label: 'Tea Brewing', suffix: 'Methods', x: 473, y: 270, labelY: 314 },
+];
+---
+
+<svg
+  viewBox="0 0 600 366"
+  role="img"
+  aria-label="Coffee Brewing Methods links to Tea Brewing Methods and Proper Grinding Technique. The coffee note mentions pour over and French press."
+>
+  <defs>
+    <radialGradient id="vault-glow">
+      <stop stop-color="var(--red)" stop-opacity=".5" />
+      <stop offset=".45" stop-color="var(--red)" stop-opacity=".1" />
+      <stop offset="1" stop-color="var(--red)" stop-opacity="0" />
+    </radialGradient>
+    <g id="vault-pin">
+      <circle r="12" stroke="currentColor" fill="var(--canvas)" />
+      <circle r="6" fill="currentColor" />
+    </g>
+  </defs>
+  <g fill="none" stroke="currentColor" stroke-width=".8" opacity=".33">
+    <circle cx="300" cy="170" r="127" stroke-dasharray="2 6" />
+    <ellipse cx="300" cy="170" rx="232" ry="139" transform="rotate(-13 300 170)" />
+    <path d="M16 170H584M300 6V355" stroke-dasharray="2 7" />
+    <path d="M31 210 85 156 132 93 212 116 270 47 379 76 456 76 545 134 515 201 473 270 381 244 309 329 215 259 145 282 85 156 212 116M379 76 515 201 572 224M31 210 145 282M473 270 557 321M270 47 196 22" />
+    <path
+      d="M38 76h12m-6-6v12M550 250h12m-6-6v12M246 333h12m-6-6v12M350 26h12m-6-6v12"
+      stroke-width="1.5"
+    />
+  </g>
+  <g fill="currentColor" opacity=".8">
+    <path
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-width="5"
+      d="M31 210h0M85 156h0M212 116h0M270 47h0M379 76h0M545 134h0M515 201h0M381 244h0M309 329h0M215 259h0M572 224h0M557 321h0M196 22h0"
+    />
+  </g>
+  <g fill="none" stroke-width="1.6">
+    {topics.map(({ x, y, suffix }) => (
+      <path
+        class:list={['branch', { linked: suffix }]}
+        pathLength="1"
+        d={`M300 170L${String(x)} ${String(y)}`}
+      />
+    ))}
+  </g>
+  <g transform="translate(300 170)">
+    <circle fill="url(#vault-glow)" r="100" />
+    <g stroke="var(--red)" fill="none">
+      <circle r="58" opacity=".55" stroke-width="4" stroke-dasharray="1 5.07" />
+      <circle r="39" opacity=".8" />
+      <circle r="26" fill="var(--canvas)" />
+    </g>
+    <circle r="17" fill="var(--red)" />
+    <path d="M-6 -7H6V7H-6ZM-2 -7V7" fill="none" stroke="white" stroke-width="1.7" />
+  </g>
+  <g text-anchor="middle">
+    {topics.map(({ x, y, labelY, label, suffix }) => (
+      <g>
+        <use href="#vault-pin" x={x} y={y} class:list={{ linked: suffix }} />
+        <text class:list={{ wide: suffix }} x={x} y={labelY}>
+          {suffix ? label + ' ' + suffix : label}
+        </text>
+        {suffix && (
+          <text class="narrow" x={x} y={labelY}>
+            {label}
+            <tspan x={x} dy="1.1em">
+              {suffix}
+            </tspan>
+          </text>
+        )}
+      </g>
+    ))}
+    <text x="300" y="251" class="seed">
+      Coffee Brewing Methods
+    </text>
+  </g>
+</svg>
+
+<style>
+  svg {
+    width: 100%;
+    color: var(--muted);
+  }
+  .linked {
+    color: var(--accent);
+  }
+  .branch {
+    stroke: currentColor;
+  }
+  text {
+    fill: var(--intro);
+    font-size: 16px;
+    font-weight: 500;
+    stroke: var(--canvas);
+    stroke-width: 6;
+    stroke-linejoin: round;
+    paint-order: stroke;
+  }
+  .seed {
+    fill: var(--color-ink);
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .narrow {
+    display: none;
+  }
+  @container (max-width: 480px) {
+    text {
+      font-size: 20px;
+    }
+    .seed {
+      font-size: 23px;
+    }
+  }
+  @container (max-width: 380px) {
+    .wide {
+      display: none;
+    }
+    .narrow {
+      display: inline;
+    }
+    text {
+      font-size: 25px;
+    }
+    .seed {
+      font-size: 26px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .branch {
+      stroke-dasharray: 1;
+      animation: connect 0.65s ease-out both;
+    }
+    @keyframes connect {
+      from {
+        stroke-dashoffset: 1;
+      }
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+  }
+</style>

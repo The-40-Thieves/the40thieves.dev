@@ -4,6 +4,7 @@ import { getCollection } from 'astro:content';
 import BoardPreview from '../components/BoardPreview.tsx';
 import InstallSnippet from '../components/InstallSnippet.astro';
 import MemoryDemo from '../components/MemoryDemo.astro';
+import ProjectArt from '../components/ProjectArt.astro';
 import ProjectDemo from '../components/ProjectDemo.astro';
 import Base from '../layouts/Base.astro';
 import { catalog } from '../lib/catalog.ts';
@@ -60,7 +61,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
   {flagship && (
     <section class="hero" id="project-reliquary-tc" aria-labelledby="hero-title">
       <div class="shell hero-copy">
-        <div>
+        <div class="intro">
           <p class="eyebrow">
             Flagship project {flagship.release && <span>{flagship.release.tag}</span>}
           </p>
@@ -87,7 +88,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
             </a>
           </div>
         </div>
-        <MemoryDemo />
+        <MemoryDemo featured />
       </div>
     </section>
   )}
@@ -101,6 +102,9 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
             href={project.listed ? `/${project.slug}/` : project.url}
             id={`project-${project.slug}`}
           >
+            <span class="illustration">
+              <ProjectArt slug={project.slug} />
+            </span>
             <span class="project-name">
               {project.slug === 'agent-graph' ? 'Agent Graph' : 'Caravanserai'}
             </span>
@@ -118,7 +122,9 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
         ))}
         {related.some((project) => project.slug === 'caravanserai') && (
           <details class="board-preview">
-            <summary>Preview the task board</summary>
+            <summary>
+              Preview the task board <span class="disclosure" aria-hidden="true"></span>
+            </summary>
             <BoardPreview client:visible />
             {boardImage && (
               <a class="board-image" href={imageUrl(boardImage, 1920)}>
@@ -406,12 +412,18 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     position: relative;
     isolation: isolate;
     overflow: clip;
-    background: var(--hero);
+    background:
+      radial-gradient(
+        ellipse 42% 75% at 74% 50%,
+        color-mix(in srgb, var(--surface) 75%, transparent),
+        transparent
+      ),
+      var(--header);
     border-bottom: 1px solid var(--line);
   }
-  .hero-copy > div {
+  .intro {
     container-type: inline-size;
-    animation: arrive 0.6s ease-out both;
+    overflow-wrap: anywhere;
   }
   @keyframes arrive {
     from {
@@ -421,21 +433,24 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
   }
   .hero-copy {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.07fr);
     align-items: center;
-    gap: clamp(34px, 5vw, 84px);
-    padding-block: clamp(52px, 5vw, 84px);
+    gap: clamp(32px, 5vw, 76px);
+    padding-block: clamp(44px, 4vw, 76px);
   }
   .eyebrow span {
-    color: var(--muted);
+    color: var(--nav-text);
+    border-left: 1px solid var(--control-line);
+    padding-left: 14px;
     letter-spacing: 0;
     text-transform: none;
+    min-width: 0;
   }
   h1 {
-    font-size: min(11.6cqi, 68px);
+    font-size: min(12cqi, 70px);
     line-height: 1.1;
     font-weight: 450;
-    margin: 24px 0 20px;
+    margin: 22px 0 20px;
   }
   h1 span {
     color: var(--accent);
@@ -445,31 +460,113 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     gap: 24px;
     font-size: 14px;
     color: var(--muted);
-    margin-top: 24px;
+    margin-top: 20px;
   }
   .flagship-links a:hover {
     color: var(--accent);
   }
   .ecosystem {
-    padding-top: clamp(36px, 4vw, 64px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+    padding-top: clamp(40px, 4vw, 60px);
   }
-  .ecosystem h2 {
+  #ecosystem,
+  .board-preview,
+  .ecosystem > a:only-of-type {
+    grid-column: 1 / -1;
+  }
+  #ecosystem {
     margin: 0 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  #ecosystem::after {
+    content: '';
+    height: 1px;
+    background: var(--line);
+    flex: 1;
   }
   .ecosystem > a {
-    display: grid;
-    grid-template-columns: minmax(170px, 1fr) 2.4fr auto;
-    align-items: center;
-    column-gap: 24px;
-    padding: 26px 0;
-    border-top: 1px solid var(--line);
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 14px;
+    padding: clamp(22px, 2.2vw, 32px);
+    padding-right: 37%;
+    border: 1px solid var(--line);
+    border-radius: var(--ui-radius);
+    background: linear-gradient(110deg, var(--ui-panel) 20%, var(--surface));
+    overflow: hidden;
   }
-  .ecosystem > a:last-child,
-  .board-preview {
+  .illustration {
+    pointer-events: none;
+    position: absolute;
+    width: 41%;
+    top: 50%;
+    right: -3%;
+    z-index: -1;
+    transform: translateY(-50%);
+    transition: transform 0.36s ease-out;
+  }
+  .ecosystem > a:is(:hover, :focus-visible) {
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  }
+  .ecosystem > a:is(:hover, :focus-visible) .illustration {
+    transform: translate(-4%, -50%);
+  }
+  .project-name {
+    font-size: clamp(24px, 2.2vw, 32px);
+    font-weight: 550;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+  }
+  .summary {
+    color: var(--nav-text);
+    font-size: 15px;
+    line-height: 1.6;
+    max-width: 48ch;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+  .destination {
+    margin-top: auto;
+    padding-top: 12px;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 550;
+  }
+  .destination span {
+    display: inline-block;
+    margin-left: 8px;
+    transition: transform 0.2s;
+  }
+  .ecosystem a:is(:hover, :focus-visible) .destination span {
+    transform: translateX(4px);
+  }
+  .board-preview summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    gap: 8px;
+    color: var(--nav-text);
+    font-size: 14px;
+    margin-left: calc(50% + 10px);
     border-bottom: 1px solid var(--line);
   }
-  .board-preview {
-    padding-bottom: 16px;
+  .board-preview summary::-webkit-details-marker {
+    display: none;
+  }
+  .board-preview summary:hover,
+  .board-preview[open] summary {
+    color: var(--accent);
+  }
+  .board-preview[open] summary {
+    margin-bottom: 18px;
   }
   .board-image {
     display: inline-block;
@@ -481,38 +578,11 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
   .board-image:hover {
     text-decoration: underline;
   }
-  .board-preview summary {
-    color: var(--accent);
-    font-size: 14px;
-    min-height: 44px;
-    padding-block: 10px;
-  }
-  .project-name {
-    font-size: clamp(20px, 1.75vw, 26px);
-    font-weight: 550;
-    letter-spacing: -0.03em;
-  }
-  .summary {
-    color: var(--nav-text);
-    font-size: 15px;
-    line-height: 1.65;
-  }
-  .destination {
-    color: var(--accent);
-    font-size: 14px;
-    font-weight: 500;
-  }
-  .destination span {
-    margin-left: 10px;
-  }
-  .ecosystem a:is(:hover, :focus-visible) .project-name {
-    color: var(--accent);
-  }
   .hero-description {
-    max-width: 425px;
+    max-width: 45ch;
     font-size: clamp(16px, 1.25vw, 18px);
     color: var(--intro);
-    line-height: 1.7;
+    line-height: 1.65;
     text-wrap: pretty;
   }
   .hero-actions {
@@ -529,14 +599,14 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     min-height: 52px;
     padding: 13px 23px;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: 6px;
     font-size: 14px;
     font-weight: 600;
     color: var(--color-ink);
   }
   .button-primary {
     color: var(--primary-foreground);
-    background: linear-gradient(var(--primary), #b22234);
+    background: var(--primary);
     border-color: #d54049;
   }
   .button-primary:hover {
@@ -562,7 +632,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     transform: translateY(3px);
   }
   .projects-section {
-    padding-block: 60px;
+    padding-block: 48px 24px;
   }
   .section-heading {
     display: flex;
@@ -572,7 +642,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     margin-bottom: 30px;
   }
   h2 {
-    font-size: clamp(24px, 3vw, 40px);
+    font-size: clamp(22px, 2.3vw, 32px);
     font-weight: 500;
     line-height: 1.2;
     margin-top: 12px;
@@ -607,9 +677,8 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
       monospace;
   }
   .project-title {
-    font-size: clamp(22px, 2.4vw, 34px);
+    font-size: clamp(20px, 2vw, 28px);
     font-weight: 500;
-    text-transform: uppercase;
     overflow-wrap: anywhere;
     margin-right: auto;
     transition: transform 0.22s;
@@ -628,7 +697,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     color: var(--accent);
   }
   .project-row[open] {
-    border-top: 1px solid var(--accent);
+    box-shadow: inset 0 1px var(--accent);
   }
   .project-row .release-version {
     color: var(--muted);
@@ -695,7 +764,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     display: grid;
     grid-template-columns: 1.5fr 1fr;
     gap: 56px;
-    padding-block: 76px;
+    padding-block: 52px 72px;
   }
   .compact h2 {
     font-size: 28px;
@@ -784,7 +853,8 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     justify-content: space-between;
     gap: 10px;
     margin-top: 28px;
-    font-size: 12px;
+    font-size: 14px;
+    font-weight: 500;
   }
   .library-card > a:hover {
     color: var(--accent);
@@ -862,8 +932,8 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
   }
   .more-grid p {
     color: var(--muted);
-    font-size: 12px;
-    line-height: 1.8;
+    font-size: 14px;
+    line-height: 1.65;
     margin-top: 10px;
   }
   @media (max-width: 1000px) {
@@ -878,22 +948,23 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
   @media (max-width: 800px) {
     .hero-copy {
       grid-template-columns: minmax(0, 1fr);
-      padding-block: 42px;
+      padding-block: 36px 26px;
       gap: 28px;
     }
     .hero .eyebrow {
       font-size: 12px;
     }
     h1 {
-      font-size: min(10vw, 66px);
+      font-size: min(11.6cqi, 66px);
       margin-block: 12px 22px;
     }
     .hero-description {
-      max-width: 46ch;
+      max-width: 54ch;
     }
     .hero-actions {
       gap: 10px;
       margin-top: 24px;
+      max-width: 435px;
     }
     .button {
       font-size: 13px;
@@ -934,16 +1005,18 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     .card-number {
       display: none;
     }
-    .ecosystem > a {
-      grid-template-columns: 1fr auto;
-      row-gap: 8px;
-      padding-block: 20px;
+    .ecosystem {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
     }
-    .summary {
-      grid-area: 2/1/3/-1;
+    #ecosystem {
+      margin-bottom: 6px;
     }
-    .destination {
-      font-size: 13px;
+    .board-preview summary {
+      margin: -8px 0 0;
+    }
+    .illustration {
+      max-width: 250px;
     }
     .updates-grid {
       grid-template-columns: 1fr;
@@ -966,12 +1039,20 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
   }
   @media (max-width: 460px) {
     .ecosystem > a {
-      display: flex;
-      flex-direction: column;
-      align-items: start;
+      padding: 20px;
+      gap: 12px;
+    }
+    .illustration {
+      top: 0;
+      width: min(32%, 104px);
+      transform: translateY(-20%);
+      mask-image: linear-gradient(black 57%, transparent 84%);
+    }
+    .ecosystem > a:is(:hover, :focus-visible) .illustration {
+      transform: translate(-3%, -20%);
     }
     .destination {
-      margin-top: 6px;
+      padding-top: 4px;
     }
     .hero-actions .button {
       gap: 8px;
@@ -986,8 +1067,10 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
       font-size: 11px;
       letter-spacing: 0.08em;
     }
-    .hero-actions {
-      flex-direction: column;
+    .hero-actions .button {
+      font-size: 12px;
+      gap: 6px;
+      padding-inline: 8px;
     }
 
     .more-grid {

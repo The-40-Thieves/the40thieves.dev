@@ -1,12 +1,18 @@
 ---
+import VaultMap from './VaultMap.astro';
 import VaultExplorer from './VaultExplorer.astro';
+interface Props {
+  featured?: boolean;
+}
+const { featured = false } = Astro.props;
+
 /** A local, read-only example based on Reliquary's two-session memory demo. */
 const views = ['Graph', 'Note', 'Recall'];
 const source =
   'https://github.com/The-40-Thieves/reliquary-tc/blob/main/docs/public/demo/memory-two-sessions-storyboard.svg';
 ---
 
-<fieldset class="memory">
+<fieldset class:list={['memory', { featured }]}>
   <legend class="sr-only">Reliquary memory demo</legend>
   <div class="toolbar">
     <span class="name">
@@ -34,51 +40,7 @@ const source =
   </div>
   <div class="preview">
     <div class="graph">
-      <svg
-        viewBox="0 0 500 255"
-        role="img"
-        aria-label="Coffee Brewing Methods links to Tea Brewing Methods and Proper Grinding Technique. The coffee note mentions pour over and French press."
-      >
-        <g fill="none" stroke="currentColor">
-          <path d="M226 112L105 57M226 112L128 194M226 112L374 185M226 112L388 48" />
-          <path
-            opacity=".5"
-            stroke-dasharray="3 5"
-            d="M105 57L51 124L128 194M388 48L447 112L374 185M105 57L170 20M374 185L295 230"
-          />
-        </g>
-        <g fill="currentColor">
-          <circle cx="51" cy="124" r="3" />
-          <circle cx="447" cy="112" r="3" />
-          <circle cx="170" cy="20" r="3" />
-          <circle cx="295" cy="230" r="3" />
-          <circle cx="105" cy="57" r="5" />
-          <circle cx="388" cy="48" r="5" />
-        </g>
-        <g fill="var(--accent)">
-          <circle cx="128" cy="194" r="7" />
-          <circle cx="374" cy="185" r="7" />
-        </g>
-        <circle cx="226" cy="112" r="19" fill="var(--red)" opacity=".17" />
-        <circle cx="226" cy="112" r="10" fill="var(--red)" />
-        <g text-anchor="middle">
-          <text x="105" y="40">
-            Pour over
-          </text>
-          <text x="388" y="31">
-            French press
-          </text>
-          <text x="226" y="146" class="seed">
-            Coffee Brewing Methods
-          </text>
-          <text x="128" y="221">
-            Proper Grinding Technique
-          </text>
-          <text x="374" y="212">
-            Tea Brewing Methods
-          </text>
-        </g>
-      </svg>
+      <VaultMap />
     </div>
     <div class="note">
       <small>Session 01 · Saved note</small>
@@ -159,32 +121,17 @@ const source =
     outline: 2px solid var(--accent);
   }
   .preview {
-    min-height: max(228px, 51cqi);
+    min-height: max(228px, 61cqi);
     display: grid;
     align-items: center;
   }
-  .graph svg {
-    width: 100%;
-    color: var(--muted);
-  }
+
   .preview .graph {
     background: radial-gradient(
         color-mix(in srgb, var(--muted) 18%, transparent) 0.7px,
         transparent 0.9px
       )
       center / 15px 15px;
-  }
-  text {
-    fill: var(--nav-text);
-    font-size: 14px;
-    stroke: var(--canvas);
-    stroke-width: 5;
-    paint-order: stroke;
-  }
-  .seed {
-    fill: var(--color-ink);
-    font-size: 16px;
-    font-weight: 600;
   }
   .preview :is(.note, .recall) {
     padding: 24px 7%;
@@ -209,6 +156,7 @@ const source =
     border-top: 1px solid var(--line);
     padding-block: 13px;
     color: var(--muted);
+    min-height: 66px;
   }
   .caption a {
     white-space: nowrap;
@@ -219,6 +167,81 @@ const source =
   .memory:not(:has([value='Note']:checked)) .note,
   .memory:not(:has([value='Recall']:checked)) .recall {
     display: none;
+  }
+  .featured {
+    --canvas: var(--header);
+    background: transparent;
+    border: 0;
+    position: relative;
+  }
+  .featured .toolbar,
+  .featured .caption {
+    padding: 6px 0;
+    border-color: var(--control-line);
+  }
+  .featured .toolbar {
+    padding-top: 0;
+  }
+  .featured .caption {
+    padding-bottom: 0;
+    min-height: 48px;
+  }
+  .featured .name {
+    gap: 10px;
+  }
+  .featured .views {
+    margin-right: -8px;
+    gap: 6px;
+  }
+  .featured label {
+    position: relative;
+    background: transparent;
+    font-weight: 500;
+    padding-inline: 8px;
+    transition: color 160ms ease;
+  }
+  .featured label::after {
+    content: '';
+    position: absolute;
+    inset: auto 6px -7px;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transition: transform 0.2s ease;
+  }
+  .featured label:has(:checked)::after {
+    transform: scaleX(1);
+  }
+  .featured .preview {
+    position: relative;
+    isolation: isolate;
+  }
+  .featured .preview::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 -15%;
+    background: radial-gradient(
+        color-mix(in srgb, var(--muted) 24%, transparent) 0.75px,
+        transparent 1px
+      )
+      center / 18px 18px;
+    mask-image: radial-gradient(ellipse, #000 38%, transparent 74%);
+  }
+  .featured .preview .graph {
+    background: none;
+  }
+  .featured .preview :is(.note, .recall) {
+    border-left: 2px solid var(--red);
+    margin: 4%;
+    padding-block: 12px;
+    animation: read-in 0.24s ease-out;
+  }
+  @keyframes read-in {
+    from {
+      opacity: 0.2;
+      transform: translateY(6px);
+    }
   }
   @container (max-width: 420px) {
     .name svg {
@@ -231,14 +254,13 @@ const source =
     label {
       padding: 12px 7px;
     }
-    .preview {
-      min-height: 220px;
+    .featured .preview :is(.note, .recall) {
+      margin: 0;
+      padding-inline: 5%;
+      gap: 9px;
     }
-    text {
-      font-size: 17px;
-    }
-    .seed {
-      font-size: 19px;
+    .preview :is(.note, .recall) {
+      overflow-wrap: anywhere;
     }
   }
 </style>
