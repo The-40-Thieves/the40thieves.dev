@@ -25,6 +25,27 @@ test('only canonical Mintlify pages from the docs host become destinations', () 
   expect(projectGuides('codecalc', pages).links).toEqual([]);
 });
 
+test('CI rebuilds refresh the index while public guide links stay canonical', async () => {
+  vi.stubEnv('HUB_DOCS_FIXTURE', undefined);
+  vi.stubEnv('HUB_GITHUB_FIXTURE', undefined);
+  vi.stubEnv('GITHUB_RUN_ID', '123');
+  vi.stubEnv('GITHUB_RUN_ATTEMPT', '1');
+  const request = vi.fn(() =>
+    Promise.resolve(new Response('- [Preview](' + docsHome + 'caravanserai/index.md)')),
+  );
+  vi.stubGlobal('fetch', request);
+  try {
+    expect((await mintlifyLoader())[0].href).toBe(docsHome + 'caravanserai');
+    expect(request).toHaveBeenCalledWith(docsHome + 'llms.txt?build=123-1', expect.anything());
+    vi.stubEnv('GITHUB_RUN_ATTEMPT', '2');
+    await mintlifyLoader();
+    expect(request).toHaveBeenCalledWith(docsHome + 'llms.txt?build=123-2', expect.anything());
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
+});
+
 test('a docs outage does not fail a hub build', async () => {
   vi.stubEnv('HUB_DOCS_FIXTURE', undefined);
   vi.stubEnv('HUB_GITHUB_FIXTURE', undefined);
