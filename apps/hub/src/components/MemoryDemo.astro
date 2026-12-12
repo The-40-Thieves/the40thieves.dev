@@ -1,0 +1,244 @@
+---
+import VaultExplorer from './VaultExplorer.astro';
+/** A local, read-only example based on Reliquary's two-session memory demo. */
+const views = ['Graph', 'Note', 'Recall'];
+const source =
+  'https://github.com/The-40-Thieves/reliquary-tc/blob/main/docs/public/demo/memory-two-sessions-storyboard.svg';
+---
+
+<fieldset class="memory">
+  <legend class="sr-only">Reliquary memory demo</legend>
+  <div class="toolbar">
+    <span class="name">
+      <svg
+        aria-hidden="true"
+        width="17"
+        height="17"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+      >
+        <path d="M5 4h14v16H5zM9 4v16M12 9h4" />
+      </svg>
+      Sample vault
+    </span>
+    <div class="views">
+      {views.map((view, i) => (
+        <label>
+          <input type="radio" name="memory-view" value={view} class="sr-only" checked={i === 0} />
+          {view}
+        </label>
+      ))}
+    </div>
+  </div>
+  <div class="preview">
+    <div class="graph">
+      <svg
+        viewBox="0 0 500 255"
+        role="img"
+        aria-label="Coffee Brewing Methods links to Tea Brewing Methods and Proper Grinding Technique. The coffee note mentions pour over and French press."
+      >
+        <g fill="none" stroke="currentColor">
+          <path d="M226 112L105 57M226 112L128 194M226 112L374 185M226 112L388 48" />
+          <path
+            opacity=".5"
+            stroke-dasharray="3 5"
+            d="M105 57L51 124L128 194M388 48L447 112L374 185M105 57L170 20M374 185L295 230"
+          />
+        </g>
+        <g fill="currentColor">
+          <circle cx="51" cy="124" r="3" />
+          <circle cx="447" cy="112" r="3" />
+          <circle cx="170" cy="20" r="3" />
+          <circle cx="295" cy="230" r="3" />
+          <circle cx="105" cy="57" r="5" />
+          <circle cx="388" cy="48" r="5" />
+        </g>
+        <g fill="var(--accent)">
+          <circle cx="128" cy="194" r="7" />
+          <circle cx="374" cy="185" r="7" />
+        </g>
+        <circle cx="226" cy="112" r="19" fill="var(--red)" opacity=".17" />
+        <circle cx="226" cy="112" r="10" fill="var(--red)" />
+        <g text-anchor="middle">
+          <text x="105" y="40">
+            Pour over
+          </text>
+          <text x="388" y="31">
+            French press
+          </text>
+          <text x="226" y="146" class="seed">
+            Coffee Brewing Methods
+          </text>
+          <text x="128" y="221">
+            Proper Grinding Technique
+          </text>
+          <text x="374" y="212">
+            Tea Brewing Methods
+          </text>
+        </g>
+      </svg>
+    </div>
+    <div class="note">
+      <small>Session 01 · Saved note</small>
+      <strong>Coffee Brewing Methods</strong>
+      <p>Pour over provides more flavor clarity than French press.</p>
+      <span>Linked to [[Tea Brewing Methods]]</span>
+    </div>
+    <div class="recall">
+      <small>Session 02 · New conversation</small>
+      <strong>Find my notes on French press</strong>
+      <code>search_text("French press")</code>
+      <p>
+        1 match in <b>Coffee Brewing Methods</b>
+      </p>
+    </div>
+  </div>
+  <div class="caption">
+    <div class="graph">
+      <VaultExplorer />
+    </div>
+    <span class="note">The vault keeps the original file.</span>
+    <span class="recall">A new session finds the same note.</span>
+    <a href={source}>
+      Source <span aria-hidden="true">↗</span>
+    </a>
+  </div>
+</fieldset>
+
+<style>
+  .memory {
+    --canvas: var(--ui-panel);
+    min-width: 0;
+    background: var(--canvas);
+    border: 1px solid var(--control-line);
+    border-radius: 10px;
+    font: 13px/1.5 var(--font-sans);
+    color: var(--nav-text);
+    container-type: inline-size;
+  }
+  .toolbar,
+  .caption,
+  .name,
+  .views {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .toolbar,
+  .caption {
+    justify-content: space-between;
+    padding: 8px 4%;
+    border-bottom: 1px solid var(--line);
+  }
+  .name {
+    font-weight: 550;
+    color: var(--color-ink);
+  }
+  .name svg,
+  .caption a:hover {
+    color: var(--accent);
+  }
+  .views {
+    gap: 2px;
+  }
+  label {
+    padding: 9px 12px;
+    cursor: pointer;
+    border-radius: 5px;
+  }
+  label:hover {
+    color: var(--color-ink);
+  }
+  label:has(:checked) {
+    background: var(--surface);
+    color: var(--accent);
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+  }
+  .preview {
+    min-height: max(228px, 51cqi);
+    display: grid;
+    align-items: center;
+  }
+  .graph svg {
+    width: 100%;
+    color: var(--muted);
+  }
+  .preview .graph {
+    background: radial-gradient(
+        color-mix(in srgb, var(--muted) 18%, transparent) 0.7px,
+        transparent 0.9px
+      )
+      center / 15px 15px;
+  }
+  text {
+    fill: var(--nav-text);
+    font-size: 14px;
+    stroke: var(--canvas);
+    stroke-width: 5;
+    paint-order: stroke;
+  }
+  .seed {
+    fill: var(--color-ink);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .preview :is(.note, .recall) {
+    padding: 24px 7%;
+    display: grid;
+    gap: 12px;
+    font-size: clamp(14px, 3cqi, 16px);
+  }
+  strong {
+    color: var(--color-ink);
+    font-size: 1.25em;
+  }
+  small,
+  code,
+  .note span {
+    color: var(--accent);
+    font:
+      13px/1.5 ui-monospace,
+      monospace;
+  }
+  .caption {
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding-block: 13px;
+    color: var(--muted);
+  }
+  .caption a {
+    white-space: nowrap;
+    color: var(--nav-text);
+    padding-block: 3px;
+  }
+  .memory:not(:has([value='Graph']:checked)) .graph,
+  .memory:not(:has([value='Note']:checked)) .note,
+  .memory:not(:has([value='Recall']:checked)) .recall {
+    display: none;
+  }
+  @container (max-width: 420px) {
+    .name svg {
+      display: none;
+    }
+    .toolbar,
+    .caption {
+      font-size: 12px;
+    }
+    label {
+      padding: 12px 7px;
+    }
+    .preview {
+      min-height: 220px;
+    }
+    text {
+      font-size: 17px;
+    }
+    .seed {
+      font-size: 19px;
+    }
+  }
+</style>

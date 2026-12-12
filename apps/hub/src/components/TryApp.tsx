@@ -127,6 +127,7 @@ export default function TryApp() {
   );
   const [tier, setTier] = useState<Tier>(tierFor(undefined));
   const [cache, setCache] = useState<ResultCache | null>(null);
+  const [keysReady, setKeysReady] = useState(false);
   const [llmKey, setLlmKey] = useState('');
   const [coreKey, setCoreKey] = useState('');
   const [provider, setProvider] = useState<Provider>('anthropic');
@@ -151,6 +152,7 @@ export default function TryApp() {
     setLlmKey(store.get(LLM_KEY));
     setCoreKey(store.get('core'));
     setPersist(store.persisted);
+    setKeysReady(true);
     const saved = providerOf(store.get(LLM_KEY));
     if (saved !== null) {
       setProvider(saved);
@@ -364,7 +366,7 @@ export default function TryApp() {
 
   return (
     <div className="mt-8 space-y-10">
-      <section aria-labelledby="keys-heading">
+      <fieldset disabled={!keysReady} aria-labelledby="keys-heading" className="min-w-0">
         <h2 id="keys-heading" className="text-2xl font-semibold">
           Your keys
         </h2>
@@ -458,7 +460,7 @@ export default function TryApp() {
             Forget keys
           </button>
         </div>
-      </section>
+      </fieldset>
 
       <section aria-labelledby="search-heading">
         <h2 id="search-heading" className="text-2xl font-semibold">

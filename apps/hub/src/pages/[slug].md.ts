@@ -1,7 +1,7 @@
-import type { ProjectEntry } from '@the40thieves/schemas';
 import { getCollection } from 'astro:content';
 
-import { markdownResponse, projectTwin } from '../lib/twins.ts';
+import { twinAt } from '../lib/all-twins.ts';
+import { markdownResponse } from '../lib/twins.ts';
 
 import type { APIContext } from 'astro';
 
@@ -10,9 +10,9 @@ export async function getStaticPaths() {
   const entries = await getCollection('projects');
   return entries
     .filter((entry) => entry.data.listed && entry.data.hub)
-    .map((entry) => ({ params: { slug: entry.data.slug }, props: { project: entry.data } }));
+    .map((entry) => ({ params: { slug: entry.data.slug } }));
 }
 
-export function GET({ props }: APIContext<{ project: ProjectEntry }>): Response {
-  return markdownResponse(projectTwin(props.project, __BUILD_INFO__));
+export async function GET({ params }: APIContext): Promise<Response> {
+  return markdownResponse(await twinAt('/' + String(params.slug) + '.md'));
 }

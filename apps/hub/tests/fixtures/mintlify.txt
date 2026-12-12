@@ -1,0 +1,12 @@
+- [reliquary-tc](https://docs.the40thieves.dev/reliquary-tc/index.md): A turbocharged Model Context Protocol server for Obsidian.
+- [Installation](https://docs.the40thieves.dev/reliquary-tc/getting-started/install.md): Install the reliquary-tc MCP server via npm, a standalone binary, a one-click .mcpb bundle, or Docker.
+- [Tool Catalog](https://docs.the40thieves.dev/reliquary-tc/tools/tool-catalog.md): The complete, generated list of every MCP tool reliquary-tc exposes — name, access, scopes, and description.
+- [search_text](https://docs.the40thieves.dev/reliquary-tc/tools/reference/search_text.md): Literal text search across vault notes (BM25-ranked).
+- [Configuration Reference](https://docs.the40thieves.dev/reliquary-tc/configuration/config-reference.md): Every configuration key, its type, default, and whether it's required — generated from the Zod schema.
+- [Embedding CodeCalc](https://docs.the40thieves.dev/codecalc/embedding.md)
+- [The codecalc result contract](https://docs.the40thieves.dev/codecalc/contract/index.md)
+- [Deploying a strict execution backend](https://docs.the40thieves.dev/codecalc/deployment/index.md)
+- [Answer/citation eval](https://docs.the40thieves.dev/alexandria-mcp/answer-eval.md)
+- [Cloudflare integration guide](https://docs.the40thieves.dev/alexandria-mcp/cloudflare.md)
+- [Sources](https://docs.the40thieves.dev/alexandria-mcp/sources.md)
+- [ForgeAudio (audio-forge) — Complete Architecture, DSP Mathematics & Engineering Guide](https://docs.the40thieves.dev/audio-forge/architecture_and_engineering_guide.md)

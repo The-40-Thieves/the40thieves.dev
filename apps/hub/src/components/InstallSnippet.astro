@@ -4,6 +4,7 @@ import type { InstallClient } from '@the40thieves/schemas';
 interface Props {
   client: InstallClient;
   snippet: string;
+  project?: string;
 }
 
 const LABELS: Record<InstallClient, string> = {
@@ -13,19 +14,20 @@ const LABELS: Record<InstallClient, string> = {
   vscode: 'VS Code',
 };
 
-const { client, snippet } = Astro.props;
-const id = `install-${client}`;
+const { client, snippet, project } = Astro.props;
+const id = project ? `install-${project}-${client}` : `install-${client}`;
 ---
 
 <div class="mt-4" data-snippet={client}>
   <div class="flex items-baseline justify-between gap-4">
     <h3 class="text-sm font-semibold uppercase tracking-wide" id={`${id}-label`}>
-      {LABELS[client]}
+      {project ? 'Quick install' : LABELS[client]}
     </h3>
     <button
       class="rounded border border-ink/30 px-2 py-0.5 text-sm hover:bg-ink hover:text-paper"
       type="button"
       data-copy={id}
+      aria-live="polite"
       aria-describedby={`${id}-label`}
     >
       Copy
@@ -36,6 +38,22 @@ const id = `install-${client}`;
     tabindex="0"
   ><code id={id}>{snippet}</code></pre>
 </div>
+<style>
+  [data-snippet] {
+    min-width: 0;
+  }
+  [data-snippet] pre {
+    color: var(--accent);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  [data-snippet] button {
+    min-width: 82px;
+  }
+</style>
 
 <script>
   // Bundled by Astro, so it is hashed into the CSP; no inline handlers.

@@ -10,6 +10,8 @@ import {
   figureBlockSchema,
   INSTALL_CLIENTS,
   type ChangelogPost,
+  type HubHome,
+  type ProjectShowcase,
   type DesignLibrary,
   type InstallClient,
   type Manifest,
@@ -19,7 +21,8 @@ import {
 } from '@the40thieves/schemas';
 import { z } from 'zod';
 
-import { imageUrl } from './cloudinary.ts';
+import { catalog } from './catalog.ts';
+import { demoUrl, imageUrl } from './cloudinary.ts';
 import { byCategory, hostOf, USE_NOTES, useSummary } from './design-library.ts';
 import { byCluster, keyText, ROUTE_NOTES, routeSummary, upstreamTreeUrl } from './sources.ts';
 import { CONNECT_ORIGINS } from './try/relay.ts';
@@ -155,7 +158,7 @@ export function portableTextToMarkdown(blocks: readonly unknown[] | null): strin
         throw new Error(`figure is not renderable\n${z.prettifyError(parsed.error)}`);
       }
       const { asset, alt, caption } = parsed.data;
-      const image = `![${alt}](${imageUrl(asset.public_id, FIGURE_WIDTH)})`;
+      const image = `![${alt}](${imageUrl(asset, FIGURE_WIDTH)})`;
       out.push(caption ? `${image}\n\n_${caption}_` : image);
       inList = false;
       continue;
@@ -180,7 +183,12 @@ export function portableTextToMarkdown(blocks: readonly unknown[] | null): strin
 }
 
 /** `/codecalc.md`: the product page's twin. */
-export function projectTwin(project: ProjectEntry, build: BuildInfo): string {
+export function projectTwin(
+  project: ProjectEntry,
+  build: BuildInfo,
+  showcase?: ProjectShowcase,
+  posts: ChangelogPost[] = [],
+): string {
   const hub = project.hub;
   if (!hub) throw new Error(`${project.name} has no hub data`);
   const page = `${build.site}/${project.slug}/`;
@@ -193,11 +201,34 @@ export function projectTwin(project: ProjectEntry, build: BuildInfo): string {
   const lines = [
     `# ${project.name}`,
     '',
-    `> ${hub.tagline}`,
+    `> ${showcase?.summary ?? hub.tagline}`,
     '',
     `HTML version: ${page}`,
     `Repository: ${project.url}`,
     '',
+  ];
+  const body = portableTextToMarkdown(showcase?.body ?? null);
+  if (body || showcase?.gallery?.length) {
+    lines.push('## Project showcase', '');
+    if (body) lines.push(body, '');
+    for (const item of showcase?.gallery ?? []) {
+      const video = item.kind === 'video';
+      const url = video ? demoUrl(item) : imageUrl(item, FIGURE_WIDTH);
+      lines.push((video ? '' : '!') + '[' + item.alt + '](' + url + ')', '');
+      if (item.caption) lines.push(item.caption, '');
+    }
+  }
+  const updates = posts
+    .filter((p) => p.project === project.slug)
+    .sort((a, b) => b.published_at.localeCompare(a.published_at))
+    .slice(0, 4);
+  if (updates.length) {
+    lines.push('## Project updates', '');
+    for (const post of updates)
+      lines.push(`- [${post.title}](${build.site}/changelog/#${post.slug})`);
+    lines.push('');
+  }
+  lines.push(
     '## Measured',
     '',
     hub.claim.text,
@@ -206,7 +237,7 @@ export function projectTwin(project: ProjectEntry, build: BuildInfo): string {
     '',
     '## Install',
     '',
-  ];
+  );
   for (const client of INSTALL_CLIENTS) {
     const snippet = hub.install[client];
     if (snippet) lines.push(`### ${client}`, '', fence(snippet, FENCE_LANG[client]), '');
@@ -261,11 +292,13 @@ export function indexTwin(
   entries: ProjectEntry[],
   spotlight: Spotlight | null,
   build: BuildInfo,
+  home?: HubHome,
+  showcases: ReadonlyMap<string, ProjectShowcase> = new Map(),
+  posts: ChangelogPost[] = [],
 ): string {
   const site = build.site;
   const sorted = [...entries].sort((a, b) => a.slug.localeCompare(b.slug));
-  const listed = sorted.filter((entry) => entry.listed && entry.hub);
-  const unlisted = sorted.filter((entry) => !entry.listed);
+  const { listed, projects, other: unlisted } = catalog(sorted);
   const releases = sorted
     .flatMap((entry) => (entry.release ? [{ entry, release: entry.release }] : []))
     .sort((a, b) => b.release.published_at.localeCompare(a.release.published_at))
@@ -290,20 +323,43 @@ export function indexTwin(
         : null);
     lines.push('## Spotlight', '', `**${spotlight.title}** (${day(spotlight.published_at)})`, '');
     if (spotlight.image) {
-      lines.push(
-        `![${spotlight.image.alt}](${imageUrl(spotlight.image.public_id, FIGURE_WIDTH)})`,
-        '',
-      );
+      lines.push(`![${spotlight.image.alt}](${imageUrl(spotlight.image, FIGURE_WIDTH)})`, '');
     }
     lines.push(spotlight.summary, '');
     const body = portableTextToMarkdown(spotlight.body);
     if (body) lines.push(body, '');
     if (href) lines.push(`Read more: ${href}`, '');
   }
+  if (home?.intro) lines.push(home.intro, '');
+  if (home?.team?.length) {
+    lines.push('## Team', '');
+    for (const member of home.team)
+      lines.push(
+        `- ${member.name} — ${member.role}${member.bio ? ' — ' + member.bio : ''}${member.link ? ' (' + member.link + ')' : ''}`,
+      );
+    lines.push('');
+  }
+  const stories = posts
+    .filter((p) => p.category && p.category !== 'Update')
+    .sort((a, b) => b.published_at.localeCompare(a.published_at))
+    .slice(0, 3);
+  if (stories.length) {
+    lines.push('## From the team', '');
+    for (const post of stories)
+      lines.push(`- [${post.title}](${site}/changelog/#${post.slug}) — ${post.summary}`);
+    lines.push('');
+  }
   lines.push('## Projects', '');
-  for (const entry of listed) {
+  for (const entry of projects) {
+    const summary = showcases.get(entry.slug)?.summary;
+    if (!entry.listed) {
+      lines.push(
+        `- [${entry.name}](${entry.url}) (in development) — ${summary ?? entry.description ?? 'Agent coordination'}`,
+      );
+      continue;
+    }
     lines.push(
-      `- [${entry.name}](${site}/${entry.slug}.md): ${entry.hub?.tagline ?? entry.description ?? entry.name} (HTML: ${site}/${entry.slug}/, repository: ${entry.url})`,
+      `- [${entry.name}](${site}/${entry.slug}.md): ${summary ?? entry.hub?.tagline ?? entry.description ?? entry.name} (HTML: ${site}/${entry.slug}/, repository: ${entry.url})`,
     );
   }
   if (releases.length > 0) {

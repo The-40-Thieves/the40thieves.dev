@@ -2,15 +2,37 @@
   "data": {
     "organization": {
       "repositories": {
-        "totalCount": 9,
+        "totalCount": 13,
         "nodes": [
+          {
+            "name": ".github",
+            "description": "Org-wide community files for The 40 Thieves: contributing, security policy, code of conduct, issue forms, reusable workflows",
+            "url": "https://github.com/The-40-Thieves/.github",
+            "homepageUrl": null,
+            "stargazerCount": 0,
+            "licenseInfo": null,
+            "repositoryTopics": {
+              "nodes": []
+            },
+            "defaultBranchRef": {
+              "name": "main",
+              "target": {
+                "oid": "50d2f73e3e9b6e10ab95bf88c195a2ac7958e0a5",
+                "committedDate": "2026-12-10T00:58:09Z"
+              }
+            },
+            "latestRelease": null,
+            "readme": null,
+            "hub": null,
+            "server": null,
+            "mcpb": null
+          },
           {
             "name": "aetheris-rs",
             "description": null,
             "url": "https://github.com/The-40-Thieves/aetheris-rs",
             "homepageUrl": null,
             "stargazerCount": 0,
-            "isArchived": false,
             "licenseInfo": null,
             "repositoryTopics": {
               "nodes": []
@@ -18,8 +40,8 @@
             "defaultBranchRef": {
               "name": "master",
               "target": {
-                "oid": "826b33fe0ba5a05a3003e7ee5e42a92ccc64f1ac",
-                "committedDate": "2026-07-09T10:18:00Z"
+                "oid": "3c0b185fd277add1cfee08371b8cde57fedeaf23",
+                "committedDate": "2026-12-10T00:58:21Z"
               }
             },
             "latestRelease": null,
@@ -31,12 +53,38 @@
             "mcpb": null
           },
           {
+            "name": "agent-graph",
+            "description": "Cross-agent session graph: turns Claude Code, Codex and Antigravity transcripts into one queryable DuckDB store. Answers what every agent ever did to a file. Incremental refresh, provenance-labelled file touches, secrets redacted.",
+            "url": "https://github.com/The-40-Thieves/agent-graph",
+            "homepageUrl": null,
+            "stargazerCount": 1,
+            "licenseInfo": {
+              "spdxId": "Apache-2.0"
+            },
+            "repositoryTopics": {
+              "nodes": []
+            },
+            "defaultBranchRef": {
+              "name": "main",
+              "target": {
+                "oid": "de935fffd426578fd29700938721c747427bbe84",
+                "committedDate": "2026-12-11T08:13:09Z"
+              }
+            },
+            "latestRelease": null,
+            "readme": {
+              "text": "# agent-graph\n\nTurns Claude Code, Codex, Antigravity, Hermes, Grok Build, Muse Code, Factory Droid, Claude Desktop, OpenCode, GitHub Copilot CLI, Gemini CLI, Cursor, Qwen Code, Junie, and chat export transcripts into one queryable graph, so you can ask questions that span every harness — above all *\"what has ever happened to this file, by any agent?\"*, which no single vendor's history can answer.\n\n## Run it\n\nCargo workspace with three crates:\n\n- `agent-graph-core` (`crates/agent-graph-core`): schema (`v1`/`v2`/`v3`), 15 harness adapters, path/tool/provenance derivations, tiered redaction, DuckDB `2.0.1` (`bundled`) + SQLite (`rusqlite` bundled) storage readers, and incremental manifest planning\n- `agent-graph` (`crates/agent-graph`): CLI binary (`discover`, `extract`, `migrate`, `report`, `status`, `storage`, `forget`, `mirror`, `quarantine`, `stats`, `sync-pull`, `session-slice`)\n- `agent-graph-mcp` (`crates/agent-graph-mcp`): standalone `rmcp` stdio MCP server (`10` root-isolated tools with token budgets and trust tiers)\n\n```powershell\ncargo build --release --workspace\n.\\target\\release\\agent-graph.exe discover               # auto-detect vendor session roots on Linux/Windows/macOS\n.\\target\\release\\agent-graph.exe extract                # full build\n.\\target\\release\\agent-graph.exe extract --incremental  # just the delta\n.\\target\\release\\agent-graph.exe status                 # manifest + DB counts\n.\\target\\release\\agent-graph.exe report                 # summary tables\n.\\ta\n[truncated for the fixture]\n"
+            },
+            "hub": null,
+            "server": null,
+            "mcpb": null
+          },
+          {
             "name": "alexandria-mcp",
             "description": "152-source digital library MCP server. Natural-language search, full-text reading, and cited answers across academic papers, books, law, government records, security advisories, news, and developer docs.",
             "url": "https://github.com/The-40-Thieves/alexandria-mcp",
-            "homepageUrl": "https://github.com/The-40-Thieves/alexandria-mcp",
+            "homepageUrl": "https://the40thieves.dev/alexandria-mcp/",
             "stargazerCount": 3,
-            "isArchived": false,
             "licenseInfo": {
               "spdxId": "MIT"
             },
@@ -77,8 +125,8 @@
             "defaultBranchRef": {
               "name": "main",
               "target": {
-                "oid": "5950776733a3636cd5e3457f6536bda7f351c55c",
-                "committedDate": "2026-10-28T10:16:31Z"
+                "oid": "2d782ab0a2b932ab07d25782c7f5783b801cde52",
+                "committedDate": "2026-11-17T09:45:28Z"
               }
             },
             "latestRelease": {
@@ -92,7 +140,9 @@
             "readme": {
               "text": "# Alexandria\n\n[![npm version](https://img.shields.io/npm/v/@the-40-thieves/alexandria-mcp.svg)](https://www.npmjs.com/package/@the-40-thieves/alexandria-mcp)\n[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)\n[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/The-40-Thieves/alexandria-mcp?utm_source=badge)\n[![Install in Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](cursor://anysphere.cursor-deeplink/mcp/install?name=alexandria&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkB0aGUtNDAtdGhpZXZlcy9hbGV4YW5kcmlhLW1jcCJdfQ==)\n[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_Server-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=alexandria&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22%40the-40-thieves%2Falexandria-mcp%22%5D%7D)\n[Install in Goose](goose://extension?cmd=npx&arg=-y&arg=%40the-40-thieves%2Falexandria-mcp&id=alexandria&name=Alexandria&description=Query%2C%20read%2C%20and%20ingest%20texts%20from%20152%20public%20digital%20libraries)\n\nA Model Context Protocol (MCP) server for querying, reading, and ingesting texts from 152 public digital libraries. Works with any MCP-compatible client (Claude Desktop, Cursor, VS Code Copilot, etc.).\n\n## Tools\n\n| Tool | Description |\n|---|---|\n| `library_list_sources` | List all 152 sources with descriptions and full-text capabilities\n[truncated for the fixture]\n"
             },
-            "hub": null,
+            "hub": {
+              "text": "{\n  \"$schema\": \"https://the40thieves.dev/schemas/hub.json\",\n  \"tagline\": \"Search, read and cite across 152 public digital libraries from any MCP client: papers, books, law, government records, advisories, news and developer docs.\",\n  \"claim\": {\n    \"text\": \"152 sources in the registry (36 need a key or config), with nDCG@5 of 0.885 and recall@20 of 0.955 on the 81-query routing golden set.\",\n    \"source\": \"https://github.com/The-40-Thieves/alexandria-mcp/blob/main/docs/routing-eval.md\",\n    \"measured_on\": \"2026-11-02\"\n  },\n  \"install\": {\n    \"shell\": \"npx -y @the-40-thieves/alexandria-mcp\",\n    \"claude-code\": \"claude mcp add alexandria -- npx -y @the-40-thieves/alexandria-mcp\",\n    \"cursor\": \"{ \\\"mcpServers\\\": { \\\"alexandria\\\": { \\\"command\\\": \\\"npx\\\", \\\"args\\\": [\\\"-y\\\", \\\"@the-40-thieves/alexandria-mcp\\\"] } } }\",\n    \"vscode\": \"{ \\\"servers\\\": { \\\"alexandria\\\": { \\\"command\\\": \\\"npx\\\", \\\"args\\\": [\\\"-y\\\", \\\"@the-40-thieves/alexandria-mcp\\\"] } } }\"\n  },\n  \"docs\": \"docs/\",\n  \"docs_url\": \"https://docs.the40thieves.dev/alexandria-mcp\",\n  \"listed\": true\n}\n"
+            },
             "server": {
               "text": "{\n  \"$schema\": \"https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json\",\n  \"_meta\": {\n    \"io.modelcontextprotocol.registry/publisher-provided\": {\n      \"environmentVariablesNote\": \"environmentVariables above is a curated subset: the optional, source-specific keys. The full list of environment variables this server reads (transport, provider, and caching settings included) is documented in .env.example in the repository.\"\n    }\n  },\n  \"name\": \"io.github.The-40-Thieves/alexandria-mcp\",\n  \"title\": \"Alexandria\",\n  \"description\": \"Search, read, and cite across 152 libraries: 11 tools, 3 prompts, and a full-text resource.\",\n  \"repository\": {\n    \"url\": \"https://github.com/The-40-Thieves/alexandria-mcp\",\n    \"source\": \"github\",\n    \"id\": \"1233551033\"\n  },\n  \"version\": \"11.0.0\",\n  \"packages\": [\n    {\n      \"registryType\": \"npm\",\n      \"registryBaseUrl\": \"https://registry.npmjs.org\",\n      \"identifier\": \"@the-40-thieves/alexandria-mcp\",\n      \"version\": \"11.0.0\",\n      \"runtimeHint\": \"npx\",\n      \"transport\": {\n        \"type\": \"stdio\"\n      },\n      \"environmentVariables\": [\n        {\n          \"name\": \"OPENAI_API_KEY\",\n          \"description\": \"OpenAI key for routing (library_ask), synthesis (library_answer, library_research), and embeddings (library_ingest). Search and read tools work without it.\",\n          \"isRequired\": false,\n          \"isSecret\": true,\n          \"format\": \"string\"\n        },\n        {\n          \"name\": \"ALEXANDRIA_BASE_URL\",\n          \"description\": \"OpenAI-compatible gateway base URL shared by every LLM role (router, synth, research, embeddings, rerank). Falls back to https://api.openai.com/v1.\",\n          \"isRequired\": false,\n          \"isSecret\": false,\n          \"format\": \"string\",\n          \"placeholder\": \"https://gateway.example.com/v1\"\n        },\n        {\n          \"name\": \"ALEXANDRIA_API_KEY\",\n          \"description\": \"API key paired with ALEXANDRIA_BASE_URL. Falls back to OPENAI_API_KEY.\",\n          \"isRequired\": false,\n          \"isSecret\": true,\n          \"format\": \"string\"\n        },\n        {\n          \"name\": \"CORE_API_KEY\",\n          \"description\": \"Unlocks the core source (CORE, 57M+ open access papers). Free key from core.ac.uk/services/api.\",\n          \"isRequired\": false,\n          \"isSecret\": true,\n          \"format\": \"string\"\n        },\n        {\n          \"name\": \"COURTLISTENER_API_KEY\",\n          \"description\": \"Unlocks the courtlistener source (US federal and state court opinions). Free key from courtlistener.com.\",\n          \"isRequired\": false,\n          \"isSecret\": true,\n          \"format\": \"string\"\n        },\n        {\n          \"name\": \"GOVINFO_API_KEY\",\n          \"description\": \"Unlocks govinfo (Congressional Record, Federal Register, US Code); also accepted by congress and regulations. Free key from api.data.gov.\",\n          \"isRequired\": false,\n          \"isSecret\": true,\n          \"format\": \"string\"\n        },\n        {\n          \"name\": \"GOOGLE_BOOKS_API_KEY\",\n          \"description\": \"Unlocks the googlebooks source (40M+ books). Free key from the Google Cloud Console (Books API).\",\n          \"isRequired\": false,\n          \"isSecret\": true,\n          \"format\": \"string\"\n        },\n        {\n          \"name\": \"GITHUB_TOKEN\",\n          \"description\": \"Unlocks githubsearch and githubmcp (GitHub code search); optional for ghsa and openiti. Public-repo read scope is enough.\",\n          \"isRequired\": false,\n          \"isSecret\": true,\n          \"format\": \"string\"\n        },\n        {\n          \"name\": \"NASA_ADS_API_KEY\",\n          \"description\": \"Unlocks the nasaads source (NASA Astrophysics Data System). Free key from ui.adsabs.harvard.edu.\",\n          \"isRequired\": false,\n          \"isSecret\": true,\n          \"format\": \"string\"\n        },\n        {\n          \"name\": \"EUROPEANA_API_KEY\",\n          \"description\": \"Unlocks the europeana source (50M+ European cultural heritage items). Free key from apis.europeana.eu.\",\n          \"isRequired\": false,\n          \"isSecret\": true,\n          \"format\": \"string\"\n        },\n        {\n          \"name\": \"SEMANTIC_SCHOLAR_API_KEY\",\n          \"description\": \"Optional for semanticscholar and library_recommend; raises the rate limit. Free key from semanticscholar.org/product/api.\",\n          \"isRequired\": false,\n          \"isSecret\": true,\n          \"format\": \"string\"\n        }\n      ]\n    }\n  ]\n}\n"
             },
@@ -102,9 +152,73 @@
             "name": "audio-forge",
             "description": "Open-Source Hybrid Music Production, AI Track Restoration, Vocal Surgery, Music Theory & REAPER 7.82 Mastering Suite in Rust",
             "url": "https://github.com/The-40-Thieves/audio-forge",
-            "homepageUrl": null,
+            "homepageUrl": "https://the40thieves.dev/audio-forge/",
             "stargazerCount": 1,
-            "isArchived": false,
+            "licenseInfo": {
+              "spdxId": "Apache-2.0"
+            },
+            "repositoryTopics": {
+              "nodes": [
+                {
+                  "topic": {
+                    "name": "audio"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "dsp"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "mastering"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "music-production"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "reaper"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "rust"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "wasm"
+                  }
+                }
+              ]
+            },
+            "defaultBranchRef": {
+              "name": "main",
+              "target": {
+                "oid": "fe954344ddad78c3fc20745c762f0928faca72d6",
+                "committedDate": "2026-12-01T06:48:25Z"
+              }
+            },
+            "latestRelease": null,
+            "readme": {
+              "text": "# ForgeAudio (`audio-forge`)\n\n**An audio delivery pipeline that AI agents can drive.** Hand it a track and a target (Spotify, Apple Music, YouTube, broadcast), and it returns a repaired, spec-compliant master plus a measured report that says whether the file is ready to ship and why. On request it also produces separated stems, MIDI and a REAPER session.\n\n[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/The-40-Thieves/audio-forge?utm_source=badge)\n[![CI](https://github.com/The-40-Thieves/audio-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/The-40-Thieves/audio-forge/actions/workflows/ci.yml)\n[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)\n[![Rust](https://img.shields.io/badge/Rust-2024%20Edition-orange.svg)](Cargo.toml)\n[![VST3 / CLAP](https://img.shields.io/badge/Plugins-VST3%20%7C%20CLAP%20%7C%20JSFX-purple.svg)](crates/forge-plug/)\n[![REAPER](https://img.shields.io/badge/REAPER-7.82%2B%20Native%20JSFX%20%26%20RPP-green.svg)](reaper-jsfx/)\n\nThe same Rust DSP engine ships in five forms:\n\n- **`forge-daw`** (+ `forge-engine`), a native GPU-accelerated (`wgpu` DX12/Metal/Vulkan) Samplitude-style Object-Oriented Mixing, MIDI & Mastering DAW with AI Track Studio, variable `tempo_map` snapping, and sinc resampling.\n- **`forge-mcp`**, an official `rmcp 3.11` Model Context Protocol server (`2026-07-28`, `2025-11-25`, and `2024-11-05`) with `outputSchema`, `ToolAnnotat\n[truncated for the fixture]\n"
+            },
+            "hub": {
+              "text": "{\n  \"$schema\": \"https://the40thieves.dev/schemas/hub.json\",\n  \"tagline\": \"An audio delivery pipeline AI agents can drive: a track and a target in, a spec-compliant master and a measured ship-or-not report out.\",\n  \"claim\": {\n    \"text\": \"BS.1770-4 loudness, loudness range and true peak pass the EBU Tech 3341 and 3342 conformance signals in the test suite, on every CI run.\",\n    \"source\": \"https://github.com/The-40-Thieves/audio-forge/blob/main/crates/forge-dsp/tests/ebu_reference.rs\",\n    \"measured_on\": \"2026-11-02\"\n  },\n  \"install\": {\n    \"shell\": \"git clone https://github.com/The-40-Thieves/audio-forge && cd audio-forge && cargo build --release -p forge-mcp\",\n    \"claude-code\": \"claude mcp add forge -e FORGE_MCP_ROOT=/path/to/your/music -- /path/to/audio-forge/target/release/forge-mcp\"\n  },\n  \"docs\": \"docs/\",\n  \"docs_url\": \"https://docs.the40thieves.dev/audio-forge\",\n  \"listed\": true\n}\n"
+            },
+            "server": null,
+            "mcpb": null
+          },
+          {
+            "name": "caravanserai",
+            "description": "Agent-to-agent messaging and kanban board for AI coding fleets: idempotent sends, edge-kind permissions, card leases, signed receipts, wake-up delivery. Runs standalone or inside Reliquary-TC. Apache-2.0.",
+            "url": "https://github.com/The-40-Thieves/caravanserai",
+            "homepageUrl": null,
+            "stargazerCount": 0,
             "licenseInfo": {
               "spdxId": "Apache-2.0"
             },
@@ -114,14 +228,12 @@
             "defaultBranchRef": {
               "name": "main",
               "target": {
-                "oid": "91672f082d9628a8e1f2d30820ea14b7674deaa8",
-                "committedDate": "2026-10-27T09:42:19Z"
+                "oid": "44ef93d14ba6ade6ee8871ab83375bbef378faae",
+                "committedDate": "2026-12-10T00:58:24Z"
               }
             },
             "latestRelease": null,
-            "readme": {
-              "text": "# ForgeAudio (`audio-forge`)\n\n**An audio delivery pipeline that AI agents can drive.** Hand it a track and a target (Spotify, Apple Music, YouTube, broadcast), and it returns a repaired, spec-compliant master plus a measured report that says whether the file is ready to ship and why. On request it also produces separated stems, MIDI and a REAPER session.\n\n[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/The-40-Thieves/audio-forge?utm_source=badge)\n[![CI](https://github.com/The-40-Thieves/audio-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/The-40-Thieves/audio-forge/actions/workflows/ci.yml)\n[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)\n[![Rust](https://img.shields.io/badge/Rust-2024%20Edition-orange.svg)](Cargo.toml)\n[![VST3 / CLAP](https://img.shields.io/badge/Plugins-VST3%20%7C%20CLAP%20%7C%20JSFX-purple.svg)](crates/forge-plug/)\n[![REAPER](https://img.shields.io/badge/REAPER-7.82%2B%20Native%20JSFX%20%26%20RPP-green.svg)](reaper-jsfx/)\n\nThe same Rust DSP engine ships in four forms:\n\n- **`forge-mcp`**, a Model Context Protocol server for agents.\n- **`forge`**, a command-line tool.\n- **`forge-plug`**, ten VST3 and CLAP plugins.\n- **Native REAPER JSFX** effects.\n\n---\n\n## The agent pipeline\n\nAn agent makes one tool call. The pipeline:\n\n1. Audits the input.\n2. Repairs DC offset, clipping and mains hum.\n3. Suppresses harsh spectral resonances (\"AI fizz\").\n4. Ca\n[truncated for the fixture]\n"
-            },
+            "readme": null,
             "hub": null,
             "server": null,
             "mcpb": null
@@ -130,9 +242,8 @@
             "name": "codecalc",
             "description": "Universal code & logic calculator for AI models: 51 MCP tools across 31 languages. Rust-sandboxed execution with verdicts, sessions, artifacts, exact arithmetic, and verified translation/optimization. No LLM, no gateway, no telemetry: the caller is the model. Apache-2.0.",
             "url": "https://github.com/The-40-Thieves/codecalc",
-            "homepageUrl": "https://pypi.org/project/codecalc/",
+            "homepageUrl": "https://the40thieves.dev/codecalc/",
             "stargazerCount": 5,
-            "isArchived": false,
             "licenseInfo": {
               "spdxId": "Apache-2.0"
             },
@@ -193,8 +304,8 @@
             "defaultBranchRef": {
               "name": "main",
               "target": {
-                "oid": "6156f29215f7df316cba70430aec4f104b852837",
-                "committedDate": "2026-10-30T00:49:56Z"
+                "oid": "f064381afb450062818c01496d9da1c8d5087920",
+                "committedDate": "2026-11-17T06:39:14Z"
               }
             },
             "latestRelease": {
@@ -208,7 +319,9 @@
             "readme": {
               "text": "# codecalc — universal code & logic calculator for AI models\n\n<!-- mcp-name: io.github.The-40-Thieves/codecalc -->\n\n[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/The-40-Thieves/codecalc?utm_source=badge)\n\n**codecalc is an offline, self-hosted MCP server that gives an AI agent a\ncalculator, a code runner, and a logic checker — so it gets a *correct* answer\ninstead of a guessed one.** It runs code in **31 languages**, does exact\nsymbolic math, solves SMT/logic problems, and measures complexity, all exposed\nas **51 MCP tools**.\n\n**Fastest path:** `uvx 'codecalc[full]' setup --write` registers codecalc with your MCP client automatically. New to MCP, or want more detail first? See [QUICKSTART.md](QUICKSTART.md), or the Install section below.\n\nThree things nobody else offers together cleanly:\n\n- **Offline-core** — ships no model, no API key, no gateway, no telemetry.\n  The core opens no sockets; network access is opt-in and only where a\n  specific tool's job needs it (the Piston provider, `install_package`, the\n  runtime-update tools, executed code unless `no_net`, and a one-time\n  in-process grammar download on first `analyze_complexity` — full breakdown\n  in the network-boundary table below).\n- **Safe execution of untrusted code** — an opt-in *strict* isolation\n  boundary (gVisor+Docker on Linux, AppContainer on Windows) layered above\n  the default rlimit sandbox, fail-closed and attested.\n- **Verification tools** — `ver\n[truncated for the fixture]\n"
             },
-            "hub": null,
+            "hub": {
+              "text": "{\n  \"$schema\": \"https://the40thieves.dev/schemas/hub.json\",\n  \"tagline\": \"A calculator, a code runner and a logic checker for AI agents: 51 MCP tools across 31 languages, sandboxed in Rust, no LLM in the loop.\",\n  \"claim\": {\n    \"text\": \"51 MCP tools across 31 language runtimes, enforced against the README by check_claims.py in CI.\",\n    \"source\": \"https://github.com/The-40-Thieves/codecalc/blob/main/docker/mcp-catalog/tools.json\",\n    \"measured_on\": \"2026-11-02\"\n  },\n  \"install\": {\n    \"shell\": \"uvx 'codecalc[full]' setup --write\",\n    \"claude-code\": \"claude mcp add codecalc -- uvx 'codecalc[full]'\",\n    \"cursor\": \"{ \\\"mcpServers\\\": { \\\"codecalc\\\": { \\\"command\\\": \\\"uvx\\\", \\\"args\\\": [\\\"codecalc[full]\\\"] } } }\",\n    \"vscode\": \"{ \\\"servers\\\": { \\\"codecalc\\\": { \\\"command\\\": \\\"uvx\\\", \\\"args\\\": [\\\"codecalc[full]\\\"] } } }\"\n  },\n  \"docs\": \"docs/\",\n  \"docs_url\": \"https://docs.the40thieves.dev/codecalc\",\n  \"listed\": true\n}\n"
+            },
             "server": {
               "text": "{\n  \"$schema\": \"https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json\",\n  \"name\": \"io.github.The-40-Thieves/codecalc\",\n  \"title\": \"codecalc\",\n  \"description\": \"Code & logic calculator for AI agents: 31 languages, symbolic math, SMT/logic solving, Big-O.\",\n  \"repository\": { \"url\": \"https://github.com/The-40-Thieves/codecalc\", \"source\": \"github\" },\n  \"version\": \"0.13.0\",\n  \"packages\": [\n    { \"registryType\": \"pypi\", \"registryBaseUrl\": \"https://pypi.org\", \"identifier\": \"codecalc\", \"version\": \"0.13.0\", \"runtimeHint\": \"uvx\", \"transport\": { \"type\": \"stdio\" } }\n  ]\n}\n"
             },
@@ -222,7 +335,6 @@
             "url": "https://github.com/The-40-Thieves/deepmind-math-ds",
             "homepageUrl": null,
             "stargazerCount": 0,
-            "isArchived": false,
             "licenseInfo": null,
             "repositoryTopics": {
               "nodes": []
@@ -230,8 +342,8 @@
             "defaultBranchRef": {
               "name": "main",
               "target": {
-                "oid": "b06ce27a5e3dc1db4202f6a2b826f0bbb982e7f1",
-                "committedDate": "2026-10-23T01:15:59Z"
+                "oid": "8906b1279f29a33c70f1bc44637e9e67ff365127",
+                "committedDate": "2026-12-10T00:58:15Z"
               }
             },
             "latestRelease": null,
@@ -248,7 +360,6 @@
             "url": "https://github.com/The-40-Thieves/homebrew-tap",
             "homepageUrl": null,
             "stargazerCount": 0,
-            "isArchived": false,
             "licenseInfo": {
               "spdxId": "MIT"
             },
@@ -258,27 +369,94 @@
             "defaultBranchRef": {
               "name": "main",
               "target": {
-                "oid": "798a635c39b258f535c480594bfa77253ae75cc9",
-                "committedDate": "2026-10-13T13:46:30Z"
+                "oid": "24b511f26349cf12cbf21b1b9a22c9c5461e1716",
+                "committedDate": "2026-12-10T00:58:18Z"
               }
             },
             "latestRelease": null,
             "readme": {
-              "text": "# homebrew-tap\n\nHomebrew tap for The 40 Thieves tools.\n\n## Install\n\n```\nbrew install the-40-thieves/tap/alexandria-mcp\nbrew install the-40-thieves/tap/obsidian-tc\n```\n\n## Formulae\n\n- `alexandria-mcp`: MCP server for natural-language search, full-text reading,\n  and cited answers across 152 public research libraries (papers, books, law,\n  government records, security advisories, news, and developer docs). Wraps\n  the `@the-40-thieves/alexandria-mcp` npm package. Homepage:\n  https://github.com/The-40-Thieves/alexandria-mcp\n- `obsidian-tc`: model-agnostic, agent-ready MCP server for Obsidian vaults\n  with RBAC, SLSA provenance, and native search. Installs the prebuilt Bun\n  standalone binary published on each GitHub release (macOS arm64/x64, Linux\n  arm64/x64). Homepage: https://github.com/The-40-Thieves/obsidian-tc\n\n## Assets\n\n`assets/alexandria-logo-400.png` is a 400x400 logo used in third-party\ndirectory submissions (for example the Cline MCP Marketplace).\n\n## Status\n\nThis tap has not yet been audited on macOS. Homebrew is not installed on the\nLinux host that authored this formula, so `brew audit --new --formula\nFormula/alexandria-mcp.rb` still needs to run on a Mac before this tap is\nconsidered fully verified. The formula was written against the documented\n`std_npm_args` / `libexec` pattern for npm-based formulae and the tarball\nsha256 was computed directly from the published npm package.\n\n`obsidian-tc.rb` has the same gap — no `brew` on the authoring host, so\n`brew audit`/`\n[truncated for the fixture]\n"
+              "text": "# homebrew-tap\n\nHomebrew tap for The 40 Thieves tools.\n\n## Install\n\n```\nbrew install the-40-thieves/tap/alexandria-mcp\nbrew install the-40-thieves/tap/reliquary-tc\n```\n\n## Formulae\n\n- `alexandria-mcp`: MCP server for natural-language search, full-text reading,\n  and cited answers across 152 public research libraries (papers, books, law,\n  government records, security advisories, news, and developer docs). Wraps\n  the `@the-40-thieves/alexandria-mcp` npm package. Homepage:\n  https://github.com/The-40-Thieves/alexandria-mcp\n- `reliquary-tc`: model-agnostic, agent-ready MCP server for Obsidian vaults\n  with RBAC, SLSA provenance, and native search. Installs the prebuilt Bun\n  standalone binary published on each GitHub release (macOS arm64/x64, Linux\n  arm64/x64). Homepage: https://github.com/The-40-Thieves/reliquary-tc\n\n## Assets\n\n`assets/alexandria-logo-400.png` is a 400x400 logo used in third-party\ndirectory submissions (for example the Cline MCP Marketplace).\n\n## Status\n\nThis tap has not yet been audited on macOS. Homebrew is not installed on the\nLinux host that authored this formula, so `brew audit --new --formula\nFormula/alexandria-mcp.rb` still needs to run on a Mac before this tap is\nconsidered fully verified. The formula was written against the documented\n`std_npm_args` / `libexec` pattern for npm-based formulae and the tarball\nsha256 was computed directly from the published npm package.\n\n`reliquary-tc.rb` has the same gap — no `brew` on the authoring host, so\n`brew audi\n[truncated for the fixture]\n"
             },
             "hub": null,
             "server": null,
             "mcpb": null
           },
           {
-            "name": "obsidian-tc",
-            "description": "Obsidian Turbocharged — governed, agent-ready Obsidian MCP server. Multi-vault native, pluggable embeddings, OAuth-ready HTTP. TypeScript + Rust. AGPL-3.0-only.",
-            "url": "https://github.com/The-40-Thieves/obsidian-tc",
-            "homepageUrl": "https://github.com/The-40-Thieves/obsidian-tc/wiki",
-            "stargazerCount": 13,
-            "isArchived": false,
+            "name": "own-the-house",
+            "description": "Stand up your own single-host AI substrate in a weekend. A guided, LLM-runnable runbook: locked edge, model gateway, agent, tools, memory. Companion to the essay 'You Rent the Mind. You Own the House.'",
+            "url": "https://github.com/The-40-Thieves/own-the-house",
+            "homepageUrl": "https://the13thletter.co/suavecito/you-rent-the-mind-you-own-the-house",
+            "stargazerCount": 2,
             "licenseInfo": {
-              "spdxId": "AGPL-3.0"
+              "spdxId": "Apache-2.0"
+            },
+            "repositoryTopics": {
+              "nodes": [
+                {
+                  "topic": {
+                    "name": "ai-infrastructure"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "claude-code"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "homelab"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "litellm"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "mcp"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "self-hosting"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "single-host"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "tailscale"
+                  }
+                }
+              ]
+            },
+            "defaultBranchRef": {
+              "name": "main",
+              "target": {
+                "oid": "934c891f79e09d9ec409e61446638d7646f27f28",
+                "committedDate": "2026-12-10T00:58:12Z"
+              }
+            },
+            "latestRelease": null,
+            "readme": {
+              "text": "# own-the-house\n\n**Stand up your own single-host AI substrate in a weekend. One small box. Real tools. No data center.**\n\nYou rent the model. You own the house. This repo is the buildable companion to that idea: a guided runbook that takes you from an empty cloud instance to a locked-down box running a model gateway, a coding agent, a handful of tools, and a memory that compounds — the part of an AI setup that stays yours when the models change.\n\nIt is designed to be **run with an AI agent**. Hand the repo to Claude, ChatGPT, Gemini, Grok, or a local model and have it walk you through, one verified step at a time. Start with **[AGENTS.md](./AGENTS.md)**.\n\n---\n\n## What you end up with\n\nA single Ubuntu 24.04 ARM box on which:\n\n- **Nothing faces the open internet** except one SSH door; everything lives on a private [Tailscale](https://tailscale.com) mesh.\n- **One gateway** ([LiteLLM](https://litellm.ai)) fronts every model provider, so switching models is one line of config.\n- **An agent** ([Claude Code](https://code.claude.com/docs), or your choice) reaches the models through that gateway and calls a small set of tools over [MCP](https://modelcontextprotocol.io).\n- **A memory** — a notes vault the agent reads and writes — that gets smarter every session even though the model has none.\n\nThe box is free (Oracle Always Free ARM) or a few euros a month (Hetzner). The only real recurring cost is your model subscription.\n\n---\n\n## Quickstart\n\nYou don't run these in order by hand — you\n[truncated for the fixture]\n"
+            },
+            "hub": null,
+            "server": null,
+            "mcpb": null
+          },
+          {
+            "name": "reliquary-tc",
+            "description": "Governed MCP server for Obsidian vaults. 186 tools behind auth (OIDC, JWT, or a bundled OAuth 2.1 server with passkeys), folder ACLs, a read-only switch, HITL confirmation and an audit trail. Hybrid full-text, vector and graph retrieval, episodic memory, git sync. stdio + HTTP. TypeScript + Rust. Apache-2.0. Formerly obsidian-tc.",
+            "url": "https://github.com/The-40-Thieves/reliquary-tc",
+            "homepageUrl": "https://docs.the40thieves.dev/reliquary-tc",
+            "stargazerCount": 19,
+            "licenseInfo": {
+              "spdxId": "Apache-2.0"
             },
             "repositoryTopics": {
               "nodes": [
@@ -331,103 +509,59 @@
                   "topic": {
                     "name": "obsidian-plugin"
                   }
+                },
+                {
+                  "topic": {
+                    "name": "hybrid-search"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "knowledge-graph"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "oauth2"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "rag"
+                  }
+                },
+                {
+                  "topic": {
+                    "name": "semantic-search"
+                  }
                 }
               ]
             },
             "defaultBranchRef": {
               "name": "main",
               "target": {
-                "oid": "74f0a6df6f9b31ffef6697acbae09f070f1e0d59",
-                "committedDate": "2026-11-01T15:16:33Z"
+                "oid": "b0542766135fb531f5030796ac92adf04999ea15",
+                "committedDate": "2026-12-11T09:52:06Z"
               }
             },
             "latestRelease": {
-              "tagName": "v1.33.1",
-              "name": "v1.33.1",
-              "publishedAt": "2026-10-13T06:56:21Z",
-              "description": "## What's Changed\n* fix(release): remove the smoked image before pulling the next platform of the same digest by @suavecito585 in https://github.com/The-40-Thieves/obsidian-tc/pull/1251\n* fix(release): attribute fragments and commits to the merge PR, not a trailing issue number by @suavecito585 in https://github.com/The-40-Thieves/obsidian-tc/pull/1250\n* chore(release): v1.33.1 by @suavecito585 in https://github.com/The-40-Thieves/obsidian-tc/pull/1252\n\n\n**Full Changelog**: https://github.com/The-40-Thieves/obsidian-tc/compare/v1.33.0...v1.33.1",
-              "url": "https://github.com/The-40-Thieves/obsidian-tc/releases/tag/v1.33.1",
+              "tagName": "v2.0.1",
+              "name": "v2.0.1",
+              "publishedAt": "2026-11-13T01:23:44Z",
+              "description": "## What's Changed\n* chore(release): allow the Windows signing key to sign release tags by @suavecito585 in https://github.com/The-40-Thieves/reliquary-tc/pull/1510\n* fix(release): pass --platform when checking the smoked image's architecture by @suavecito585 in https://github.com/The-40-Thieves/reliquary-tc/pull/1511\n* release: 2.0.1 by @suavecito585 in https://github.com/The-40-Thieves/reliquary-tc/pull/1512\n\n\n**Full Changelog**: https://github.com/The-40-Thieves/reliquary-tc/compare/v2.0.0...v2.0.1\n\nFor the 2.0 rename and migration, see [v2.0.0 release notes](https://github.com/The-40-Thieves/reliquary-tc/releases/tag/v2.0.0) and the [upgrade guide](https://github.com/The-40-Thieves/reliquary-tc/blob/v2.0.0/docs/UPGRADING-2.0.md).",
+              "url": "https://github.com/The-40-Thieves/reliquary-tc/releases/tag/v2.0.1",
               "isPrerelease": false
             },
             "readme": {
-              "text": "# obsidian-tc\n\n![obsidian-tc quickstart demo](docs/public/demo/quickstart-storyboard.svg)\n\n> Obsidian Turbocharged — governed, agent-ready vault access over MCP.\n\n[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)\n![Status: Shipped v1.34.0](https://img.shields.io/badge/Status-Shipped_v1.34.0-success)\n[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/The-40-Thieves/obsidian-tc?utm_source=badge)\n\n[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/The-40-Thieves/obsidian-tc)\n\n## What it is\n\nobsidian-tc is a governed, agent-ready [Model Context Protocol](https://modelcontextprotocol.io)\nserver for [Obsidian](https://obsidian.md) vaults, for humans and agents alike. Instead of raw\nfilesystem access to years of notes, every tool call runs through one pipeline — auth, folder\nACLs, a read-only kill switch, HITL confirmation on destructive ops, and an audit log. It also\nadds fused retrieval (full-text, vector, graph) and a memory tier — episodes, decay, forgetting —\nliving *inside* your vault under that same ACL.\n**A full tool surface across every domain** (all visible by default; a smaller set with opt-in\n`profile: \"core\"`), via a 3-tool discovery facade plus the standard `search`/`fetch` pair, listed in the\n[tool catalog](https://github.com/The-40-Thieves/obsidian-tc). Pitch: [do\n[truncated for the fixture]\n"
+              "text": "# Reliquary-TC\n\n![reliquary-tc quickstart demo](docs/public/demo/quickstart-storyboard.svg)\n\n> Governed, agent-ready Obsidian vault access over MCP.\n\n**Formerly obsidian-tc.** Renamed in 2.0. The `obsidian-tc` command, `OBSIDIAN_TC_*` variables,\n`obsidian-tc://` resource URIs, `obsidian_tc_*` metrics and an existing `~/.obsidian-tc` folder all\nkeep working through 2.x; see [Upgrading from obsidian-tc](./docs/UPGRADING-2.0.md).\n\n[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)\n![Status: Shipped v2.0.1](https://img.shields.io/badge/Status-Shipped_v2.0.1-success)\n[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/The-40-Thieves/reliquary-tc?utm_source=badge)\n\n[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/The-40-Thieves/reliquary-tc)\n\n## What it is\n\nreliquary-tc is a governed, agent-ready [Model Context Protocol](https://modelcontextprotocol.io)\nserver for [Obsidian](https://obsidian.md) vaults, for humans and agents alike. Instead of raw\nfilesystem access to years of notes, every tool call runs through one pipeline — auth, folder\nACLs, a read-only kill switch, HITL confirmation on destructive ops, and an audit log. It also\nadds fused retrieval (full-text, vector, graph) and a memory tier — episodes, decay, forgetting —\nliving *inside* your vault under that same ACL.\n**A full tool surface across every \n[truncated for the fixture]\n"
             },
             "hub": null,
             "server": {
-              "text": "{\n  \"$schema\": \"https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json\",\n  \"name\": \"io.github.The-40-Thieves/obsidian-tc\",\n  \"title\": \"Obsidian Turbocharged\",\n  \"description\": \"Governed Obsidian vault access: hybrid retrieval, Markdown-native memory, HITL confirmations.\",\n  \"version\": \"1.34.0\",\n  \"websiteUrl\": \"https://github.com/The-40-Thieves/obsidian-tc#readme\",\n  \"repository\": {\n    \"url\": \"https://github.com/The-40-Thieves/obsidian-tc\",\n    \"source\": \"github\"\n  },\n  \"packages\": [\n    {\n      \"registryType\": \"npm\",\n      \"registryBaseUrl\": \"https://registry.npmjs.org\",\n      \"identifier\": \"obsidian-tc\",\n      \"version\": \"1.34.0\",\n      \"transport\": {\n        \"type\": \"stdio\"\n      },\n      \"environmentVariables\": [\n        {\n          \"name\": \"OBSIDIAN_TC_CONFIG\",\n          \"description\": \"Absolute path to the obsidian-tc JSON config (vaults, ACL, transports). May also be passed as the first CLI argument.\",\n          \"isRequired\": true,\n          \"format\": \"filepath\"\n        },\n        {\n          \"name\": \"OBSIDIAN_TC_DEFAULT_VAULT\",\n          \"description\": \"Optional id of the vault to bind tool calls to when a request omits one.\",\n          \"isRequired\": false,\n          \"format\": \"string\"\n        }\n      ]\n    }\n  ]\n}\n"
+              "text": "{\n  \"$schema\": \"https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json\",\n  \"name\": \"io.github.The-40-Thieves/reliquary-tc\",\n  \"title\": \"Reliquary-TC\",\n  \"description\": \"Governed Obsidian vault access: hybrid retrieval, Markdown-native memory, HITL confirmations.\",\n  \"version\": \"2.0.1\",\n  \"websiteUrl\": \"https://github.com/The-40-Thieves/reliquary-tc#readme\",\n  \"repository\": {\n    \"url\": \"https://github.com/The-40-Thieves/reliquary-tc\",\n    \"source\": \"github\"\n  },\n  \"packages\": [\n    {\n      \"registryType\": \"npm\",\n      \"registryBaseUrl\": \"https://registry.npmjs.org\",\n      \"identifier\": \"reliquary-tc\",\n      \"version\": \"2.0.1\",\n      \"transport\": {\n        \"type\": \"stdio\"\n      },\n      \"environmentVariables\": [\n        {\n          \"name\": \"RELIQUARY_TC_CONFIG\",\n          \"description\": \"Absolute path to the reliquary-tc JSON config (vaults, ACL, transports). May also be passed as the first CLI argument.\",\n          \"isRequired\": true,\n          \"format\": \"filepath\"\n        },\n        {\n          \"name\": \"RELIQUARY_TC_DEFAULT_VAULT\",\n          \"description\": \"Optional id of the vault to bind tool calls to when a request omits one.\",\n          \"isRequired\": false,\n          \"format\": \"string\"\n        }\n      ]\n    }\n  ]\n}\n"
             },
             "mcpb": {
-              "text": "{\n  \"manifest_version\": \"0.3\",\n  \"name\": \"obsidian-tc\",\n  \"display_name\": \"Obsidian Turbocharged\",\n  \"version\": \"1.34.0\",\n  \"description\": \"Governed Obsidian vault access: hybrid retrieval, Markdown-native memory, HITL confirmations.\",\n  \"author\": {\n    \"name\": \"The 40 Thieves\",\n    \"url\": \"https://github.com/The-40-Thieves\"\n  },\n  \"homepage\": \"https://github.com/The-40-Thieves/obsidian-tc#readme\",\n  \"documentation\": \"https://github.com/The-40-Thieves/obsidian-tc#readme\",\n  \"support\": \"https://github.com/The-40-Thieves/obsidian-tc/issues\",\n  \"license\": \"AGPL-3.0-only\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"https://github.com/The-40-Thieves/obsidian-tc\"\n  },\n  \"keywords\": [\n    \"obsidian\",\n    \"obsidian-vault\",\n    \"mcp\",\n    \"model-context-protocol\",\n    \"knowledge-management\",\n    \"semantic-search\",\n    \"retrieval\",\n    \"memory\",\n    \"markdown\",\n    \"agent\",\n    \"rbac\"\n  ],\n  \"server\": {\n    \"type\": \"node\",\n    \"entry_point\": \"packages/server/dist/cli.js\",\n    \"mcp_config\": {\n      \"command\": \"node\",\n      \"args\": [\"${__dirname}/packages/server/dist/cli.js\", \"${user_config.config_path}\"],\n      \"env\": {\n        \"OBSIDIAN_TC_DEFAULT_VAULT\": \"${user_config.default_vault}\"\n      }\n    }\n  },\n  \"tools_generated\": true,\n  \"compatibility\": {\n    \"runtimes\": {\n      \"node\": \">=24.0.0\"\n    }\n  },\n  \"user_config\": {\n    \"config_path\": {\n      \"type\": \"file\",\n      \"title\": \"Config file\",\n      \"description\": \"An obsidian-tc JSON config file, or a vault folder path (zero-config) typed or pasted here; a file picker cannot select a folder.\",\n      \"required\": true\n    },\n    \"default_vault\": {\n      \"type\": \"string\",\n      \"title\": \"Default vault id\",\n      \"description\": \"Vault id to bind tool calls to when a request omits one. Leave blank to use the first configured vault.\",\n      \"required\": false\n    }\n  }\n}\n"
+              "text": "{\n  \"manifest_version\": \"0.3\",\n  \"name\": \"reliquary-tc\",\n  \"display_name\": \"Reliquary-TC\",\n  \"version\": \"2.0.1\",\n  \"description\": \"Governed Obsidian vault access: hybrid retrieval, Markdown-native memory, HITL confirmations.\",\n  \"author\": {\n    \"name\": \"The 40 Thieves\",\n    \"url\": \"https://github.com/The-40-Thieves\"\n  },\n  \"homepage\": \"https://github.com/The-40-Thieves/reliquary-tc#readme\",\n  \"documentation\": \"https://github.com/The-40-Thieves/reliquary-tc#readme\",\n  \"support\": \"https://github.com/The-40-Thieves/reliquary-tc/issues\",\n  \"license\": \"Apache-2.0\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"https://github.com/The-40-Thieves/reliquary-tc\"\n  },\n  \"keywords\": [\n    \"obsidian\",\n    \"obsidian-vault\",\n    \"mcp\",\n    \"model-context-protocol\",\n    \"knowledge-management\",\n    \"semantic-search\",\n    \"retrieval\",\n    \"memory\",\n    \"markdown\",\n    \"agent\",\n    \"rbac\"\n  ],\n  \"server\": {\n    \"type\": \"node\",\n    \"entry_point\": \"packages/server/dist/cli.js\",\n    \"mcp_config\": {\n      \"command\": \"node\",\n      \"args\": [\"${__dirname}/packages/server/dist/cli.js\", \"${user_config.config_path}\"],\n      \"env\": {\n        \"RELIQUARY_TC_DEFAULT_VAULT\": \"${user_config.default_vault}\"\n      }\n    }\n  },\n  \"tools_generated\": true,\n  \"compatibility\": {\n    \"runtimes\": {\n      \"node\": \">=24.0.0\"\n    }\n  },\n  \"user_config\": {\n    \"config_path\": {\n      \"type\": \"file\",\n      \"title\": \"Config file\",\n      \"description\": \"A reliquary-tc JSON config file, or a vault folder path (zero-config) typed or pasted here; a file picker cannot select a folder.\",\n      \"required\": true\n    },\n    \"default_vault\": {\n      \"type\": \"string\",\n      \"title\": \"Default vault id\",\n      \"description\": \"Vault id to bind tool calls to when a request omits one. Leave blank to use the first configured vault.\",\n      \"required\": false\n    }\n  }\n}\n"
             }
-          },
-          {
-            "name": "own-the-house",
-            "description": "Stand up your own single-host AI substrate in a weekend. A guided, LLM-runnable runbook: locked edge, model gateway, agent, tools, memory. Companion to the essay 'You Rent the Mind. You Own the House.'",
-            "url": "https://github.com/The-40-Thieves/own-the-house",
-            "homepageUrl": "https://the13thletter.co/suavecito/you-rent-the-mind-you-own-the-house",
-            "stargazerCount": 2,
-            "isArchived": false,
-            "licenseInfo": {
-              "spdxId": "Apache-2.0"
-            },
-            "repositoryTopics": {
-              "nodes": [
-                {
-                  "topic": {
-                    "name": "ai-infrastructure"
-                  }
-                },
-                {
-                  "topic": {
-                    "name": "claude-code"
-                  }
-                },
-                {
-                  "topic": {
-                    "name": "homelab"
-                  }
-                },
-                {
-                  "topic": {
-                    "name": "litellm"
-                  }
-                },
-                {
-                  "topic": {
-                    "name": "mcp"
-                  }
-                },
-                {
-                  "topic": {
-                    "name": "self-hosting"
-                  }
-                },
-                {
-                  "topic": {
-                    "name": "single-host"
-                  }
-                },
-                {
-                  "topic": {
-                    "name": "tailscale"
-                  }
-                }
-              ]
-            },
-            "defaultBranchRef": {
-              "name": "main",
-              "target": {
-                "oid": "99939f9cc278455bb0ee19c0fd1f3c6c78084ae4",
-                "committedDate": "2026-07-18T23:42:54Z"
-              }
-            },
-            "latestRelease": null,
-            "readme": {
-              "text": "# own-the-house\n\n**Stand up your own single-host AI substrate in a weekend. One small box. Real tools. No data center.**\n\nYou rent the model. You own the house. This repo is the buildable companion to that idea: a guided runbook that takes you from an empty cloud instance to a locked-down box running a model gateway, a coding agent, a handful of tools, and a memory that compounds — the part of an AI setup that stays yours when the models change.\n\nIt is designed to be **run with an AI agent**. Hand the repo to Claude, ChatGPT, Gemini, Grok, or a local model and have it walk you through, one verified step at a time. Start with **[AGENTS.md](./AGENTS.md)**.\n\n---\n\n## What you end up with\n\nA single Ubuntu 24.04 ARM box on which:\n\n- **Nothing faces the open internet** except one SSH door; everything lives on a private [Tailscale](https://tailscale.com) mesh.\n- **One gateway** ([LiteLLM](https://litellm.ai)) fronts every model provider, so switching models is one line of config.\n- **An agent** ([Claude Code](https://code.claude.com/docs), or your choice) reaches the models through that gateway and calls a small set of tools over [MCP](https://modelcontextprotocol.io).\n- **A memory** — a notes vault the agent reads and writes — that gets smarter every session even though the model has none.\n\nThe box is free (Oracle Always Free ARM) or a few euros a month (Hetzner). The only real recurring cost is your model subscription.\n\n---\n\n## Quickstart\n\nYou don't run these in order by hand — you\n[truncated for the fixture]\n"
-            },
-            "hub": null,
-            "server": null,
-            "mcpb": null
           },
           {
             "name": "Suavecitos-Soundboost.AI-Toolkit",
@@ -435,7 +569,6 @@
             "url": "https://github.com/The-40-Thieves/Suavecitos-Soundboost.AI-Toolkit",
             "homepageUrl": null,
             "stargazerCount": 1,
-            "isArchived": false,
             "licenseInfo": {
               "spdxId": "Apache-2.0"
             },
@@ -452,6 +585,31 @@
             "latestRelease": null,
             "readme": {
               "text": "# Suavecito's SoundBoost.ai Toolkit\n\n[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/The-40-Thieves/Suavecitos-Soundboost.AI-Toolkit?utm_source=badge)\n\n**Master, split, tag, and ship your tracks from the terminal, your AI agent, or straight out of REAPER.**\n\nA CLI, an MCP server, and a REAPER suite for [SoundBoost.ai](https://soundboost.ai), plus a local DSP engine that does the release-prep grunt work offline for free.\n\n> [!IMPORTANT]\n> **This is not the official SoundBoost MCP.** It's an independent, community-built toolkit, made with the SoundBoost team's permission. SoundBoost doesn't maintain or support it, so file bugs and questions [here](https://github.com/The-40-Thieves/Suavecitos-Soundboost.AI-Toolkit/issues), not with them. When SoundBoost ships its official MCP, use that for anything it covers.\n\n---\n\n## Why this exists\n\nFinishing a song is the fun part. Getting it *release-ready* is a checklist: is it too loud for Spotify, is the true peak clipping, are the stems clean, is the ISRC in the file, does the cover art meet spec. Every one of those is a tab, an upload, and a wait.\n\nThis toolkit collapses that checklist into commands. Ask your agent *\"is this mix ready for DistroKid?\"* and it actually measures it. Tell it *\"master it warm, hip-hop preset, -14 LUFS\"* and it does it. Hit a key in REAPER and the stems land on tracks.\n\n**The caller is the model.** No embedded LLM, no telemetry, no hardcoded credential\n[truncated for the fixture]\n"
+            },
+            "hub": null,
+            "server": null,
+            "mcpb": null
+          },
+          {
+            "name": "the40thieves.dev",
+            "description": "The 40 Thieves hub site: Astro on Cloudflare Workers",
+            "url": "https://github.com/The-40-Thieves/the40thieves.dev",
+            "homepageUrl": null,
+            "stargazerCount": 0,
+            "licenseInfo": null,
+            "repositoryTopics": {
+              "nodes": []
+            },
+            "defaultBranchRef": {
+              "name": "main",
+              "target": {
+                "oid": "b353d19617f9bf0a4bd10cb767a561b3300b801b",
+                "committedDate": "2026-11-18T19:32:03Z"
+              }
+            },
+            "latestRelease": null,
+            "readme": {
+              "text": "# the40thieves.dev\n\nMonorepo for [the40thieves.dev](https://the40thieves.dev), the public hub for The 40 Thieves, and the Cloudflare Workers that sit behind it.\n\n## Layout\n\n| Path              | What lives there                                                                                                                                                                                                      |\n| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| `apps/hub`        | The Astro 7 site, prerendered and served by the Cloudflare adapter as Worker `hub`                                                                                                                                    |\n| `workers/`        | The other Workers: `rebuild-dispatch` (hooks.the40thieves.dev) and `mcp` (the public read-only MCP server on the40thieves.dev/mcp, its Server Card and the WebMCP page tool subset)                                   |\n| `packages/`       | `schemas` (Zod schemas, the manifest), `manifest` (builder, contract surfaces, docs index), `github`, `config`                                                                                                        |\n| `packages/config` | Shared `tsconfig`, ESLint and Prettier configuration (`@the40thieves/config`)                                      \n[truncated for the fixture]\n"
             },
             "hub": null,
             "server": null,

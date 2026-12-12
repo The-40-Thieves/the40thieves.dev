@@ -1,0 +1,34 @@
+// Apply the saved palette before the first paint, including on full-page navigations.
+(() => {
+  const key = 'the40thieves.theme';
+  const root = document.documentElement;
+  const tint = document.querySelector('meta[name="theme-color"]');
+  function apply(light) {
+    root.dataset.theme = light ? 'light' : 'dark';
+    tint.content = light ? '#fffefa' : '#080909';
+  }
+  function restore() {
+    try {
+      apply(localStorage.getItem(key) === 'light');
+    } catch {
+      apply(root.dataset.theme === 'light');
+    }
+  }
+  restore();
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) restore();
+  });
+  window.addEventListener('storage', (event) => {
+    if (event.key === key || event.key === null) restore();
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      apply(root.dataset.theme !== 'light');
+      try {
+        localStorage.setItem(key, root.dataset.theme);
+      } catch {
+        // The switch still works on this page if browser storage is disabled.
+      }
+    });
+  });
+})();

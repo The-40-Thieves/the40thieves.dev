@@ -16,6 +16,34 @@ const fixturePath = resolve(import.meta.dirname, 'fixtures/sanity.json');
 const fixture = JSON.parse(readFileSync(fixturePath, 'utf8')) as Record<string, unknown[]>;
 const options = { projectId: 'cfnvp6ru', dataset: 'the40thieves', token: undefined };
 
+test('optional homepage and showcase collections accept existing sites without either', () => {
+  for (const type of ['hubHome', 'projectShowcase'] as const) {
+    expect(toEntries(type, [])).toEqual([]);
+    expect(new URL(queryUrl(options, type)).searchParams.get('perspective')).toBe('published');
+  }
+  expect(toEntries('hubHome', fixture.hubHome)[0].team?.[0].role).toBe('Documentation');
+  expect(
+    toEntries('projectShowcase', fixture.projectShowcase)[0].gallery?.map((item) => item.kind),
+  ).toEqual(['image', 'video']);
+});
+
+test('showcases cannot override installs, reuse a slug or smuggle arbitrary media URLs', () => {
+  const first = fixture.projectShowcase[0] as { gallery: object[] };
+  expect(() =>
+    toEntries('projectShowcase', [{ ...first, install: { shell: 'forbidden' } }]),
+  ).toThrow(/install/);
+  expect(() => toEntries('projectShowcase', [first, { ...first, id: 'twin' }])).toThrow(/slug/);
+  for (const invalid of [
+    { alt: ' ' },
+    { public_id: 'https://example.com/file' },
+    { kind: 'raw' },
+  ]) {
+    expect(() =>
+      toEntries('projectShowcase', [{ ...first, gallery: [{ ...first.gallery[0], ...invalid }] }]),
+    ).toThrow(/gallery/);
+  }
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -41,7 +69,7 @@ test('a document that fails validation names the type and the field', () => {
 
 test('the spotlight query projects the Cloudinary image with the alt text beside it', () => {
   expect(QUERIES.spotlight).toContain(
-    '"image": image { public_id, format, width, height, "alt": ^.imageAlt }',
+    '"image": image { public_id, version, format, width, height, "alt": ^.imageAlt }',
   );
   const entries = toEntries('spotlight', fixture.spotlight);
   expect(entries[0]?.image?.public_id).toBe('the40thieves/codecalc-0-13');

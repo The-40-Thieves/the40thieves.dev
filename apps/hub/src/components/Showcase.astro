@@ -1,0 +1,105 @@
+---
+import type { ProjectShowcase } from '@the40thieves/schemas';
+import { imageUrl, imageSources, demoUrl, demoPoster } from '../lib/cloudinary.ts';
+import { renderPortableText } from '../lib/portable-text.ts';
+interface Props {
+  data: ProjectShowcase;
+}
+const { data } = Astro.props;
+const body = data.body ? renderPortableText(data.body) : '';
+const gallery = data.gallery ?? [];
+---
+
+{body || gallery.length ? (
+  <section class="mt-10" aria-labelledby="showcase">
+    <h2 class="text-xl font-semibold" id="showcase">
+      Project showcase
+    </h2>
+    {body && <div class="release-notes mt-4" set:html={body} />}
+    {gallery.length > 0 && (
+      <div class="gallery">
+        {gallery.map((item, i) => (
+          <figure>
+            {item.kind === 'video' ? (
+              <video
+                controls
+                playsinline
+                muted
+                preload="none"
+                poster={demoPoster(item)}
+                aria-label={item.alt}
+                width={item.width ?? undefined}
+                height={item.height ?? undefined}
+              >
+                <source media="(max-width: 640px)" src={demoUrl(item, 640)} type="video/mp4" />
+                <source src={demoUrl(item)} type="video/mp4" />
+              </video>
+            ) : (
+              <a href={imageUrl(item, 1920)} title="Open larger image">
+                <img
+                  src={imageUrl(item, 1200)}
+                  srcset={imageSources(item, i === 0 ? 1800 : 1200)}
+                  sizes={
+                    i === 0 || (i === gallery.length - 1 && i % 2 === 1)
+                      ? '(max-width: 960px) 94vw, 900px'
+                      : '(max-width: 640px) 94vw, (max-width: 960px) 46vw, 440px'
+                  }
+                  width={item.width ?? undefined}
+                  height={item.height ?? undefined}
+                  alt={item.alt}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </a>
+            )}
+            {item.kind === 'video' || item.caption ? (
+              <figcaption>
+                {item.kind === 'video' && <p>{item.alt}</p>}
+                {item.caption}
+              </figcaption>
+            ) : null}
+          </figure>
+        ))}
+      </div>
+    )}
+  </section>
+) : null}
+<style>
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ui-space);
+    margin-top: var(--ui-space);
+  }
+  figure:first-child,
+  figure:last-child:nth-child(even) {
+    grid-column: 1/-1;
+  }
+  a {
+    display: block;
+    cursor: zoom-in;
+  }
+  img,
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--ui-radius);
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  a:hover img {
+    border-color: var(--accent);
+  }
+  figcaption {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  @media (max-width: 640px) {
+    .gallery {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

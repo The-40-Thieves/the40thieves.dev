@@ -63,11 +63,16 @@ const figure = {
 };
 
 test('a figure block renders a lazy Cloudinary image with its alt and caption', () => {
-  expect(renderPortableText([figure])).toBe(
-    '<figure><img src="https://res.cloudinary.com/dlju18kt4/image/upload/f_auto,q_auto,w_1200/the40thieves/org-readme" ' +
-      'alt="The org README with the banner and three cards" width="1600" height="900" loading="lazy" />' +
-      '<figcaption>Rendered by the deploy.</figcaption></figure>',
+  const rendered = renderPortableText([figure]);
+  expect(rendered).toContain(
+    '<figure><img src="https://res.cloudinary.com/dlju18kt4/image/upload/f_auto,q_auto,w_1200/the40thieves/org-readme"',
   );
+  expect(rendered).toContain(
+    'alt="The org README with the banner and three cards" width="1600" height="900" loading="lazy"',
+  );
+  expect(rendered).toMatch(/srcset="[^"]+320w,[^"]+1200w"/);
+  expect(rendered).toContain('sizes="(max-width: 960px) 94vw, 900px"');
+  expect(rendered).toContain('<figcaption>Rendered by the deploy.</figcaption></figure>');
 });
 
 test('a figure without a caption renders no figcaption', () => {

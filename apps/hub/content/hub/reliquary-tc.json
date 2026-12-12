@@ -1,10 +1,9 @@
 {
-  "$comment": "Hub-side hub.json for The-40-Thieves/reliquary-tc until the repo carries its own (P1-04). Facts read from the repo README and the published tool catalog on 2026-11-16.",
-  "tagline": "Governed, agent-ready Obsidian vault access over MCP: auth, folder ACLs, confirmation on destructive operations and an audit log on every tool call.",
+  "tagline": "Give agents access to your Obsidian vault over MCP. Set folder permissions, confirm destructive changes and review every tool call.",
   "claim": {
-    "text": "185 MCP tools, each with a generated reference page that CI checks against the tool registry.",
-    "source": "https://docs.the40thieves.dev/reliquary-tc/tools/tool-catalog",
-    "measured_on": "2026-11-16"
+    "text": "In the two-session demo, a fresh session recalled the same note three ways, using text search, a graph query and a direct read.",
+    "source": "https://github.com/The-40-Thieves/reliquary-tc/blob/main/docs/public/demo/memory-two-sessions-storyboard.svg",
+    "measured_on": "2026-12-12"
   },
   "install": {
     "shell": "npx reliquary-tc /path/to/vault",

@@ -40,10 +40,11 @@ const posts = sanityEntries(
 
 test('the manifest lists every repo, pages for the listed ones, and provenance everywhere', () => {
   const manifest = buildManifest(entries, build);
-  expect(manifest.projects).toHaveLength(9);
+  expect(manifest.projects).toHaveLength(13);
   expect(manifest.pages).toEqual([
     '/',
     '/404/',
+    '/agent-graph/',
     '/alexandria-mcp/',
     '/alexandria/sources/',
     '/alexandria/try/',
@@ -51,13 +52,19 @@ test('the manifest lists every repo, pages for the listed ones, and provenance e
     '/changelog/',
     '/codecalc/',
     '/design/library/',
+    '/reliquary-tc/',
   ]);
   const codecalc = manifest.projects.find((p) => p.slug === 'codecalc');
   expect(codecalc?.page).toBe('/codecalc/');
   expect(codecalc?.docs).toBe('https://docs.the40thieves.dev/codecalc');
   expect(codecalc?.source).toEqual({
+    repo: 'The-40-Thieves/codecalc',
+    path: 'hub.json',
+    sha: entries.find((entry) => entry.slug === 'codecalc')?.head.sha,
+  });
+  expect(manifest.projects.find((entry) => entry.slug === 'reliquary-tc')?.source).toEqual({
     repo: 'The-40-Thieves/the40thieves.dev',
-    path: 'apps/hub/content/hub/codecalc.json',
+    path: 'apps/hub/content/hub/reliquary-tc.json',
     sha: build.commit,
   });
   const unlisted = manifest.projects.find((p) => p.slug === 'own-the-house');
