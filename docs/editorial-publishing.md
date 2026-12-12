@@ -1,6 +1,8 @@
 # Publishing on The 40 Thieves
 
-Open [The 40 Thieves workspace](https://www.sanity.io/@ojR6obcmf/studio/ido85vjh51jwob1cjp3oasg9/the40thieves) in the shared Sanity Studio. Its dataset is `the40thieves`. The Studio source lives in the separate `the13thletter` repository under `sanity/schemaTypes/the40thieves`. The new fields appear in the hosted editor after the Studio is deployed. The hub also needs its own release.
+Open [The 40 Thieves Studio](https://the40thieves.sanity.studio/) and sign in with your Sanity account. The dedicated editor uses the existing `the40thieves` dataset and Cloudinary library. Use this editor for all homepage, showcase and article changes. Older Studio bookmarks may open a workspace with fewer fields.
+
+The [Studio source and release instructions](../studio/README.md) live in this repository. A Studio release updates the editor. Publishing content triggers a separate website rebuild.
 
 ## What to edit
 

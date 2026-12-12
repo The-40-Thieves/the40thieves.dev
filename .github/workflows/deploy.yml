@@ -3,6 +3,10 @@ name: Deploy
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'studio/**'
+      - '.github/workflows/studio.yml'
+      - 'docs/editorial-publishing.md'
   repository_dispatch:
     types: [rebuild]
 
