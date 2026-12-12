@@ -52,6 +52,80 @@ test('the shared brand artwork and Incised typeface load on the homepage', async
   ).toBeGreaterThan(0);
 });
 
+test('the flagship title and vault labels fit without overlap', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const hero = page.locator('.hero');
+  for (const width of [320, 390, 801, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const problems = await hero.evaluate(async (section) => {
+      await document.fonts.ready;
+      const title = section.querySelector('h1');
+      const graph = section.querySelector('.preview .graph svg[role="img"]');
+      if (!title || !graph) throw new Error('Missing flagship title or graph');
+
+      const issues: string[] = [];
+      const bounds = graph.getBoundingClientRect();
+      const labels = [...graph.querySelectorAll('text')].filter(
+        (node) => node.getClientRects().length,
+      );
+      if (!labels.length) issues.push('Missing graph labels');
+      if (title.scrollWidth > title.clientWidth + 1) issues.push('Title exceeds its column');
+
+      // Allow fractional pixel rounding when the SVG scales to its container.
+      const overlaps = (a: DOMRect, b: DOMRect) =>
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      if (overlaps(title.getBoundingClientRect(), bounds)) issues.push('Title overlaps graph');
+      for (const [i, label] of labels.entries()) {
+        const box = label.getBoundingClientRect();
+        if (
+          box.left < bounds.left - 1 ||
+          box.right > bounds.right + 1 ||
+          box.top < bounds.top - 1 ||
+          box.bottom > bounds.bottom + 1
+        ) {
+          issues.push(`Clipped label: ${label.textContent.trim()}`);
+        }
+        for (const other of labels.slice(i + 1)) {
+          if (overlaps(box, other.getBoundingClientRect())) {
+            issues.push(
+              `Overlapping labels: ${label.textContent.trim()} and ${other.textContent.trim()}`,
+            );
+          }
+        }
+      }
+      return issues;
+    });
+    expect(problems, `Flagship at ${String(width)}px`).toEqual([]);
+  }
+});
+
+test('project artwork stays clear of the text on hover', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const cards = page.locator('.ecosystem > a');
+  await expect(cards).toHaveCount(2);
+  for (const width of [320, 390, 460, 461, 800, 801, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const card of await cards.all()) {
+      await card.hover();
+      const overlaps = await card.evaluate(async (link) => {
+        await document.fonts.ready;
+        const art = link.querySelector('.illustration')?.getBoundingClientRect();
+        if (!art) throw new Error('Missing project artwork');
+        return [...link.querySelectorAll('.project-name, .summary, .destination')]
+          .filter((item) => {
+            const box = item.getBoundingClientRect();
+            return box.right > art.left && box.top < art.bottom && box.bottom > art.top;
+          })
+          .map((item) => `${link.id} .${item.className}`);
+      });
+      expect(overlaps, `Project artwork at ${String(width)}px`).toEqual([]);
+    }
+  }
+});
+
 test('the flagship shows the same sample note across sessions and links to its page', async ({
   page,
 }) => {
@@ -66,9 +140,20 @@ test('the flagship shows the same sample note across sessions and links to its p
   await expect(page.getByText('npx reliquary-tc /path/to/vault', { exact: true })).toBeVisible();
 });
 
-test('homepage separates the agent ecosystem from the rest of the catalog', async ({ page }) => {
+test('the light homepage supports keyboard exploration with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
+  await page.getByRole('button', { name: 'Switch to light mode' }).press('Enter');
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+  await page.getByRole('radio', { name: 'Graph' }).press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Note' })).toBeChecked();
+  await expect(page.locator('.featured .preview .note')).toHaveCSS('animation-name', 'none');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Recall' })).toBeChecked();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('button', { name: 'Explore graph' })).toBeVisible();
+
   await page.getByRole('link', { name: 'All projects' }).click();
   await expect(page).toHaveURL(/#projects$/);
   await expect(page.getByRole('heading', { name: 'Agent ecosystem' })).toBeInViewport();
@@ -76,7 +161,14 @@ test('homepage separates the agent ecosystem from the rest of the catalog', asyn
     'href',
     'https://github.com/The-40-Thieves/caravanserai',
   );
-  await page.getByRole('link', { name: /Agent Graph/ }).click();
+  const preview = page.locator('.board-preview summary');
+  await preview.press('Enter');
+  const start = page.getByRole('button', { name: 'Start Add vault search' });
+  await start.scrollIntoViewIfNeeded();
+  await expect(start).toBeEnabled();
+  await preview.press('Enter');
+  await expect(start).toBeHidden();
+  await page.getByRole('link', { name: /Agent Graph/ }).press('Enter');
   await expect(page).toHaveURL(/\/agent-graph\/$/);
   await page.goto('/#project-alexandria-mcp');
   await page.getByRole('link', { name: /Run a real search/ }).click();

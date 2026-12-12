@@ -1,0 +1,66 @@
+---
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+---
+
+<svg aria-hidden="true" viewBox="0 0 220 190" fill="none" stroke="currentColor" stroke-width="1.4">
+  {slug === 'agent-graph' ? (
+    <g transform="rotate(-24 110 95)">
+      <path d="M-20 58H250 M-20 95H250 M-20 132H250" stroke-dasharray="2 6" opacity=".45" />
+      <path d="M-20 95H250" />
+      <path class="track" d="M0 132H60C88 132 85 95 112 95H244" />
+      <path class="track" d="M19 95H52C79 95 75 58 105 58H268" />
+      {[
+        [51, 95],
+        [59, 132],
+        [112, 95],
+        [118, 58],
+        [177, 58],
+        [188, 95],
+      ].map(([cx, cy], i) => (
+        <g class:list={{ track: i !== 0 && i !== 5 }}>
+          <circle cx={cx} cy={cy} r="9" fill="var(--ui-panel)" />
+          <circle cx={cx} cy={cy} r="3" fill="currentColor" stroke="none" />
+        </g>
+      ))}
+    </g>
+  ) : (
+    <g transform="translate(36 57) skewY(-19)">
+      {[0, 1, 2].map((lane) => (
+        <g transform={`translate(${String(lane * 62)} 0)`}>
+          <rect
+            width="54"
+            height="132"
+            rx="6"
+            fill="var(--ui-panel)"
+            stroke="var(--control-line)"
+          />
+          <path d="M9 14h20m8 0h7" stroke-linecap="round" />
+          {(lane === 1 ? [27, 72] : [27]).map((y) => (
+            <g
+              transform={`translate(6 ${String(y)})`}
+              class:list={{ track: lane === 1 && y === 27 }}
+            >
+              <rect width="42" height="37" rx="4" fill="currentColor" fill-opacity=".08" />
+              <path d="M7 10h26M7 16h16" opacity=".7" />
+              <circle cx="10" cy="27" r="2" fill="currentColor" />
+            </g>
+          ))}
+        </g>
+      ))}
+    </g>
+  )}
+</svg>
+
+<style>
+  svg {
+    color: var(--muted);
+    mask-image: linear-gradient(to right, transparent, black 25%, black 85%, transparent);
+  }
+  .track {
+    color: var(--accent);
+  }
+</style>
