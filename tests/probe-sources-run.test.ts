@@ -400,6 +400,25 @@ test('a failed repeat probe keeps the known route without bypassing the failure 
   expect(await runProbe(options(dir, { check: true }), host)).toBe(0);
 });
 
+test('a full probe refuses to replace an invalid or foreign baseline', async () => {
+  const dir = tempDir();
+  const { host, log } = fakeHost(dir);
+  const { out } = options(dir);
+  expect(await runProbe(options(dir), host)).toBe(0);
+  const valid = sourcesFileSchema.parse(JSON.parse(readFileSync(out, 'utf8')));
+  const foreign = JSON.stringify({ ...valid, origin: 'https://example.org' });
+  for (const baseline of ['', '{', '{}', foreign]) {
+    writeFileSync(out, baseline);
+    log.splice(0);
+    expect(await runProbe(options(dir), host)).toBe(2);
+    expect(log.at(-1)).toContain(
+      baseline === foreign ? 'unexpected probe origin' : 'invalid sources file',
+    );
+    expect(await runProbe(options(dir, { check: true }), host)).toBe(1);
+    expect(readFileSync(out, 'utf8')).toBe(baseline);
+  }
+});
+
 test('too many failed sources is exit 2 and writes nothing: a bad network must not propose a demotion', async () => {
   const dir = tempDir();
   const { host, log } = fakeHost(dir);

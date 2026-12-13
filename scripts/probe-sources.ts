@@ -46,7 +46,7 @@ import { repoRoot } from './lib/policy.ts';
  * sources failing (default 25; the committed file has about a dozen) is a bad network, not a
  * changed world: nothing is written and the exit is 2, so the weekly job cannot propose a mass
  * demotion. `--only <name>` needs `--out`, so a one-source file never lands on the committed one.
- * Exit codes: 0 written or matching, 1 `--check` difference, 2 too many failures, 125 clone or
+ * Exit codes: 0 written or matching, 1 `--check` difference, 2 unsafe baseline or too many failures, 125 clone or
  * install failed.
  */
 
@@ -395,9 +395,15 @@ export async function runProbe(options: ProbeOptions, host: ProbeHost): Promise<
       restore();
     }
 
-    const current = existsSync(options.out) ? readFileSync(options.out, 'utf8') : '';
+    const exists = existsSync(options.out);
+    const current = exists ? readFileSync(options.out, 'utf8') : '';
     const previous = parseCurrent(current);
-    if (!options.only && previous?.origin === PROBE_ORIGIN) {
+    if (!options.only && exists) {
+      if (!previous || previous.origin !== PROBE_ORIGIN) {
+        const reason = previous ? 'unexpected probe origin' : 'invalid sources file';
+        host.log(`${options.out}: ${reason}, cannot verify previous routes. File left unchanged.`);
+        return options.check ? 1 : 2;
+      }
       const byName = new Map(previous.sources.map((source) => [source.name, source]));
       entries = entries.map((entry) => {
         const result = reconcileRoute(entry, byName.get(entry.name));
