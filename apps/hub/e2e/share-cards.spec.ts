@@ -1,0 +1,33 @@
+import { expect, test } from '@playwright/test';
+
+const routes = [
+  'alexandria-mcp',
+  'alexandria/sources',
+  'alexandria/try',
+  'audio-forge',
+  'codecalc',
+  'changelog',
+  'design/library',
+];
+
+for (const route of routes) {
+  test(`/${route}/ shares one image across Open Graph, Twitter and JSON-LD`, async ({ page }) => {
+    await page.goto('/' + route + '/');
+    const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+    expect(image).toMatch(
+      /^https:\/\/res\.cloudinary\.com\/dlju18kt4\/image\/upload\/[^/]*w_1200,h_630,f_jpg/,
+    );
+    // With live content editors may override a card. The fixture leaves all seven unset.
+    if (process.env.HUB_SANITY_FIXTURE) {
+      expect(image?.endsWith('/the40thieves/' + route + '/share')).toBe(true);
+    }
+    await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /\S/);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      'content',
+      'summary_large_image',
+    );
+    expect(await page.locator('meta[name="twitter:image"]').getAttribute('content')).toBe(image);
+    const data = await page.locator('script[type="application/ld+json"]').innerText();
+    expect(JSON.parse(data) as unknown).toMatchObject({ image });
+  });
+}
