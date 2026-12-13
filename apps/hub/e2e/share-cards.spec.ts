@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 
+import { shareCard } from '../src/lib/share-cards.ts';
+
+const editable = new Set(['alexandria-mcp', 'audio-forge', 'codecalc']);
+
 const routes = [
   'alexandria-mcp',
   'alexandria/sources',
@@ -17,9 +21,11 @@ for (const route of routes) {
     expect(image).toMatch(
       /^https:\/\/res\.cloudinary\.com\/dlju18kt4\/image\/upload\/[^/]*w_1200,h_630,f_jpg/,
     );
-    // With live content editors may override a card. The fixture leaves all seven unset.
-    if (process.env.HUB_SANITY_FIXTURE) {
-      expect(image?.endsWith('/the40thieves/' + route + '/share')).toBe(true);
+    // Verify every fallback even when a project has an editor-selected image.
+    const publicId = 'the40thieves/' + route + '/share';
+    expect(shareCard('/' + route + '/')?.public_id).toBe(publicId);
+    if (!editable.has(route) || process.env.HUB_SANITY_FIXTURE) {
+      expect(image?.endsWith('/' + publicId)).toBe(true);
     }
     await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /\S/);
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
