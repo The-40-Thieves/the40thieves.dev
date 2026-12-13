@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import {
   SOURCE_ROUTES,
   SOURCES_SCHEMA_ID,
@@ -191,6 +193,23 @@ export function entryFor(
     route: routeFor(source, cors),
     probe,
   };
+}
+
+/** A missing response or a runner block is not evidence of a new route. Keep the
+ * latest probe status visible, but only reuse routing for an unchanged source. */
+export function reconcileRoute(entry: SourceEntry, previous?: SourceEntry): SourceEntry {
+  if (!previous || !previous.hosts.length || previous.cors === 'unknown') return entry;
+  const missing = entry.probe.status === 'failed' && !entry.hosts.length;
+  const blocked =
+    (entry.probe.detail === 'HTTP 403' || entry.probe.detail === 'HTTP 429') &&
+    isDeepStrictEqual(previous.hosts, entry.hosts) &&
+    entry.cors !== previous.cors;
+  if (!missing && !blocked) return entry;
+
+  const retained = { ...previous, probe: entry.probe };
+  // Never carry across a different adapter, key policy, terms or other metadata.
+  const candidate = { ...entry, cors: previous.cors, route: previous.route, hosts: previous.hosts };
+  return isDeepStrictEqual(candidate, retained) ? retained : entry;
 }
 
 /** Sorted, counted and validated through the schema, so a bad build throws instead of writing. */

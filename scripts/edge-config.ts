@@ -7,21 +7,19 @@ import { repoRoot } from './lib/policy.ts';
  * Edge-config drift gate (P2-13).
  *
  * Exports what the Cloudflare dashboard could change behind the repository's back, for the
- * .dev and .tech zones: DNS records, WAF custom and managed rules, redirect rules, Worker
+ * the40thieves.dev zone: DNS records, WAF custom and managed rules, redirect rules, Worker
  * routes, DNSSEC, the HSTS zone setting and the AI crawler policy (the P2-02 edge controls).
  * The export is committed under `infra/cloudflare/`, and `--check` fails when the live account
  * differs from the committed state, so a manual change in the dashboard fails CI within one
- * run and has to be either reverted or committed on purpose. The .io zone is checked from a
- * private repository, not here.
+ * run and has to be either reverted or committed on purpose.
  *
- * Token: CLOUDFLARE_DRIFT_TOKEN, read-only on the .dev and .tech zones.
+ * Token: CLOUDFLARE_DRIFT_TOKEN, read-only on the40thieves.dev.
  */
 
 const API = 'https://api.cloudflare.com/client/v4';
 
 export const ZONES = [
   { name: 'the40thieves.dev', id: 'f8098b6525449d31cbac4a569bb270d8' },
-  { name: 'the40thieves.tech', id: 'bbcd16045c4b84c0fc46acd35127c8fa' },
 ] as const;
 
 export type Zone = { readonly name: string; readonly id: string };

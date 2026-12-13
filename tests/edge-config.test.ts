@@ -1,6 +1,10 @@
 import { expect, test } from 'vitest';
 
-import { exportZone, type ZoneExport } from '../scripts/edge-config.ts';
+import { exportZone, ZONES, type ZoneExport } from '../scripts/edge-config.ts';
+
+test('only the public site zone participates in the hub drift check', () => {
+  expect(ZONES.map((zone) => zone.name)).toEqual(['the40thieves.dev']);
+});
 
 // The drift export must cover what P2-02 configured in the dashboard's domain: the managed WAF
 // entry point, DNSSEC, the HSTS zone setting and the AI crawler policy, next to the DNS records,

@@ -325,8 +325,7 @@ jobs:
           GH_APP_PRIVATE_KEY: ${{ secrets.GH_APP_PRIVATE_KEY }}
 
   # P2-13 edge-config drift: the live DNS, WAF custom and managed rules, redirect rules, Worker
-  # routes, DNSSEC, HSTS zone setting and AI crawler policy of the .dev and .tech zones must equal
-  # infra/cloudflare/. A dashboard change fails here within one run.
+  # routes, DNSSEC, HSTS and AI crawler policy must match infra/cloudflare/the40thieves.dev.json.
   edge-config:
     name: edge-config
     # Needs secrets, which a pull request from a fork does not get.
