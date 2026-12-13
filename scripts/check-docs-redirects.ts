@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+import { canonicalHref } from './lib/canonical.ts';
+
 const docs = 'https://docs.the40thieves.dev';
 const [host = 'the40thieves.dev'] = process.argv.slice(2);
 assert(
@@ -45,8 +47,7 @@ async function check(path: string, destination: string) {
     assert(body.includes(`<loc>${docs}/reliquary-tc</loc>`), 'Missing Reliquary URL in sitemap');
     return;
   }
-  const link = body.match(/<link(?=\s)[^>]*?\srel\s*=\s*["']canonical["'][^>]*>/i)?.[0];
-  assert.equal(link?.match(/\shref\s*=\s*["']([^"']+)/i)?.[1], destination, destination);
+  assert.equal(canonicalHref(body), destination, destination);
 }
 
 // Share one iterator to limit the number of simultaneous requests to the public sites.
