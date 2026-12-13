@@ -21,6 +21,7 @@ for (const line of guide.split(/\r?\n/)) {
 }
 assert.equal(paths.size, 47, 'Expected 44 authored pages and three sitemap aliases');
 const wildcard = shortcuts.findIndex((line) => line.startsWith('/reliquary-tc/docs/* '));
+assert(wildcard >= 0, 'Missing /reliquary-tc/docs/* wildcard shortcut');
 for (const path of ['/sitemap.xml', '/sitemap-index.xml', '/sitemap-0.xml']) {
   assert.equal(paths.get(path), docs + '/sitemap.xml');
   const index = shortcuts.indexOf(`/reliquary-tc/docs${path} ${docs}/sitemap.xml 301`);
@@ -44,8 +45,8 @@ async function check(path: string, destination: string) {
     assert(body.includes(`<loc>${docs}/reliquary-tc</loc>`), 'Missing Reliquary URL in sitemap');
     return;
   }
-  const link = body.match(/<link\b[^>]*\brel=["']canonical["'][^>]*>/i)?.[0];
-  assert.equal(link?.match(/\bhref=["']([^"']+)/i)?.[1], destination, destination);
+  const link = body.match(/<link(?=\s)[^>]*?\srel\s*=\s*["']canonical["'][^>]*>/i)?.[0];
+  assert.equal(link?.match(/\shref\s*=\s*["']([^"']+)/i)?.[1], destination, destination);
 }
 
 // Share one iterator to limit the number of simultaneous requests to the public sites.
