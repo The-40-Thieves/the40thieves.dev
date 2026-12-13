@@ -15,6 +15,7 @@ import {
   isSimpleRequestHeader,
   PROBE_ORIGIN,
   probeEnv,
+  reconcileRoute,
   renderSourcesFile,
   UPSTREAM_REPO,
   type Capture,
@@ -45,7 +46,7 @@ import { repoRoot } from './lib/policy.ts';
  * sources failing (default 25; the committed file has about a dozen) is a bad network, not a
  * changed world: nothing is written and the exit is 2, so the weekly job cannot propose a mass
  * demotion. `--only <name>` needs `--out`, so a one-source file never lands on the committed one.
- * Exit codes: 0 written or matching, 1 `--check` difference, 2 too many failures, 125 clone or
+ * Exit codes: 0 written or matching, 1 `--check` difference, 2 unsafe baseline or too many failures, 125 clone or
  * install failed.
  */
 
@@ -273,14 +274,17 @@ function diffLines(expected: string, actual: string): string[] {
   return out;
 }
 
+function parseCurrent(current: string): SourcesFile | null {
+  try {
+    return sourcesFileSchema.parse(JSON.parse(current));
+  } catch {
+    return null;
+  }
+}
+
 /** Per-source lines when the committed file parses; a positional line diff when it does not. */
 function describeDifference(current: string, next: SourcesFile, nextText: string): string[] {
-  let parsed: SourcesFile | null = null;
-  try {
-    parsed = sourcesFileSchema.parse(JSON.parse(current));
-  } catch {
-    parsed = null;
-  }
+  const parsed = parseCurrent(current);
   if (parsed === null)
     return current === '' ? ['(no committed file)'] : diffLines(current, nextText);
   const lines = diffSourcesFiles(parsed, next);
@@ -391,6 +395,23 @@ export async function runProbe(options: ProbeOptions, host: ProbeHost): Promise<
       restore();
     }
 
+    const exists = existsSync(options.out);
+    const current = exists ? readFileSync(options.out, 'utf8') : '';
+    const previous = parseCurrent(current);
+    if (!options.only && exists) {
+      if (!previous || previous.origin !== PROBE_ORIGIN) {
+        const reason = previous ? 'unexpected probe origin' : 'invalid sources file';
+        host.log(`${options.out}: ${reason}, cannot verify previous routes. File left unchanged.`);
+        return options.check ? 1 : 2;
+      }
+      const byName = new Map(previous.sources.map((source) => [source.name, source]));
+      entries = entries.map((entry) => {
+        const result = reconcileRoute(entry, byName.get(entry.name));
+        if (result !== entry)
+          host.log(`${entry.name}: inconclusive probe, keeping ${result.route} and previous hosts`);
+        return result;
+      });
+    }
     const file = buildSourcesFile(entries, { commit: prepared.commit });
     const text = renderSourcesFile(file);
     const counts = Object.entries(file.routes)
@@ -406,7 +427,6 @@ export async function runProbe(options: ProbeOptions, host: ProbeHost): Promise<
       return 2;
     }
 
-    const current = existsSync(options.out) ? readFileSync(options.out, 'utf8') : '';
     if (options.check) {
       if (current === text) {
         host.log(`${options.out} matches the probe`);

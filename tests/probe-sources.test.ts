@@ -9,6 +9,7 @@ import {
   keyFor,
   PROBE_ORIGIN,
   probeEnv,
+  reconcileRoute,
   renderSourcesFile,
   routeFor,
   type Capture,
@@ -43,6 +44,30 @@ const capture = (over: Partial<Capture> = {}): Capture => ({
   acao: '*',
   preflight: null,
   ...over,
+});
+
+test('an unavailable quota source retains its verified host and reports the failed probe', () => {
+  const source = keyed({ pacing: { dailyCap: 4500 } });
+  const prior = entryFor(source, [capture({ acao: null })], { status: 'ok', detail: 'HTTP 401' });
+  const failed = entryFor(source, [], { status: 'failed', detail: 'source unavailable' });
+  const retained = reconcileRoute(failed, prior);
+  expect(retained).toEqual({ ...prior, probe: failed.probe });
+  expect(reconcileRoute(failed, retained)).toEqual(retained);
+  expect(reconcileRoute(failed)).toBe(failed);
+  expect(reconcileRoute(failed, { ...prior, key: null })).toBe(failed);
+});
+
+test.each([403, 429])('HTTP %i from the same host does not reroute a browser source', (status) => {
+  const prior = entryFor(rest(), [capture()], { status: 'ok', detail: null });
+  const blocked = entryFor(rest(), [capture({ acao: null, status })], {
+    status: 'ok',
+    detail: `HTTP ${String(status)}`,
+  });
+  expect(reconcileRoute(blocked, prior)).toEqual({ ...prior, probe: blocked.probe });
+  const changed = { ...blocked, hosts: ['new.example'] };
+  expect(reconcileRoute(changed, prior)).toBe(changed);
+  const closed = entryFor(rest(), [capture({ acao: null })], { status: 'ok', detail: null });
+  expect(reconcileRoute(closed, prior)).toBe(closed);
 });
 
 test('isSimpleRequestHeader: CORS-safelisted and browser-set headers need no preflight', () => {
