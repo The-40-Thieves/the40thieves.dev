@@ -13,8 +13,9 @@ import { callHubTool, registerPageTools } from '../src/lib/webmcp/register.ts';
 // and the Worker defines, forward every call to /mcp, and never throw into the page.
 
 /** A document that answers `meta[attr="value"]` selectors from a list of attribute maps. */
-function fakeDocument(metas: Partial<Record<string, string>>[]) {
+function fakeDocument(metas: Partial<Record<string, string>>[], hostname = 'the40thieves.dev') {
   return {
+    location: { hostname },
     querySelector(selector: string) {
       const match = /^meta\[([a-z-]+)="([^"]+)"( i)?\]$/.exec(selector);
       if (!match) throw new Error(`unexpected selector ${selector}`);
@@ -27,6 +28,13 @@ function fakeDocument(metas: Partial<Record<string, string>>[]) {
 
 const TOKEN_META = { 'http-equiv': 'origin-trial', content: 'abc' };
 const toolsMeta = (content: string) => ({ name: 'webmcp-tools', content });
+
+test('hub-only previews skip WebMCP registration even with a token and declared tools', () => {
+  const metas = [TOKEN_META, toolsMeta('search_projects')];
+  expect(gatedToolNames(fakeDocument(metas, 'pr-20-preview.the40thieves.dev'))).toEqual([]);
+  expect(gatedToolNames(fakeDocument(metas, 'the40thieves.dev'))).toEqual(['search_projects']);
+  expect(gatedToolNames(fakeDocument(metas, '127.0.0.1'))).toEqual(['search_projects']);
+});
 
 test('a page offers its declared tools only when a trial token meta is present', () => {
   expect(
