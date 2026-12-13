@@ -15,6 +15,7 @@ import {
   isSimpleRequestHeader,
   PROBE_ORIGIN,
   probeEnv,
+  reconcileRoute,
   renderSourcesFile,
   UPSTREAM_REPO,
   type Capture,
@@ -273,14 +274,17 @@ function diffLines(expected: string, actual: string): string[] {
   return out;
 }
 
+function parseCurrent(current: string): SourcesFile | null {
+  try {
+    return sourcesFileSchema.parse(JSON.parse(current));
+  } catch {
+    return null;
+  }
+}
+
 /** Per-source lines when the committed file parses; a positional line diff when it does not. */
 function describeDifference(current: string, next: SourcesFile, nextText: string): string[] {
-  let parsed: SourcesFile | null = null;
-  try {
-    parsed = sourcesFileSchema.parse(JSON.parse(current));
-  } catch {
-    parsed = null;
-  }
+  const parsed = parseCurrent(current);
   if (parsed === null)
     return current === '' ? ['(no committed file)'] : diffLines(current, nextText);
   const lines = diffSourcesFiles(parsed, next);
@@ -391,6 +395,17 @@ export async function runProbe(options: ProbeOptions, host: ProbeHost): Promise<
       restore();
     }
 
+    const current = existsSync(options.out) ? readFileSync(options.out, 'utf8') : '';
+    const previous = parseCurrent(current);
+    if (!options.only && previous?.origin === PROBE_ORIGIN) {
+      const byName = new Map(previous.sources.map((source) => [source.name, source]));
+      entries = entries.map((entry) => {
+        const result = reconcileRoute(entry, byName.get(entry.name));
+        if (result !== entry)
+          host.log(`${entry.name}: inconclusive probe, keeping ${result.route} and previous hosts`);
+        return result;
+      });
+    }
     const file = buildSourcesFile(entries, { commit: prepared.commit });
     const text = renderSourcesFile(file);
     const counts = Object.entries(file.routes)
@@ -406,7 +421,6 @@ export async function runProbe(options: ProbeOptions, host: ProbeHost): Promise<
       return 2;
     }
 
-    const current = existsSync(options.out) ? readFileSync(options.out, 'utf8') : '';
     if (options.check) {
       if (current === text) {
         host.log(`${options.out} matches the probe`);

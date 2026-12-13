@@ -375,6 +375,31 @@ test('writing over an existing file logs what changed per source, for the weekly
   expect(log.filter((line) => /^[~+-] /.test(line))).toEqual([]);
 });
 
+test('a failed repeat probe keeps the known route without bypassing the failure limit', async () => {
+  const dir = tempDir();
+  const { host, log } = fakeHost(dir);
+  const { out } = options(dir);
+  expect(await runProbe(options(dir), host)).toBe(0);
+  const read = () => sourcesFileSchema.parse(JSON.parse(readFileSync(out, 'utf8')));
+  const initial = read();
+  const fetch = host.fetch;
+  host.fetch = (url, init) =>
+    (url instanceof Request ? url.url : String(url)).startsWith('https://api.alpha.example/')
+      ? Promise.reject(new Error('unavailable'))
+      : fetch(url, init);
+  expect(await runProbe(options(dir, { maxFailed: 2 }), host)).toBe(2);
+  expect(read()).toEqual(initial);
+  expect(await runProbe(options(dir), host)).toBe(0);
+  expect(read().routes).toEqual(initial.routes);
+  expect(read().sources.find((s) => s.name === 'alpha')).toMatchObject({
+    route: 'browser-direct',
+    hosts: ['api.alpha.example'],
+    probe: { status: 'failed' },
+  });
+  expect(log.some((line) => line.includes('alpha: inconclusive probe'))).toBe(true);
+  expect(await runProbe(options(dir, { check: true }), host)).toBe(0);
+});
+
 test('too many failed sources is exit 2 and writes nothing: a bad network must not propose a demotion', async () => {
   const dir = tempDir();
   const { host, log } = fakeHost(dir);
