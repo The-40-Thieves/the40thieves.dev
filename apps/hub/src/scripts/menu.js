@@ -2,7 +2,8 @@
 (() => {
   const menu = document.querySelector('.menu-toggle');
   const header = document.querySelector('.masthead');
-  if (!(menu instanceof HTMLButtonElement) || !header) return;
+  const panel = document.getElementById('main-nav');
+  if (!(menu instanceof HTMLButtonElement) || !header || !panel) return;
   const close = () => menu.setAttribute('aria-expanded', 'false');
   menu.addEventListener('click', () =>
     menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true')),
@@ -14,7 +15,10 @@
     }
   });
   document.addEventListener('click', (event) => {
-    if (event.target instanceof Element && !menu.contains(event.target)) close();
+    const target = event.target;
+    if (!(target instanceof Element) || menu.contains(target)) return;
+    if (panel.contains(target) && !target.closest('a')) return;
+    close();
   });
   header.addEventListener('focusout', (event) => {
     if (event.relatedTarget instanceof Node && !header.contains(event.relatedTarget)) close();

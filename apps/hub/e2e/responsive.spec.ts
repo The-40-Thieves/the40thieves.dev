@@ -17,6 +17,20 @@ test('mobile navigation is collapsed before deferred scripts run', async ({ page
   await expect(page.locator('html')).toHaveAttribute('data-menu-ready', 'true');
 });
 
+test('mobile menu stays open on panel padding and closes outside', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  await menu.click();
+  await nav.click({ position: { x: 4, y: 12 } });
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await expect(nav).toBeVisible();
+  await page.mouse.click(4, 800);
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(nav).toBeHidden();
+});
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   test('mobile navigation stays available', async ({ page }) => {
