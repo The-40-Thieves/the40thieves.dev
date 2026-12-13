@@ -2,12 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const docs = 'https://docs.the40thieves.dev';
-const hosts = process.argv.slice(2);
+const [host = 'the40thieves.dev'] = process.argv.slice(2);
 assert(
-  new Set(hosts).size === 2 &&
-    hosts.length === 2 &&
-    hosts.every((host) => /^[a-z0-9.-]+$/i.test(host)),
-  'Pass the two distinct legacy hostnames without schemes or paths.',
+  process.argv.length <= 3 && /^(?:pr-\d+-preview\.)?the40thieves\.dev$/.test(host),
+  'Use the40thieves.dev or a hub PR preview hostname.',
 );
 const guide = readFileSync(new URL('../docs/reliquary-handoff.md', import.meta.url), 'utf8');
 const shortcuts = readFileSync(new URL('../apps/hub/public/_redirects', import.meta.url), 'utf8')
@@ -34,13 +32,11 @@ function get(url: string) {
 }
 
 async function check(path: string, destination: string) {
-  for (const host of hosts) {
-    const url = `https://${host}${path}`;
-    const response = await get(url);
-    await response.body?.cancel();
-    assert.equal(response.status, 301, url);
-    assert.equal(response.headers.get('location'), destination, url);
-  }
+  const url = `https://${host}/reliquary-tc/docs${path}`;
+  const response = await get(url);
+  await response.body?.cancel();
+  assert.equal(response.status, 301, url);
+  assert.equal(response.headers.get('location'), destination, url);
   const page = await get(destination);
   assert.equal(page.status, 200, destination);
   const body = await page.text();
@@ -67,5 +63,5 @@ async function worker() {
 await Promise.all(Array.from({ length: 4 }, worker));
 if (!process.exitCode)
   console.log(
-    `Verified ${String(paths.size * hosts.length)} redirects and three hub sitemap shortcuts.`,
+    `Verified ${String(paths.size)} docs redirects on ${host}, including three sitemaps.`,
   );
