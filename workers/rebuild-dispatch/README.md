@@ -1,8 +1,8 @@
 # rebuild-dispatch
 
-The Worker behind `hooks.the40thieves.dev` (P2-09). A verified GitHub or Sanity webhook
-becomes one `repository_dispatch` of type `rebuild` on `The-40-Thieves/the40thieves.dev`, which
-`deploy.yml` already listens for. Nothing else can start a rebuild.
+The Worker behind `hooks.the40thieves.dev` verifies GitHub and Sanity webhooks. For matching
+events it sends a `repository_dispatch` of type `rebuild` to the hub's
+[Deploy workflow](../../.github/workflows/deploy.yml).
 
 ## Routes
 
@@ -19,11 +19,15 @@ the dispatch (the delivery id is released so a redelivery can try again).
 
 ## What rebuilds
 
-GitHub: `release` with action `published` (not draft, not prerelease), `push` to the
-repository's default branch, `repository` with action `publicized`. Sanity: `create`, `update`
-or `delete` of a published document in the `the40thieves` dataset. Everything else is a `204`
-before any work happens; in particular every push to a feature branch across the org is dropped
-by the filter.
+**GitHub** triggers a rebuild when a repository goes public, a stable release is published,
+or another repository receives a push to its default branch. The Worker ignores pushes to
+the hub itself because the Deploy workflow handles changes on `main` directly.
+
+**Sanity** sends create, update and delete events for the document types in step 3 below.
+The webhook excludes drafts and release versions. The Worker checks the `the40thieves`
+dataset, operation and document ID, and also skips IDs starting with `drafts.`.
+Publishing a `page` also triggers a build, although the [hub loader](../../apps/hub/src/loaders/sanity.ts)
+currently reads only `spotlight`, `changelogPost`, `projectShowcase` and `hubHome`.
 
 ## Debounce
 
@@ -34,40 +38,43 @@ KV is eventually consistent, so a race across colos can at worst add one extra b
 
 ## Owner setup
 
-Done on 2026-11-04 (org webhook 707505920, Sanity webhook `bKPvV1bvPTygARxv`). The steps stay as the
-rotation procedure: a new secret goes to the Worker (`wrangler secret put`), to the GitHub environment
-and to the webhook, in that order, so no delivery is refused in between.
+The existing webhooks are GitHub org webhook `707505920` and Sanity webhook `bKPvV1bvPTygARxv`.
+For a filter change, edit the existing webhook and keep its secret. For initial setup or
+rotation, the `deploy-rebuild-dispatch` job copies secrets from GitHub's `production`
+environment to the Worker on each deployment. During rotation, deliveries can fail until
+the sender and Worker use the same value.
 
-Before the branch merges (the deploy job pushes these to the Worker):
-
-1. Generate the two webhook secrets, never pasting them anywhere but the two stores below:
+1. Generate a separate 32-byte random secret for each sender in a password manager. Run the relevant
+   [GitHub CLI command](https://cli.github.com/manual/gh_secret_set) and enter the saved
+   value at the prompt. Reuse that value when configuring the corresponding webhook.
 
    ```bash
-   openssl rand -hex 32 | gh secret set REBUILD_GITHUB_WEBHOOK_SECRET --env production --repo The-40-Thieves/the40thieves.dev
+   gh secret set REBUILD_GITHUB_WEBHOOK_SECRET --env production --repo The-40-Thieves/the40thieves.dev
    ```
 
    ```bash
-   openssl rand -hex 32 | gh secret set REBUILD_SANITY_WEBHOOK_SECRET --env production --repo The-40-Thieves/the40thieves.dev
+   gh secret set REBUILD_SANITY_WEBHOOK_SECRET --env production --repo The-40-Thieves/the40thieves.dev
    ```
 
-   Keep each value available once more for the webhook form (for example `gh secret set` from a
-   file you then delete), or generate it into a password manager entry first.
+   Wait for the Worker deployment with the updated secret before updating the sender.
 
-After the first deploy:
-
-2. Org webhook (O-4): GitHub, organization settings, Webhooks, Add webhook. Payload URL
-   `https://hooks.the40thieves.dev/github`, content type `application/json`, secret = the GitHub
-   value from step 1, events: Releases, Pushes, Repositories. The `gh` path needs the
-   `admin:org_hook` scope (`gh auth refresh -h github.com -s admin:org_hook`).
-3. Sanity webhook: sanity.io/manage, project `cfnvp6ru`, API, Webhooks, Create. URL
-   `https://hooks.the40thieves.dev/sanity`, dataset `the40thieves`, trigger on create, update and
-   delete, filter `_type in ["spotlight", "changelogPost", "page"]`, drafts excluded, projection
-   `{_id, _type}`, HTTP method POST, secret = the Sanity value from step 1.
-4. The custom domain and the Worker route are new edge state: run `pnpm edge-config:export` and
-   commit `infra/cloudflare/the40thieves.dev.json`, or the drift gate fails on the next run.
-5. Check: `curl -fsS https://hooks.the40thieves.dev/healthz` answers `{"ok":true}`; a
-   redelivery from the org webhook's "Recent deliveries" shows `202`; the hub deploy run that
-   follows names the trigger in its `repository_dispatch` payload.
+2. In the GitHub organization's **Settings → Webhooks**, edit or add the webhook for
+   `https://hooks.the40thieves.dev/github`. Choose `application/json`, enter the GitHub
+   secret from step 1 and select Releases, Pushes and Repositories. Managing the org
+   webhook through `gh` requires the `admin:org_hook` scope.
+3. In [Sanity Manage](https://www.sanity.io/manage), open project `cfnvp6ru` and go to
+   **API → Webhooks**. Edit the existing webhook for `https://hooks.the40thieves.dev/sanity`
+   or create it if missing. Select the `the40thieves` dataset and enable create, update and
+   delete. Exclude drafts and release versions. Set the
+   [webhook filter](https://www.sanity.io/docs/http-reference/webhooks) to
+   `_type in ["spotlight", "changelogPost", "page", "projectShowcase", "hubHome"]`.
+   Use projection `{_id, _type}`, HTTP method POST and the Sanity secret from step 1.
+4. If the custom domain or Worker route changed, run `pnpm edge-config:export` and commit
+   `infra/cloudflare/the40thieves.dev.json` for the edge configuration check.
+5. Run `curl -fsS https://hooks.the40thieves.dev/healthz` and expect `{"ok":true}`.
+   In the sender's delivery history, look for a recent matching event with HTTP `202`
+   and status `dispatched` or `coalesced`. Check the resulting `repository_dispatch` run
+   in GitHub Actions. Replaying an accepted delivery within 24 hours can return `409`.
 
 If the production deploy token is refused on the KV binding, add "Workers KV Storage: Edit" to
 the token `the40thieves.dev production deploy`.
