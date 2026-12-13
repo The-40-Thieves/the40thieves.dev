@@ -1,7 +1,11 @@
 // Lighthouse CI: serves the built hub from disk, runs each page five times, and fails on any
-// category whose median run scores under 0.95 (P2-06 acceptance). Results land in
-// .lighthouseci (git-ignored).
+// category below 0.95 or a page exceeding its loading budget on the representative run.
+// Results land in .lighthouseci (git-ignored).
 const categories = ['performance', 'accessibility', 'best-practices', 'seo'];
+const maximum = (maxNumericValue) => [
+  'error',
+  { maxNumericValue, aggregationMethod: 'median-run' },
+];
 
 module.exports = {
   ci: {
@@ -15,12 +19,17 @@ module.exports = {
       },
     },
     assert: {
-      assertions: Object.fromEntries(
-        categories.map((name) => [
-          `categories:${name}`,
-          ['error', { minScore: 0.95, aggregationMethod: 'median-run' }],
-        ]),
-      ),
+      assertions: {
+        ...Object.fromEntries(
+          categories.map((name) => [
+            `categories:${name}`,
+            ['error', { minScore: 0.95, aggregationMethod: 'median-run' }],
+          ]),
+        ),
+        'largest-contentful-paint': maximum(2500),
+        'cumulative-layout-shift': maximum(0.1),
+        'resource-summary:script:size': maximum(150_000),
+      },
     },
     upload: {
       target: 'filesystem',
