@@ -6,6 +6,7 @@ import type { HubHome, CloudinaryImage } from '@the40thieves/schemas';
 import { shareUrl } from '../lib/cloudinary.ts';
 
 import { activeTrialTokens, TRIAL_ENTRIES } from '../lib/origin-trials.ts';
+import menuSource from '../scripts/menu.js?raw';
 import themeSource from '../scripts/theme.js?raw';
 import '../styles/global.css';
 
@@ -63,9 +64,12 @@ const trialTokens = activeTrialTokens(
 const pageTools = webmcpToolsFor(pathname);
 // Run before first paint. Astro only hashes bundled scripts automatically.
 const themeScript = themeSource.replaceAll('\r\n', '\n').trim();
+const menuScript = menuSource.replaceAll('\r\n', '\n').trim();
 if (Astro.csp) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(themeScript));
-  Astro.csp.insertScriptHash(`sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}`);
+  for (const script of [themeScript, menuScript]) {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(script));
+    Astro.csp.insertScriptHash(`sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}`);
+  }
   // Cytoscape inserts this one static rule when its canvas renderer starts.
   if (pathname === '/' || pathname === '/reliquary-tc/') {
     const rule = '.__________cytoscape_container { position: relative; }';
@@ -211,30 +215,7 @@ if (Astro.csp) {
         </div>
       </div>
     </header>
-    <script>
-      const menu = document.querySelector<HTMLButtonElement>('.menu-toggle');
-      const header = document.querySelector<HTMLElement>('.masthead');
-      if (menu && header) {
-        const close = () => menu.setAttribute('aria-expanded', 'false');
-        menu.hidden = false;
-        menu.addEventListener('click', () =>
-          menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true')),
-        );
-        document.addEventListener('keydown', (event) => {
-          if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
-            close();
-            menu.focus();
-          }
-        });
-        document.addEventListener('click', (event) => {
-          if (event.target instanceof Element && !menu.contains(event.target)) close();
-        });
-        header.addEventListener('focusout', (event) => {
-          if (event.relatedTarget instanceof Node && !header.contains(event.relatedTarget)) close();
-        });
-        matchMedia('(max-width: 960px)').addEventListener('change', close);
-      }
-    </script>
+    <script is:inline set:html={menuScript}></script>
     <main id="main-content" tabindex="-1" class:list={wide ? 'page-wide' : 'shell page-content'}>
       <slot />
     </main>
