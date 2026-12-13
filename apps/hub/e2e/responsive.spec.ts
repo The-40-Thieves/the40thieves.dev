@@ -1,5 +1,34 @@
 import { expect, test } from '@playwright/test';
 
+test('mobile navigation is collapsed before deferred scripts run', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 823 });
+  await page.addInitScript(() => {
+    document.addEventListener('readystatechange', () => {
+      if (document.readyState === 'interactive') {
+        const menu = document.querySelector('.menu-toggle');
+        const nav = document.getElementById('main-nav');
+        if (menu && !menu.hasAttribute('hidden') && nav && !nav.getClientRects().length) {
+          document.documentElement.dataset.menuReady = 'true';
+        }
+      }
+    });
+  });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-menu-ready', 'true');
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  test('mobile navigation stays available', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.menu-toggle')).toBeHidden();
+    await expect(page.locator('#main-nav').getByRole('link', { name: 'Playground' })).toBeVisible();
+    await expect(
+      page.locator('#main-nav').getByRole('link', { name: 'Design library' }),
+    ).toBeVisible();
+  });
+});
+
 for (const width of [320, 768, 1440]) {
   test(`shared navigation and pages fit a ${String(width)}px viewport`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
