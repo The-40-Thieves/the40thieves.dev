@@ -1,5 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { canonicalHref } from './lib/canonical.ts';
+
 // Keep the scheduled check independent of package installs, credentials and the deploy pipeline.
 const home = 'https://the40thieves.dev/';
 const docs = 'https://docs.the40thieves.dev/reliquary-tc';
@@ -17,14 +19,9 @@ function json(healthy: Health) {
   };
 }
 
-function canonical(html: string) {
-  const tag = html.match(/<link(?=\s)[^>]*?\srel\s*=\s*["']canonical["'][^>]*>/i)?.[0];
-  return tag?.match(/\shref\s*=\s*["']([^"']+)["']/i)?.[1];
-}
-
 export const checks = [
-  { url: home, valid: (text: string) => /<main[\s>]/i.test(text) && canonical(text) === home },
-  { url: docs, valid: (text: string) => canonical(text) === docs },
+  { url: home, valid: (text: string) => /<main[\s>]/i.test(text) && canonicalHref(text) === home },
+  { url: docs, valid: (text: string) => canonicalHref(text) === docs },
   {
     url: home + 'healthz',
     valid: json((b) => b.status === 'ok' && typeof b.commit === 'string' && b.commit.length > 0),
