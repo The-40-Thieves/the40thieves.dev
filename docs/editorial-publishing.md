@@ -26,6 +26,8 @@ For articles, journal entries, announcements and roadmaps, select the correspond
 
 ## Choose and replace media
 
+If a page has no editorial sharing image or gallery fallback, the site uses its [page-specific card](../apps/hub/src/lib/share-cards.ts) when available. A project editor can override that card by setting the social image in Studio. To replace a static card, update its Cloudinary public ID, version and image description together. Check the link preview on the PR before merging.
+
 Use public uploads in Cloudinary account `dlju18kt4`. Use IDs made of letters, numbers, hyphens and underscores, with slashes for folders. Avoid spaces. Studio checks the selected asset type, public ID and delivery account before publication. Verify the actual image or clip in the site preview as well.
 
 | Placement                             | Delivery behavior                                                                                                                                 |
