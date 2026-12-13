@@ -1,3 +1,6 @@
 /reliquary-tc/docs https://docs.the40thieves.dev/reliquary-tc 301
 /reliquary-tc/docs/ https://docs.the40thieves.dev/reliquary-tc 301
+/reliquary-tc/docs/sitemap.xml https://docs.the40thieves.dev/sitemap.xml 301
+/reliquary-tc/docs/sitemap-index.xml https://docs.the40thieves.dev/sitemap.xml 301
+/reliquary-tc/docs/sitemap-0.xml https://docs.the40thieves.dev/sitemap.xml 301
 /reliquary-tc/docs/* https://docs.the40thieves.dev/reliquary-tc/:splat 301
