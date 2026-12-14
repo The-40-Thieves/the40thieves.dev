@@ -511,7 +511,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     right: -3%;
     z-index: -1;
     transform: translateY(-50%);
-    transition: transform 0.36s ease-out;
+    transition: transform var(--motion-illustration) ease-out;
   }
   .ecosystem > a:is(:hover, :focus-visible) {
     border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
@@ -543,7 +543,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
   .destination span {
     display: inline-block;
     margin-left: 8px;
-    transition: transform 0.2s;
+    transition: transform var(--motion-control);
   }
   .ecosystem a:is(:hover, :focus-visible) .destination span {
     transform: translateX(4px);
@@ -624,7 +624,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
   }
   .button span {
     font: 20px/1 var(--font-sans);
-    transition: transform 0.2s;
+    transition: transform var(--motion-control);
   }
   .button-primary:is(:hover, :focus-visible) span {
     transform: translateX(3px);
@@ -682,7 +682,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     font-weight: 500;
     overflow-wrap: anywhere;
     margin-right: auto;
-    transition: transform 0.22s;
+    transition: transform var(--motion-project-title);
   }
   .card-number,
   .project-category,
@@ -721,7 +721,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
   }
   .disclosure::after {
     transform: rotate(90deg);
-    transition: transform 0.25s;
+    transition: transform var(--motion-disclosure);
   }
   [open] .disclosure::after {
     transform: rotate(0deg);
@@ -732,7 +732,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     align-items: center;
     gap: clamp(32px, 5vw, 84px);
     padding: 6px 4px 40px;
-    animation: arrive 0.34s ease-out;
+    animation: arrive var(--motion-arrival) ease-out;
   }
   .project-body > div {
     min-width: 0;
@@ -898,8 +898,8 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     .spotlight-section img {
       filter: grayscale(1);
       transition:
-        filter 0.45s,
-        transform 0.45s;
+        filter var(--motion-spotlight),
+        transform var(--motion-spotlight);
     }
     .spotlight-section:is(:hover, :focus-within) img {
       filter: none;

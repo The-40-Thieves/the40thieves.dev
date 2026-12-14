@@ -90,9 +90,9 @@ input,
 select,
 textarea {
   transition:
-    color 160ms,
-    background-color 160ms,
-    border-color 160ms;
+    color var(--ui-fast),
+    background-color var(--ui-fast),
+    border-color var(--ui-fast);
 }
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -376,7 +376,7 @@ pre {
   }
   .menu-toggle path {
     transform-origin: center;
-    transition: transform 0.2s;
+    transition: transform var(--motion-control);
   }
   .menu-toggle[aria-expanded='true'] path:first-child {
     transform: rotate(45deg) translateY(4px);

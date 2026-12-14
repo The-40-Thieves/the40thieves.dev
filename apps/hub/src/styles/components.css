@@ -3,7 +3,6 @@
   --ui-radius: 8px;
   --ui-space: clamp(16px, 2vw, 24px);
   --ui-mono: ui-monospace, Consolas, monospace;
-  --ui-fast: 160ms;
   --ui-panel: color-mix(in srgb, var(--header) 64%, var(--surface));
 }
 .studio-dialog,

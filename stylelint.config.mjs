@@ -12,6 +12,9 @@ export default {
     'declaration-property-value-disallowed-list': {
       '/^(?:--|.*color$|background|border|outline|fill|stroke|.*shadow$|(?:-webkit-)?text-(?:decoration|emphasis|stroke)|column-rule|filter|mask)/i':
         [systemColor],
+      '/^(?:-(?:webkit|moz|o)-)?(?:animation|transition)(?:-duration|-delay)?$/i': [
+        /(?:^|[\s,(*+/])[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?m?s\b/i,
+      ],
     },
   },
 };
