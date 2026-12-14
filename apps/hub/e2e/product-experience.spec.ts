@@ -57,6 +57,28 @@ test('the dial advances only on matches and the graph follows the last search', 
   expect(violations).toEqual([]);
 });
 
+test('file history tabs stay disabled until the preview is interactive', async ({ page }) => {
+  let resume!: () => void;
+  const paused = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route('**/_astro/AgentHistory.*.js', async (route) => {
+    await paused;
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByText('Preview file history').click();
+  const theme = page.getByRole('tab', { name: 'theme.css' });
+  try {
+    await expect(theme).toBeDisabled();
+  } finally {
+    resume();
+  }
+  await expect(theme).toBeEnabled();
+  await theme.click();
+  await expect(page.getByText(/Improved contrast/)).toBeVisible();
+});
+
 test('keyboard handoffs keep focus on the moving card', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');

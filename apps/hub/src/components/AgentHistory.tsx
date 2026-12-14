@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
@@ -22,6 +22,10 @@ const files = [
 
 export default function AgentHistory() {
   const [active, setActive] = useState<string>();
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(true);
+  }, []);
   const reduced = useReducedMotion();
   return (
     <section className="tool-panel" aria-label="Sample file history">
@@ -38,7 +42,7 @@ export default function AgentHistory() {
       >
         <TabsList aria-label="Sample files">
           {files.map((file) => (
-            <TabsTrigger key={file.name} value={file.name}>
+            <TabsTrigger key={file.name} value={file.name} disabled={!ready}>
               {file.name}
             </TabsTrigger>
           ))}
