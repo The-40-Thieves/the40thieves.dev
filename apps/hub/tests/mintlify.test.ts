@@ -46,13 +46,19 @@ test('CI rebuilds refresh the index while public guide links stay canonical', as
   }
 });
 
-test.each([true, false])('a slow docs index gets one retry (recovered: %s)', async (recovers) => {
+test.each([
+  { stage: 'fetch', recovers: true },
+  { stage: 'fetch', recovers: false },
+  { stage: 'body', recovers: true },
+])('a timeout during $stage gets one retry (recovered: $recovers)', async ({ stage, recovers }) => {
   vi.stubEnv('HUB_DOCS_FIXTURE', undefined);
   vi.stubEnv('HUB_GITHUB_FIXTURE', undefined);
   vi.stubEnv('GITHUB_RUN_ID', '123');
   vi.stubEnv('GITHUB_RUN_ATTEMPT', '2');
   const timeout = new DOMException('Index timed out', 'TimeoutError');
-  const first = AbortSignal.abort(timeout);
+  const firstRequest = new AbortController();
+  const first = firstRequest.signal;
+  if (stage === 'fetch') firstRequest.abort(timeout);
   const second = recovers ? new AbortController().signal : AbortSignal.abort(timeout);
   const deadline = vi
     .spyOn(AbortSignal, 'timeout')
@@ -61,6 +67,14 @@ test.each([true, false])('a slow docs index gets one retry (recovered: %s)', asy
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   const request = vi.fn((_url: string, { signal }: { signal: AbortSignal }) => {
     if (signal.aborted) return Promise.reject(timeout);
+    if (signal === first) {
+      const response = new Response();
+      vi.spyOn(response, 'text').mockImplementation(() => {
+        firstRequest.abort(timeout);
+        return Promise.reject(timeout);
+      });
+      return Promise.resolve(response);
+    }
     return Promise.resolve(new Response('- [Overview](' + docsHome + 'reliquary-tc/index.md)'));
   });
   vi.stubGlobal('fetch', request);
