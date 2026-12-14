@@ -17,6 +17,11 @@ const PENDING_KEY = 'rebuild:pending';
 
 export type Send = (trigger: Trigger) => Promise<void>;
 
+// Only the scheduled handler creates this trigger. Webhook deliveries remain rebuilds.
+export type Dispatch = (
+  trigger: Trigger | { source: 'timer'; scheduledAt: string },
+) => Promise<void>;
+
 /** The slice of fetch the dispatcher needs; `fetch` itself satisfies it. */
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -112,10 +117,9 @@ export interface DispatcherOptions {
 }
 
 /**
- * Sends one `repository_dispatch` of type `rebuild` to the hub repository. `deploy.yml` listens
- * for that type; the payload names what changed so the deploy log says why it ran.
+ * Only rebuild events match deploy.yml. The uptime workflow accepts site-uptime instead.
  */
-export function createGitHubDispatcher(options: DispatcherOptions): Send {
+export function createGitHubDispatcher(options: DispatcherOptions): Dispatch {
   const { owner, repo, token } = options;
   const fetchImpl = options.fetchImpl ?? fetch;
   const now = options.now ?? Date.now;
@@ -130,7 +134,7 @@ export function createGitHubDispatcher(options: DispatcherOptions): Send {
         'x-github-api-version': '2022-11-28',
       },
       body: JSON.stringify({
-        event_type: 'rebuild',
+        event_type: trigger.source === 'timer' ? 'site-uptime' : 'rebuild',
         client_payload: { ...trigger, at: new Date(now()).toISOString() },
       }),
     });

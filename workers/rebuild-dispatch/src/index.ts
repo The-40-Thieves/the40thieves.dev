@@ -3,8 +3,9 @@ import {
   type InstallationTokenProvider,
 } from '@the40thieves/github';
 
-import { createGitHubDispatcher, flushPending, type Send } from './dispatch.ts';
+import { createGitHubDispatcher, flushPending, type Dispatch } from './dispatch.ts';
 import { handleRequest, type HandlerEnv } from './handler.ts';
+import type { Store } from './store.ts';
 
 /**
  * `rebuild-dispatch` (P2-09): the Worker behind hooks.the40thieves.dev.
@@ -32,7 +33,7 @@ function log(entry: Record<string, unknown>): void {
 /** One token provider per isolate: the fifty-minute cache survives across requests. */
 let provider: InstallationTokenProvider | undefined;
 
-function sender(env: Env): Send {
+function sender(env: Env): Dispatch {
   const { GH_APP_ID, GH_APP_INSTALLATION_ID, GH_APP_PRIVATE_KEY, DISPATCH_OWNER, DISPATCH_REPO } =
     env;
   if (!GH_APP_ID || !GH_APP_INSTALLATION_ID || !GH_APP_PRIVATE_KEY) {
@@ -63,6 +64,29 @@ function sender(env: Env): Send {
   };
 }
 
+/** Use the timer's scheduled time even if the invocation arrives late. */
+export async function runScheduled(
+  scheduledTime: number,
+  store: Store,
+  send: Dispatch,
+): Promise<void> {
+  const scheduled = new Date(scheduledTime);
+  const flush = flushPending(store, send).then((status) => {
+    if (status !== 'idle') log({ cron: 'flush', status });
+  });
+  if (scheduled.getUTCMinutes() % 15 !== 7) return flush;
+
+  // An uptime tick never takes a rebuild lock. Finish both tasks before reporting failure.
+  const scheduledAt = scheduled.toISOString();
+  const uptime = send({ source: 'timer', scheduledAt }).then(() => {
+    log({ cron: 'site-uptime', scheduledAt, status: 'dispatched' });
+  });
+  const results = await Promise.allSettled([flush, uptime]);
+  for (const result of results) {
+    if (result.status === 'rejected') throw result.reason;
+  }
+}
+
 export default {
   fetch(request, env): Promise<Response> {
     return handleRequest(request, env, {
@@ -72,8 +96,7 @@ export default {
       log,
     });
   },
-  async scheduled(_controller, env): Promise<void> {
-    const status = await flushPending(env.REBUILD_KV, sender(env));
-    if (status !== 'idle') log({ cron: 'flush', status });
+  scheduled(controller, env): Promise<void> {
+    return runScheduled(controller.scheduledTime, env.REBUILD_KV, sender(env));
   },
 } satisfies ExportedHandler<Env>;
