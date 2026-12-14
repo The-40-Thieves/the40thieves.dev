@@ -1,20 +1,25 @@
-// A new opening bracket ends a malformed candidate. A quoted '>' is part of its value.
-const linkTag = /<link(?=\s)(?:[^<>"']|"[^"<]*"|'[^'<]*')*>/gi;
-const attribute = /\s([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?/g;
-
-/** Inspect complete link tags without borrowing a URL from another tag. */
+/** Read the first usable canonical link without joining adjacent or incomplete tags. */
 export function canonicalHref(html: string): string | undefined {
-  for (const [tag] of html.matchAll(linkTag)) {
-    let canonical = false;
+  const start = /<link(?=\s)/gi;
+  // Sticky matching consumes one attribute or the closing bracket at the current position.
+  // Quoted values may contain brackets. A bare value can contain an embedded apostrophe.
+  const token = /\s*\/?>|\s+([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>][^\s<>]*)))?/y;
+  while (start.test(html)) {
+    let rel: string | undefined;
     let href: string | undefined;
-    for (const [, name, doubleQuoted, singleQuoted, bare] of tag.matchAll(attribute)) {
-      const value = doubleQuoted ?? singleQuoted ?? bare;
-      if (name?.toLowerCase() === 'rel') {
-        canonical = value?.toLowerCase().split(/\s+/).includes('canonical') ?? false;
+    token.lastIndex = start.lastIndex;
+    for (let match = token.exec(html); match; match = token.exec(html)) {
+      start.lastIndex = token.lastIndex;
+      const [, name, doubleQuoted, singleQuoted, bare] = match;
+      if (!name) {
+        if (href && rel?.toLowerCase().split(/\s+/).includes('canonical')) return href;
+        break;
       }
-      if (name?.toLowerCase() === 'href') href = value?.trim();
+      // HTML keeps the first occurrence, even when it is empty.
+      const value = doubleQuoted ?? singleQuoted ?? bare ?? '';
+      if (name.toLowerCase() === 'rel') rel ??= value;
+      if (name.toLowerCase() === 'href') href ??= value.trim();
     }
-    if (canonical && href) return href;
   }
   return undefined;
 }

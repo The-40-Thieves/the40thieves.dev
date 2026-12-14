@@ -22,6 +22,22 @@ test('keeps quoted attribute values intact and ignores text that looks like attr
   expect(canonicalHref('<link title=" rel=canonical href=/wrong" rel=alternate>')).toBeUndefined();
 });
 
+test('keeps the first href and rel even when the attribute names change case', () => {
+  expect(canonicalHref('<link href=/first HREF=/second rel=canonical REL=alternate>')).toBe(
+    '/first',
+  );
+  expect(canonicalHref('<link href=/wrong rel=alternate REL=canonical>')).toBeUndefined();
+  expect(canonicalHref('<link href="" href=/wrong rel=canonical>')).toBeUndefined();
+});
+
+test('recognizes literal brackets in quoted text and apostrophes in bare values', () => {
+  expect(canonicalHref('<link title="a < b > c" rel="canonical" href="/ok" />')).toBe('/ok');
+  expect(canonicalHref("<link title=reader's rel=canonical href=/today>")).toBe('/today');
+  expect(
+    canonicalHref('<link title="a <link rel=canonical href=/wrong>" rel=alternate>'),
+  ).toBeUndefined();
+});
+
 test('does not borrow attributes from adjacent tags or malformed openings', () => {
   expect(canonicalHref('<link href="/a" <link rel="canonical">')).toBeUndefined();
   expect(canonicalHref('<link rel="canonical" <a href="/b">')).toBeUndefined();
