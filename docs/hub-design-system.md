@@ -31,7 +31,9 @@ Keep CSS animation and transition times in `tokens.css`. Use `--ui-fast` for col
 
 ## Verification
 
-[Lighthouse CI](../lighthouserc.cjs) runs five desktop loads each for the homepage, CodeCalc and the Alexandria playground. On the representative run, each category must score at least 95. Largest Contentful Paint must stay at or below 2.5 seconds, Cumulative Layout Shift at or below 0.1 and initial JavaScript transfer at or below 150,000 bytes. Scripts loaded only after interaction are outside this initial-load budget.
+[Lighthouse CI](../lighthouserc.cjs) runs five desktop loads each for the homepage, CodeCalc and the Alexandria playground. A separate run with `HUB_LIGHTHOUSE_MOBILE=1` measures five mobile homepage loads. CI saves the reports as `lighthouse` and `lighthouse-mobile`.
+
+On each representative run, every category must score at least 95 and mobile Best Practices must score 100. Largest Contentful Paint must stay at or below 2.5 seconds, Cumulative Layout Shift at or below 0.1 and initial JavaScript transfer at or below 150,000 bytes. Scripts loaded only after interaction are outside this initial-load budget.
 
 Interaction to Next Paint needs real interactions. Check the 200 ms target separately with field data. A passing navigation audit cannot establish it.
 

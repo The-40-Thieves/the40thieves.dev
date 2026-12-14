@@ -1,6 +1,7 @@
 // Lighthouse CI: serves the built hub from disk, runs each page five times, and fails on any
 // category below 0.95 or a page exceeding its loading budget on the representative run.
-// Results land in .lighthouseci (git-ignored).
+// Run separately because each collection replaces .lighthouseci (git-ignored).
+const mobile = process.env.HUB_LIGHTHOUSE_MOBILE === '1';
 const categories = ['performance', 'accessibility', 'best-practices', 'seo'];
 const maximum = (maxNumericValue) => [
   'error',
@@ -11,19 +12,25 @@ module.exports = {
   ci: {
     collect: {
       staticDistDir: 'apps/hub/dist/client',
-      // The origin is replaced by the local static server; these are the P2-06 budget pages and the P4-S4 try app (its island hydrated on load).
-      url: ['http://localhost/', 'http://localhost/codecalc/', 'http://localhost/alexandria/try/'],
+      // The local static server replaces the origin. Mobile uses Lighthouse's default emulation.
+      url: mobile
+        ? ['http://localhost/']
+        : ['http://localhost/', 'http://localhost/codecalc/', 'http://localhost/alexandria/try/'],
       numberOfRuns: 5,
-      settings: {
-        preset: 'desktop',
-      },
+      settings: mobile ? {} : { preset: 'desktop' },
     },
     assert: {
       assertions: {
         ...Object.fromEntries(
           categories.map((name) => [
             `categories:${name}`,
-            ['error', { minScore: 0.95, aggregationMethod: 'median-run' }],
+            [
+              'error',
+              {
+                minScore: mobile && name === 'best-practices' ? 1 : 0.95,
+                aggregationMethod: 'median-run',
+              },
+            ],
           ]),
         ),
         'largest-contentful-paint': maximum(2500),

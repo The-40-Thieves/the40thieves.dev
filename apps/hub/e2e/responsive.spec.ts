@@ -75,10 +75,23 @@ for (const width of [320, 768, 1440]) {
   });
 }
 
-test('the shared brand artwork and Incised typeface load on the homepage', async ({ page }) => {
+test('mobile loads the header and Incised first and defers the footer artwork', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const artwork: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/^\/brand\/(Veil-Horizontal|Joined-Wordmark)-/.test(path)) artwork.push(path);
+  });
   await page.goto('/');
   const marks = page.getByRole('img', { name: 'The 40 Thieves', exact: true });
   await expect(marks).toHaveCount(2);
+  await marks.first().evaluate((image: HTMLImageElement) => image.decode());
+  expect(artwork).toEqual(['/brand/Veil-Horizontal-Ivory.svg']);
+  await marks.last().scrollIntoViewIfNeeded();
+  await marks.last().evaluate((image: HTMLImageElement) => image.decode());
+  expect(artwork).toEqual(['/brand/Veil-Horizontal-Ivory.svg', '/brand/Joined-Wordmark-Ivory.svg']);
   expect(
     await marks.evaluateAll((images) =>
       images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0),
@@ -233,18 +246,21 @@ test('theme choice updates the artwork and survives navigation and reload', asyn
   const light = page.getByRole('button', { name: 'Switch to light mode' });
   const dark = page.getByRole('button', { name: 'Switch to dark mode' });
   const marks = page.getByRole('img', { name: 'The 40 Thieves', exact: true });
-  await expect(marks.first()).toHaveAttribute('src', /-Ivory\.svg$/);
+  await expect(marks.first()).toHaveCSS('filter', 'none');
   await light.press('Enter');
   await expect(dark).toBeFocused();
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(248, 247, 243)');
   await expect(marks).toHaveCount(2);
   for (const mark of await marks.all()) {
-    await expect(mark).toHaveAttribute('src', /-Black\.svg$/);
+    await expect(mark).toHaveAttribute('src', /-Ivory\.svg$/);
+    await expect(mark).toHaveCSS('filter', 'brightness(0)');
+    await mark.scrollIntoViewIfNeeded();
     await expect(mark).toHaveJSProperty('complete', true);
     expect(await mark.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   }
   await page.reload();
   await expect(dark).toBeVisible();
+  await expect(marks.first()).toHaveCSS('filter', 'brightness(0)');
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('navigation', { name: 'Main navigation' }).getByText('Playground').click();
   await expect(page).toHaveURL(/\/alexandria\/try\/$/);
@@ -253,6 +269,7 @@ test('theme choice updates the artwork and survives navigation and reload', asyn
   await page.goBack();
   await expect(light).toBeVisible();
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await expect(marks.first()).toHaveCSS('filter', 'none');
 });
 
 test('project links open interactive previews and lead to project pages', async ({ page }) => {
