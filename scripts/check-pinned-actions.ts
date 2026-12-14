@@ -10,7 +10,8 @@ export interface Violation {
   reason: 'unpinned' | 'pull_request_target_checkout_head';
 }
 
-const USES = /^\s*-?\s*uses:\s*['"]?([^'"\s#]+)['"]?/;
+// Block mapping keys can be quoted, including when the key starts a step.
+const USES = /^\s*(?:-\s+)?(?:uses|'uses'|"uses")\s*:\s*['"]?([^'"\s#]+)['"]?/;
 const SHA_PIN = /@[0-9a-f]{40}$/;
 
 /** `uses:` references that need no pin: same-repository actions and workflows (`./` or `$/`) and Docker images. */

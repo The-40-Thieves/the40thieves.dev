@@ -14,6 +14,21 @@ test('flags tag pins, allows sha pins, local and docker actions', () => {
   expect(violations[0]).toMatchObject({ file: 'ci.yml', line: 1, reason: 'unpinned' });
 });
 
+test('checks quoted keys and whitespace before the colon in block mappings', () => {
+  const text = [
+    'steps:',
+    "  - 'uses': example/first@main",
+    '  - "uses": "example/second@v1" # a tag',
+    '  - uses : example/third@beta',
+    '  - name: Local action',
+    '    "uses" : ./.github/actions/setup',
+    "  - 'uses': 'example/pinned@0123456789abcdef0123456789abcdef01234567'",
+    '  - name: uses local files',
+    '    run: echo "uses: example/text@main"',
+  ].join('\n');
+  expect(checkWorkflowText('action.yml', text).map((v) => v.line)).toEqual([2, 3, 4]);
+});
+
 test('allows the $/ self-repository syntax for local actions and workflows', () => {
   const text = ['uses: $/.github/actions/setup', 'uses: $/.github/workflows/ci.yml'].join('\n');
   expect(checkWorkflowText('deploy.yml', text)).toEqual([]);
