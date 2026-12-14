@@ -23,3 +23,14 @@ test.each(['css', 'astro'])(
     expect(await rules('color-mix(in srgb, var(--canvas), transparent)')).toEqual([]);
   },
 );
+
+test('text shorthands require tokens for system colors', async () => {
+  const { results } = await stylelint.lint({
+    code: '.label { text-emphasis: dot CanvasText; -webkit-text-stroke: 1px ButtonText; }',
+    codeFilename: 'apps/hub/src/styles/label.css',
+  });
+  expect(results.flatMap((result) => result.warnings.map((warning) => warning.rule))).toEqual([
+    'declaration-property-value-disallowed-list',
+    'declaration-property-value-disallowed-list',
+  ]);
+});

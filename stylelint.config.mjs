@@ -10,7 +10,7 @@ export default {
     'color-named': 'never',
     'function-disallowed-list': ['/^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|device-cmyk)$/i'],
     'declaration-property-value-disallowed-list': {
-      '/^(?:--|.*color$|background|border|outline|fill|stroke|.*shadow$|text-decoration|column-rule|filter|mask)/':
+      '/^(?:--|.*color$|background|border|outline|fill|stroke|.*shadow$|(?:-webkit-)?text-(?:decoration|emphasis|stroke)|column-rule|filter|mask)/i':
         [systemColor],
     },
   },
