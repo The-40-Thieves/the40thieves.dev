@@ -14,9 +14,15 @@ Use semantic variables such as `var(--primary-hover)` for component colors. Keep
 
 [components.css](../apps/hub/src/styles/components.css) defines the shared panel, dialog, labels, actions and tab treatments. Panels use an 8px radius and 16–24px of padding. Interactive controls generally have a 44px minimum height. The navigation collapses at 960px. Verify wrapping at 320px, including long install commands.
 
+### Type and spacing
+
+Use the shared scales in `tokens.css` for font sizes, padding, margins and gaps. Fixed scales use pixel values as keys, so `--type-14` sets 14px text and `--space-16` sets 16px of space. Responsive values have names that describe where they belong, such as `--type-hero` and `--space-nav-gap`. Use `--code-family` for compact labels and `--ui-mono` for code in shared panels.
+
+Stylelint checks lengths and percentages on these properties in CSS and Astro, including shorthand values and fallbacks. Unitless zero, `auto`, font weights and line-height ratios are allowed. Keep layout dimensions, breakpoints and illustration coordinates local to the component.
+
 ## Interactions
 
-Keep CSS animation and transition times in `tokens.css`. Use `--ui-fast` for color feedback and `--motion-control` for small movements. The other durations are named for their effects. Stylelint checks shorthand, duration and delay declarations in CSS and Astro. The reduced-motion rule disables transitions and animations, including on pseudo-elements.
+Keep CSS animation and transition times in `tokens.css`. Use `--ui-fast` for color feedback and `--motion-control` for small movements. The design library's category summaries also use `--motion-control` to preserve their 200 ms color transition. The other durations are named for their effects. Stylelint checks shorthand, duration and delay declarations in CSS and Astro. The reduced-motion rule disables transitions and animations, including on pseudo-elements.
 
 - Open search with the header button, Ctrl+K or ⌘K. Arrow keys change selection, Enter follows the destination and Escape closes the dialog. MiniSearch loads the generated index on demand.
 - Keep the static vault preview usable before the graph opens. The interactive graph loads Cytoscape on demand and provides a topic selector as a keyboard alternative to clicking a node.

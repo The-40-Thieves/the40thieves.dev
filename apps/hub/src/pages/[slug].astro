@@ -213,12 +213,12 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   .guides {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem 1.5rem;
-    margin-top: 1rem;
-    font-size: 0.9375rem;
+    gap: var(--space-guide-row) var(--space-guide-column);
+    margin-top: var(--space-guide-block);
+    font-size: var(--type-guide);
   }
   .guides a {
-    padding-block: 0.5rem;
+    padding-block: var(--space-guide-link);
     color: var(--accent);
     text-underline-offset: 0.25em;
   }
@@ -229,32 +229,30 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   .sections {
     display: flex;
     align-items: center;
-    gap: 12px 24px;
+    gap: var(--space-12) var(--space-24);
     flex-wrap: wrap;
   }
   .project-trail {
     color: var(--accent);
-    font:
-      13px ui-monospace,
-      monospace;
+    font: var(--type-13) var(--code-family);
   }
   .project-trail a:last-child:not(:first-child) {
     border: 1px solid var(--line);
     border-radius: 4px;
-    padding: 6px 12px;
+    padding: var(--space-6) var(--space-12);
     background: var(--surface);
   }
   .project-trail a:hover {
     text-decoration: underline;
   }
   .sections {
-    margin: 30px 0;
+    margin: var(--space-30) 0;
     border-block: 1px solid var(--line);
-    font-size: 14px;
-    gap: 0 24px;
+    font-size: var(--type-14);
+    gap: 0 var(--space-24);
   }
   .sections a {
-    padding: 14px 0;
+    padding: var(--space-14) 0;
     border-bottom: 2px solid transparent;
   }
   .sections a:is(:hover, :focus-visible) {
@@ -263,7 +261,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   h2 {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: var(--space-14);
   }
   h2::before {
     content: '';
@@ -276,7 +274,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   }
   section[aria-labelledby='claim'] {
     background: var(--card);
-    padding: clamp(18px, 3vw, 32px);
+    padding: var(--space-claim);
     border-left: 2px solid var(--accent);
     line-height: 1.8;
   }

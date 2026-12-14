@@ -71,13 +71,13 @@
 <style>
   #search-toggle:not([hidden]) {
     display: flex;
-    gap: 9px;
+    gap: var(--space-9);
     align-items: center;
     justify-content: center;
     min-width: 44px;
     border: 1px solid var(--control-line);
     border-radius: var(--ui-radius);
-    padding-inline: 12px;
+    padding-inline: var(--space-12);
     color: var(--nav-text);
   }
   #search-toggle:hover {
@@ -85,7 +85,7 @@
     border-color: var(--accent);
   }
   kbd {
-    font-size: 12px;
+    font-size: var(--type-12);
   }
   .palette {
     max-width: 580px;
@@ -94,14 +94,14 @@
     min-height: 112px;
   }
   #palette-host > p {
-    padding: 24px;
+    padding: var(--space-24);
   }
   .palette :global([cmdk-root]) {
     background: transparent;
   }
   .palette :global([cmdk-input]) {
-    padding: 8px;
-    font-size: 16px;
+    padding: var(--space-8);
+    font-size: var(--type-16);
     min-width: 0;
   }
   .palette :global([data-slot='input-group']) {
@@ -117,10 +117,10 @@
   }
   .palette :global([cmdk-list]) {
     max-height: min(50dvh, 420px);
-    margin-top: 6px;
+    margin-top: var(--space-6);
   }
   .palette :global([cmdk-item]) {
-    padding: 10px;
+    padding: var(--space-10);
     min-height: 44px;
     cursor: pointer;
   }

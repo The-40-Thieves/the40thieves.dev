@@ -1,7 +1,7 @@
 import stylelint from 'stylelint';
 import { expect, test } from 'vitest';
 
-test.each(['css', 'astro'])('hub %s uses color and motion tokens', async (ext) => {
+test.each(['css', 'astro'])('hub %s uses shared design tokens', async (ext) => {
   const rules = async (value: string, property = 'background') => {
     const css = `.panel { ${property}: ${value}; }`;
     const { results } = await stylelint.lint({
@@ -26,6 +26,14 @@ test.each(['css', 'astro'])('hub %s uses color and motion tokens', async (ext) =
     'declaration-property-value-disallowed-list',
   );
   for (const [property, value] of [
+    ['font', '500 14px/1.5 var(--font-sans)'],
+    ['font-size', 'clamp(1rem, 3cqi, 24px)'],
+    ['margin', 'auto -8px 0'],
+    ['padding-inline-end', 'var(--space-12, .75rem)'],
+    ['padding', '0 6vw'],
+    ['margin-block', '5%'],
+    ['row-gap', 'calc(var(--space-8) + 1px)'],
+    ['gap', '0 1em'],
     ['transition', 'color 160ms, transform .2s ease'],
     ['animation', 'arrive 1s linear'],
     ['animation-delay', '-0.1s'],
@@ -33,6 +41,10 @@ test.each(['css', 'astro'])('hub %s uses color and motion tokens', async (ext) =
   ] as const) {
     expect(await rules(value, property)).toContain('declaration-property-value-disallowed-list');
   }
+  expect(await rules('500 var(--type-14)/1.5 var(--font-sans)', 'font')).toEqual([]);
+  expect(await rules('0 auto', 'margin')).toEqual([]);
+  expect(await rules('calc(-1 * var(--space-8))', 'margin-top')).toEqual([]);
+  expect(await rules('var(--space-8) var(--space-12)', 'gap')).toEqual([]);
   expect(await rules('transform var(--motion-control)', 'transition')).toEqual([]);
   expect(await rules('none !important', 'animation')).toEqual([]);
 });

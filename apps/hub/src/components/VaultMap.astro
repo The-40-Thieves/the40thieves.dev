@@ -97,7 +97,7 @@ const topics = [
   }
   text {
     fill: var(--intro);
-    font-size: 16px;
+    font-size: var(--type-16);
     font-weight: 500;
     stroke: var(--canvas);
     stroke-width: 6;
@@ -106,7 +106,7 @@ const topics = [
   }
   .seed {
     fill: var(--color-ink);
-    font-size: 20px;
+    font-size: var(--type-20);
     font-weight: 600;
   }
   .narrow {
@@ -114,10 +114,10 @@ const topics = [
   }
   @container (max-width: 480px) {
     text {
-      font-size: 20px;
+      font-size: var(--type-20);
     }
     .seed {
-      font-size: 23px;
+      font-size: var(--type-23);
     }
   }
   @container (max-width: 380px) {
@@ -128,10 +128,10 @@ const topics = [
       display: inline;
     }
     text {
-      font-size: 25px;
+      font-size: var(--type-25);
     }
     .seed {
-      font-size: 26px;
+      font-size: var(--type-26);
     }
   }
   @media (prefers-reduced-motion: no-preference) {
