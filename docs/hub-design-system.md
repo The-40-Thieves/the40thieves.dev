@@ -16,6 +16,8 @@ Use semantic variables such as `var(--primary-hover)` for component colors. Keep
 
 ## Interactions
 
+Keep CSS animation and transition times in `tokens.css`. Use `--ui-fast` for color feedback and `--motion-control` for small movements. The other durations are named for their effects. Stylelint checks shorthand, duration and delay declarations in CSS and Astro. The reduced-motion rule disables transitions and animations, including on pseudo-elements.
+
 - Open search with the header button, Ctrl+K or ⌘K. Arrow keys change selection, Enter follows the destination and Escape closes the dialog. MiniSearch loads the generated index on demand.
 - Keep the static vault preview usable before the graph opens. The interactive graph loads Cytoscape on demand and provides a topic selector as a keyboard alternative to clicking a node.
 - Use the local [shadcn components](../apps/hub/src/components/ui) for command results and tabs. Every available install command remains in the initial HTML for visitors without JavaScript.

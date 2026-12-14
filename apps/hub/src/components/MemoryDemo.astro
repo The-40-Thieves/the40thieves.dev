@@ -198,7 +198,7 @@ const source =
     background: transparent;
     font-weight: 500;
     padding-inline: 8px;
-    transition: color 160ms ease;
+    transition: color var(--ui-fast) ease;
   }
   .featured label::after {
     content: '';
@@ -207,7 +207,7 @@ const source =
     height: 2px;
     background: var(--accent);
     transform: scaleX(0);
-    transition: transform 0.2s ease;
+    transition: transform var(--motion-control) ease;
   }
   .featured label:has(:checked)::after {
     transform: scaleX(1);
@@ -235,7 +235,7 @@ const source =
     border-left: 2px solid var(--red);
     margin: 4%;
     padding-block: 12px;
-    animation: read-in 0.24s ease-out;
+    animation: read-in var(--motion-note) ease-out;
   }
   @keyframes read-in {
     from {

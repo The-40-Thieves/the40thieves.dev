@@ -5,6 +5,16 @@
 }
 :root {
   color-scheme: dark;
+  --ui-fast: 160ms;
+  --motion-control: 200ms;
+  --motion-project-title: 220ms;
+  --motion-note: 240ms;
+  --motion-disclosure: 250ms;
+  --motion-arrival: 340ms;
+  --motion-illustration: 360ms;
+  --motion-spotlight: 450ms;
+  --motion-connection: 650ms;
+  --motion-flow: 8s;
   --display: 'Thieves Incised', Inter, sans-serif;
   --accent: #d6b473;
   --red: #d33740;
