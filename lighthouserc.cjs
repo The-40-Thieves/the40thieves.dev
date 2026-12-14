@@ -1,6 +1,6 @@
-// Lighthouse CI: serves the built hub from disk, runs each page five times, and fails on any
-// category below 0.95 or a page exceeding its loading budget on the representative run.
-// Run separately because each collection replaces .lighthouseci (git-ignored).
+// Lighthouse CI serves the built hub from disk and runs each page five times.
+// Categories require 95, except mobile Best Practices which requires 100.
+// The mobile homepage check is additional to the three desktop budget pages.
 const mobile = process.env.HUB_LIGHTHOUSE_MOBILE === '1';
 const categories = ['performance', 'accessibility', 'best-practices', 'seo'];
 const maximum = (maxNumericValue) => [
@@ -28,7 +28,7 @@ module.exports = {
               'error',
               {
                 minScore: mobile && name === 'best-practices' ? 1 : 0.95,
-                aggregationMethod: 'median-run',
+                aggregationMethod: mobile ? 'median' : 'median-run',
               },
             ],
           ]),
