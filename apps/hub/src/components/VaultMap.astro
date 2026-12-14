@@ -43,9 +43,10 @@ const topics = [
     />
   </g>
   <g fill="none" stroke-width="1.6">
-    {topics.map(({ x, y, suffix }) => (
+    {topics.map(({ x, y, suffix, label }) => (
       <path
         class:list={['branch', { linked: suffix }]}
+        data-term={suffix ? undefined : label.toLowerCase()}
         pathLength="1"
         d={`M300 170L${String(x)} ${String(y)}`}
       />
@@ -95,6 +96,10 @@ const topics = [
   .branch {
     stroke: currentColor;
   }
+  .matched {
+    color: var(--accent);
+    stroke-width: 3;
+  }
   text {
     fill: var(--intro);
     font-size: var(--type-16);
@@ -139,9 +144,17 @@ const topics = [
       stroke-dasharray: 1;
       animation: connect var(--motion-connection) ease-out both;
     }
+    .matched {
+      --branch-start: -1;
+      animation-duration: var(--motion-branch);
+    }
+    .branch.linked {
+      animation-delay: var(--motion-branch);
+      animation-duration: var(--motion-branch);
+    }
     @keyframes connect {
       from {
-        stroke-dashoffset: 1;
+        stroke-dashoffset: var(--branch-start, 1);
       }
       to {
         stroke-dashoffset: 0;

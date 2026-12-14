@@ -1,0 +1,215 @@
+---
+// One ten-lobed curve, engraved in overlapping passes around the rim.
+const line = Array.from({ length: 480 }, (_, i) => {
+  const a = (2 * Math.PI * i) / 480;
+  const r = 294 + 31 * Math.sin(20 * a) + 12 * Math.cos(10 * a);
+  return [(r * Math.cos(a)).toFixed(1), (r * Math.sin(a)).toFixed(1)].join(',');
+}).join(' ');
+---
+
+<div class="dial" aria-hidden="true">
+  <svg
+    class="engraving"
+    viewBox="-355 -355 710 710"
+    fill="none"
+    stroke="var(--dial-ink)"
+    stroke-width=".65"
+  >
+    <defs>
+      <polygon id="etch" points={line} />
+    </defs>
+    {Array.from({ length: 32 }, (_, i) => (
+      <use href="#etch" transform={`rotate(${String(i * 0.56)})`} />
+    ))}
+  </svg>
+  <svg class="bezel" viewBox="-250 -250 500 500" fill="none" stroke="currentColor">
+    <circle r="244" opacity=".44" />
+    <circle r="215" opacity=".4" />
+    <circle r="210" stroke-dasharray="1 5" opacity=".55" />
+    <g class="ticks">
+      <circle r="241" stroke="none" />
+      {Array.from({ length: 40 }, (_, i) => (
+        <path
+          d={i % 5 ? 'M0 -235v7' : 'M0 -235v14'}
+          stroke-width={i % 5 ? 1 : 2}
+          opacity={i % 5 ? 0.55 : 1}
+          transform={`rotate(${String(i * 9)})`}
+        />
+      ))}
+      <path d="M-5 -241H5L0 -234Z" fill="var(--red)" stroke="none" />
+    </g>
+    <path d="M-15 -244H15" stroke="var(--red)" stroke-width="3" />
+  </svg>
+  <div class="metal"></div>
+  <div class="polish">
+    <div class="shine"></div>
+    <div class="light"></div>
+  </div>
+</div>
+<script>
+  const dial = document.querySelector<HTMLElement>('.dial');
+  if (dial) {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const fine = matchMedia('(hover: hover) and (pointer: fine)');
+    const sheen = dial.querySelector<HTMLElement>('.shine')!;
+    const ticks = dial.querySelector<SVGGElement>('.ticks')!;
+    let step = 0;
+    function reflect() {
+      if (reduced.matches) return;
+      sheen.parentElement?.classList.add('active');
+      // Restart only the reflection. An interrupted rotation continues from its current angle.
+      for (const animation of sheen.getAnimations()) {
+        animation.cancel();
+        animation.play();
+      }
+    }
+    document.querySelector('#theme-toggle')?.addEventListener('click', reflect);
+    dial.closest('.hero')?.addEventListener('vault-recall', () => {
+      step += 1;
+      ticks.style.transform = 'rotate(' + String(step * 9) + 'deg)';
+      reflect();
+    });
+    const light = dial.querySelector<HTMLElement>('.light')!;
+    dial.addEventListener('pointermove', (e) => {
+      if (!fine.matches || reduced.matches) return;
+      const box = dial.getBoundingClientRect();
+      light.style.transform =
+        'translate(' + String(e.clientX - box.left) + 'px,' + String(e.clientY - box.top) + 'px)';
+    });
+  }
+</script>
+<style>
+  .dial {
+    --render: url('/brand/vault-900.webp');
+    position: relative;
+    isolation: isolate;
+    width: min(100%, clamp(320px, 35vw, 500px));
+    aspect-ratio: 1;
+    place-self: center;
+    color: var(--dial-ink);
+  }
+  .dial > *,
+  .dial::before,
+  .dial::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .dial::before,
+  .dial::after {
+    content: '';
+    z-index: -1;
+    mask-image: radial-gradient(closest-side, var(--mask-opaque) 50%, transparent);
+  }
+  .dial::before {
+    background: url('/brand/grain.webp');
+    opacity: 0.12;
+    transform: scale(1.65);
+  }
+  .dial::after {
+    background: radial-gradient(circle, var(--dial-ink) 0.75px, transparent 1px) center / 13px 13px;
+    transform: scale(1.55);
+    opacity: 0.23;
+  }
+  .engraving {
+    opacity: 0.48;
+    transform: scale(1.42);
+    mask-image: radial-gradient(
+      closest-side,
+      transparent 68%,
+      var(--mask-opaque) 77%,
+      transparent 100%
+    );
+  }
+  .ticks {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform var(--motion-dial) cubic-bezier(0.22, 1.55, 0.42, 1);
+  }
+  .metal {
+    background: var(--render) center/90% no-repeat;
+    filter: drop-shadow(12px 20px 18px var(--dial-shadow));
+  }
+  .polish {
+    overflow: hidden;
+    mask: var(--render) center/90% no-repeat;
+    mix-blend-mode: screen;
+  }
+  .shine {
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    background: linear-gradient(
+      113deg,
+      transparent 26%,
+      color-mix(in srgb, var(--dial-glint) 12%, transparent) 41%,
+      var(--dial-glint) 50%,
+      transparent 57%
+    );
+    animation: reflection var(--motion-reflection) ease-in-out both;
+  }
+  @keyframes reflection {
+    0% {
+      transform: translateX(-65%);
+      opacity: 0;
+    }
+    43% {
+      opacity: 0.62;
+    }
+    100% {
+      transform: translateX(65%);
+      opacity: 0;
+    }
+  }
+  .light {
+    position: absolute;
+    width: 75%;
+    height: 75%;
+    left: -37.5%;
+    top: -37.5%;
+    opacity: 0;
+    background: radial-gradient(closest-side, var(--dial-glint), transparent);
+    transition:
+      opacity var(--motion-control),
+      transform var(--ui-fast) ease-out;
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .dial:hover .light {
+      opacity: 0.32;
+    }
+  }
+  :global(html[data-theme='light']) .dial {
+    --render: url('/brand/vault-light-900.webp');
+  }
+  :global(html[data-theme='light']) .engraving {
+    opacity: 0.12;
+  }
+  :global(html[data-theme='light']) .dial::after {
+    opacity: 0.32;
+    background: radial-gradient(circle, var(--dial-ink) 0.68px, transparent 1.05px) center / 4px 4px;
+    mask-image: radial-gradient(closest-side, transparent 55%, var(--mask-opaque) 65%, transparent);
+  }
+  @media (max-width: 800px) {
+    /* At small sizes keep the dotted stock and ticks. Composite the glint on demand. */
+    .polish:not(.active),
+    .engraving {
+      display: none;
+    }
+    .metal {
+      filter: none;
+    }
+    .dial::after {
+      background-size: 7px 7px;
+    }
+    .dial {
+      --render: url('/brand/vault-420.webp');
+      width: min(75%, 300px);
+      grid-row: 3;
+    }
+    :global(html[data-theme='light']) .dial {
+      --render: url('/brand/vault-light-420.webp');
+    }
+  }
+</style>

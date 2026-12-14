@@ -108,6 +108,19 @@ html:has(dialog[open]) {
 .install-set [data-snippet] {
   margin-block: var(--space-10);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .history-line {
+    animation: draw-history var(--motion-note) ease-out both;
+  }
+  li + li .history-line {
+    animation-delay: var(--motion-note);
+  }
+  @keyframes draw-history {
+    from {
+      transform: scaleY(0);
+    }
+  }
+}
 @media (max-width: 480px) {
   .install-set [data-slot='tabs-trigger'] {
     font-size: var(--type-13);

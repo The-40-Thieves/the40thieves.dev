@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 
 const lanes = ['Ready', 'In progress', 'Done'];
@@ -9,15 +9,17 @@ const initial = [
   { id: 'test', task: 'Verify import', agent: 'Cursor', lane: 2 },
 ];
 export default function BoardPreview() {
+  const group = useId();
+  const nextFocus = useRef<string | null>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     setReady(true);
   }, []);
   const [cards, setCards] = useState(initial);
   const [message, setMessage] = useState('Move a sample task to see its handoff.');
-  const animate = useReducedMotion() === false && cards !== initial;
+  const animate = useReducedMotion() === false;
   return (
-    <div className="tool-panel">
+    <div className="tool-panel @container">
       <div className="panel-head">
         <strong>Caravanserai preview</strong>
         <button
@@ -32,50 +34,63 @@ export default function BoardPreview() {
           Reset
         </button>
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        {lanes.map((lane, i) => (
-          <section key={lane} className="min-w-0">
-            <h3 className="panel-label mb-2">
-              {lane} · {cards.filter((card) => card.lane === i).length}
-            </h3>
-            {cards
-              .filter((card) => card.lane === i)
-              .map((card) => (
-                <motion.div
-                  key={card.id}
-                  className="mb-2 rounded-md border border-border bg-paper p-4"
-                  initial={animate ? { opacity: 0.5, x: -6 } : false}
-                  animate={animate ? { opacity: 1, x: 0 } : undefined}
-                  transition={{ duration: 0.16 }}
-                >
-                  <strong>{card.task}</strong>
-                  <div className="mt-2 text-accent">{card.agent}</div>
-                  {i < 2 && (
-                    <button
-                      disabled={!ready}
-                      type="button"
-                      className="quiet-action mt-3 flex items-center gap-2"
-                      aria-label={(i === 0 ? 'Start ' : 'Complete ') + card.task}
-                      onClick={() => {
-                        setCards((previous) =>
-                          previous.map((item) =>
-                            item.id === card.id ? { ...item, lane: i + 1 } : item,
-                          ),
-                        );
-                        setMessage(
-                          card.agent + (i === 0 ? ' started “' : ' completed “') + card.task + '”.',
-                        );
-                      }}
-                    >
-                      {i === 0 ? 'Start' : 'Complete'}
-                      <ArrowRight aria-hidden size={14} />
-                    </button>
-                  )}
-                </motion.div>
-              ))}
-          </section>
-        ))}
-      </div>
+      <LayoutGroup id={group}>
+        <div className="grid gap-4 @lg:grid-cols-3">
+          {lanes.map((lane, i) => (
+            <section key={lane} className="min-w-0">
+              <h3 className="panel-label mb-2">
+                {lane} · {cards.filter((card) => card.lane === i).length}
+              </h3>
+              {cards
+                .filter((card) => card.lane === i)
+                .map((card) => (
+                  <motion.div
+                    key={card.id}
+                    className="relative mb-2 rounded-md border border-border bg-paper p-4"
+                    tabIndex={-1}
+                    ref={(element) => {
+                      if (element && nextFocus.current === card.id) {
+                        nextFocus.current = null;
+                        (element.querySelector('button') ?? element).focus({ preventScroll: true });
+                      }
+                    }}
+                    layout={animate ? 'position' : false}
+                    layoutId={animate ? card.id : undefined}
+                    transition={{ layout: { duration: 0.42, ease: [0.19, 0.87, 0.29, 1] } }}
+                  >
+                    <strong>{card.task}</strong>
+                    <div className="mt-2 text-accent">{card.agent}</div>
+                    {i < 2 && (
+                      <button
+                        disabled={!ready}
+                        type="button"
+                        className="quiet-action mt-3 flex items-center gap-2"
+                        aria-label={(i === 0 ? 'Start ' : 'Complete ') + card.task}
+                        onClick={(event) => {
+                          if (event.detail === 0) nextFocus.current = card.id;
+                          setCards((previous) =>
+                            previous.map((item) =>
+                              item.id === card.id ? { ...item, lane: i + 1 } : item,
+                            ),
+                          );
+                          setMessage(
+                            card.agent +
+                              (i === 0 ? ' started “' : ' completed “') +
+                              card.task +
+                              '”.',
+                          );
+                        }}
+                      >
+                        {i === 0 ? 'Start' : 'Complete'}
+                        <ArrowRight aria-hidden size={14} />
+                      </button>
+                    )}
+                  </motion.div>
+                ))}
+            </section>
+          ))}
+        </div>
+      </LayoutGroup>
       <p role="status" className="mt-3 text-muted-foreground">
         {message}
       </p>

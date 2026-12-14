@@ -29,12 +29,13 @@
   --type-memory-emphasis: 1.25em;
   --type-route-label: clamp(11px, 1vw, 13px);
   --type-guide: 0.9375rem;
-  --type-hero: min(12cqi, 70px);
+  --type-hero: min(13.45cqi, 88px);
+  --type-hero-lead: clamp(20px, 1.85vw, 28px);
   --type-project-name: clamp(24px, 2.2vw, 32px);
   --type-hero-description: clamp(16px, 1.25vw, 18px);
   --type-section-title: clamp(22px, 2.3vw, 32px);
   --type-project-title: clamp(20px, 2vw, 28px);
-  --type-hero-compact: min(11.6cqi, 66px);
+  --type-hero-compact: min(13.35cqi, 68px);
   --type-project-title-compact: clamp(15px, 4.4vw, 24px);
   --type-page-title: clamp(1.75rem, 4vw, 3.375rem);
   --type-mobile-link: clamp(11px, 3.3vw, 14px);
@@ -72,12 +73,9 @@
   --space-80: 80px;
   --space-96: 96px;
 
-  --space-preview-offset: calc(50% + var(--space-10));
   --space-demo: clamp(16px, 2vw, 28px);
   --space-claim: clamp(18px, 3vw, 32px);
   --space-library-search: clamp(16px, 3vw, 28px);
-  --space-hero-gap: clamp(32px, 5vw, 76px);
-  --space-hero-block: clamp(44px, 4vw, 76px);
   --space-ecosystem: clamp(40px, 4vw, 60px);
   --space-project-card: clamp(22px, 2.2vw, 32px);
   --space-project-summary: clamp(14px, 2vw, 32px);
@@ -85,7 +83,6 @@
   --space-nav-gap: clamp(18px, 2.3vw, 40px);
   --space-memory-inset: 4%;
   --space-memory-padding: 7%;
-  --space-memory-featured: 5%;
   --space-guide-row: 0.25rem;
   --space-guide-column: 1.5rem;
   --space-guide-block: 1rem;
@@ -104,9 +101,15 @@
   --motion-illustration: 360ms;
   --motion-spotlight: 450ms;
   --motion-connection: 650ms;
+  --motion-dial: 460ms;
+  --motion-reflection: 760ms;
+  --motion-branch: 420ms;
+  --dial-glint: #ffefcb;
+  --dial-ink: #dabb85;
   --motion-flow: 8s;
   --display: 'Thieves Incised', Inter, sans-serif;
   --accent: #d6b473;
+  --dial-shadow: #0009;
   --red: #d33740;
   --muted: #a8b0bc;
   --line: #30343b;
@@ -123,6 +126,9 @@
 }
 :root[data-theme='light'] {
   color-scheme: light;
+  --dial-shadow: #242d3a40;
+  --dial-glint: #fff;
+  --dial-ink: #70491b;
   --color-paper: #f8f7f3;
   --color-ink: #171b21;
   --accent: #80520c;
