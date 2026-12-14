@@ -58,7 +58,13 @@ const { slug } = Astro.props;
 <style>
   svg {
     color: var(--muted);
-    mask-image: linear-gradient(to right, transparent, black 25%, black 85%, transparent);
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      var(--mask-opaque) 25%,
+      var(--mask-opaque) 85%,
+      transparent
+    );
   }
   .track {
     color: var(--accent);

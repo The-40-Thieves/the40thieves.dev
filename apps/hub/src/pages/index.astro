@@ -608,11 +608,11 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
   .button-primary {
     color: var(--primary-foreground);
     background: var(--primary);
-    border-color: #d54049;
+    border-color: var(--primary-border);
   }
   .button-primary:hover {
-    background: #cb303d;
-    border-color: #ff858b;
+    background: var(--primary-hover);
+    border-color: var(--primary-hover-border);
   }
   .button-secondary {
     background: var(--secondary);
@@ -1049,7 +1049,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
       max-height: 72px;
       overflow: hidden;
       transform: translateY(-20%);
-      mask-image: linear-gradient(black 65%, transparent);
+      mask-image: linear-gradient(var(--mask-opaque) 65%, transparent);
     }
     .ecosystem > a:is(:hover, :focus-visible) .illustration {
       transform: translate(-3%, -20%);
