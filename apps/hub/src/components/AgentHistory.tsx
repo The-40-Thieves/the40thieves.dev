@@ -52,8 +52,18 @@ export default function AgentHistory() {
                   initial={!active || reduced !== false ? false : { opacity: 0.5, y: 4 }}
                   animate={active && reduced === false ? { opacity: 1, y: 0 } : undefined}
                   transition={{ duration: 0.16, delay: i * 0.035 }}
-                  className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-b border-border py-4 last:border-0"
+                  className="relative grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 py-4 pl-6"
                 >
+                  {i < file.events.length - 1 && (
+                    <span
+                      aria-hidden
+                      className="history-line absolute left-1 top-6 h-full w-px origin-top bg-accent/60"
+                    />
+                  )}
+                  <span
+                    aria-hidden
+                    className="absolute top-5 left-0 size-[9px] rounded-full border border-accent bg-paper"
+                  />
                   <span className="panel-label">{time}</span>
                   <strong className="text-accent">{agent}</strong>
                   <span className="col-start-2 text-ink">{action}</span>

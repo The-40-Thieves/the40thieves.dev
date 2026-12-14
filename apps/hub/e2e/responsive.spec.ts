@@ -112,6 +112,7 @@ test('the flagship title and vault labels fit without overlap', async ({ page })
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const hero = page.locator('.hero');
+  await hero.getByText('Graph', { exact: true }).click();
   for (const width of [320, 390, 801, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const problems = await hero.evaluate(async (section) => {
@@ -160,7 +161,7 @@ test('the flagship title and vault labels fit without overlap', async ({ page })
 test('project artwork stays clear of the text on hover', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const cards = page.locator('.ecosystem > a');
+  const cards = page.locator('.ecosystem article > a');
   await expect(cards).toHaveCount(2);
   for (const width of [320, 390, 460, 461, 800, 801, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -186,11 +187,20 @@ test('the flagship shows the same sample note across sessions and links to its p
   page,
 }) => {
   await page.goto('/');
-  await expect(page.getByRole('img', { name: /Coffee Brewing Methods/ })).toBeVisible();
-  await page.getByText('Note', { exact: true }).click();
-  await expect(page.getByText(/Pour over provides/)).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Recall' })).toBeChecked();
+  const terms = page.getByRole('combobox', { name: 'Sample search term' });
+  await expect(page.locator('.result mark')).toHaveText('French press');
+  await terms.selectOption('cold brew');
+  await expect(page.getByText('No match in this sample')).toBeVisible();
+  await terms.selectOption('pour over');
+  await page.getByRole('button', { name: 'View saved note' }).click();
+  await expect(page.getByRole('radio', { name: 'Note' })).toBeFocused();
+  await expect(page.locator('.note mark')).toHaveText('Pour over');
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByText(/1 match in/)).toBeVisible();
+  await expect(page.getByRole('img', { name: /Coffee Brewing Methods/ })).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(terms).toHaveValue('pour over');
+  await expect(page.locator('.result mark')).toHaveText('Pour over');
   await page.getByRole('link', { name: 'Explore Reliquary' }).click();
   await expect(page).toHaveURL(/\/reliquary-tc\/$/);
   await expect(page.getByText('npx reliquary-tc /path/to/vault', { exact: true })).toBeVisible();
@@ -202,12 +212,11 @@ test('the light homepage supports keyboard exploration with reduced motion', asy
   await page.goto('/');
   await page.getByRole('button', { name: 'Switch to light mode' }).press('Enter');
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
-  await page.getByRole('radio', { name: 'Graph' }).press('ArrowRight');
+  await page.getByRole('radio', { name: 'Recall' }).press('ArrowRight');
   await expect(page.getByRole('radio', { name: 'Note' })).toBeChecked();
   await expect(page.locator('.featured .preview .note')).toHaveCSS('animation-name', 'none');
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('radio', { name: 'Recall' })).toBeChecked();
-  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Graph' })).toBeChecked();
   await expect(page.getByRole('button', { name: 'Explore graph' })).toBeVisible();
 
   await page.getByRole('link', { name: 'All projects' }).click();
@@ -217,13 +226,16 @@ test('the light homepage supports keyboard exploration with reduced motion', asy
     'href',
     'https://github.com/The-40-Thieves/caravanserai',
   );
-  const preview = page.locator('.board-preview summary');
+  const preview = page.getByText('Preview the task board');
   await preview.press('Enter');
   const start = page.getByRole('button', { name: 'Start Add vault search' });
   await start.scrollIntoViewIfNeeded();
   await expect(start).toBeEnabled();
   await preview.press('Enter');
   await expect(start).toBeHidden();
+  await page.getByText('Preview file history').press('Enter');
+  await page.getByRole('tab', { name: 'theme.css' }).click();
+  await expect(page.getByText(/Improved contrast/)).toBeVisible();
   await page.getByRole('link', { name: /Agent Graph/ }).press('Enter');
   await expect(page).toHaveURL(/\/agent-graph\/$/);
   await page.goto('/#project-alexandria-mcp');

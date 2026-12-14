@@ -203,12 +203,44 @@ html[data-theme='light'] :is(.brand, .footer-brand) img {
 .site-nav a {
   position: relative;
 }
-.site-nav a[aria-current]::after {
+.site-nav a[aria-current]::after,
+:where(body:has(.hero)) .site-nav a::after {
   content: '';
   position: absolute;
   height: 2px;
   background: var(--red);
   inset: auto 0 4px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-control) ease-out;
+}
+.site-nav a:is([aria-current], :hover, :focus-visible)::after {
+  transform: scaleX(1);
+}
+:where(body:has(.hero))
+  .site-nav:has(a:is(:hover, :focus-visible))
+  a[aria-current]:not(:hover, :focus-visible)::after {
+  transform: scaleX(0);
+  transform-origin: right;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(body:has(.hero)) :is(button, .button):active:not(:disabled) {
+    scale: 0.975;
+  }
+  :where(body:has(.hero)) :is(button, .button) {
+    transition:
+      color var(--ui-fast),
+      background-color var(--ui-fast),
+      border-color var(--ui-fast),
+      scale var(--ui-fast);
+  }
+  body:has(.hero),
+  :where(body:has(.hero)) :is(.masthead, .hero, .memory, .tool-panel) {
+    transition:
+      background-color var(--motion-control),
+      color var(--motion-control),
+      border-color var(--motion-control);
+  }
 }
 .site-nav a[aria-current] {
   color: var(--color-ink);

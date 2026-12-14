@@ -7,7 +7,8 @@ interface Props {
 const { featured = false } = Astro.props;
 
 /** A local, read-only example based on Reliquary's two-session memory demo. */
-const views = ['Graph', 'Note', 'Recall'];
+const views = featured ? ['Recall', 'Note', 'Graph'] : ['Graph', 'Note', 'Recall'];
+const excerpt = 'Pour over provides more flavor clarity than French press.';
 const source =
   'https://github.com/The-40-Thieves/reliquary-tc/blob/main/docs/public/demo/memory-two-sessions-storyboard.svg';
 ---
@@ -45,30 +46,111 @@ const source =
     <div class="note">
       <small>Session 01 · Saved note</small>
       <strong>Coffee Brewing Methods</strong>
-      <p>Pour over provides more flavor clarity than French press.</p>
+      <p data-excerpt>{excerpt}</p>
       <span>Linked to [[Tea Brewing Methods]]</span>
     </div>
-    <div class="recall">
-      <small>Session 02 · New conversation</small>
-      <strong>Find my notes on French press</strong>
-      <code>search_text("French press")</code>
-      <p>
-        1 match in <b>Coffee Brewing Methods</b>
-      </p>
-    </div>
+    {featured ? (
+      <div class="recall">
+        <div class="request">
+          <small>Session 02 · New conversation</small>
+          <div class="query">
+            Find my notes on
+            <select aria-label="Sample search term" disabled>
+              <option>French press</option>
+              <option>pour over</option>
+              <option>cold brew</option>
+            </select>
+          </div>
+        </div>
+        <div class="result" aria-live="polite">
+          <div data-found>
+            <strong>Coffee Brewing Methods</strong>
+            <p data-excerpt>{excerpt}</p>
+          </div>
+          <div data-missing hidden>
+            <strong>No match in this sample</strong>
+            <p>Try French press or pour over, or check the saved note.</p>
+          </div>
+        </div>
+      </div>
+    ) : (
+      <div class="recall">
+        <small>Session 02 · New conversation</small>
+        <strong>Find my notes on French press</strong>
+        <code>search_text("French press")</code>
+        <p>
+          1 match in <b>Coffee Brewing Methods</b>
+        </p>
+      </div>
+    )}
   </div>
   <div class="caption">
     <div class="graph">
       <VaultExplorer />
     </div>
-    <span class="note">The vault keeps the original file.</span>
-    <span class="recall">A new session finds the same note.</span>
+    {featured ? (
+      <button type="button" class="recall jump" hidden>
+        View saved note →
+      </button>
+    ) : (
+      <>
+        <span class="note">The vault keeps the original file.</span>
+        <span class="recall">A new session finds the same note.</span>
+      </>
+    )}
     <a href={source}>
       Source <span aria-hidden="true">↗</span>
     </a>
   </div>
 </fieldset>
 
+<script>
+  const sample = document.querySelector<HTMLElement>('.memory.featured');
+  const terms = sample?.querySelector('select[aria-label="Sample search term"]');
+  if (sample && terms instanceof HTMLSelectElement) {
+    const excerpts = sample.querySelectorAll('[data-excerpt]');
+    const edges = sample.querySelectorAll<SVGPathElement>('[data-term]');
+    const sentence = excerpts[0].textContent;
+    const found = sample.querySelector<HTMLElement>('[data-found]')!;
+    const missing = sample.querySelector<HTMLElement>('[data-missing]')!;
+    function highlight(term: string) {
+      const index = sentence.toLowerCase().indexOf(term.toLowerCase());
+      found.hidden = index < 0;
+      missing.hidden = !found.hidden;
+      for (const edge of edges) {
+        edge.classList.toggle('matched', edge.dataset.term === term.toLowerCase());
+      }
+      for (const excerpt of excerpts) {
+        excerpt.textContent = sentence;
+        if (index < 0) continue;
+        const match = document.createElement('mark');
+        match.textContent = sentence.slice(index, index + term.length);
+        excerpt.replaceChildren(
+          sentence.slice(0, index),
+          match,
+          sentence.slice(index + term.length),
+        );
+      }
+    }
+    terms.disabled = false;
+    sample.addEventListener('change', (event) => {
+      sample.classList.add('engaged');
+      if (event.target === terms) highlight(terms.value);
+      if (!found.hidden && sample.querySelector('[value="Recall"]:checked')) {
+        sample.dispatchEvent(new CustomEvent('vault-recall', { bubbles: true }));
+      }
+    });
+    highlight(terms.value);
+    const jump = sample.querySelector<HTMLButtonElement>('.jump')!;
+    jump.hidden = false;
+    jump.addEventListener('click', () => {
+      sample.classList.add('engaged');
+      const note = sample.querySelector<HTMLInputElement>('input[value="Note"]')!;
+      note.checked = true;
+      note.focus();
+    });
+  }
+</script>
 <style>
   .memory {
     --canvas: var(--ui-panel);
@@ -167,81 +249,165 @@ const source =
     display: none;
   }
   .featured {
-    --canvas: var(--header);
-    background: transparent;
-    border: 0;
+    grid-column: 1/-1;
     position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-24);
+    align-items: center;
+    padding: var(--space-20) var(--space-26);
+    background: color-mix(in srgb, var(--header) 72%, var(--surface));
+    border-color: var(--line);
   }
   .featured .toolbar,
   .featured .caption {
-    padding: var(--space-6) 0;
-    border-color: var(--control-line);
-  }
-  .featured .toolbar {
-    padding-top: 0;
-  }
-  .featured .caption {
-    padding-bottom: 0;
-    min-height: 48px;
-  }
-  .featured .name {
-    gap: var(--space-10);
-  }
-  .featured .views {
-    margin-right: calc(-1 * var(--space-8));
+    flex-direction: column;
+    align-items: flex-start;
+    border: 0;
+    padding: 0;
     gap: var(--space-6);
   }
+  .featured .name {
+    font-size: var(--type-15);
+  }
   .featured label {
-    position: relative;
-    background: transparent;
-    font-weight: 500;
-    padding-inline: var(--space-8);
-    transition: color var(--ui-fast) ease;
+    padding: var(--space-12) var(--space-10);
+    font-weight: 550;
   }
-  .featured label::after {
-    content: '';
-    position: absolute;
-    inset: auto 6px -7px;
-    height: 2px;
-    background: var(--accent);
-    transform: scaleX(0);
-    transition: transform var(--motion-control) ease;
-  }
-  .featured label:has(:checked)::after {
-    transform: scaleX(1);
+  .featured .views {
+    margin-left: calc(-1 * var(--space-10));
   }
   .featured .preview {
-    position: relative;
-    isolation: isolate;
+    min-height: 90px;
   }
-  .featured .preview::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 0 -15%;
-    background: radial-gradient(
-        color-mix(in srgb, var(--muted) 24%, transparent) 0.75px,
-        transparent 1px
-      )
-      center / 18px 18px;
-    mask-image: radial-gradient(ellipse, var(--mask-opaque) 38%, transparent 74%);
+  .featured .preview .recall {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-24);
+    align-items: center;
+    padding: 0;
+    font-size: var(--type-15);
+  }
+  .featured .preview .note {
+    padding: 0;
+    gap: var(--space-4);
   }
   .featured .preview .graph {
-    background: none;
+    width: min(100%, 490px);
+    justify-self: center;
   }
-  .featured .preview :is(.note, .recall) {
-    border-left: 2px solid var(--red);
-    margin: var(--space-memory-inset);
-    padding-block: var(--space-12);
+  .featured.engaged .preview :is(.recall, .note, .graph) {
     animation: read-in var(--motion-note) ease-out;
+  }
+  .featured .result,
+  .featured .request {
+    padding-inline-start: var(--space-24);
+    border-left: 1px solid var(--control-line);
+  }
+  .featured .result p {
+    margin-top: var(--space-6);
+    text-wrap: pretty;
+  }
+  .featured strong {
+    font-size: var(--type-17);
+    letter-spacing: -0.02em;
+  }
+  .featured small {
+    font-size: var(--type-12);
+  }
+  .featured :global(mark) {
+    color: var(--color-ink);
+    background: linear-gradient(color-mix(in srgb, var(--accent) 24%, transparent) 0 0) left / 100%
+      100% no-repeat;
+    border-bottom: 1px solid var(--accent);
+  }
+  .featured.engaged :global(mark) {
+    animation: highlight-match var(--motion-dial) ease-out;
+  }
+  @keyframes highlight-match {
+    from {
+      background-size: 0 100%;
+    }
+  }
+  .query {
+    display: flex;
+    gap: var(--space-8);
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: var(--space-4);
+  }
+  select {
+    min-height: 44px;
+    background: var(--surface);
+    color: var(--color-ink);
+    font-weight: 550;
+    border: 1px solid var(--field-border);
+    border-radius: 6px;
+    padding: var(--space-6) var(--space-8);
+    cursor: pointer;
+  }
+  .jump {
+    color: var(--accent);
+    font-weight: 600;
+    min-height: 44px;
+  }
+  .jump:hover {
+    text-decoration: underline;
+  }
+  .featured .caption {
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0;
   }
   @keyframes read-in {
     from {
-      opacity: 0.2;
-      transform: translateY(6px);
+      transform: translateY(4px);
     }
   }
-  @container (max-width: 420px) {
+  @container (max-width: 1000px) {
+    .featured .preview .recall {
+      grid-template-columns: 1fr;
+      gap: var(--space-12);
+    }
+    .featured .result,
+    .featured .request {
+      border-left: 0;
+      padding: 0;
+    }
+    .featured .preview {
+      border-left: 1px solid var(--line);
+      padding-left: var(--space-20);
+    }
+  }
+  @media (max-width: 800px) {
+    .featured {
+      grid-template-columns: 1fr;
+      gap: var(--space-14);
+      padding: var(--space-16) var(--space-20);
+    }
+    .featured .toolbar,
+    .featured .caption {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-4);
+    }
+    .featured .toolbar {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: var(--space-10);
+    }
+    .featured .preview {
+      padding: 0;
+      border: 0;
+    }
+    .featured .caption {
+      min-height: 0;
+    }
+    .featured .views {
+      margin: 0;
+    }
+  }
+  @container (max-width:420px) {
     .name svg {
       display: none;
     }
@@ -249,16 +415,18 @@ const source =
     .caption {
       font-size: var(--type-12);
     }
-    label {
-      padding: var(--space-12) var(--space-7);
+    .featured .name {
+      font-size: var(--type-13);
     }
-    .featured .preview :is(.note, .recall) {
-      margin: 0;
-      padding-inline: var(--space-memory-featured);
-      gap: var(--space-9);
+    label,
+    .featured label {
+      padding: var(--space-12) var(--space-7);
     }
     .preview :is(.note, .recall) {
       overflow-wrap: anywhere;
+    }
+    .featured .preview .recall {
+      font-size: var(--type-14);
     }
   }
 </style>
