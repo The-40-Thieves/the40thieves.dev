@@ -8,7 +8,9 @@ Use the Veil lockup in the header and the joined wordmark in the footer. Both ha
 
 ## Shared styles
 
-[global.css](../apps/hub/src/styles/global.css) defines both palettes and maps them to Tailwind and shadcn. Dark is the default. The theme switch saves the visitor's choice locally. Use ink on paper for body text, slate for secondary text, gold for links and focus, and red for primary actions or the active graph node.
+[tokens.css](../apps/hub/src/styles/tokens.css) defines both palettes. [global.css](../apps/hub/src/styles/global.css) imports them and maps them to Tailwind and shadcn. Dark is the default. The theme switch saves the visitor's choice locally. Use ink on paper for body text, slate for secondary text, gold for links and focus, and red for primary actions or the active graph node.
+
+Use semantic variables such as `var(--primary-hover)` for component colors. Keep literal colors in `tokens.css`. Run `pnpm lint:styles` to check hub stylesheets and Astro style blocks. CI runs the same check through `pnpm lint`. The rule covers hex, named colors and common color functions. It allows `transparent`, `currentColor` and `color-mix()` with tokens. Inline SVG attributes and JavaScript styles are outside this check.
 
 [components.css](../apps/hub/src/styles/components.css) defines the shared panel, dialog, labels, actions and tab treatments. Panels use an 8px radius and 16–24px of padding. Interactive controls generally have a 44px minimum height. The navigation collapses at 960px. Verify wrapping at 320px, including long install commands.
 

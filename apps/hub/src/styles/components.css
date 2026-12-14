@@ -22,10 +22,10 @@
   width: min(800px, calc(100vw - 28px));
   max-height: 88dvh;
   overscroll-behavior: contain;
-  box-shadow: 0 16px 70px #0004;
+  box-shadow: var(--dialog-shadow);
 }
 .studio-dialog::backdrop {
-  background: #06070bbc;
+  background: var(--dialog-backdrop);
 }
 html:has(dialog[open]) {
   overflow: hidden;
