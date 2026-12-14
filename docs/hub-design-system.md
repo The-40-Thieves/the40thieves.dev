@@ -21,4 +21,10 @@ Use the Veil lockup in the header and the joined wordmark in the footer. Both ha
 
 ## Verification
 
+[Lighthouse CI](../lighthouserc.cjs) runs five desktop loads each for the homepage, CodeCalc and the Alexandria playground. On the representative run, each category must score at least 95. Largest Contentful Paint must stay at or below 2.5 seconds, Cumulative Layout Shift at or below 0.1 and initial JavaScript transfer at or below 150,000 bytes. Scripts loaded only after interaction are outside this initial-load budget.
+
+Interaction to Next Paint needs real interactions. Check the 200 ms target separately with field data. A passing navigation audit cannot establish it.
+
+The [reduced-motion checks](../apps/hub/e2e/reduced-motion.spec.ts) visit all ten sitemap pages with motion reduction enabled and check the initial render and a theme switch.
+
 Run the hub build before the unit and Playwright suites. [Product experience tests](../apps/hub/e2e/product-experience.spec.ts) cover search, graph navigation and sample data. [Accessibility tests](../apps/hub/e2e/a11y.spec.ts) check both themes.

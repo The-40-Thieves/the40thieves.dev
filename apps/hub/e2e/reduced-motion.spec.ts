@@ -1,0 +1,51 @@
+import { expect, test } from '@playwright/test';
+
+test.use({ reducedMotion: 'reduce' });
+
+const paths = [
+  '/',
+  '/agent-graph/',
+  '/alexandria-mcp/',
+  '/alexandria/sources/',
+  '/alexandria/try/',
+  '/audio-forge/',
+  '/changelog/',
+  '/codecalc/',
+  '/design/library/',
+  '/reliquary-tc/',
+];
+
+for (const path of paths) {
+  test(`reduced motion prevents animations on ${path} and during theme changes`, async ({
+    page,
+  }) => {
+    // Observe from the first paint so even a short entrance effect leaves a trace.
+    await page.addInitScript(() => {
+      for (const event of ['animationstart', 'transitionrun']) {
+        document.addEventListener(
+          event,
+          (e) => {
+            document.documentElement.setAttribute('data-test-motion', e.type);
+          },
+          true,
+        );
+      }
+    });
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+    await page.getByRole('button', { name: 'Switch to light mode' }).click();
+    await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+    const active = await page.evaluate(async () => {
+      await new Promise<number>((resolve) => {
+        requestAnimationFrame(resolve);
+      });
+      await new Promise<number>((resolve) => {
+        requestAnimationFrame(resolve);
+      });
+      return document.getAnimations().map((animation) => animation.playState);
+    });
+    expect(active).toEqual([]);
+    await expect(page.locator('[data-test-motion]')).toHaveCount(0);
+  });
+}
