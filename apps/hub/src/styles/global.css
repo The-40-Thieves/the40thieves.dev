@@ -185,6 +185,10 @@ pre {
   display: block;
   width: 245px;
 }
+/* The black marks have identical paths. Recolor the ivory artwork without a second download. */
+html[data-theme='light'] :is(.brand, .footer-brand) img {
+  filter: brightness(0);
+}
 .site-nav {
   gap: var(--space-nav-gap);
 }

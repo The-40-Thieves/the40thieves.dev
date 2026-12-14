@@ -88,8 +88,8 @@ if (Astro.csp) {
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#080909" />
     <script is:inline set:html={themeScript}></script>
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64 128x128" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
     <link rel="apple-touch-icon" href="/brand/icon-180.png" />
     <link
       rel="preload"
@@ -141,15 +141,7 @@ if (Astro.csp) {
       <div class="site-header shell">
         <a class="brand" href="/">
           <img
-            class="on-dark"
             src="/brand/Veil-Horizontal-Ivory.svg"
-            width="1540"
-            height="288"
-            alt="The 40 Thieves"
-          />
-          <img
-            class="on-light"
-            src="/brand/Veil-Horizontal-Black.svg"
             width="1540"
             height="288"
             alt="The 40 Thieves"
@@ -224,15 +216,9 @@ if (Astro.csp) {
       <div>
         <a class="footer-brand" href="/">
           <img
-            class="on-dark"
             src="/brand/Joined-Wordmark-Ivory.svg"
-            width="1200"
-            height="180"
-            alt="The 40 Thieves"
-          />
-          <img
-            class="on-light"
-            src="/brand/Joined-Wordmark-Black.svg"
+            loading="lazy"
+            decoding="async"
             width="1200"
             height="180"
             alt="The 40 Thieves"

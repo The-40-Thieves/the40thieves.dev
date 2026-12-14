@@ -344,6 +344,9 @@ jobs:
     name: lighthouse
     needs: build
     runs-on: ubuntu-latest
+    env:
+      # renovate: datasource=npm depName=@lhci/cli
+      LHCI_VERSION: 0.15.1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -354,11 +357,9 @@ jobs:
           name: dist
           path: apps/hub/dist
       - name: Run Lighthouse CI against the built site
+        id: desktop
         # Fetched on demand so Lighthouse's dependency tree (puppeteer and friends) stays out of
         # pnpm-lock.yaml and out of the osv-scanner results.
-        env:
-          # renovate: datasource=npm depName=@lhci/cli
-          LHCI_VERSION: 0.15.1
         run: pnpm dlx "@lhci/cli@${LHCI_VERSION}" autorun --config=lighthouserc.cjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
@@ -366,6 +367,22 @@ jobs:
           name: lighthouse
           path: .lighthouseci
           # The directory is dot-prefixed; without this the upload finds nothing.
+          include-hidden-files: true
+          retention-days: 7
+      - name: Check the mobile homepage after archiving desktop results
+        if: ${{ !cancelled() && steps.desktop.outcome != 'skipped' }}
+        id: mobile
+        env:
+          HUB_LIGHTHOUSE_MOBILE: '1'
+        run: |
+          # LHCI leaves exported HTML and JSON from earlier collections in place.
+          if [ -d .lighthouseci ]; then mv .lighthouseci "$RUNNER_TEMP/lighthouse-desktop"; fi
+          pnpm dlx "@lhci/cli@${LHCI_VERSION}" autorun --config=lighthouserc.cjs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always() && steps.mobile.outcome != 'skipped'
+        with:
+          name: lighthouse-mobile
+          path: .lighthouseci
           include-hidden-files: true
           retention-days: 7
 
