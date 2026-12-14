@@ -4,6 +4,8 @@ The Worker behind `hooks.the40thieves.dev` verifies GitHub and Sanity webhooks. 
 events it sends a `repository_dispatch` of type `rebuild` to the hub's
 [Deploy workflow](../../.github/workflows/deploy.yml).
 
+The same Worker uses its one-minute timer to dispatch `site-uptime` at minutes 07, 22, 37 and 52 UTC. This triggers only the [uptime workflow](../../.github/workflows/uptime.yml). The timer uses the scheduled timestamp and never takes a rebuild lock for an uptime check. Both tasks finish before the Worker reports a failure. See [monitoring verification](../../docs/uptime.md).
+
 ## Routes
 
 | Route      | Sender         | Signature                                                                           | Replay key          |

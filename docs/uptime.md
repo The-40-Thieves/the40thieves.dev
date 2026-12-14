@@ -15,12 +15,14 @@ The checks run in parallel. Redirects fail. Each request has a ten-second timeou
 
 ## Schedule and email verification
 
-The [GitHub schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) takes effect on the default branch only. It requests runs at minutes 07, 22, 37 and 52 of each hour UTC. GitHub can delay or drop runs under load and disables scheduled workflows after 60 days of inactivity in public repositories. A missed run cannot report an outage.
+The [hooks Worker](../workers/rebuild-dispatch/src/index.ts) uses its existing one-minute Cloudflare timer. At minutes 07, 22, 37 and 52 UTC it sends a [repository dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#repository_dispatch) of type `site-uptime` through the existing GitHub App. The workflow runs on the default branch. Only `rebuild` events start deployments. No GitHub cron or extra credentials are needed.
 
-1. After merge, confirm a scheduled run appears under **Actions → Site uptime** and all six URLs pass.
-2. The person responsible for alerts should enable email for failed Actions runs in [notification settings](https://github.com/settings/notifications). Check the [notification rules](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs) and who last changed the cron schedule. A repository watch alone does not establish delivery.
+1. After the Worker deploys, check [automatic runs](https://github.com/The-40-Thieves/the40thieves.dev/actions/workflows/uptime.yml?query=event%3Arepository_dispatch). Verify the App initiated the run and all six URLs passed. A manual dispatch does not verify the timer.
+2. Check [notification settings](https://github.com/settings/notifications) and the [GitHub notification rules](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs). The App initiates automatic runs, so a personal email preference alone cannot establish delivery for these failures.
 3. To check the triggering account's email, manually run **Site uptime** on `main` with `test_notification` enabled. This deliberately fails before checkout or any site requests. Confirm receipt and record the run link. Run again with the option off to check the site normally.
-4. Track scheduled delivery separately. A successful manual email test alone cannot confirm which mailbox receives scheduled failures.
+4. Verify automatic email delivery separately by matching a failure notice to an App-triggered run.
+
+If no automatic run appears, check the Worker timer and logs for `site-uptime` and its UTC `scheduledAt` value. A successful dispatch means GitHub accepted the event. Check the run result separately. An outage that prevents the Worker from dispatching or GitHub from running the job cannot generate a workflow failure alert.
 
 ## Responding to failures
 
