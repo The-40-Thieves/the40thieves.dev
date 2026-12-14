@@ -9,6 +9,35 @@ test('finds the complete canonical link in either attribute order', () => {
   expect(canonicalHref("<LINK\nHREF = '/c' REL = 'canonical' />")).toBe('/c');
 });
 
+test('skips missing and empty URLs before an unquoted canonical link', () => {
+  const links = '<link rel=canonical><link rel="canonical" href="  "><link href=/ok rel=canonical>';
+  expect(canonicalHref(links)).toBe('/ok');
+});
+
+test('keeps quoted attribute values intact and ignores text that looks like attributes', () => {
+  expect(canonicalHref('<link title="quoted > text" href="/a\'s" rel="alternate CANONICAL">')).toBe(
+    "/a's",
+  );
+  expect(canonicalHref("<link rel='canonical' href='/a\"b'>")).toBe('/a"b');
+  expect(canonicalHref('<link title=" rel=canonical href=/wrong" rel=alternate>')).toBeUndefined();
+});
+
+test('keeps the first href and rel even when the attribute names change case', () => {
+  expect(canonicalHref('<link href=/first HREF=/second rel=canonical REL=alternate>')).toBe(
+    '/first',
+  );
+  expect(canonicalHref('<link href=/wrong rel=alternate REL=canonical>')).toBeUndefined();
+  expect(canonicalHref('<link href="" href=/wrong rel=canonical>')).toBeUndefined();
+});
+
+test('recognizes literal brackets in quoted text and apostrophes in bare values', () => {
+  expect(canonicalHref('<link title="a < b > c" rel="canonical" href="/ok" />')).toBe('/ok');
+  expect(canonicalHref("<link title=reader's rel=canonical href=/today>")).toBe('/today');
+  expect(
+    canonicalHref('<link title="a <link rel=canonical href=/wrong>" rel=alternate>'),
+  ).toBeUndefined();
+});
+
 test('does not borrow attributes from adjacent tags or malformed openings', () => {
   expect(canonicalHref('<link href="/a" <link rel="canonical">')).toBeUndefined();
   expect(canonicalHref('<link rel="canonical" <a href="/b">')).toBeUndefined();
