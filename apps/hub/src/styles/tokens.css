@@ -5,6 +5,96 @@
 }
 :root {
   color-scheme: dark;
+  /* Fixed sizes use their pixel value as the scale key. */
+  --code-family: ui-monospace, monospace;
+  --symbol-family: monospace;
+  --ui-mono: ui-monospace, Consolas, monospace;
+
+  --type-11: 11px;
+  --type-12: 12px;
+  --type-13: 13px;
+  --type-14: 14px;
+  --type-15: 15px;
+  --type-16: 16px;
+  --type-17: 17px;
+  --type-20: 20px;
+  --type-23: 23px;
+  --type-24: 24px;
+  --type-25: 25px;
+  --type-26: 26px;
+  --type-28: 28px;
+  --type-54: 54px;
+
+  --type-memory-note: clamp(14px, 3cqi, 16px);
+  --type-memory-emphasis: 1.25em;
+  --type-route-label: clamp(11px, 1vw, 13px);
+  --type-guide: 0.9375rem;
+  --type-hero: min(12cqi, 70px);
+  --type-project-name: clamp(24px, 2.2vw, 32px);
+  --type-hero-description: clamp(16px, 1.25vw, 18px);
+  --type-section-title: clamp(22px, 2.3vw, 32px);
+  --type-project-title: clamp(20px, 2vw, 28px);
+  --type-hero-compact: min(11.6cqi, 66px);
+  --type-project-title-compact: clamp(15px, 4.4vw, 24px);
+  --type-page-title: clamp(1.75rem, 4vw, 3.375rem);
+  --type-mobile-link: clamp(11px, 3.3vw, 14px);
+
+  --space-2: 2px;
+  --space-3: 3px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-7: 7px;
+  --space-8: 8px;
+  --space-9: 9px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-13: 13px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-19: 19px;
+  --space-20: 20px;
+  --space-22: 22px;
+  --space-23: 23px;
+  --space-24: 24px;
+  --space-26: 26px;
+  --space-27: 27px;
+  --space-28: 28px;
+  --space-30: 30px;
+  --space-32: 32px;
+  --space-36: 36px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-52: 52px;
+  --space-56: 56px;
+  --space-64: 64px;
+  --space-72: 72px;
+  --space-80: 80px;
+  --space-96: 96px;
+
+  --space-preview-offset: calc(50% + var(--space-10));
+  --space-demo: clamp(16px, 2vw, 28px);
+  --space-claim: clamp(18px, 3vw, 32px);
+  --space-library-search: clamp(16px, 3vw, 28px);
+  --space-hero-gap: clamp(32px, 5vw, 76px);
+  --space-hero-block: clamp(44px, 4vw, 76px);
+  --space-ecosystem: clamp(40px, 4vw, 60px);
+  --space-project-card: clamp(22px, 2.2vw, 32px);
+  --space-project-summary: clamp(14px, 2vw, 32px);
+  --space-project-body: clamp(32px, 5vw, 84px);
+  --space-nav-gap: clamp(18px, 2.3vw, 40px);
+  --space-memory-inset: 4%;
+  --space-memory-padding: 7%;
+  --space-memory-featured: 5%;
+  --space-guide-row: 0.25rem;
+  --space-guide-column: 1.5rem;
+  --space-guide-block: 1rem;
+  --space-guide-link: 0.5rem;
+  --space-paragraph: 1em;
+  --space-list-indent: 1.5em;
+  --space-nav-gutter: 6vw;
+  --ui-space: clamp(16px, 2vw, 24px);
+
   --ui-fast: 160ms;
   --motion-control: 200ms;
   --motion-project-title: 220ms;

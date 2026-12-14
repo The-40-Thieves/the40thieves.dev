@@ -1,8 +1,6 @@
 /* Shared surfaces and controls for prerendered pages and React islands. */
 :root {
   --ui-radius: 8px;
-  --ui-space: clamp(16px, 2vw, 24px);
-  --ui-mono: ui-monospace, Consolas, monospace;
   --ui-panel: color-mix(in srgb, var(--header) 64%, var(--surface));
 }
 .studio-dialog,
@@ -13,7 +11,7 @@
   border-radius: var(--ui-radius);
   padding: var(--ui-space);
   min-width: 0;
-  font: 14px/1.55 var(--font-sans);
+  font: var(--type-14)/1.55 var(--font-sans);
 }
 .studio-dialog {
   margin: auto;
@@ -34,28 +32,28 @@ html:has(dialog[open]) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 14px;
+  gap: var(--space-8) var(--space-14);
   flex-wrap: wrap;
 }
 .panel-head {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-16);
 }
 .panel-head strong {
   font-weight: 600;
-  font-size: 16px;
+  font-size: var(--type-16);
 }
 .panel-label {
-  font: 12px/1.5 var(--ui-mono);
+  font: var(--type-12)/1.5 var(--ui-mono);
   color: var(--muted);
 }
 .quiet-action,
 .tool-panel select {
   min-height: 44px;
-  padding: 8px 14px;
+  padding: var(--space-8) var(--space-14);
   border: 1px solid var(--control-line);
   border-radius: 6px;
   color: var(--color-ink);
-  font: 550 13px/1.4 var(--font-sans);
+  font: 550 var(--type-13)/1.4 var(--font-sans);
   background: var(--color-paper);
   transition:
     color var(--ui-fast),
@@ -71,7 +69,7 @@ html:has(dialog[open]) {
   cursor: default;
 }
 .install-set {
-  margin-top: 16px;
+  margin-top: var(--space-16);
   min-width: 0;
 }
 .install-set [data-slot='tabs-list'] {
@@ -80,16 +78,16 @@ html:has(dialog[open]) {
   max-width: 100%;
   height: auto;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-4);
   padding: 0;
   background: transparent;
 }
 .install-set [data-slot='tabs-trigger'] {
   height: auto;
   min-height: 44px;
-  padding: 6px 12px;
+  padding: var(--space-6) var(--space-12);
   color: var(--nav-text);
-  font-size: 14px;
+  font-size: var(--type-14);
 }
 .install-set [data-slot='tabs-trigger'][aria-selected='true'] {
   background: var(--surface);
@@ -97,22 +95,22 @@ html:has(dialog[open]) {
   color: var(--accent);
 }
 .install-set [data-slot='tabs-content'] {
-  padding-top: 6px;
+  padding-top: var(--space-6);
 }
 .install-set pre {
   color: var(--accent);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  padding: 16px;
-  margin-block: 10px 0;
-  font: 14px/1.7 var(--ui-mono);
+  padding: var(--space-16);
+  margin-block: var(--space-10) 0;
+  font: var(--type-14)/1.7 var(--ui-mono);
 }
 .install-set [data-snippet] {
-  margin-block: 10px;
+  margin-block: var(--space-10);
 }
 @media (max-width: 480px) {
   .install-set [data-slot='tabs-trigger'] {
-    font-size: 13px;
-    padding-inline: 6px;
+    font-size: var(--type-13);
+    padding-inline: var(--space-6);
   }
 }

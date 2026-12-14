@@ -2,6 +2,10 @@
 const systemColor =
   /(?:^|[\s,(])(?:accentcolor(?:text)?|activetext|button(?:border|face|text)|canvas(?:text)?|field(?:text)?|graytext|highlight(?:text)?|linktext|mark(?:text)?|selecteditem(?:text)?|visitedtext)(?=$|[\s,)])/i;
 
+// Require a token for lengths and percentages, including in calc() and var()
+// fallbacks. Leave unitless zero, font weights and line-height ratios alone.
+const literalLength = /(?:^|[\s,(*+/])[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?(?:[a-z]+|%)(?=$|[\s,)*/])/i;
+
 export default {
   ignoreFiles: ['apps/hub/src/styles/tokens.css'],
   overrides: [{ files: ['**/*.astro'], customSyntax: 'postcss-html' }],
@@ -10,6 +14,8 @@ export default {
     'color-named': 'never',
     'function-disallowed-list': ['/^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|device-cmyk)$/i'],
     'declaration-property-value-disallowed-list': {
+      '/^(?:font(?:-size)?|(?:margin|padding)(?:-(?:top|bottom|left|right|(?:block|inline)(?:-start|-end)?))?|(?:grid-)?(?:column-|row-)?gap)$/i':
+        [literalLength],
       '/^(?:--|.*color$|background|border|outline|fill|stroke|.*shadow$|(?:-webkit-)?text-(?:decoration|emphasis|stroke)|column-rule|filter|mask)/i':
         [systemColor],
       '/^(?:-(?:webkit|moz|o)-)?(?:animation|transition)(?:-duration|-delay)?$/i': [

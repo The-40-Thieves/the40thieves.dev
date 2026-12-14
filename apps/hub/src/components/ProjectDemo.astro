@@ -152,15 +152,13 @@ const searches = [
     --wire: color-mix(in srgb, var(--muted) 22%, transparent);
     position: relative;
     min-width: 0;
-    padding: clamp(16px, 2vw, 28px);
+    padding: var(--space-demo);
     background:
       radial-gradient(var(--wire) 0.7px, transparent 0.9px) 0 0 / 14px 14px,
       var(--card);
     border: 1px solid var(--line);
     border-radius: 6px;
-    font:
-      13px/1.5 ui-monospace,
-      monospace;
+    font: var(--type-13)/1.5 var(--code-family);
     color: var(--color-ink);
   }
   .demo::before {
@@ -180,13 +178,13 @@ const searches = [
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-10);
     flex-wrap: wrap;
   }
   .demo-top {
-    margin-bottom: 16px;
+    margin-bottom: var(--space-16);
     color: var(--muted);
-    font-size: 11px;
+    font-size: var(--type-11);
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
@@ -200,17 +198,17 @@ const searches = [
   }
   .choices {
     display: flex;
-    gap: 3px;
+    gap: var(--space-3);
     flex-wrap: wrap;
   }
   .choices label {
-    padding: 9px 8px;
+    padding: var(--space-9) var(--space-8);
     border: 1px solid transparent;
     cursor: pointer;
     border-radius: 4px;
     text-transform: none;
     letter-spacing: 0;
-    font-size: 12px;
+    font-size: var(--type-12);
   }
   .choices label:has(:checked) {
     color: var(--accent);
@@ -225,7 +223,7 @@ const searches = [
     display: none;
     grid-template-columns: minmax(0, 1fr) 20% minmax(0, 1fr);
     align-items: center;
-    margin: 12px 0 20px;
+    margin: var(--space-12) 0 var(--space-20);
   }
   .routing:has([value='Papers']:checked) .route:nth-of-type(2),
   .routing:has([value='Medicine']:checked) .route:nth-of-type(3),
@@ -236,10 +234,10 @@ const searches = [
   .route li {
     background: var(--color-paper);
     border: 1px solid var(--line);
-    padding: 8px;
+    padding: var(--space-8);
     text-align: center;
     border-radius: 4px;
-    font-size: clamp(11px, 1vw, 13px);
+    font-size: var(--type-route-label);
     overflow-wrap: anywhere;
   }
   .route strong {
@@ -247,7 +245,7 @@ const searches = [
   }
   .route ul {
     display: grid;
-    gap: 4px;
+    gap: var(--space-4);
   }
   .route svg,
   .waveform svg {
@@ -280,7 +278,7 @@ const searches = [
   }
   .conversion label,
   .conversion output span {
-    padding: 13px 0;
+    padding: var(--space-13) 0;
     border-top: 1px solid var(--line);
   }
   .conversion output span {
@@ -289,20 +287,20 @@ const searches = [
   .conversion input {
     width: 108px;
     background: var(--color-paper);
-    padding: 8px 12px;
+    padding: var(--space-8) var(--space-12);
     border: 1px solid var(--muted);
     border-radius: 4px;
   }
   @media (max-width: 480px) {
     .demo {
-      font-size: 12px;
+      font-size: var(--type-12);
     }
     .route {
       grid-template-columns: minmax(0, 1fr) 14% minmax(0, 1fr);
     }
     .route strong,
     .route li {
-      padding: 7px 3px;
+      padding: var(--space-7) var(--space-3);
     }
   }
 </style>
