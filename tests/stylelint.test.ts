@@ -19,6 +19,12 @@ test.each(['css', 'astro'])('hub %s uses color and motion tokens', async (ext) =
     expect(await rules(keyword)).toContain('declaration-property-value-disallowed-list');
   }
   expect(await rules('color-mix(in srgb, var(--canvas), transparent)')).toEqual([]);
+  expect(await rules('dot CanvasText', 'text-emphasis')).toContain(
+    'declaration-property-value-disallowed-list',
+  );
+  expect(await rules('1px ButtonText', '-webkit-text-stroke')).toContain(
+    'declaration-property-value-disallowed-list',
+  );
   for (const [property, value] of [
     ['transition', 'color 160ms, transform .2s ease'],
     ['animation', 'arrive 1s linear'],
@@ -29,15 +35,4 @@ test.each(['css', 'astro'])('hub %s uses color and motion tokens', async (ext) =
   }
   expect(await rules('transform var(--motion-control)', 'transition')).toEqual([]);
   expect(await rules('none !important', 'animation')).toEqual([]);
-});
-
-test('text shorthands require tokens for system colors', async () => {
-  const { results } = await stylelint.lint({
-    code: '.label { text-emphasis: dot CanvasText; -webkit-text-stroke: 1px ButtonText; }',
-    codeFilename: 'apps/hub/src/styles/label.css',
-  });
-  expect(results.flatMap((result) => result.warnings.map((warning) => warning.rule))).toEqual([
-    'declaration-property-value-disallowed-list',
-    'declaration-property-value-disallowed-list',
-  ]);
 });
