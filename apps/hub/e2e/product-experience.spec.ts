@@ -54,6 +54,8 @@ test('the dial advances only on matches and the graph follows the last search', 
   await expect(ticks).toHaveAttribute('style', /rotate\(18deg\)/);
   await page.getByText('Graph', { exact: true }).click();
   await expect(page.locator('.branch.matched')).toHaveAttribute('data-term', 'french press');
+  await page.getByText('Recall', { exact: true }).click();
+  await expect(ticks).toHaveAttribute('style', /rotate\(18deg\)/);
   expect(violations).toEqual([]);
 });
 

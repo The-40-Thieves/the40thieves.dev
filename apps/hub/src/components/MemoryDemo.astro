@@ -135,8 +135,9 @@ const source =
     terms.disabled = false;
     sample.addEventListener('change', (event) => {
       sample.classList.add('engaged');
-      if (event.target === terms) highlight(terms.value);
-      if (!found.hidden && sample.querySelector('[value="Recall"]:checked')) {
+      if (event.target !== terms) return;
+      highlight(terms.value);
+      if (!found.hidden) {
         sample.dispatchEvent(new CustomEvent('vault-recall', { bubbles: true }));
       }
     });

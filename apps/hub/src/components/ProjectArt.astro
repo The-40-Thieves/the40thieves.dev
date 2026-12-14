@@ -83,9 +83,9 @@ const { slug } = Astro.props;
   }
   .handoff {
     color: var(--red);
-    transition: transform var(--motion-illustration) ease-out;
+    transition: translate var(--motion-illustration) ease-out;
   }
   :global(a:is(:hover, :focus-visible)) .handoff {
-    transform: translate(6px, 21px);
+    translate: 0 -6px;
   }
 </style>
