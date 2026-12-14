@@ -1,8 +1,9 @@
 name: Site uptime
 
 on:
-  schedule:
-    - cron: '7,22,37,52 * * * *'
+  # The hooks Worker sends this event every 15 minutes, independently of rebuilds.
+  repository_dispatch:
+    types: [site-uptime]
   workflow_dispatch:
     inputs:
       test_notification:
