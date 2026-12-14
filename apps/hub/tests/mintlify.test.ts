@@ -46,6 +46,41 @@ test('CI rebuilds refresh the index while public guide links stay canonical', as
   }
 });
 
+test.each([true, false])('a slow docs index gets one retry (recovered: %s)', async (recovers) => {
+  vi.stubEnv('HUB_DOCS_FIXTURE', undefined);
+  vi.stubEnv('HUB_GITHUB_FIXTURE', undefined);
+  vi.stubEnv('GITHUB_RUN_ID', '123');
+  vi.stubEnv('GITHUB_RUN_ATTEMPT', '2');
+  const timeout = new DOMException('Index timed out', 'TimeoutError');
+  const first = AbortSignal.abort(timeout);
+  const second = recovers ? new AbortController().signal : AbortSignal.abort(timeout);
+  const deadline = vi
+    .spyOn(AbortSignal, 'timeout')
+    .mockReturnValueOnce(first)
+    .mockReturnValueOnce(second);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const request = vi.fn((_url: string, { signal }: { signal: AbortSignal }) => {
+    if (signal.aborted) return Promise.reject(timeout);
+    return Promise.resolve(new Response('- [Overview](' + docsHome + 'reliquary-tc/index.md)'));
+  });
+  vi.stubGlobal('fetch', request);
+  try {
+    const pages = await mintlifyLoader();
+    expect(pages.map((page) => page.href)).toEqual(recovers ? [docsHome + 'reliquary-tc'] : []);
+    expect(request).toHaveBeenCalledTimes(2);
+    const url = docsHome + 'llms.txt?build=123-2';
+    expect(request.mock.calls[0][0]).toBe(url);
+    expect(request.mock.calls[1][0]).toBe(url);
+    expect(request.mock.calls[1][1].signal).toBe(second);
+    expect(warn).toHaveBeenCalledTimes(recovers ? 0 : 1);
+  } finally {
+    deadline.mockRestore();
+    warn.mockRestore();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
+});
+
 test('a docs outage does not fail a hub build', async () => {
   vi.stubEnv('HUB_DOCS_FIXTURE', undefined);
   vi.stubEnv('HUB_GITHUB_FIXTURE', undefined);
@@ -53,6 +88,7 @@ test('a docs outage does not fail a hub build', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   try {
     expect(await mintlifyLoader()).toEqual([]);
+    expect(fetch).toHaveBeenCalledOnce();
     expect(warn).toHaveBeenCalledOnce();
   } finally {
     warn.mockRestore();
