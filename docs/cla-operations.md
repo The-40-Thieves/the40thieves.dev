@@ -16,6 +16,12 @@ An organization maintainer opens the existing **The-40-Thieves** link in CLA Ass
 
 Save, reopen the link and compare the allowlist with the original. Recheck the affected PR. If the result remains pending, check the other authors and the linked revision before taking further action. To roll back an incorrect addition, remove only that entry and recheck the PR. Keep the PR link, date, account ID and outcome in the maintainer record.
 
+## Verify coverage
+
+For each active public repository, record the default branch and a recent PR targeting it. On the latest commit, check the exact `license/cla` status and its publisher. Include an automation PR and a human contribution in the overall sample. Record missing, pending and successful results separately.
+
+Inspect both the active rulesets for the default branch and its classic branch protection. Look for `license/cla` among the required status checks and confirm which app can provide it. A successful sample shows the app ran. It does not prove GitHub requires the check before merging. If a rule cannot be read, mark enforcement unverified. Keep the dated evidence private and escalate unexpected gaps to the owner before changing branch rules.
+
 ## Corporate contributions
 
 Use sections 4 and 6 and Schedule A of the corporate agreement. Receive the signed agreement and employee list privately from the authorized representative. Match each designated employee's GitHub username to their commits. Keep the signed copy, version, names, addresses and written roster changes in restricted storage. Record when each change was received and preserve the earlier roster for historical contributions. Refer uncertain cases to the owner for review.
