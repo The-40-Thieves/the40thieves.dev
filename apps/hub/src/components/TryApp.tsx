@@ -73,28 +73,32 @@ declare global {
   }
 }
 
-/** Load Turnstile once, on the first search that needs the relay. */
-let turnstileLoad: Promise<Turnstile> | null = null;
-function loadTurnstile(): Promise<Turnstile> {
-  turnstileLoad ??= new Promise<Turnstile>((resolve, reject) => {
-    if (window.turnstile !== undefined) {
-      resolve(window.turnstile);
-      return;
-    }
+/** Reuse a loaded API, but let a later search retry a failed or stalled script. */
+function loadTurnstile(signal: AbortSignal): Promise<Turnstile> {
+  if (window.turnstile !== undefined) return Promise.resolve(window.turnstile);
+  return new Promise<Turnstile>((resolve, reject) => {
     const script = document.createElement('script');
     script.src = TURNSTILE_SCRIPT;
     script.async = true;
+    function abort() {
+      script.remove();
+      reject(new DOMException('The check timed out.', 'TimeoutError'));
+    }
+    signal.addEventListener('abort', abort, { once: true });
     script.addEventListener('load', () => {
-      if (window.turnstile === undefined) reject(new Error('Turnstile did not start'));
-      else resolve(window.turnstile);
+      signal.removeEventListener('abort', abort);
+      if (window.turnstile === undefined) {
+        script.remove();
+        reject(new Error('Turnstile did not start'));
+      } else resolve(window.turnstile);
     });
     script.addEventListener('error', () => {
-      turnstileLoad = null;
+      signal.removeEventListener('abort', abort);
+      script.remove();
       reject(new Error('Turnstile did not load'));
     });
     document.head.appendChild(script);
   });
-  return turnstileLoad;
 }
 
 function sessionStore(): Storage | null {
@@ -191,34 +195,51 @@ export default function TryApp() {
 
   async function relaySession(): Promise<string> {
     if (sessionIsFresh(session.current, Date.now())) return session.current?.session ?? '';
-    const turnstile = await loadTurnstile();
-    const element = widget.current;
-    if (element === null) throw new Error('no place for the check');
-    const token = await new Promise<string>((resolve, reject) => {
-      const id = turnstile.render(element, {
-        sitekey: sitekeyFor(location.hostname),
-        callback: (value) => {
-          resolve(value);
-          setTimeout(() => {
-            turnstile.remove(id);
-          }, 0);
-        },
-        'error-callback': () => {
-          reject(new Error('The check did not pass.'));
-        },
-        'expired-callback': () => {
-          reject(new Error('The check expired.'));
-        },
+    const controller = new AbortController();
+    const timeoutError = new DOMException('The check timed out.', 'TimeoutError');
+    const timeout = window.setTimeout(() => {
+      controller.abort(timeoutError);
+    }, SEARCH_TIMEOUT_MS);
+    let removeWidget: (() => void) | undefined;
+    try {
+      const turnstile = await loadTurnstile(controller.signal);
+      const element = widget.current;
+      if (element === null) throw new Error('no place for the check');
+      const token = await new Promise<string>((resolve, reject) => {
+        controller.signal.addEventListener(
+          'abort',
+          () => {
+            reject(timeoutError);
+          },
+          { once: true },
+        );
+        const id = turnstile.render(element, {
+          sitekey: sitekeyFor(location.hostname),
+          callback: resolve,
+          'error-callback': () => {
+            reject(new Error('The check did not pass.'));
+          },
+          'expired-callback': () => {
+            reject(new Error('The check expired.'));
+          },
+        });
+        removeWidget = () => {
+          turnstile.remove(id);
+        };
       });
-    });
-    session.current = await mintSession(token);
-    return session.current.session;
+      session.current = await mintSession(token, fetch, controller.signal);
+      return session.current.session;
+    } finally {
+      window.clearTimeout(timeout);
+      removeWidget?.();
+    }
   }
 
   async function searchOne(
     source: TrySource,
     q: string,
     relay: string | null,
+    renew?: () => Promise<string>,
   ): Promise<TryResult[]> {
     const key = source.key === undefined ? undefined : store?.get(source.key.id);
     const { url, init } = routeRequest(source, source.request(q, tier.perSource, key), relay);
@@ -231,6 +252,15 @@ export default function TryApp() {
         if (typeof parsed.error === 'string') code = parsed.error;
       } catch {
         // Not a relay error body.
+      }
+      if (
+        renew &&
+        source.route !== 'browser-direct' &&
+        response.status === 401 &&
+        (code === 'session_invalid' || code === 'session_required')
+      ) {
+        // Retry once. A second refusal is surfaced to the visitor.
+        return searchOne(source, q, await renew());
       }
       throw new Error(failureText(response.status, response.headers.get('retry-after'), code));
     }
@@ -290,6 +320,16 @@ export default function TryApp() {
       }
     }
 
+    // All sources in this search share one challenge, even if refusals arrive late.
+    let renewal: Promise<string> | undefined;
+    function renew(): Promise<string> {
+      if (!renewal) {
+        session.current = null;
+        renewal = relaySession();
+      }
+      return renewal;
+    }
+
     const found: TryResult[] = [];
     const outcome = { failed: false };
     await Promise.all(
@@ -303,7 +343,7 @@ export default function TryApp() {
           return;
         }
         try {
-          const rows = await searchOne(source, q, relay);
+          const rows = await searchOne(source, q, relay, renew);
           found.push(...rows);
           setResults((current) => [...current, ...rows]);
           setStatuses((current) => ({

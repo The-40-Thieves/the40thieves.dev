@@ -1,6 +1,6 @@
 /**
- * Signed one-hour session tokens: `v1.<exp seconds>.<base64url HMAC-SHA-256 of "v1.<exp>">`.
- * Stateless: the Worker keeps nothing, the signature is the proof the Turnstile check passed.
+ * Signed one-hour session tokens. The network is part of the authenticated message only.
+ * The visible token remains v1.<exp seconds>.<base64url HMAC-SHA-256>.
  */
 
 const VERSION = 'v1';
@@ -8,6 +8,10 @@ const LIFETIME_SECONDS = 3600;
 const EXP_PATTERN = /^\d{1,12}$/;
 
 const encoder = new TextEncoder();
+
+function signedMessage(payload: string, network: string) {
+  return encoder.encode(`${payload}.${network}`);
+}
 
 function importKey(secret: string, usage: 'sign' | 'verify'): Promise<CryptoKey> {
   return crypto.subtle.importKey(
@@ -42,11 +46,14 @@ function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | null {
 export async function mintSession(
   secret: string,
   now: number,
+  network: string,
 ): Promise<{ session: string; expires_at: number }> {
   const expires_at = Math.floor(now / 1000) + LIFETIME_SECONDS;
   const payload = `${VERSION}.${String(expires_at)}`;
   const key = await importKey(secret, 'sign');
-  const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(payload)));
+  const signature = new Uint8Array(
+    await crypto.subtle.sign('HMAC', key, signedMessage(payload, network)),
+  );
   return { session: `${payload}.${toBase64Url(signature)}`, expires_at };
 }
 
@@ -55,6 +62,7 @@ export async function verifySession(
   secret: string,
   token: string | null,
   now: number,
+  network: string,
 ): Promise<'ok' | 'missing' | 'invalid'> {
   if (token === null || token === '') return 'missing';
   try {
@@ -69,7 +77,7 @@ export async function verifySession(
       'HMAC',
       key,
       signatureBytes,
-      encoder.encode(`${version}.${exp}`),
+      signedMessage(`${version}.${exp}`, network),
     );
     if (!genuine) return 'invalid';
     return Math.floor(now / 1000) < Number(exp) ? 'ok' : 'invalid';

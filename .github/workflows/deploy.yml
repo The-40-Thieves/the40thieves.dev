@@ -267,7 +267,9 @@ jobs:
 
   deploy-relay:
     name: deploy-relay
-    needs: ci
+    # A failed or skipped hub deploy must leave the relay on its previous version.
+    # The playground needs session renewal before the relay requires network-bound signatures.
+    needs: [ci, deploy]
     runs-on: ubuntu-latest
     environment:
       name: production
