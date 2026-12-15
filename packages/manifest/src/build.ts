@@ -99,7 +99,11 @@ export function projectSummary(project: ProjectEntry) {
 // prose paragraphs and render as text, leaving badges, code and markup on GitHub.
 export function readmeIntro(project: ProjectEntry, summary: string) {
   if (!project.readme) return [];
-  const intro = project.readme.replaceAll('\r', '').split(/\n#{2,}\s/).at(0) ?? '';
+  const intro =
+    project.readme
+      .replaceAll('\r', '')
+      .split(/\n#{2,}\s/)
+      .at(0) ?? '';
   return intro
     .split(/\n\s*\n/)
     .filter((p) => /^[A-Za-z*]/.test(p) && !/[<>\[\]|]/.test(p))
