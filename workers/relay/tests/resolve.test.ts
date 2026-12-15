@@ -161,6 +161,32 @@ test('a 60 s answer is resolved again at expiry for each host', async () => {
   time.advance(1_000);
   expect(await resolve('cache.example.com')).toEqual({ ok: true });
   expect(calls).toHaveLength(6);
+  time.advance(58_999);
+  await resolve('other.example.com');
+  expect(calls).toHaveLength(6);
+  time.advance(1);
+  await resolve('other.example.com');
+  expect(calls).toHaveLength(8);
+  expect(calls.slice(-2).every((c) => c.url.searchParams.get('name') === 'other.example.com')).toBe(
+    true,
+  );
+});
+
+test.each([
+  { A: body(undefined), AAAA: publicAAAA },
+  { A: publicA, AAAA: body([]) },
+  { A: body([{ type: 5, data: 'edge.example.net.', TTL: 600 }]), AAAA: publicAAAA },
+])('rechecks missing address families after 30 seconds (%#)', async (answers) => {
+  const { fetchFn, calls } = fakeDoh(answers);
+  const time = clock();
+  const resolve = createDohResolver({ fetch: fetchFn, now: time.now });
+  expect(await resolve('single.example.com')).toEqual({ ok: true });
+  time.advance(29_999);
+  await resolve('single.example.com');
+  expect(calls).toHaveLength(2);
+  time.advance(1);
+  await resolve('single.example.com');
+  expect(calls).toHaveLength(4);
 });
 
 test.each([
@@ -188,7 +214,10 @@ test.each([
 });
 
 test('a malformed lifetime does not extend the cache for an address denial', async () => {
-  const { fetchFn, calls } = fakeDoh({ A: body([{ type: 1, data: '10.0.0.5', TTL: -1 }]) });
+  const { fetchFn, calls } = fakeDoh({
+    A: body([{ type: 1, data: '10.0.0.5', TTL: -1 }]),
+    AAAA: publicAAAA,
+  });
   const time = clock();
   const resolve = createDohResolver({ fetch: fetchFn, now: time.now });
   expect(await resolve('api.example.com')).toEqual({ ok: false });

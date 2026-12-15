@@ -281,7 +281,8 @@ The deploy job skips its live refusal probes while the relay is paused and says 
 
 1. The host allowlist is the primary control. The DoH check caches its decision for the shortest
    TTL across both answer sets, including aliases, up to 300 seconds. The 30-second minimum limits
-   repeat lookups but can outlast a shorter TTL. Missing or invalid TTLs use that minimum.
+   repeat lookups but can outlast a shorter TTL. Missing or invalid TTLs and an address family
+   without an address answer use that minimum.
    The Worker's own `fetch` resolves the name again, so there is still a DNS rebinding window
    between the check and the request. The target parser
    also refuses IP-literal targets, since no IP literal is on the allowlist. The

@@ -39,7 +39,7 @@ async function lookup(
     if (typeof answer !== 'object' || answer === null) return null;
     const { Status, Answer } = answer as { Status?: unknown; Answer?: unknown };
     if (Status !== 0) return null;
-    if (Answer === undefined) return { addresses: [], ttlMs: MAX_TTL_MS };
+    if (Answer === undefined) return { addresses: [], ttlMs: MIN_TTL_MS };
     if (!Array.isArray(Answer)) return null;
     const addresses: string[] = [];
     let ttlMs = MAX_TTL_MS;
@@ -58,7 +58,8 @@ async function lookup(
       // CNAME and every other record type are not addresses; only A and AAAA are judged.
       if (recordType === TYPE_A || recordType === TYPE_AAAA) addresses.push(data);
     }
-    return { addresses, ttlMs: Math.max(MIN_TTL_MS, ttlMs) };
+    // Empty and alias-only answers give no address lifetime for this family.
+    return { addresses, ttlMs: addresses.length ? Math.max(MIN_TTL_MS, ttlMs) : MIN_TTL_MS };
   } catch {
     return null;
   }
