@@ -35,15 +35,19 @@ export function externalHomepage(project: ProjectEntry, site: string, docs: stri
 }
 
 export function githubLinks(project: ProjectEntry) {
+  const activity = project.activity;
+  const counted = (label: string, total?: number) =>
+    total === undefined ? label : label + ' (' + String(total) + ')';
   const paths = [
     ['Commit history', '/commits'],
-    ['Pull requests', '/pulls'],
+    [counted('Pull requests', activity?.pulls), '/pulls'],
+    ['Contributors', '/graphs/contributors'],
     ['Builds', '/actions'],
   ];
   if (project.issuesEnabled)
     paths.push(
-      ['Open issues', '/issues'],
-      ['Milestones', '/milestones'],
+      [counted('Open issues', activity?.issues), '/issues'],
+      [counted('Milestones', activity?.milestones), '/milestones'],
       ['Report an issue', '/issues/new/choose'],
     );
   if (project.discussionsEnabled) paths.push(['Discussions', '/discussions']);

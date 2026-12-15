@@ -269,6 +269,15 @@ export function projectTwin(
   for (const link of githubLinks(project)) lines.push('- ' + link.label + ': ' + link.href);
   if (project.license) lines.push(`- License: ${project.license}`);
   lines.push('');
+  const activity = project.activity;
+  if (activity?.commits.length) {
+    lines.push('## Recent commits', '', 'GitHub snapshot at ' + project.fetched_at, '');
+    if (activity.checks) lines.push('Checks at build time: ' + activity.checks.toLowerCase(), '');
+    for (const commit of activity.commits) {
+      lines.push('- ' + day(commit.date) + ' · ' + project.url + '/commit/' + commit.sha);
+    }
+    lines.push('');
+  }
   const release = project.release;
   if (release) {
     lines.push(
