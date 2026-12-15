@@ -87,6 +87,20 @@ for (const width of [320, 768, 1440]) {
   });
 }
 
+test('recent commit IDs and dates share a row above their titles on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/reliquary-tc/');
+  const row = page.getByRole('list', { name: 'Recent commits' }).getByRole('link').first();
+  await expect(row).toBeVisible();
+  const [sha, date, title] = await Promise.all(
+    ['code', 'time', 'span'].map((selector) => row.locator(selector).boundingBox()),
+  );
+  if (!sha || !date || !title) throw new Error('Missing commit details');
+  expect(Math.abs(sha.y - date.y)).toBeLessThan(5);
+  expect(title.y).toBeGreaterThanOrEqual(Math.max(sha.y + sha.height, date.y + date.height) - 1);
+  expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
 for (const [route, title] of [
   ['/', 'The 40 Thieves'],
   ['/projects/', 'Projects'],

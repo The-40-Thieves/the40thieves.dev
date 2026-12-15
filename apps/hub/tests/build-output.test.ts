@@ -272,3 +272,40 @@ test('every on-demand route is listed in assets.run_worker_first', () => {
   expect(listed).toContain('/alexandria/try');
   expect(listed).toContain('/alexandria/try/*');
 });
+
+test('every listed repository connects both directories, its project page and Markdown', () => {
+  const manifest = JSON.parse(readFileSync(dist + '/manifest.json', 'utf8')) as {
+    projects: { slug: string; page: string; repo: string; listed: boolean }[];
+  };
+  const home = html();
+  const directory = readFileSync(dist + '/projects/index.html', 'utf8');
+  const listed = manifest.projects.filter((p) => p.listed);
+  expect(listed.length).toBeGreaterThan(0);
+  for (const { slug, page, repo } of listed) {
+    expect(home).toContain('href="' + page + '"');
+    expect(directory).toContain('href="' + page + '"');
+    const detail = readFileSync(dist + page + 'index.html', 'utf8');
+    const md = readFileSync(dist + '/' + slug + '.md', 'utf8');
+    const ld = /<script type="application\/ld\+json">([^<]+)<\/script>/.exec(detail)?.[1];
+    expect(JSON.parse(ld ?? '{}')).toMatchObject({
+      codeRepository: repo,
+      '@type': 'SoftwareSourceCode',
+    });
+    expect(detail).toContain('href="' + repo + '"');
+    expect(md).toContain('- Repository: ' + repo);
+    expect(md).not.toContain('- Homepage: https://the40thieves.dev' + page);
+    for (const path of ['/commits', '/pulls', '/graphs/contributors']) {
+      expect(detail).toContain('href="' + repo + path + '"');
+      expect(md).toContain(repo + path);
+    }
+    const commits = Array.from(
+      md.matchAll(/· (https:\/\/github\.com\/[^\s]+\/commit\/[a-f0-9]{40})/g),
+    );
+    expect(commits.length > 0).toBe(detail.includes('aria-label="Recent commits"'));
+    expect(commits.length).toBeLessThanOrEqual(3);
+    for (const [, url] of commits) {
+      expect(url.startsWith(repo + '/commit/')).toBe(true);
+      expect(detail).toContain('href="' + url + '"');
+    }
+  }
+});

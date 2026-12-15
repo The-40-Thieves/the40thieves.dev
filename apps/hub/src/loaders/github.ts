@@ -21,7 +21,7 @@ export const HUB_EXCLUDE_TOPIC = 'hub-exclude';
  * 5,000-point hourly budget (GraphQL charges per connection page, and this is one page).
  */
 export const ORGANIZATION_QUERY = /* GraphQL */ `
-  query Hub($org: String!) {
+  query Hub($org: String!, $withActivity: Boolean! = true) {
     organization(login: $org) {
       repositories(
         first: 100
@@ -41,6 +41,15 @@ export const ORGANIZATION_QUERY = /* GraphQL */ `
           }
           hasIssuesEnabled
           hasDiscussionsEnabled
+          issues(states: OPEN) @include(if: $withActivity) {
+            totalCount
+          }
+          pullRequests(states: OPEN) @include(if: $withActivity) {
+            totalCount
+          }
+          milestones(states: OPEN) @include(if: $withActivity) {
+            totalCount
+          }
           stargazerCount
           licenseInfo {
             spdxId
@@ -58,6 +67,16 @@ export const ORGANIZATION_QUERY = /* GraphQL */ `
               ... on Commit {
                 oid
                 committedDate
+                statusCheckRollup @include(if: $withActivity) {
+                  state
+                }
+                history(first: 3) {
+                  nodes {
+                    oid
+                    committedDate
+                    messageHeadline
+                  }
+                }
               }
             }
           }
@@ -102,6 +121,7 @@ export const ORGANIZATION_QUERY = /* GraphQL */ `
   }
 `;
 
+const count = z.object({ totalCount: z.number().int().nonnegative() });
 const blob = z.object({ text: z.string() }).nullable();
 
 /** The exact shape the query above returns. Drift from GitHub fails here with a zod path. */
@@ -113,6 +133,9 @@ const repositoryNodeSchema = z.object({
   primaryLanguage: z.object({ name: z.string() }).nullable(),
   hasIssuesEnabled: z.boolean(),
   hasDiscussionsEnabled: z.boolean(),
+  issues: count.optional(),
+  pullRequests: count.optional(),
+  milestones: count.optional(),
   stargazerCount: z.number().int().nonnegative(),
   licenseInfo: z.object({ spdxId: z.string().nullable() }).nullable(),
   repositoryTopics: z.object({
@@ -121,7 +144,20 @@ const repositoryNodeSchema = z.object({
   defaultBranchRef: z
     .object({
       name: z.string(),
-      target: z.object({ oid: z.string(), committedDate: z.string() }),
+      target: z.object({
+        oid: z.string(),
+        committedDate: z.string(),
+        statusCheckRollup: z
+          .object({ state: z.enum(['SUCCESS', 'PENDING', 'FAILURE', 'ERROR', 'EXPECTED']) })
+          .nullish(),
+        history: z
+          .object({
+            nodes: z.array(
+              z.object({ oid: z.string(), committedDate: z.string(), messageHeadline: z.string() }),
+            ),
+          })
+          .optional(),
+      }),
     })
     .nullable(),
   latestRelease: z
@@ -235,6 +271,7 @@ function entryFor(node: RepositoryNode, overrides: HubOverrides, fetchedAt: stri
     ? mcpbManifestSchema.parse(parseJsonBlob(node.mcpb.text, `${node.name}: mcpb/manifest.json`))
     : null;
   const server = node.server ? parseJsonBlob(node.server.text, `${node.name}: server.json`) : null;
+  const tip = node.defaultBranchRef.target;
   const candidate = {
     name: node.name,
     slug: toSlug(node.name),
@@ -260,6 +297,17 @@ function entryFor(node: RepositoryNode, overrides: HubOverrides, fetchedAt: stri
           url: downloadUrl,
           size,
         })) ?? [],
+    activity: {
+      issues: node.hasIssuesEnabled ? node.issues?.totalCount : undefined,
+      pulls: node.pullRequests?.totalCount,
+      milestones: node.hasIssuesEnabled ? node.milestones?.totalCount : undefined,
+      checks: tip.statusCheckRollup?.state,
+      commits: (tip.history?.nodes ?? []).slice(0, 3).map((c) => ({
+        sha: c.oid,
+        date: c.committedDate,
+        title: c.messageHeadline.replace(/\s+/g, ' ').trim().slice(0, 140),
+      })),
+    },
     stars: node.stargazerCount,
     topics,
     taxonomy: topics.filter((topic) => topic !== HUB_EXCLUDE_TOPIC),
@@ -321,7 +369,8 @@ export interface FetchOptions {
   fetchImpl?: typeof fetch;
 }
 
-/** One GraphQL request. Any `errors` entry is a failure; partial data never reaches the site. */
+/** Retry without optional activity fields only when the installation cannot read them.
+ * Never use a partial GraphQL response to populate the catalog. */
 export async function fetchOrganization({
   org,
   token,
@@ -334,25 +383,42 @@ export async function fetchOrganization({
         'HUB_GITHUB_FIXTURE to a recorded response to build offline.',
     );
   }
-  const response = await fetchImpl('https://api.github.com/graphql', {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${token}`,
-      'content-type': 'application/json',
-      accept: 'application/json',
-      'user-agent': 'the40thieves.dev hub loader',
-    },
-    body: JSON.stringify({ query: ORGANIZATION_QUERY, variables: { org } }),
-  });
-  if (!response.ok) {
-    throw new Error(`GitHub GraphQL responded ${String(response.status)} ${response.statusText}`);
+  const authorization = `Bearer ${token}`;
+  async function query(withActivity: boolean): Promise<OrganizationResponse> {
+    const response = await fetchImpl('https://api.github.com/graphql', {
+      method: 'POST',
+      headers: {
+        authorization,
+        'content-type': 'application/json',
+        accept: 'application/json',
+        'user-agent': 'the40thieves.dev hub loader',
+      },
+      body: JSON.stringify({ query: ORGANIZATION_QUERY, variables: { org, withActivity } }),
+    });
+    if (!response.ok) {
+      throw new Error(`GitHub GraphQL responded ${String(response.status)} ${response.statusText}`);
+    }
+    type GraphqlEnvelope = {
+      errors?: { message: string; type?: string; path?: (string | number)[] }[];
+    } & Partial<OrganizationResponse>;
+    const json = await response.json<GraphqlEnvelope>();
+    if (json.errors?.length) {
+      if (
+        withActivity &&
+        json.errors.every(
+          (e) =>
+            e.type === 'FORBIDDEN' &&
+            e.path?.some((field) =>
+              ['issues', 'pullRequests', 'milestones', 'statusCheckRollup'].includes(String(field)),
+            ),
+        )
+      )
+        return query(false);
+      throw new Error(`GitHub GraphQL errors: ${json.errors.map((e) => e.message).join('; ')}`);
+    }
+    return json as OrganizationResponse;
   }
-  type GraphqlEnvelope = { errors?: { message: string }[] } & Partial<OrganizationResponse>;
-  const json = await response.json<GraphqlEnvelope>();
-  if (json.errors?.length) {
-    throw new Error(`GitHub GraphQL errors: ${json.errors.map((e) => e.message).join('; ')}`);
-  }
-  return json as OrganizationResponse;
+  return query(true);
 }
 
 export interface GithubLoaderOptions extends FetchOptions {

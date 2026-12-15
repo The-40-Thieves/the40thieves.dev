@@ -609,7 +609,16 @@
               "name": "main",
               "target": {
                 "oid": "b0542766135fb531f5030796ac92adf04999ea15",
-                "committedDate": "2026-12-11T09:52:06Z"
+                "committedDate": "2026-12-11T09:52:06Z",
+                "history": {
+                  "nodes": [
+                    {
+                      "oid": "b0542766135fb531f5030796ac92adf04999ea15",
+                      "committedDate": "2026-12-11T09:52:06Z",
+                      "messageHeadline": "Merge pull request #1711 from The-40-Thieves/test/mcp-body-bounds-margin"
+                    }
+                  ]
+                }
               }
             },
             "latestRelease": {

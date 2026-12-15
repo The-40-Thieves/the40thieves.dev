@@ -228,3 +228,66 @@ test('empty descriptions fall back to readable introductory prose with links', (
   });
   expect(summary).toBe('Read the public guide to configure your first working installation.');
 });
+
+test('project activity preserves zero counts and links to the correct repository', () => {
+  const raw = clone();
+  const node = raw.data.organization.repositories.nodes.find((n) => n.name === 'codecalc');
+  if (!node?.defaultBranchRef) throw new Error('missing codecalc fixture');
+  const tip = node.defaultBranchRef.target;
+  node.hasIssuesEnabled = true;
+  node.issues = { totalCount: 0 };
+  node.pullRequests = { totalCount: 2 };
+  node.milestones = { totalCount: 1 };
+  tip.history = {
+    nodes: [
+      {
+        oid: tip.oid,
+        committedDate: tip.committedDate,
+        messageHeadline: '  Correct\n   examples   ',
+      },
+    ],
+  };
+  tip.statusCheckRollup = { state: 'PENDING' };
+  const project = toEntries(raw, new Map(), fetchedAt).find((p) => p.slug === 'codecalc');
+  if (!project) throw new Error('missing project');
+  expect(project.activity?.commits).toEqual([
+    { sha: tip.oid, date: tip.committedDate, title: 'Correct examples' },
+  ]);
+  expect(project.activity?.checks).toBe('PENDING');
+  const links = githubLinks(project);
+  expect(links.map((l) => l.label)).toEqual(
+    expect.arrayContaining(['Open issues (0)', 'Pull requests (2)', 'Milestones (1)']),
+  );
+  expect(links).toContainEqual({ label: 'Contributors', href: node.url + '/graphs/contributors' });
+  expect(
+    githubLinks({ ...project, issuesEnabled: false }).some((l) => l.href.endsWith('/issues')),
+  ).toBe(false);
+});
+
+test('read-only installations retry without restricted fields and discard partial data', async () => {
+  const requests: boolean[] = [];
+  const fetchImpl: typeof fetch = (_url, init) => {
+    if (typeof init?.body !== 'string') throw new Error('missing request body');
+    const body = JSON.parse(init.body) as { variables: { withActivity: boolean } };
+    requests.push(body.variables.withActivity);
+    return Promise.resolve(
+      Response.json(
+        body.variables.withActivity
+          ? {
+              errors: [
+                {
+                  type: 'FORBIDDEN',
+                  path: ['organization', 'repositories', 'nodes', 0, 'issues'],
+                  message: 'Resource not accessible',
+                },
+              ],
+              data: { organization: null },
+            }
+          : fixture,
+      ),
+    );
+  };
+  const raw = await fetchOrganization({ org: 'The-40-Thieves', token: 'tok', fetchImpl });
+  expect(requests).toEqual([true, false]);
+  expect(raw).toEqual(fixture);
+});

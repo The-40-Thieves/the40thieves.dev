@@ -74,6 +74,14 @@ const guides = projectGuides(
 const published =
   hub?.docs_url ?? guides.overview?.href ?? (hub?.docs_site ? `/${project.slug}/docs/` : null);
 const docsUrl = published ?? docsSource;
+const { activity } = project;
+const checkLabels = {
+  SUCCESS: 'Checks passed',
+  FAILURE: 'Checks failed',
+  ERROR: 'Check error',
+  EXPECTED: 'Awaiting checks',
+  PENDING: 'Checks pending',
+};
 const homepage = externalHomepage(project, build.site, published);
 const day = (iso: string) => iso.slice(0, 10);
 const installs = INSTALL_CLIENTS.flatMap((client) => {
@@ -283,11 +291,37 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
       <p class="mt-2 text-sm text-ink/70">
         {project.language && <>{project.language} · </>}
         {hub && project.license && <>{project.license} · </>}
-        <a class="underline underline-offset-2" href={project.url + '/commit/' + project.head.sha}>
-          {project.head.sha.slice(0, 7)}
-        </a>{' '}
-        · {day(project.head.committed_at)}
+        <code>{project.default_branch}</code>
+        {activity?.checks && (
+          <>
+            {' '}
+            ·{' '}
+            <a
+              class="underline underline-offset-2"
+              href={project.url + '/commit/' + project.head.sha}
+            >
+              {checkLabels[activity.checks]}
+            </a>
+          </>
+        )}{' '}
+        · Snapshot{' '}
+        <time datetime={project.fetched_at}>
+          {project.fetched_at.slice(0, 16).replace('T', ' ')} UTC
+        </time>
       </p>
+      {activity && activity.commits.length > 0 && (
+        <ol class="recent-commits text-sm" aria-label="Recent commits">
+          {activity.commits.map((commit) => (
+            <li>
+              <a href={project.url + '/commit/' + commit.sha}>
+                <code>{commit.sha.slice(0, 7)}</code>
+                <span>{commit.title || 'View commit'}</span>
+                <time datetime={commit.date}>{day(commit.date)}</time>
+              </a>
+            </li>
+          ))}
+        </ol>
+      )}
       <ul class="repository-links">
         {githubLinks(project).map(({ href, label }) => (
           <li>
@@ -341,6 +375,41 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
 </Base>
 
 <style>
+  .recent-commits {
+    margin-top: var(--space-16);
+    border-bottom: 1px solid var(--rule);
+  }
+  .recent-commits a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-8) var(--space-16);
+    padding-block: var(--space-12);
+    border-top: 1px solid var(--rule);
+    overflow-wrap: anywhere;
+  }
+  .recent-commits :is(code, time) {
+    white-space: nowrap;
+  }
+  .recent-commits code {
+    color: var(--accent);
+  }
+  .recent-commits time {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+  }
+  .recent-commits a:is(:hover, :focus-visible) span {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  @media (max-width: 36rem) {
+    .recent-commits a {
+      grid-template-columns: 1fr auto;
+    }
+    .recent-commits span {
+      grid-area: 2 / 1 / 3 / -1;
+    }
+  }
   .repository-links {
     display: flex;
     flex-wrap: wrap;
@@ -616,14 +685,14 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   .product section[aria-labelledby='links'] li {
     margin: 0;
   }
-  .product section[aria-labelledby='links'] a {
+  .product section[aria-labelledby='links'] ul a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
     text-decoration: none;
     gap: var(--space-8);
   }
-  .product section[aria-labelledby='links'] a::after {
+  .product section[aria-labelledby='links'] ul a::after {
     content: '↗';
     color: var(--accent);
   }
