@@ -4,7 +4,10 @@ test.use({ reducedMotion: 'reduce' });
 
 const paths = [
   '/',
+  '/projects/',
   '/agent-graph/',
+  '/caravanserai/',
+  '/own-the-house/',
   '/alexandria-mcp/',
   '/alexandria/sources/',
   '/alexandria/try/',

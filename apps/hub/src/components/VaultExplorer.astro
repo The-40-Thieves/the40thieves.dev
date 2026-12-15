@@ -10,7 +10,7 @@ const notes = [
 ];
 ---
 
-<button id="open-graph" hidden type="button" aria-haspopup="dialog">
+<button id="open-graph" data-vault-topic="" hidden type="button" aria-haspopup="dialog">
   Explore graph <span aria-hidden="true">↗</span>
 </button>
 <dialog class="studio-dialog" id="vault-dialog" aria-label="Explore sample vault">
@@ -50,26 +50,62 @@ const notes = [
   </p>
 </dialog>
 <script>
-  const openGraph = document.querySelector<HTMLButtonElement>('#open-graph');
-  if (openGraph) {
-    openGraph.hidden = false;
-    const dialog = document.querySelector<HTMLDialogElement>('#vault-dialog')!;
+  const dialog = document.querySelector<HTMLDialogElement>('#vault-dialog');
+  if (dialog) {
+    const topics = dialog.querySelector('select')!;
     dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
-    let pending = false;
-    openGraph.addEventListener('click', async () => {
-      dialog.showModal();
-      if (pending) return;
-      pending = true;
-      try {
-        const { mountGraph } = await import('../scripts/vault-graph.ts');
-        if (dialog.open) mountGraph(dialog);
-      } catch {
-        dialog.querySelector('#topic-detail')!.textContent =
-          'The graph could not load. Close and reopen to retry.';
-      } finally {
-        pending = false;
+    const network = dialog.querySelector<HTMLElement>('#network')!;
+    const detail = dialog.querySelector<HTMLElement>('#topic-detail')!;
+    const controls = dialog.querySelectorAll<HTMLButtonElement>('[data-zoom]');
+    const loadGraph = () => import('../scripts/vault-graph.ts');
+    const warm = () => {
+      void loadGraph().catch(() => {});
+    };
+    function preview() {
+      if (network.getAttribute('aria-busy') === 'true') {
+        const selected = topics.selectedOptions[0];
+        detail.textContent = selected.text + ' · ' + (selected.dataset.description ?? '');
       }
-    });
+    }
+    topics.addEventListener('change', preview);
+    const sample = dialog.closest('.memory');
+    sample?.addEventListener('vault-recall', warm, { once: true });
+    sample?.querySelector('input[value="Graph"]')?.addEventListener('change', warm, { once: true });
+    let pending = false;
+    for (const trigger of document.querySelectorAll<HTMLButtonElement>('[data-vault-topic]')) {
+      trigger.hidden = false;
+      trigger.addEventListener('focus', warm, { once: true });
+      trigger.addEventListener('pointerenter', warm, { once: true });
+      trigger.addEventListener('click', async () => {
+        const topic = Array.from(topics.options).find(
+          (option) => option.text === trigger.dataset.vaultTopic,
+        );
+        if (topic) topics.value = topic.value;
+        network.setAttribute('aria-busy', 'true');
+        controls.forEach((button) => {
+          button.disabled = true;
+        });
+        preview();
+        dialog.showModal();
+        if (pending) return;
+        pending = true;
+        try {
+          const { mountGraph } = await loadGraph();
+          if (dialog.open) {
+            mountGraph(dialog);
+            controls.forEach((button) => {
+              button.disabled = false;
+            });
+          }
+        } catch {
+          dialog.querySelector('#topic-detail')!.textContent =
+            'The graph could not load. Close and reopen to retry.';
+        } finally {
+          network.removeAttribute('aria-busy');
+          pending = false;
+        }
+      });
+    }
   }
 </script>
 <style>
@@ -88,6 +124,25 @@ const notes = [
     border: 1px solid var(--line);
     border-radius: 6px;
     margin-bottom: var(--space-16);
+  }
+  #network[aria-busy]::before {
+    content: '';
+    position: absolute;
+    inset: 12%;
+    background: repeating-radial-gradient(circle, var(--accent) 0 1px, transparent 1px 17px);
+    mask-image: radial-gradient(circle closest-side, var(--mask-opaque), transparent);
+    opacity: 0.65;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #network[aria-busy]::before {
+      animation: focus-graph var(--motion-reflection) var(--ease-glass) alternate infinite;
+    }
+    @keyframes focus-graph {
+      from {
+        transform: scale(0.68);
+        opacity: 0.3;
+      }
+    }
   }
   #topic {
     max-width: 100%;

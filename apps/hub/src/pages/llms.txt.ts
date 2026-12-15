@@ -1,5 +1,5 @@
 import { getCollection } from 'astro:content';
-import { catalog } from '../lib/catalog.ts';
+import { catalog, projectSummary } from '../lib/catalog.ts';
 
 function line(name: string, url: string, summary: string | null | undefined): string {
   return summary ? `- [${name}](${url}): ${summary}` : `- [${name}](${url})`;
@@ -12,27 +12,20 @@ function line(name: string, url: string, summary: string | null | undefined): st
 export async function GET(): Promise<Response> {
   const entries = (await getCollection('projects')).map((entry) => entry.data);
   const site = __BUILD_INFO__.site;
-  const { projects, other: unlisted } = catalog(entries);
+  const projects = catalog(entries);
   const lines = [
     '# The 40 Thieves',
     '',
-    '> Open-source developer tools, each with one measured claim and a one-line install.',
+    '> Open-source projects, documentation and releases.',
     '',
     `Machine-readable index of everything on this site: ${site}/manifest.json`,
     `Everything in one file: ${site}/llms-full.txt`,
     `How agents should read this site: ${site}/AGENTS.md`,
     '',
     '## Projects',
+    `Catalog: ${site}/projects.md (HTML: ${site}/projects/)`,
     '',
-    ...projects.map((entry) =>
-      entry.listed
-        ? line(entry.name, `${site}/${entry.slug}.md`, entry.hub?.tagline)
-        : line(entry.name, entry.url, `In development. ${entry.description ?? ''}`.trim()),
-    ),
-    '',
-    '## Also on GitHub',
-    '',
-    ...unlisted.map((entry) => line(entry.name, entry.url, entry.description)),
+    ...projects.map((entry) => line(entry.name, `${site}/${entry.slug}.md`, projectSummary(entry))),
     '',
     `Releases feed: ${site}/releases.xml`,
     `Changelog: ${site}/changelog.md (HTML: ${site}/changelog/)`,

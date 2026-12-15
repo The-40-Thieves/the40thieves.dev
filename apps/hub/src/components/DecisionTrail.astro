@@ -1,0 +1,175 @@
+---
+interface Props {
+  step: number;
+}
+const { step } = Astro.props;
+const stops = [
+  [
+    'Reliquary-TC',
+    'Recall the note',
+    '/reliquary-tc/#sample-vault-search',
+    'M12 3a9 9 0 1 0 .01 0M12 7v5l4 2',
+  ],
+  [
+    'Agent Graph',
+    'Trace search.ts',
+    '/agent-graph/#demo',
+    'M5 7v10M5 14C5 9 18 15 18 7M5 3a2 2 0 1 0 .01 0M5 17a2 2 0 1 0 .01 0M18 3a2 2 0 1 0 .01 0',
+  ],
+  ['Caravanserai', 'Finish the task', '/caravanserai/#demo', 'M3 3h18v18H3zM7 12l3 3 7-7'],
+];
+---
+
+<nav class="trail" aria-label="Vault search walkthrough">
+  <p>
+    Sample workflow <span>Vault search</span>
+  </p>
+  <ol>
+    {stops.map(([project, action, href, path], index) => (
+      <li>
+        <a href={href} aria-current={index + 1 === step ? 'step' : undefined}>
+          <svg
+            aria-hidden="true"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="1.45"
+            fill="none"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d={path} />
+          </svg>
+          <span>
+            <small>{project}</small>
+            {action}
+          </span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</nav>
+<style>
+  .trail {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: var(--space-32);
+    padding-block: var(--space-24);
+    border-bottom: 1px solid var(--rule);
+    grid-column: 1/-1;
+  }
+  p,
+  small {
+    font: 500 var(--type-12)/1.45 var(--ui-mono);
+    letter-spacing: 0.025em;
+    color: var(--muted);
+  }
+  p span {
+    display: block;
+    font: 500 var(--type-20)/1.25 var(--display);
+    font-style: oblique 6deg;
+    letter-spacing: -0.03em;
+    margin-top: var(--space-4);
+    color: var(--color-ink);
+  }
+  ol {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: var(--space-18);
+  }
+  li {
+    display: flex;
+    gap: var(--space-14);
+    align-items: center;
+    --ink: var(--accent);
+  }
+  li:nth-child(2) {
+    --ink: var(--graph-ink);
+  }
+  li:nth-child(3) {
+    --ink: var(--board-ink);
+  }
+  li::before {
+    content: '';
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--ink));
+    opacity: 0.48;
+    flex: 1;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-10);
+    font: 550 var(--type-14)/1.5 var(--font-sans);
+    min-height: 48px;
+    color: var(--intro);
+  }
+  small {
+    display: block;
+    color: var(--ink);
+  }
+  svg {
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  a:is(:hover, :focus-visible) {
+    color: var(--ink);
+  }
+  a[aria-current] svg {
+    color: var(--red);
+  }
+  a[aria-current] small {
+    color: var(--foreground);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    a:is(:hover, :focus-visible) svg {
+      translate: 0 -3px;
+    }
+    svg {
+      transition: translate var(--motion-control) var(--ease-glass);
+    }
+    li:has(a:is(:hover, :focus-visible))::before {
+      transform-origin: left;
+      animation: write-line var(--motion-connection) var(--ease-glass);
+    }
+    @keyframes write-line {
+      from {
+        transform: scaleX(0);
+      }
+    }
+  }
+  @media (max-width: 1150px) {
+    .trail {
+      grid-template-columns: 1fr;
+      gap: var(--space-12);
+    }
+    p span {
+      display: inline;
+      margin-left: var(--space-16);
+    }
+    li::before {
+      display: none;
+    }
+  }
+  @media (max-width: 860px) {
+    ol {
+      grid-template-columns: 1fr;
+      gap: var(--space-12);
+    }
+  }
+  @media (max-width: 420px) {
+    a {
+      font-size: var(--type-13);
+      gap: var(--space-6);
+    }
+    svg {
+      width: 16px;
+    }
+    small {
+      font-size: var(--type-11);
+    }
+  }
+</style>

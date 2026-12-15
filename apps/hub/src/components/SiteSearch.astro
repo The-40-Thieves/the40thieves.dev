@@ -29,7 +29,13 @@
     </button>
   </div>
   <div id="palette-host">
-    <p role="status">Loading search…</p>
+    <div class="initial">
+      <label class="sr-only" for="early-search">
+        Search while the index loads
+      </label>
+      <input id="early-search" placeholder="Search projects, docs, tools" autocomplete="off" />
+      <p role="status">Loading results…</p>
+    </div>
   </div>
 </dialog>
 <script>
@@ -37,21 +43,39 @@
   const dialog = document.querySelector<HTMLDialogElement>('#search-dialog')!;
   dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
   const host = document.querySelector<HTMLElement>('#palette-host')!;
-  let render: (() => void) | undefined;
+  const early = host.querySelector<HTMLInputElement>('#early-search')!;
+  const loadPalette = () => import('./Palette.tsx');
+  const warm = () => {
+    void loadPalette().catch(() => {});
+  };
+  trigger.addEventListener('pointerenter', warm, { once: true });
+  trigger.addEventListener('focus', warm, { once: true });
+  let render: ((query: string) => void) | undefined;
   let loading = false;
   async function openSearch() {
     dialog.showModal();
+    if (early.isConnected) early.focus();
     if (loading) return;
     loading = true;
     try {
-      render ??= await (await import('./Palette.tsx')).createPalette(dialog, host);
-      if (dialog.open) render();
+      if (!render) {
+        const [{ createPalette }, response] = await Promise.all([
+          loadPalette(),
+          fetch('/search.json'),
+        ]);
+        if (!response.ok) throw new Error('Search unavailable');
+        render = createPalette(dialog, host, await response.json());
+      }
+      if (dialog.open) render(early.isConnected ? early.value : '');
     } catch {
       host.textContent = 'Could not load search. Close and reopen to retry.';
     } finally {
       loading = false;
     }
   }
+  dialog.addEventListener('close', () => {
+    early.value = '';
+  });
   trigger.hidden = false;
   if (/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector('kbd')!.textContent = '⌘ K';
   trigger.addEventListener('click', () => void openSearch());
@@ -75,8 +99,10 @@
     align-items: center;
     justify-content: center;
     min-width: 44px;
-    border: 1px solid var(--control-line);
-    border-radius: var(--ui-radius);
+    border: 1px solid var(--glass-rim);
+    border-radius: 100px;
+    background: var(--glass-reflection);
+    box-shadow: var(--glass-lip);
     padding-inline: var(--space-12);
     color: var(--nav-text);
   }
@@ -88,7 +114,19 @@
     font-size: var(--type-12);
   }
   .palette {
-    max-width: 580px;
+    max-width: 860px;
+  }
+  #early-search {
+    width: 100%;
+    font-size: var(--type-16);
+    padding: var(--space-12);
+    border: 1px solid var(--accent-edge);
+    background: var(--background);
+    border-radius: var(--radius);
+  }
+  .initial p {
+    margin-top: var(--space-12);
+    color: var(--muted);
   }
   #palette-host {
     min-height: 112px;
@@ -125,11 +163,85 @@
     cursor: pointer;
   }
   .palette :global([cmdk-item][aria-selected='true']) {
-    background: var(--surface);
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 var(--ring);
     color: var(--accent);
   }
   .palette :global([cmdk-item] > svg:last-child) {
     display: none;
+  }
+  .palette :global(.catalog-results) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: var(--space-18);
+    align-items: start;
+  }
+  .palette :global(.destination-preview) {
+    margin-top: var(--space-8);
+    padding: var(--space-20);
+    background:
+      radial-gradient(ellipse at top, var(--illustration-wash), transparent 75%), var(--background);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    overflow-wrap: anywhere;
+  }
+  .palette :global(.destination-preview h3) {
+    font-family: var(--display);
+    font-size: var(--type-23);
+    line-height: 1.25;
+    margin-block: var(--space-8);
+  }
+  .palette :global(.destination-preview p) {
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  .palette :global(.destination-preview a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--accent);
+    margin-right: var(--space-16);
+  }
+  .palette :global(.destination-preview a:hover) {
+    text-decoration: underline;
+  }
+  .palette :global(.keys) {
+    display: flex;
+    gap: var(--space-18);
+    color: var(--muted);
+    font: var(--type-12)/1.5 var(--ui-mono);
+    border-top: 1px solid var(--line);
+    padding-top: var(--space-12);
+    margin-top: var(--space-14);
+  }
+  @media (max-width: 720px) {
+    .palette :global(.catalog-results) {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      align-items: stretch;
+    }
+    .palette :global([cmdk-list]) {
+      max-height: min(29dvh, 260px);
+    }
+    .palette :global(.destination-preview) {
+      padding: var(--space-12);
+    }
+    .palette :global(.destination-preview svg),
+    .palette :global(.destination-preview small),
+    .palette :global(.keys) {
+      display: none;
+    }
+    .palette :global(.destination-preview p) {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+    }
+    .palette :global(.destination-preview h3) {
+      font-size: var(--type-18);
+      margin: 0;
+    }
   }
   @media (max-width: 1199px) {
     kbd {

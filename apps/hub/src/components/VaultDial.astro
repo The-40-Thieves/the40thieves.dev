@@ -1,56 +1,70 @@
----
-// One ten-lobed curve, engraved in overlapping passes around the rim.
-const line = Array.from({ length: 480 }, (_, i) => {
-  const a = (2 * Math.PI * i) / 480;
-  const r = 294 + 31 * Math.sin(20 * a) + 12 * Math.cos(10 * a);
-  return [(r * Math.cos(a)).toFixed(1), (r * Math.sin(a)).toFixed(1)].join(',');
-}).join(' ');
----
-
-<div class="dial" aria-hidden="true">
-  <svg
-    class="engraving"
-    viewBox="-355 -355 710 710"
-    fill="none"
-    stroke="var(--dial-ink)"
-    stroke-width=".65"
-  >
-    <defs>
-      <polygon id="etch" points={line} />
-    </defs>
-    {Array.from({ length: 32 }, (_, i) => (
-      <use href="#etch" transform={`rotate(${String(i * 0.56)})`} />
-    ))}
-  </svg>
-  <svg class="bezel" viewBox="-250 -250 500 500" fill="none" stroke="currentColor">
-    <circle r="244" opacity=".44" />
-    <circle r="215" opacity=".4" />
-    <circle r="210" stroke-dasharray="1 5" opacity=".55" />
-    <g class="ticks">
-      <circle r="241" stroke="none" />
-      {Array.from({ length: 40 }, (_, i) => (
-        <path
-          d={i % 5 ? 'M0 -235v7' : 'M0 -235v14'}
-          stroke-width={i % 5 ? 1 : 2}
-          opacity={i % 5 ? 0.55 : 1}
-          transform={`rotate(${String(i * 9)})`}
-        />
-      ))}
-      <path d="M-5 -241H5L0 -234Z" fill="var(--red)" stroke="none" />
-    </g>
-    <path d="M-15 -244H15" stroke="var(--red)" stroke-width="3" />
-  </svg>
-  <div class="metal"></div>
-  <div class="polish">
-    <div class="shine"></div>
-    <div class="light"></div>
+<div class="dial">
+  <div class="mechanism" aria-hidden="true">
+    <svg
+      class="engraving"
+      viewBox="-340 -340 680 680"
+      fill="none"
+      stroke="currentColor"
+      stroke-width=".8"
+    >
+      <circle r="257" stroke-dasharray="1 5.28" stroke-width="6" />
+      <circle r="266" />
+      <circle r="299" stroke-dasharray="2 5.34" />
+      <ellipse rx="337" ry="220" transform="rotate(-32)" />
+      <ellipse rx="337" ry="220" transform="rotate(32)" />
+      <path d="M-308 0H308M0-312V312M-195-195L195 195M-195 195L195-195" stroke-dasharray="1 4" />
+      <g fill="var(--sky)" stroke-width="1.5">
+        <circle cx="-266" r="4" />
+        <circle cx="266" r="4" />
+        <circle cy="-266" r="4" />
+        <circle cy="266" r="4" />
+        <circle cx="-222" cy="-158" r="6" />
+        <circle cx="222" cy="158" r="6" />
+      </g>
+    </svg>
+    <svg class="bezel" viewBox="-250 -250 500 500" fill="none" stroke="currentColor">
+      <circle r="244" opacity=".44" />
+      <circle r="215" opacity=".4" />
+      <circle r="210" stroke-dasharray="1 5" opacity=".55" />
+      <g class="ticks">
+        <circle r="241" stroke="none" />
+        {Array.from({ length: 40 }, (_, i) => (
+          <path
+            d={i % 5 ? 'M0 -235v7' : 'M0 -235v14'}
+            stroke-width={i % 5 ? 1 : 2}
+            opacity={i % 5 ? 0.55 : 1}
+            transform={`rotate(${String(i * 9)})`}
+          />
+        ))}
+        <path d="M-5 -241H5L0 -234Z" fill="var(--red)" stroke="none" />
+      </g>
+      <path d="M-15 -244H15" stroke="var(--red)" stroke-width="3" />
+    </svg>
+    <svg class="bearing" viewBox="-250 -250 500 500" fill="none" stroke="currentColor">
+      <path d="M240 -65A249 249 0 0 1 240 65" stroke-width="2" />
+      <circle cx="248" r="5" fill="var(--red)" stroke="var(--sky)" stroke-width="2" />
+    </svg>
+    <div class="metal"></div>
+    <div class="polish">
+      <div class="shine"></div>
+      <div class="light"></div>
+    </div>
   </div>
+  <button
+    type="button"
+    class="unlock"
+    aria-haspopup="dialog"
+    aria-label="Open vault to explore sample notes"
+    data-vault-topic="Coffee Brewing Methods"
+    hidden
+  >
+    <span aria-hidden="true">Open vault ↗</span>
+  </button>
 </div>
 <script>
   const dial = document.querySelector<HTMLElement>('.dial');
   if (dial) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const fine = matchMedia('(hover: hover) and (pointer: fine)');
     const sheen = dial.querySelector<HTMLElement>('.shine')!;
     const ticks = dial.querySelector<SVGGElement>('.ticks')!;
     let step = 0;
@@ -69,13 +83,6 @@ const line = Array.from({ length: 480 }, (_, i) => {
       ticks.style.transform = 'rotate(' + String(step * 9) + 'deg)';
       reflect();
     });
-    const light = dial.querySelector<HTMLElement>('.light')!;
-    dial.addEventListener('pointermove', (e) => {
-      if (!fine.matches || reduced.matches) return;
-      const box = dial.getBoundingClientRect();
-      light.style.transform =
-        'translate(' + String(e.clientX - box.left) + 'px,' + String(e.clientY - box.top) + 'px)';
-    });
   }
 </script>
 <style>
@@ -88,40 +95,87 @@ const line = Array.from({ length: 480 }, (_, i) => {
     place-self: center;
     color: var(--dial-ink);
   }
-  .dial > *,
-  .dial::before,
-  .dial::after {
+  .unlock {
+    position: absolute;
+    inset: 9%;
+    border-radius: 50%;
+    cursor: zoom-in;
+  }
+  .unlock span {
+    position: absolute;
+    bottom: -3%;
+    left: 50%;
+    translate: -50% 0;
+    padding: var(--space-6) var(--space-12);
+    font: 550 var(--type-12)/1.3 var(--font-sans);
+    white-space: nowrap;
+    color: var(--color-ink);
+    background: var(--header);
+    border: 1px solid var(--dial-ink);
+    border-radius: 2px;
+    opacity: 0;
+    transition:
+      opacity var(--motion-control),
+      transform var(--motion-control);
+  }
+  .unlock:is(:hover, :focus-visible) span {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .unlock span {
+      opacity: 1;
+    }
+  }
+  .mechanism,
+  .mechanism > * {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     pointer-events: none;
   }
-  .dial::before,
-  .dial::after {
-    content: '';
-    z-index: -1;
-    mask-image: radial-gradient(closest-side, var(--mask-opaque) 50%, transparent);
-  }
-  .dial::before {
-    background: url('/brand/grain.webp');
-    opacity: 0.12;
-    transform: scale(1.65);
-  }
-  .dial::after {
-    background: radial-gradient(circle, var(--dial-ink) 0.75px, transparent 1px) center / 13px 13px;
-    transform: scale(1.55);
-    opacity: 0.23;
-  }
   .engraving {
-    opacity: 0.48;
-    transform: scale(1.42);
-    mask-image: radial-gradient(
-      closest-side,
-      transparent 68%,
-      var(--mask-opaque) 77%,
-      transparent 100%
-    );
+    transform: scale(1.36);
+    opacity: 0.52;
+  }
+  .bearing {
+    opacity: 0;
+    overflow: visible;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .engraving,
+    .bezel,
+    .metal,
+    .polish {
+      transition: transform var(--motion-illustration) ease-out;
+    }
+    :global(.tracking) .engraving {
+      transform: scale(1.36) rotate(calc(var(--drift-x, 0) * -14deg));
+    }
+    :global(.tracking) .bezel {
+      transform: rotate(calc(var(--drift-x, 0) * 7deg));
+    }
+    :global(.tracking) .metal,
+    :global(.tracking) .polish {
+      transform: perspective(950px) rotateY(calc(var(--drift-x, 0) * 7deg))
+        rotateX(calc(var(--drift-y, 0) * -6deg));
+    }
+    .bearing {
+      transition: opacity var(--motion-control);
+    }
+    :global(.tracking) .bearing {
+      transform: rotate(var(--bearing, 0deg));
+      opacity: 1;
+    }
+    .dial:has(.unlock:focus-visible) .engraving {
+      transform: scale(1.38) rotate(12deg);
+    }
+    .dial:has(.unlock:active) .metal {
+      scale: 0.96;
+    }
+    .unlock:not(:hover, :focus-visible) span {
+      transform: translateY(5px);
+    }
   }
   .ticks {
     transform-box: fill-box;
@@ -148,7 +202,11 @@ const line = Array.from({ length: 480 }, (_, i) => {
       var(--dial-glint) 50%,
       transparent 57%
     );
-    animation: reflection var(--motion-reflection) ease-in-out both;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .polish.active .shine {
+      animation: reflection var(--motion-reflection) ease-in-out both;
+    }
   }
   @keyframes reflection {
     0% {
@@ -176,37 +234,36 @@ const line = Array.from({ length: 480 }, (_, i) => {
       transform var(--ui-fast) ease-out;
   }
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .dial:hover .light {
-      opacity: 0.32;
+    .light {
+      transform: translate(
+        calc((var(--drift-x, 0) + 1) * 66.6667%),
+        calc((var(--drift-y, 0) + 1) * 66.6667%)
+      );
+    }
+    :global(.tracking) .light {
+      opacity: 0.38;
     }
   }
   :global(html[data-theme='light']) .dial {
     --render: url('/brand/vault-light-900.webp');
   }
-  :global(html[data-theme='light']) .engraving {
-    opacity: 0.12;
+  /* Composite the masked reflection only while the dial is in use. */
+  .polish:not(.active) {
+    display: none;
   }
-  :global(html[data-theme='light']) .dial::after {
-    opacity: 0.32;
-    background: radial-gradient(circle, var(--dial-ink) 0.68px, transparent 1.05px) center / 4px 4px;
-    mask-image: radial-gradient(closest-side, transparent 55%, var(--mask-opaque) 65%, transparent);
+  :global(.tracking) .polish {
+    display: block;
   }
   @media (max-width: 800px) {
-    /* At small sizes keep the dotted stock and ticks. Composite the glint on demand. */
-    .polish:not(.active),
-    .engraving {
-      display: none;
-    }
     .metal {
       filter: none;
     }
-    .dial::after {
-      background-size: 7px 7px;
+    .engraving {
+      opacity: 0.36;
     }
     .dial {
       --render: url('/brand/vault-420.webp');
       width: min(75%, 300px);
-      grid-row: 3;
     }
     :global(html[data-theme='light']) .dial {
       --render: url('/brand/vault-light-420.webp');

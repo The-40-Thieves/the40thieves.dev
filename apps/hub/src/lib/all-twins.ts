@@ -10,6 +10,7 @@ import {
   indexTwin,
   notFoundTwin,
   projectTwin,
+  projectsTwin,
   sourcesTwin,
   tryTwin,
   type Twin,
@@ -38,8 +39,8 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
       .at(0) ?? null;
   const twins = manifest.pages.map((page): Twin => {
     const path = twinPath(page);
-    if (page === '/')
-      return { path, markdown: indexTwin(entries, spotlight, build, home, showcases, posts) };
+    if (page === '/') return { path, markdown: indexTwin(entries, spotlight, build, home, posts) };
+    if (page === '/projects/') return { path, markdown: projectsTwin(entries, build, showcases) };
     if (page === '/404/') return { path, markdown: notFoundTwin(build) };
     if (page === '/changelog/') return { path, markdown: changelogTwin(posts, listed, build) };
     if (page === '/alexandria/sources/') return { path, markdown: sourcesTwin(sourcesFile, build) };

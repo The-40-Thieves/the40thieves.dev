@@ -1,0 +1,136 @@
+<svg viewBox="0 0 380 322" aria-hidden="true" class="plates" fill="none" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="sheet" x1="0" y1="0" x2="0.7" y2="1">
+      <stop stop-color="var(--pg-top)" />
+      <stop offset="1" stop-color="var(--pg-base)" />
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="var(--ribbon)" />
+      <stop offset="1" stop-color="var(--glass-red)" />
+    </linearGradient>
+    <pattern
+      id="rule"
+      width="6"
+      height="6"
+      patternUnits="userSpaceOnUse"
+      patternTransform="rotate(28)"
+    >
+      <path d="M1 0v6" stroke="var(--sand-ink)" stroke-width=".65" opacity=".5" />
+    </pattern>
+    <clipPath id="mini">
+      <rect x="16" y="40" width="145" height="76" />
+    </clipPath>
+  </defs>
+  <g stroke="var(--sand-ink)" opacity=".6" stroke-width=".8">
+    <path
+      stroke-dasharray="2 5"
+      d="M29 40H350M29 279H350M70 12V302M310 12V302M15 233H368M32 87H347"
+    />
+    <path d="M64 40h12m-6-6v12M304 40h12m-6-6v12M64 279h12m-6-6v12M304 279h12m-6-6v12" />
+  </g>
+  <g transform="translate(139 36) rotate(9)">
+    <rect width="173" height="225" rx="6" fill="url(#sheet)" stroke="var(--sand-ink)" />
+    <rect
+      x="5"
+      y="5"
+      width="163"
+      height="215"
+      rx="3"
+      fill="url(#rule)"
+      stroke="var(--sand-ink)"
+      stroke-width=".5"
+    />
+  </g>
+  <g class="leaf" transform="translate(79 68) rotate(-9)">
+    <rect
+      x="3"
+      y="5"
+      width="176"
+      height="221"
+      rx="5"
+      fill="var(--pg-base)"
+      stroke="var(--sand-ink)"
+    />
+    <rect
+      width="176"
+      height="221"
+      rx="5"
+      fill="url(#sheet)"
+      stroke="var(--accent)"
+      stroke-width="1.15"
+    />
+    <rect
+      x="6"
+      y="6"
+      width="164"
+      height="209"
+      rx="3"
+      stroke="var(--sand-ink)"
+      opacity=".65"
+      stroke-width=".7"
+    />
+    <g stroke="var(--sand-ink)">
+      <circle cx="26" cy="23" r="8" stroke-width=".85" />
+      <path d="M26 14v18m-9-9h18m-15-6 12 12m-12 0 12-12M43 20H94m-51 6h32" />
+    </g>
+    <g clip-path="url(#mini)">
+      <rect x="16" y="40" width="145" height="76" fill="var(--pg-base)" opacity=".6" />
+      {Array.from({ length: 24 }, (_, i) => (
+        <path
+          d={[
+            'M8',
+            91 + i * 1.5,
+            'C45',
+            (88 - i * 1.15).toFixed(2),
+            73,
+            (126 + i * 0.72).toFixed(2),
+            116,
+            75 + i * 1.75,
+            'Q151',
+            (35 + i * 2.6).toFixed(1),
+            173,
+            52 + i * 3,
+          ].join(' ')}
+          opacity={0.85 - i * 0.018}
+          stroke="var(--accent)"
+          stroke-width=".85"
+        />
+      ))}
+      <path d="M16 115h145M16 41h145" stroke="var(--sand-ink)" opacity=".64" />
+    </g>
+    <path
+      d="M18 132h82m-82 8h125m-125 8h115m-115 8h134m-134 8h84m-84 16h133m-133 8h95m-95 8h62"
+      stroke="var(--muted)"
+      stroke-width="1.6"
+      opacity=".58"
+    />
+    <path d="M17 155h136" stroke="var(--accent)" stroke-width="8" opacity=".2" />
+    <path d="M18 156h134" stroke="var(--accent)" stroke-width="1.6" />
+    <path d="M125 0v63l12-10 12 10V0" fill="url(#ribbon)" stroke="var(--red)" />
+    <path d="M128 1v56l9-8 9 8V1" stroke="var(--ribbon-edge)" opacity=".52" stroke-width=".65" />
+    <path d="M124 189h31m-31 4h27m-27 4h24" stroke="var(--sand-ink)" stroke-width="1" />
+  </g>
+  <g stroke="var(--accent)" stroke-width="1.2">
+    <path d="M254 198H305L332 170H360M122 87H87L59 116H22" stroke-dasharray="3 3" />
+    <circle cx="254" cy="198" r="5" fill="var(--color-paper)" />
+    <circle cx="122" cy="87" r="4" fill="var(--color-paper)" />
+  </g>
+  <g fill="var(--red)">
+    <circle cx="360" cy="170" r="3" />
+    <circle cx="22" cy="116" r="3" />
+  </g>
+</svg>
+<style>
+  .plates {
+    display: block;
+    width: 100%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .leaf {
+      transition: translate var(--motion-illustration) ease-out;
+    }
+    :global(a:is(:hover, :focus-visible)) .leaf {
+      translate: -4px -6px;
+    }
+  }
+</style>

@@ -78,66 +78,24 @@ const hashes: CardHashes = {
   cards: { codecalc: 'bbbb2222', 'audio-forge': 'cccc3333' },
 };
 
-test('renders Markdown only: banner, a linked card per listed project, the table and the links', () => {
+test('one alphabetical project directory, direct source links and recent releases', () => {
   const md = renderOrgReadme(manifest, hashes, '2026-11-04T10:00:00.000Z');
-  expect(md).not.toMatch(/<[a-z]/i);
   expect(md).toContain(
-    '[![The 40 Thieves. Tools first.](https://the40thieves.dev/og/banner.svg?v=aaaa1111)](https://the40thieves.dev)',
+    '[![The 40 Thieves](https://the40thieves.dev/og/banner.svg?v=aaaa1111)](https://the40thieves.dev)',
   );
+  expect(md).not.toContain('/og/card/');
+  expect(md).toContain('[audio-forge](https://the40thieves.dev/audio-forge/)');
+  expect(md.indexOf('[audio-forge]')).toBeLessThan(md.indexOf('[codecalc]'));
+  expect(md).toContain('[Source](https://github.com/The-40-Thieves/codecalc)');
   expect(md).toContain(
-    '[![codecalc](https://the40thieves.dev/og/card/codecalc.svg?v=bbbb2222)](https://the40thieves.dev/codecalc/)',
+    '[codecalc v0.13.0](https://github.com/The-40-Thieves/codecalc/releases/tag/v0.13.0)',
   );
-  expect(md).toContain(
-    '[![audio-forge](https://the40thieves.dev/og/card/audio-forge.svg?v=cccc3333)](https://the40thieves.dev/audio-forge/)',
-  );
-  expect(md).not.toContain('own-the-house.svg');
-  expect(md).toContain('| Project | What it is | Latest release | Install |');
-  expect(md).toContain(
-    "| [codecalc](https://the40thieves.dev/codecalc/) | A calculator for agents: 51 tools \\| sandboxed. | [v0.13.0](https://github.com/The-40-Thieves/codecalc/releases/tag/v0.13.0) 2026-09-21 | `uvx 'codecalc[full]' setup --write` |",
-  );
-  expect(md).toContain(
-    '| [audio-forge](https://the40thieves.dev/audio-forge/) | An audio delivery pipeline AI agents can drive. | none yet | see the project page |',
-  );
-  expect(md).toContain('[own-the-house](https://github.com/The-40-Thieves/own-the-house)');
-  expect(md).toContain('https://the40thieves.dev/manifest.json');
-  expect(md).toContain('https://the40thieves.dev/releases.xml');
-  expect(md).toContain('[CONTRIBUTING](../CONTRIBUTING.md)');
-  expect(md).toContain('[SECURITY](../SECURITY.md)');
+  expect(md).toContain('51 tools \\| sandboxed.');
+  expect(md).not.toContain('own-the-house');
+  expect(md).toContain('/projects/');
+  expect(md).toContain('/releases.xml');
+  expect(md).toContain('[Security](../SECURITY.md)');
   expect(md.endsWith('\n')).toBe(true);
-  expect(md).not.toContain('—');
-});
-
-test('the tools column appears only once the manifest lists tools', () => {
-  const without = renderOrgReadme(manifest, hashes, '2026-11-04T10:00:00.000Z');
-  expect(without).not.toContain('| Tools |');
-  const withTools = renderOrgReadme(
-    {
-      ...manifest,
-      tools: [
-        {
-          name: 'calc',
-          description: '',
-          project: 'codecalc',
-          read_only: null,
-          input_schema: null,
-          source,
-        },
-        {
-          name: 'run',
-          description: '',
-          project: 'codecalc',
-          read_only: null,
-          input_schema: null,
-          source,
-        },
-      ],
-    },
-    hashes,
-    '2026-11-04T10:00:00.000Z',
-  );
-  expect(withTools).toContain('| Project | What it is | Latest release | Tools | Install |');
-  expect(withTools).toContain('| 2 |');
-  expect(withTools).toContain('| 0 |');
 });
 
 test('the trailer names the hub commit and the time, and bodyOf strips it', () => {
@@ -170,20 +128,12 @@ test('a hash is required for every listed project card', () => {
     ),
   ).toThrow(/audio-forge/);
 });
-test('a pipe in the install command is escaped so the table survives', () => {
-  const piped: Manifest = {
-    ...manifest,
-    projects: manifest.projects.map((project) =>
-      project.slug === 'codecalc'
-        ? { ...project, install: { ...project.install, shell: 'curl -s x | sh' } }
-        : project,
-    ),
-  };
-  const md = renderOrgReadme(piped, hashes, '2026-11-04T10:00:00.000Z');
-  expect(md).toContain('| `curl -s x \\| sh` |');
-  expect(md).not.toContain('| `curl -s x | sh` |');
+test('repository descriptions cannot inject extra links or rows', () => {
+  const projects = manifest.projects.map((p) => ({ ...p, tagline: '[test](example)\n| <img>' }));
+  const md = renderOrgReadme({ ...manifest, projects }, hashes, '2026-11-04');
+  expect(md).not.toContain('[test](');
+  expect(md).toContain('\\| &lt;img&gt;');
 });
-
 test('the trailer is still recognised when the build ran outside git', () => {
   const noCommit = renderOrgReadme(
     { ...manifest, commit: null },

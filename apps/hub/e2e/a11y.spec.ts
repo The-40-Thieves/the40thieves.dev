@@ -4,8 +4,12 @@ import { expect, test } from '@playwright/test';
 // P2-06 acceptance: axe reports zero serious or critical violations on the first-cut pages.
 const pages = [
   '/',
+  '/projects/',
   '/reliquary-tc/',
   '/agent-graph/',
+  '/caravanserai/',
+  '/own-the-house/',
+  '/github/',
   '/codecalc/',
   '/404',
   '/design/library/',

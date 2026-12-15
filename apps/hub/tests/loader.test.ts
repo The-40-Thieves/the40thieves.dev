@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { expect, test } from 'vitest';
 
-import { catalog } from '../src/lib/catalog.ts';
+import { catalog, externalHomepage, githubLinks } from '../src/lib/catalog.ts';
 import {
   HUB_EXCLUDE_TOPIC,
   fetchOrganization,
@@ -23,7 +23,8 @@ test('the public catalog combines repository files and hub overrides', () => {
   const entries = toEntries(clone(), readHubOverrides(overridesDir), fetchedAt);
   expect(entries).toHaveLength(13);
   const listed = entries.filter((entry) => entry.listed).map((entry) => entry.slug);
-  expect(listed).toEqual([
+  expect(listed).toHaveLength(13);
+  expect(entries.filter((p) => p.hub).map((p) => p.slug)).toEqual([
     'agent-graph',
     'alexandria-mcp',
     'audio-forge',
@@ -39,18 +40,11 @@ test('the public catalog combines repository files and hub overrides', () => {
   expect(codecalc?.head.sha).toMatch(/^[0-9a-f]{40}$/);
 });
 
-test('editorial order survives a shuffled feed and honors opt-outs', () => {
+test('a shuffled feed gives one alphabetical list and respects opt-outs', () => {
   const entries = toEntries(clone(), readHubOverrides(overridesDir), fetchedAt).reverse();
-  const { flagship, related, tools, other } = catalog(entries);
-  expect(flagship?.slug).toBe('reliquary-tc');
-  expect(related.map((entry) => entry.slug)).toEqual(['agent-graph', 'caravanserai']);
-  expect(tools.map((entry) => entry.slug)).toEqual(['alexandria-mcp', 'audio-forge', 'codecalc']);
-  expect(other).not.toContainEqual(expect.objectContaining({ slug: 'caravanserai' }));
-  const withoutFeatures = catalog(
-    entries.map((entry) => ({ ...entry, listed: false, hub: flagship?.hub ?? null })),
-  );
-  expect(withoutFeatures.flagship).toBeUndefined();
-  expect(withoutFeatures.related).toEqual([]);
+  const projects = catalog(entries);
+  expect(projects.map((p) => p.slug)).toEqual(entries.map((p) => p.slug).sort());
+  expect(catalog(entries.map((p) => ({ ...p, listed: false })))).toEqual([]);
 });
 
 test('slugs are url-safe and the taxonomy drops hub control topics', () => {
@@ -58,7 +52,7 @@ test('slugs are url-safe and the taxonomy drops hub control topics', () => {
   expect(entries.map((entry) => entry.slug)).toContain('suavecitos-soundboost-ai-toolkit');
   const own = entries.find((entry) => entry.slug === 'own-the-house');
   expect(own?.taxonomy).toEqual(own?.topics);
-  expect(entries.filter((entry) => entry.listed).map((entry) => entry.slug)).toEqual([
+  expect(entries.filter((entry) => entry.hub).map((entry) => entry.slug)).toEqual([
     'alexandria-mcp',
     'audio-forge',
     'codecalc',
@@ -173,4 +167,30 @@ test('fetchOrganization surfaces GraphQL errors instead of partial data', async 
   await expect(
     fetchOrganization({ org: 'The-40-Thieves', token: 'tok', fetchImpl }),
   ).rejects.toThrow(/Bad credentials/);
+});
+
+test('catalog skips empty repositories and suppresses circular homepages', () => {
+  const raw = clone();
+  raw.data.organization.repositories.nodes[0].defaultBranchRef = null;
+  const entries = toEntries(raw, new Map(), fetchedAt);
+  expect(entries).toHaveLength(12);
+  const p = entries[0];
+  const site = 'https://the40thieves.dev';
+  for (const homepage of [
+    site,
+    site + '/' + p.slug + '/?a=b',
+    site + '/docs/',
+    'javascript:void(0)',
+  ]) {
+    expect(externalHomepage({ ...p, homepage }, site, '/docs')).toBeNull();
+  }
+  expect(externalHomepage({ ...p, homepage: 'https://example.org/article' }, site, null)).toBe(
+    'https://example.org/article',
+  );
+  expect(
+    githubLinks({ ...p, issuesEnabled: false, discussionsEnabled: false }).map((l) => l.label),
+  ).not.toContain('Open issues');
+  expect(
+    githubLinks({ ...p, issuesEnabled: true, discussionsEnabled: true }).map((l) => l.label),
+  ).toEqual(expect.arrayContaining(['Open issues', 'Discussions', 'Report an issue']));
 });

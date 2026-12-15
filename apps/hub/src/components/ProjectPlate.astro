@@ -1,0 +1,98 @@
+---
+import ProjectArt from './ProjectArt.astro';
+import Folio from './Folio.astro';
+
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+const audio = slug === 'audio-forge';
+---
+
+{slug === 'agent-graph' || slug === 'caravanserai' ? (
+  <div class="project-artwork plate graph">
+    <ProjectArt slug={slug} />
+  </div>
+) : slug === 'alexandria-mcp' ? (
+  <div class="project-artwork plate">
+    <Folio />
+  </div>
+) : (
+  (audio || slug === 'codecalc') && (
+    <div class="project-artwork plate">
+      <svg viewBox="0 0 300 188" fill="none" aria-hidden="true">
+        <g stroke="var(--sand-ink)" stroke-width=".8" opacity=".72">
+          <path d="M12 94H288M150 6V182" />
+          <path
+            stroke-dasharray="2 5"
+            d="M32 30H268V158H32ZM91 16V172M209 16V172M16 62H284M16 126H284"
+          />
+          <path d="M26 30h12m-6-6v12M262 30h12m-6-6v12M26 158h12m-6-6v12M262 158h12m-6-6v12" />
+        </g>
+        {audio ? (
+          <g stroke-linecap="round">
+            {Array.from({ length: 81 }, (_, i) => {
+              const x = 10 + i * 3.5;
+              const y =
+                3 +
+                Math.sin((i * Math.PI) / 80) ** 2 *
+                  (28 + Math.sin(i * 0.48) * 19 + Math.cos(i * 0.17) * 15 + Math.cos(i * 2.4) * 9);
+              return (
+                <path
+                  class="sample"
+                  d={['M', x, (94 - y).toFixed(1), 'V', (94 + y).toFixed(1)].join(' ')}
+                  stroke={i % 10 === 0 ? 'var(--ribbon)' : 'var(--accent)'}
+                  stroke-width="1.85"
+                />
+              );
+            })}
+          </g>
+        ) : (
+          <g stroke="var(--accent)" transform="translate(150 94)">
+            {Array.from({ length: 28 }, (_, i) => (
+              <ellipse
+                rx="99"
+                ry="42"
+                transform={`rotate(${String(i * 3 - 40)})`}
+                stroke-width=".9"
+                opacity={0.35 + i * 0.022}
+              />
+            ))}
+          </g>
+        )}
+        <circle cx={audio ? 150 : 249} cy="94" r="5" fill="var(--red)" stroke="var(--pg-base)" />
+      </svg>
+    </div>
+  )
+)}
+<style>
+  .plate {
+    float: right;
+    width: 29%;
+    margin: 0 0 var(--space-18) var(--space-28);
+    background: radial-gradient(ellipse closest-side, var(--illustration-wash), transparent);
+  }
+  .graph {
+    width: 23%;
+    --ui-panel: var(--color-paper);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sample {
+      transform-origin: center;
+      transition: scale var(--motion-illustration);
+    }
+    .plate:hover .sample:nth-child(odd) {
+      scale: 1 0.65;
+    }
+    .plate:hover .sample:nth-child(even) {
+      scale: 1 1.2;
+    }
+  }
+  @media (max-width: 740px) {
+    .plate {
+      width: 23%;
+      max-width: 96px;
+      margin: 0 0 var(--space-6) var(--space-12);
+    }
+  }
+</style>

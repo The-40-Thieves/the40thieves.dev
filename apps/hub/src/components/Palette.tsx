@@ -5,17 +5,118 @@ import { ArrowUpRight, CornerDownLeft } from 'lucide-react';
 import type { Destination } from '../pages/search.json.ts';
 import { Command, CommandInput, CommandList, CommandItem } from './ui/command';
 
+function Preview({ item }: { item: Destination }) {
+  const graph = item.href.includes('agent-graph');
+  const board = item.href.includes('caravanserai') || item.href.endsWith('#handoff');
+  const vault = item.href.includes('reliquary-tc');
+  return (
+    <aside className="destination-preview" aria-label="Selected destination">
+      <svg
+        viewBox="0 0 240 104"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        className={graph ? 'text-(--graph-ink)' : board ? 'text-(--board-ink)' : 'text-accent'}
+      >
+        <path d="M8 52H232M120 5V99M41 14V90M199 14V90" strokeDasharray="2 5" opacity=".38" />
+        {vault ? (
+          <g>
+            {[12, 19, 25, 32, 38, 46].map((r) => (
+              <circle
+                key={r}
+                cx="120"
+                cy="52"
+                r={r}
+                strokeDasharray={r === 46 ? '1 3' : r === 25 ? '4 3' : undefined}
+                opacity={r / 52}
+              />
+            ))}
+            <path d="M107 52h26m-13-13v26" stroke="var(--red)" strokeWidth="2" />
+          </g>
+        ) : graph ? (
+          <g>
+            <path d="M22 78H70C102 78 94 28 128 28H213M63 78H208M110 52H178" />
+            {[
+              [40, 78],
+              [68, 78],
+              [107, 52],
+              [146, 28],
+              [184, 28],
+              [174, 78],
+            ].map(([cx, cy]) => (
+              <circle key={cx} cx={cx} cy={cy} r="5" fill="var(--background)" />
+            ))}
+          </g>
+        ) : board ? (
+          <g>
+            {[48, 100, 152].map((x) => (
+              <g key={x}>
+                <rect x={x} y="16" width="41" height="72" rx="4" />
+                <rect
+                  x={x + 5}
+                  y={x === 100 ? 51 : 28}
+                  width="31"
+                  height="22"
+                  rx="2"
+                  fill="var(--accent-soft)"
+                />
+              </g>
+            ))}
+          </g>
+        ) : (
+          <g>
+            {Array.from({ length: 18 }, (_, i) => (
+              <path
+                key={i}
+                d={[
+                  'M12',
+                  68 + i,
+                  'C82',
+                  18 + i,
+                  119,
+                  110 - i,
+                  170,
+                  32 + i,
+                  'Q190',
+                  10 + i * 2,
+                  228,
+                  24 + i * 2,
+                ].join(' ')}
+                strokeOpacity=".55"
+                strokeWidth=".8"
+              />
+            ))}
+          </g>
+        )}
+      </svg>
+      <small className="panel-label">{item.kind}</small>
+      <h3>{item.title}</h3>
+      {item.text && <p>{item.text}</p>}
+      {item.actions?.map((a) => (
+        <a key={a.href} href={a.href}>
+          {a.label} →
+        </a>
+      ))}
+    </aside>
+  );
+}
 function Palette({
   items,
+  initial,
+  recent,
   index,
   dialog,
 }: {
   items: Destination[];
+  recent: Destination[];
+  initial: string;
   index: MiniSearch;
   dialog: HTMLDialogElement;
 }) {
-  const [query, setQuery] = useState('');
-  const results = query.trim()
+  const [query, setQuery] = useState(initial);
+  const [highlight, setHighlight] = useState('');
+  const phrase = query.trim().toLowerCase().replace(/\s+/g, ' ');
+  const results = phrase
     ? index
         .search(query.trim(), {
           prefix: true,
@@ -23,6 +124,8 @@ function Palette({
           boost: { title: 5 },
           boostDocument: (id) => {
             const item = items[Number(id)];
+            if (item.title.toLowerCase() === phrase) return 60;
+            if (item.tasks?.some((task) => task.toLowerCase() === phrase)) return 50;
             const project = item.kind === 'Project' || item.kind === 'In development';
             return project && item.title.toLowerCase().startsWith(query.trim().toLowerCase())
               ? 3
@@ -32,55 +135,115 @@ function Palette({
         })
         .slice(0, 15)
         .map((hit) => items[Number(hit.id)])
-    : items.slice(0, 11);
+    : [...recent, ...items.filter((item) => !recent.includes(item))].slice(0, 11);
+  const selected = results.find((item) => item.href === highlight) ?? results.at(0);
   return (
-    <Command label="Search the site" loop shouldFilter={false}>
+    <Command
+      label="Search the site"
+      loop
+      shouldFilter={false}
+      value={selected?.href ?? ''}
+      onValueChange={setHighlight}
+    >
       <CommandInput
         autoFocus
-        placeholder="Search projects, docs and resources"
+        placeholder="Search projects, docs, tools"
         value={query}
-        onValueChange={setQuery}
+        onValueChange={(value) => {
+          setQuery(value);
+          setHighlight('');
+        }}
       />
-      <CommandList>
-        {results.length === 0 && (
-          <p role="status" className="p-6 text-muted-foreground">
-            No results. Try a project or tool name.
-          </p>
-        )}
-        {results.map((item) => (
-          <CommandItem
-            key={item.href}
-            value={item.href}
-            onSelect={() => {
-              dialog.close();
-              window.location.assign(item.href);
-            }}
-          >
-            <span className="min-w-0 wrap-anywhere">{item.title}</span>
-            <span className="ml-auto shrink-0 max-w-1/2 text-xs text-muted-foreground">
-              {item.kind}
-            </span>
-            {item.href.startsWith('https:') ? (
-              <ArrowUpRight aria-hidden />
-            ) : (
-              <CornerDownLeft aria-hidden />
-            )}
-          </CommandItem>
-        ))}
-      </CommandList>
+      {!phrase && (
+        <div
+          className="flex flex-wrap gap-2 border-b border-border px-2 py-3"
+          role="group"
+          aria-label="Suggested searches"
+        >
+          {items
+            .filter((item) => item.kind !== 'Demo')
+            .flatMap((item) => item.tasks?.slice(0, 1) ?? [])
+            .map((task) => (
+              <button
+                key={task}
+                type="button"
+                className="quiet-action"
+                onClick={() => {
+                  setHighlight('');
+                  setQuery(task);
+                  dialog.querySelector<HTMLInputElement>('[cmdk-input]')?.focus();
+                }}
+              >
+                {task}
+              </button>
+            ))}
+        </div>
+      )}
+      <div className="catalog-results">
+        <CommandList>
+          {results.length === 0 && (
+            <p role="status" className="p-6 text-muted-foreground">
+              No results. Try “file history”, “share notes” or a project name.
+            </p>
+          )}
+          {results.map((item) => (
+            <CommandItem
+              key={item.href}
+              value={item.href}
+              onSelect={() => {
+                dialog.close();
+                window.location.assign(item.href);
+              }}
+            >
+              <span className="min-w-0 wrap-anywhere">{item.title}</span>
+              <span className="ml-auto shrink-0 max-w-1/2 text-xs text-muted-foreground">
+                {!phrase && recent.includes(item) ? 'Recent' : item.kind}
+              </span>
+              {item.href.startsWith('https:') ? (
+                <ArrowUpRight aria-hidden />
+              ) : (
+                <CornerDownLeft aria-hidden />
+              )}
+            </CommandItem>
+          ))}
+        </CommandList>
+        {selected && <Preview item={selected} />}
+      </div>
+      <div className="keys" aria-hidden="true">
+        <span>↑ ↓ Navigate</span>
+        <span>↵ Open</span>
+        <span>Esc Close</span>
+      </div>
     </Command>
   );
 }
 
-export async function createPalette(dialog: HTMLDialogElement, host: HTMLElement) {
-  const response = await fetch('/search.json');
-  if (!response.ok) throw new Error('Search unavailable');
-  const items = await response.json<Destination[]>();
-  const index = new MiniSearch({ fields: ['title', 'kind', 'text'] });
-  index.addAll(items.map((item, id) => ({ ...item, id })));
+export function createPalette(dialog: HTMLDialogElement, host: HTMLElement, items: Destination[]) {
+  const index = new MiniSearch({ fields: ['title', 'kind', 'text', 'tasks'] });
+  index.addAll(items.map((item, id) => ({ ...item, tasks: item.tasks?.join(' '), id })));
   const root = createRoot(host);
   let key = 0;
-  return () => {
-    root.render(<Palette key={++key} items={items} index={index} dialog={dialog} />);
+  return (initial: string) => {
+    let recent: Destination[] = [];
+    try {
+      const paths = localStorage.getItem('the40thieves.recent')?.split('|') ?? [];
+      recent = paths
+        .flatMap((path) =>
+          items.filter((item) => item.href === path && item.href !== location.pathname),
+        )
+        .slice(0, 3);
+    } catch {
+      /* Private browsing can disable storage. */
+    }
+    root.render(
+      <Palette
+        initial={initial}
+        recent={recent}
+        key={++key}
+        items={items}
+        index={index}
+        dialog={dialog}
+      />,
+    );
   };
 }

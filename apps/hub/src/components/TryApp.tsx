@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { buttonVariants } from './ui/button';
+import { Card } from './ui/card';
+
 import {
   answerRequest,
   citeParts,
@@ -359,119 +362,29 @@ export default function TryApp() {
     }
   }
 
+  const question = useRef<HTMLInputElement>(null);
+  const keys = useRef<HTMLDetailsElement>(null);
+  const available = TRY_SOURCES.filter(
+    (source) => selected.has(source.name) && (!source.key || coreKey.trim()),
+  ).length;
   const inputClass =
-    'mt-1 w-full rounded border border-ink/40 bg-white px-3 py-2 text-ink focus:outline-2 focus:outline-offset-2';
-  const buttonClass =
-    'rounded bg-ink px-4 py-2 font-medium text-paper disabled:cursor-not-allowed disabled:opacity-60';
+    'mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground shadow-xs focus-visible:ring-3 focus-visible:ring-ring/30 sm:text-sm';
+  const buttonClass = buttonVariants({ size: 'lg', class: 'px-6 hover:bg-primary-hover' });
 
   return (
-    <div className="mt-8 space-y-10">
-      <fieldset disabled={!keysReady} aria-labelledby="keys-heading" className="min-w-0">
-        <h2 id="keys-heading" className="text-2xl font-semibold">
-          Your keys
-        </h2>
-        <p className="mt-2 text-sm text-ink/80">
-          Held in this page’s memory; a reload forgets them. Your browser sends them only to the
-          provider they belong to (the CORE key goes through the relay, which passes it on and keeps
-          nothing).
-        </p>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm font-medium">
-            Model provider
-            <select
-              className={inputClass}
-              value={provider}
-              onChange={(event) => {
-                const value = event.target.value as Provider;
-                setProvider(value);
-                setModel(PROVIDERS[value].model);
-                // A key belongs to the provider it was entered for: choosing another provider
-                // forgets it, so it is never sent to a host it was not issued by.
-                if (value !== provider) {
-                  store?.set(LLM_KEY, '');
-                  setLlmKey('');
-                }
-              }}
-            >
-              {Object.entries(PROVIDERS).map(([id, entry]) => (
-                <option key={id} value={id}>
-                  {entry.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm font-medium">
-            Model
-            <input
-              className={inputClass}
-              value={model}
-              onChange={(event) => {
-                setModel(event.target.value);
-              }}
-              spellCheck={false}
-              autoComplete="off"
-            />
-          </label>
-          <label className="block text-sm font-medium sm:col-span-2">
-            {PROVIDERS[provider].label} API key
-            <input
-              className={inputClass}
-              type="password"
-              value={llmKey}
-              onChange={(event) => {
-                updateKey(LLM_KEY, event.target.value);
-              }}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={provider === 'anthropic' ? 'sk-ant-…' : 'sk-…'}
-            />
-          </label>
-          <label className="block text-sm font-medium sm:col-span-2">
-            CORE API key (optional; without it CORE is skipped)
-            <input
-              className={inputClass}
-              type="password"
-              value={coreKey}
-              onChange={(event) => {
-                updateKey('core', event.target.value);
-              }}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </label>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={persist}
-              onChange={(event) => {
-                store?.setPersist(event.target.checked);
-                setPersist(event.target.checked);
-              }}
-            />
-            Keep my keys for this tab (sessionStorage, cleared when the tab closes)
-          </label>
-          <button
-            type="button"
-            className="text-sm underline underline-offset-2"
-            onClick={forgetKeys}
-          >
-            Forget keys
-          </button>
-        </div>
-      </fieldset>
-
-      <section aria-labelledby="search-heading">
-        <h2 id="search-heading" className="text-2xl font-semibold">
-          Search
-        </h2>
-        <form className="mt-4 space-y-4" onSubmit={(event) => void search(event)}>
-          <label className="block text-sm font-medium">
+    <div className="research space-y-6">
+      <Card className="research-panel gap-4 p-5 sm:p-8">
+        <form onSubmit={(event) => void search(event)} aria-label="Search public sources">
+          <label className="block text-base font-semibold" htmlFor="question">
             Question or keywords
+          </label>
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row">
             <input
-              className={inputClass}
+              id="question"
+              ref={question}
+              className="min-w-0 flex-1 border px-4 py-3 text-base"
               type="search"
+              placeholder="Search a topic…"
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -479,43 +392,194 @@ export default function TryApp() {
               required
               maxLength={300}
             />
-          </label>
-          {SOURCE_GROUPS.map((group) => (
-            <fieldset key={group.route} className="text-sm">
-              <legend className="font-mono font-medium">{group.route}</legend>
-              <p className="text-ink/80">{ROUTE_LABELS[group.route]}</p>
-              <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-                {group.sources.map((source) => (
-                  <label key={source.name} className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={selected.has(source.name)}
-                      onChange={(event) => {
-                        const next = new Set(selected);
-                        if (event.target.checked) next.add(source.name);
-                        else next.delete(source.name);
-                        setSelected(next);
-                      }}
-                    />
-                    {source.label}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          ))}
-          <div ref={widget} />
-          <div className="flex flex-wrap items-center gap-4">
-            <button type="submit" className={buttonClass} disabled={busy || selected.size === 0}>
+            <button
+              type="submit"
+              className={buttonVariants({ size: 'lg', class: 'hero-action button-primary' })}
+              disabled={!keysReady || busy || !available}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" />
+              </svg>
               {busy ? 'Searching…' : 'Search'}
             </button>
-            <span className="text-sm text-ink/80" data-testid="tier">
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 text-sm">
+            <span className="text-muted-foreground">Try</span>
+            {['Solar power', 'Dark matter', 'Urban heat'].map((example) => (
+              <button
+                type="button"
+                className="text-accent underline-offset-4 hover:underline"
+                key={example}
+                onClick={() => {
+                  setQuery(example);
+                  question.current?.focus();
+                }}
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+          <div ref={widget} />
+          <details className="research-options">
+            <summary>
+              Sources{' '}
+              <span>
+                {available} of {TRY_SOURCES.length} ready
+              </span>
+            </summary>
+
+            {SOURCE_GROUPS.map((group) => (
+              <fieldset key={group.route} className="text-sm pt-3">
+                <legend className="font-semibold text-accent">
+                  {
+                    {
+                      'browser-direct': 'Direct from your browser',
+                      'visitor-key-relay': 'Through the relay',
+                      'quota-relay': 'Shared daily allowance',
+                    }[group.route]
+                  }
+                </legend>
+                <p className="text-ink/80">{ROUTE_LABELS[group.route]}</p>
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                  {group.sources.map((source) => (
+                    <label key={source.name} className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(source.name)}
+                        onChange={(event) => {
+                          const next = new Set(selected);
+                          if (event.target.checked) next.add(source.name);
+                          else next.delete(source.name);
+                          setSelected(next);
+                        }}
+                      />
+                      {source.label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+
+            <span className="block text-xs text-muted-foreground mt-4" data-testid="tier">
               Device tier: {tier.name} ({String(tier.perSource)} per source
               {tier.cacheEntries > 0 ? ', recent searches cached on this device' : ', no cache'})
             </span>
-          </div>
+          </details>
+          {!available && (
+            <p role="status" className="text-accent">
+              Choose a source you can search, or add your CORE key.
+            </p>
+          )}
         </form>
-      </section>
-
+        <details className="research-options" ref={keys}>
+          <summary>
+            Optional keys <span>{llmKey || coreKey ? 'Keys added' : 'CORE & cited answers'}</span>
+          </summary>
+          <fieldset disabled={!keysReady} aria-label="Your keys" className="min-w-0">
+            <p className="mt-2 text-sm text-ink/80">
+              Keys stay in memory unless you choose to keep them for this tab. Your browser sends
+              them only to the provider they belong to (the CORE key goes through the relay, which
+              passes it on and keeps nothing).
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-medium">
+                Model provider
+                <select
+                  className={inputClass}
+                  value={provider}
+                  onChange={(event) => {
+                    const value = event.target.value as Provider;
+                    setProvider(value);
+                    setModel(PROVIDERS[value].model);
+                    // A key belongs to the provider it was entered for: choosing another provider
+                    // forgets it, so it is never sent to a host it was not issued by.
+                    if (value !== provider) {
+                      store?.set(LLM_KEY, '');
+                      setLlmKey('');
+                    }
+                  }}
+                >
+                  {Object.entries(PROVIDERS).map(([id, entry]) => (
+                    <option key={id} value={id}>
+                      {entry.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm font-medium">
+                Model
+                <input
+                  className={inputClass}
+                  value={model}
+                  onChange={(event) => {
+                    setModel(event.target.value);
+                  }}
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+              </label>
+              <label className="block text-sm font-medium sm:col-span-2">
+                {PROVIDERS[provider].label} API key
+                <input
+                  className={inputClass}
+                  type="password"
+                  value={llmKey}
+                  onChange={(event) => {
+                    updateKey(LLM_KEY, event.target.value);
+                  }}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={provider === 'anthropic' ? 'sk-ant-…' : 'sk-…'}
+                />
+              </label>
+              <label className="block text-sm font-medium sm:col-span-2">
+                CORE API key (optional; without it CORE is skipped)
+                <input
+                  className={inputClass}
+                  type="password"
+                  value={coreKey}
+                  onChange={(event) => {
+                    updateKey('core', event.target.value);
+                  }}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              </label>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-4">
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={persist}
+                  onChange={(event) => {
+                    store?.setPersist(event.target.checked);
+                    setPersist(event.target.checked);
+                  }}
+                />
+                Keep my keys for this tab (sessionStorage, cleared when the tab closes)
+              </label>
+              <button
+                type="button"
+                className={buttonVariants({ variant: 'outline', size: 'lg' })}
+                onClick={forgetKeys}
+              >
+                Forget keys
+              </button>
+            </div>
+          </fieldset>
+        </details>
+        <p className="text-sm text-muted-foreground">
+          CORE needs a key. Two sources share a daily allowance.{' '}
+          {tier.cacheEntries > 0 ? 'Recent searches are cached on this device.' : ''}
+        </p>
+      </Card>
       {searched !== '' && (
         <section aria-labelledby="results-heading" aria-busy={busy}>
           <h2 id="results-heading" className="text-2xl font-semibold">
@@ -598,7 +662,21 @@ export default function TryApp() {
             {answerState === 'loading' ? 'Asking…' : 'Answer with citations'}
           </button>
           {llmKey.trim() === '' && (
-            <p className="mt-2 text-sm">Add a model key above to ask for an answer.</p>
+            <p className="mt-2 text-sm">
+              <button
+                type="button"
+                className="underline text-accent"
+                onClick={() => {
+                  if (keys.current) {
+                    keys.current.open = true;
+                    keys.current.querySelector('select')?.focus();
+                  }
+                }}
+              >
+                Add a model key
+              </button>{' '}
+              to ask for an answer.
+            </p>
           )}
           {typeof answerState === 'object' && (
             <p className="mt-2 text-sm" role="alert">

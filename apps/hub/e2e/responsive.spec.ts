@@ -48,9 +48,13 @@ for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of [
       '/',
+      '/projects/',
       '/reliquary-tc/',
       '/agent-graph/',
       '/codecalc/',
+      '/audio-forge/',
+      '/alexandria-mcp/',
+      '/changelog/',
       '/alexandria/try/',
       '/alexandria/sources/',
       '/design/library/',
@@ -59,7 +63,15 @@ for (const width of [320, 768, 1440]) {
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       const navigation = page.getByRole('navigation', { name: 'Main navigation' });
       const menu = page.getByRole('button', { name: 'Menu', exact: true });
-      if (width <= 960) await menu.click();
+      if (width <= 960) {
+        const brand = await page.locator('.site-header .brand').boundingBox();
+        const toggle = await menu.boundingBox();
+        expect(
+          brand && toggle && Math.abs(brand.y + brand.height / 2 - toggle.y - toggle.height / 2),
+          path,
+        ).toBeLessThan(2);
+        await menu.click();
+      }
       await expect(navigation.getByRole('link', { name: 'Playground' })).toBeVisible();
       await expect(navigation.getByRole('link', { name: 'Design library' })).toBeVisible();
       if (width <= 960) {
@@ -75,42 +87,68 @@ for (const width of [320, 768, 1440]) {
   });
 }
 
-test('mobile loads the header and Incised first and defers the footer artwork', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const artwork: string[] = [];
-  page.on('request', (request) => {
-    const path = new URL(request.url()).pathname;
-    if (/^\/brand\/(Veil-Horizontal|Joined-Wordmark)-/.test(path)) artwork.push(path);
+for (const [route, title] of [
+  ['/', 'The 40 Thieves'],
+  ['/projects/', 'Projects'],
+] as const) {
+  test(`mobile 4G loads the header and Incised first and reuses the wordmark in the footer on ${route}`, async ({
+    page,
+  }) => {
+    // Chromium chooses the native lazy-load distance using the effective network type.
+    const client = await page.context().newCDPSession(page);
+    await client.send('Network.enable');
+    await client.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 40,
+      downloadThroughput: 1_500_000,
+      uploadThroughput: 650_000,
+      connectionType: 'cellular4g',
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const artwork: string[] = [];
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname;
+      if (/^\/brand\/(Veil-Horizontal|Joined-Wordmark)-/.test(path)) artwork.push(path);
+    });
+    await page.goto(route);
+    const marks = page.getByRole('img', { name: 'The 40 Thieves', exact: true });
+    await expect(marks).toHaveCount(route === '/' ? 3 : 2);
+    await marks.first().evaluate((image: HTMLImageElement) => image.decode());
+    expect(artwork).toEqual(['/brand/Joined-Wordmark-Ivory.svg']);
+    await expect(marks.last()).toHaveAttribute('loading', 'lazy');
+    const heading = page.getByRole('heading', { level: 1 });
+    if (route === '/') {
+      const logo = heading.locator('img');
+      await expect(logo).toHaveAttribute('src', '/brand/Veil-Stacked-Ivory.svg');
+      await expect(logo).toBeInViewport();
+      await expect(logo).toHaveJSProperty('naturalWidth', 1200);
+      await expect(
+        page.getByText('I build open-source tools for coding agents.', { exact: true }),
+      ).toBeVisible();
+    } else {
+      await expect(heading).toHaveCSS('font-family', /Thieves Incised/);
+    }
+    await expect(heading).toHaveAccessibleName(title);
+    await marks.last().scrollIntoViewIfNeeded();
+    await marks.last().evaluate((image: HTMLImageElement) => image.decode());
+    expect(artwork).toEqual(['/brand/Joined-Wordmark-Ivory.svg']);
+    expect(
+      await marks.evaluateAll((images) =>
+        images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0),
+      ),
+    ).toBe(true);
+    expect(
+      await page.evaluate(async () => {
+        const faces = await document.fonts.load('oblique 7deg 400 48px "Thieves Incised"');
+        return faces.length;
+      }),
+    ).toBeGreaterThan(0);
   });
-  await page.goto('/');
-  const marks = page.getByRole('img', { name: 'The 40 Thieves', exact: true });
-  await expect(marks).toHaveCount(2);
-  await marks.first().evaluate((image: HTMLImageElement) => image.decode());
-  expect(artwork).toEqual(['/brand/Veil-Horizontal-Ivory.svg']);
-  await marks.last().scrollIntoViewIfNeeded();
-  await marks.last().evaluate((image: HTMLImageElement) => image.decode());
-  expect(artwork).toEqual(['/brand/Veil-Horizontal-Ivory.svg', '/brand/Joined-Wordmark-Ivory.svg']);
-  expect(
-    await marks.evaluateAll((images) =>
-      images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0),
-    ),
-  ).toBe(true);
-  const heading = page.getByRole('heading', { level: 1 });
-  await expect(heading).toHaveCSS('font-family', /Thieves Incised/);
-  await expect(heading).toHaveText('Reliquary-TC');
-  expect(
-    await page.evaluate(async () => {
-      const faces = await document.fonts.load('oblique 7deg 400 48px "Thieves Incised"');
-      return faces.length;
-    }),
-  ).toBeGreaterThan(0);
-});
+}
 
-test('the flagship title and vault labels fit without overlap', async ({ page }) => {
+test('the Reliquary title and vault labels fit without overlap', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/reliquary-tc/');
   const hero = page.locator('.hero');
   await hero.getByText('Graph', { exact: true }).click();
   for (const width of [320, 390, 801, 1024, 1440]) {
@@ -119,7 +157,7 @@ test('the flagship title and vault labels fit without overlap', async ({ page })
       await document.fonts.ready;
       const title = section.querySelector('h1');
       const graph = section.querySelector('.preview .graph svg[role="img"]');
-      if (!title || !graph) throw new Error('Missing flagship title or graph');
+      if (!title || !graph) throw new Error('Missing Reliquary title or graph');
 
       const issues: string[] = [];
       const bounds = graph.getBoundingClientRect();
@@ -154,96 +192,95 @@ test('the flagship title and vault labels fit without overlap', async ({ page })
       }
       return issues;
     });
-    expect(problems, `Flagship at ${String(width)}px`).toEqual([]);
+    expect(problems, `Reliquary at ${String(width)}px`).toEqual([]);
   }
 });
 
-test('project artwork stays clear of the text on hover', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
-  const cards = page.locator('.ecosystem article > a');
-  await expect(cards).toHaveCount(2);
-  for (const width of [320, 390, 460, 461, 800, 801, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const card of await cards.all()) {
-      await card.hover();
-      const overlaps = await card.evaluate(async (link) => {
-        await document.fonts.ready;
-        const art = link.querySelector('.illustration')?.getBoundingClientRect();
-        if (!art) throw new Error('Missing project artwork');
-        return [...link.querySelectorAll('.project-name, .summary, .destination')]
-          .filter((item) => {
-            const box = item.getBoundingClientRect();
-            return box.right > art.left && box.top < art.bottom && box.bottom > art.top;
-          })
-          .map((item) => `${link.id} .${item.className}`);
-      });
-      expect(overlaps, `Project artwork at ${String(width)}px`).toEqual([]);
-    }
-  }
-});
-
-test('the flagship shows the same sample note across sessions and links to its page', async ({
+test('one alphabetical directory links to every listed repo and its Markdown page', async ({
   page,
 }) => {
-  await page.goto('/');
-  await expect(page.getByRole('radio', { name: 'Recall' })).toBeChecked();
-  const terms = page.getByRole('combobox', { name: 'Sample search term' });
-  await expect(page.locator('.result mark')).toHaveText('French press');
-  await terms.selectOption('cold brew');
-  await expect(page.getByText('No match in this sample')).toBeVisible();
-  await terms.selectOption('pour over');
-  await page.getByRole('button', { name: 'View saved note' }).click();
-  await expect(page.getByRole('radio', { name: 'Note' })).toBeFocused();
-  await expect(page.locator('.note mark')).toHaveText('Pour over');
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('img', { name: /Coffee Brewing Methods/ })).toBeVisible();
-  await page.keyboard.press('ArrowRight');
-  await expect(terms).toHaveValue('pour over');
-  await expect(page.locator('.result mark')).toHaveText('Pour over');
-  await page.getByRole('link', { name: 'Explore Reliquary' }).click();
-  await expect(page).toHaveURL(/\/reliquary-tc\/$/);
-  await expect(page.getByText('npx reliquary-tc /path/to/vault', { exact: true })).toBeVisible();
+  const manifest = (await (await page.request.get('/manifest.json')).json()) as {
+    projects: { slug: string; page: string | null; repo: string }[];
+  };
+  const projects = manifest.projects.filter((p) => p.page !== null);
+  expect(projects.length).toBeGreaterThan(0);
+  for (const url of ['/', '/projects/']) {
+    await page.goto(url);
+    await expect(page.locator('.hero, .memory, #handoff, [data-snippet]')).toHaveCount(0);
+    expect(
+      await page
+        .locator('[data-project] a')
+        .evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
+    ).toEqual(projects.map((p) => p.page).sort());
+  }
+  for (const p of projects) {
+    const response = await page.goto('/' + p.slug + '/');
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('main h1')).toHaveCount(1);
+    await expect(page.locator('#main-nav [aria-current]')).toHaveText('Projects');
+    await expect(page.locator('main a[href="' + p.repo + '"]').first()).toBeVisible();
+    const md = await page.request.get('/' + p.slug + '.md');
+    expect(md.status()).toBe(200);
+    expect(await md.text()).toContain(p.repo);
+  }
 });
-
-test('the light homepage supports keyboard exploration with reduced motion', async ({ page }) => {
+test('the filter matches names and descriptions and can recover from no matches', async ({
+  page,
+}) => {
+  await page.goto('/projects/');
+  const field = page.getByRole('searchbox', { name: 'Filter repositories' });
+  const entries = page.locator('[data-project]:visible');
+  const total = await entries.count();
+  await field.fill('agent graph');
+  await expect(page.locator('#project-agent-graph')).toBeVisible();
+  await field.fill('zz-no-project-here');
+  await expect(entries).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear filter' }).click();
+  await expect(field).toBeFocused();
+  await expect(entries).toHaveCount(total);
+});
+test('old vault links preserve sample and open the correct graph', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/projects/#sample-vault-search');
+  await expect(page).toHaveURL(/\/reliquary-tc\/#sample-vault-search$/);
+  await expect(page.locator('.branch.matched')).toHaveAttribute('data-term', 'vault search');
+  await expect(page.locator('#sample-vault')).toBeInViewport();
+  await page.goto('/projects/#sample-cold-brew');
+  await expect(page.getByText('No match in this sample')).toBeVisible();
+});
+test('the old board and history links open demos on their own pages', async ({ page }) => {
+  await page.goto('/projects/#handoff');
+  await expect(page).toHaveURL(/\/caravanserai\/#demo$/);
+  await expect(page.getByRole('button', { name: 'Start Add vault search' })).toBeEnabled();
+  await page.goto('/projects/#history');
+  await expect(page).toHaveURL(/\/agent-graph\/#demo$/);
+  await expect(page.getByRole('tab', { name: 'theme.css' })).toBeEnabled();
+});
+test('the compact header leads to install without resetting the sample', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 890 });
+  await page.goto('/reliquary-tc/#demo');
+  await page.getByText('Recall', { exact: true }).click();
+  await page.getByLabel('Sample search term').selectOption('pour over');
+  await page.locator('#links').scrollIntoViewIfNeeded();
+  await page.locator('.return-demo').click();
+  await expect(page.locator('#install')).toBeInViewport();
+  await expect(page.getByLabel('Sample search term')).toHaveValue('pour over');
+});
+test('the light directory supports keyboard navigation and old project bookmarks', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Switch to light mode' }).press('Enter');
+  await page.goto('/projects/');
+  await page.locator('#theme-toggle').click();
+  await page.locator('#project-caravanserai a').press('Enter');
+  await expect(page).toHaveURL(/\/caravanserai\/$/);
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
-  await page.getByRole('radio', { name: 'Recall' }).press('ArrowRight');
-  await expect(page.getByRole('radio', { name: 'Note' })).toBeChecked();
-  await expect(page.locator('.featured .preview .note')).toHaveCSS('animation-name', 'none');
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('radio', { name: 'Graph' })).toBeChecked();
-  await expect(page.getByRole('button', { name: 'Explore graph' })).toBeVisible();
-
-  await page.getByRole('link', { name: 'All projects' }).click();
-  await expect(page).toHaveURL(/#projects$/);
-  await expect(page.getByRole('heading', { name: 'Agent ecosystem' })).toBeInViewport();
-  await expect(page.getByRole('link', { name: /Caravanserai.*In development/ })).toHaveAttribute(
-    'href',
-    'https://github.com/The-40-Thieves/caravanserai',
-  );
-  const preview = page.getByText('Preview the task board');
-  await preview.press('Enter');
-  const start = page.getByRole('button', { name: 'Start Add vault search' });
-  await start.scrollIntoViewIfNeeded();
-  await expect(start).toBeEnabled();
-  await preview.press('Enter');
-  await expect(start).toBeHidden();
-  await page.getByText('Preview file history').press('Enter');
-  await page.getByRole('tab', { name: 'theme.css' }).click();
-  await expect(page.getByText(/Improved contrast/)).toBeVisible();
-  await page.getByRole('link', { name: /Agent Graph/ }).press('Enter');
-  await expect(page).toHaveURL(/\/agent-graph\/$/);
   await page.goto('/#project-alexandria-mcp');
+  await expect(page).toHaveURL(/\/projects\/#project-alexandria-mcp$/);
+  await page.locator('#project-alexandria-mcp a').press('Enter');
   await page.getByRole('link', { name: /Run a real search/ }).click();
   await expect(page).toHaveURL(/\/alexandria\/try\/$/);
-  await expect(page.getByRole('heading', { name: 'Try alexandria', exact: true })).toBeVisible();
 });
-
 test('keyboard users can skip shared navigation', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Tab');
@@ -257,12 +294,12 @@ test('theme choice updates the artwork and survives navigation and reload', asyn
   await page.goto('/');
   const light = page.getByRole('button', { name: 'Switch to light mode' });
   const dark = page.getByRole('button', { name: 'Switch to dark mode' });
-  const marks = page.getByRole('img', { name: 'The 40 Thieves', exact: true });
+  const marks = page.locator('.brand img, .hero-logo, .footer-brand img');
   await expect(marks.first()).toHaveCSS('filter', 'none');
   await light.press('Enter');
   await expect(dark).toBeFocused();
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(248, 247, 243)');
-  await expect(marks).toHaveCount(2);
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(245, 242, 235)');
+  await expect(marks).toHaveCount(3);
   for (const mark of await marks.all()) {
     await expect(mark).toHaveAttribute('src', /-Ivory\.svg$/);
     await expect(mark).toHaveCSS('filter', 'brightness(0)');
@@ -284,22 +321,23 @@ test('theme choice updates the artwork and survives navigation and reload', asyn
   await expect(marks.first()).toHaveCSS('filter', 'none');
 });
 
-test('project links open interactive previews and lead to project pages', async ({ page }) => {
+test('project links open interactive demos on their own pages', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto('/');
-  await page.locator('#project-alexandria-mcp summary').click();
+  await page.goto('/projects/');
+  await page.locator('#project-alexandria-mcp a').click();
   await page.getByText('Medicine', { exact: true }).click();
   await expect(page.getByText('Sleep and memory')).toBeVisible();
-  await page.locator('#project-audio-forge summary').click();
+  await page.goto('/projects/');
+  await page.locator('#project-audio-forge a').click();
   const gain = page.getByRole('slider', { name: 'Preview gain' });
   await gain.scrollIntoViewIfNeeded();
   await expect(gain).toBeInViewport();
   await gain.press('ArrowLeft');
   await expect(gain).toHaveAttribute('aria-valuetext', '-1 dB');
-  await page.locator('#project-codecalc summary').click();
+  await page.goto('/projects/');
+  await page.locator('#project-codecalc a').click();
   await page.getByRole('spinbutton', { name: 'Decimal' }).fill('255');
   await expect(page.getByText('0xFF', { exact: true })).toBeVisible();
-  await page.locator('#project-codecalc').getByText('Explore project').click();
   await expect(page).toHaveURL(/\/codecalc\/$/);
   await page.getByRole('spinbutton', { name: 'Decimal' }).fill('65536');
   await expect(page.getByRole('alert')).toBeVisible();
@@ -348,3 +386,25 @@ test('theme switch works when storage is unavailable', async ({ page }) => {
   await page.getByRole('button', { name: 'Switch to dark mode' }).click();
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
 });
+
+for (const width of [390, 1024, 1440]) {
+  test(`Home and Projects have distinct destinations at ${String(width)}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    const active = page.locator('#main-nav [aria-current]');
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(active).toHaveText('Home');
+    await expect(heading).toHaveAccessibleName('The 40 Thieves');
+    await expect(heading).toBeInViewport();
+    await expect(page.locator('#sample-vault')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Explore projects' }).click();
+    await expect(page).toHaveURL(/\/projects\/$/);
+    await expect(page.locator('#sample-vault')).toHaveCount(0);
+    await expect(heading).toHaveText('Projects');
+    await expect(active).toHaveText('Projects');
+    if (width < 961) await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await page.locator('#main-nav').getByText('Home', { exact: true }).click();
+    await expect(page).toHaveURL(new URL('/', page.url()).href);
+    await expect(active).toHaveText('Home');
+  });
+}

@@ -40,6 +40,18 @@ export const projectEntrySchema = z
     description: z.string().nullable(),
     url: z.url(),
     homepage: z.url().nullable(),
+    language: z.string().nullable().optional(),
+    issuesEnabled: z.boolean().optional(),
+    discussionsEnabled: z.boolean().optional(),
+    downloads: z
+      .array(
+        z.object({
+          name: z.string(),
+          url: z.url().startsWith('https://github.com/'),
+          size: z.number().nonnegative(),
+        }),
+      )
+      .optional(),
     stars: z.number().int().nonnegative(),
     topics: z.array(z.string()),
     /** Topics minus hub control topics; the taxonomy the pages group by. */

@@ -2,9 +2,9 @@
 
 ## Brand and layout
 
-The homepage gives Reliquary-TC the only flagship slot. Agent Graph and Caravanserai share a quieter list beneath it. The order lives in [catalog.ts](../apps/hub/src/lib/catalog.ts). Keep project status and install options tied to the catalog data.
+The homepage at `/` introduces The 40 Thieves as one developer’s open-source work. Use the Veil Stacked logo in the hero and write in the first person singular. The homepage lists repository names and the directory at `/projects/` adds descriptions and a filter. Both views use the same alphabetical [catalog](../apps/hub/src/lib/catalog.ts) and give every repository equal visual weight. Each public repository has its own page for demos, documentation, available installs and releases. When hub metadata is absent, use repository facts and the README introduction. Honor explicit opt-outs and the hub-exclude topic.
 
-Use the Veil lockup in the header and the joined wordmark in the footer. Both have dark and light variants under [public/brand](../apps/hub/public/brand). Use Thieves Incised for display headings, Inter for controls and reading, and monospace for commands and short metadata.
+Use the joined wordmark in the header and footer. Both reuse the same [brand asset](../apps/hub/public/brand/Joined-Wordmark-Ivory.svg) with theme-aware contrast. Reserve the stacked Veil for the homepage. Separate sections with thin gold rules. Use the bookmarked note, open book and swatches to connect each destination to its content. Use Thieves Incised for display headings, Inter for controls and reading, and monospace for commands and short metadata.
 
 ## Shared styles
 
@@ -12,7 +12,7 @@ Use the Veil lockup in the header and the joined wordmark in the footer. Both ha
 
 Use semantic variables such as `var(--primary-hover)` for component colors. Keep literal colors in `tokens.css`. Run `pnpm lint:styles` to check hub stylesheets and Astro style blocks. CI runs the same check through `pnpm lint`. The rule covers hex, named colors, system colors and common color functions including `device-cmyk()`. Define any forced-color overrides in the token file. It allows `transparent`, `currentColor` and `color-mix()` with tokens. Inline SVG attributes and JavaScript styles are outside this check.
 
-[components.css](../apps/hub/src/styles/components.css) defines the shared panel, dialog, labels, actions and tab treatments. Panels use an 8px radius and 16–24px of padding. Interactive controls generally have a 44px minimum height. The navigation collapses at 960px. Verify wrapping at 320px, including long install commands.
+[components.css](../apps/hub/src/styles/components.css) defines the shared panel, dialog, labels, actions and tab treatments. Use the shared `--radius` for controls and 1.4 times that radius for raised panels. `--card` is a solid shadcn surface. Use `--panel-fill` for a gradient and `--accent-soft` behind gold text. Interactive controls generally have a 44px minimum height. The navigation collapses at 960px. Verify wrapping at 320px, including long install commands.
 
 ### Type and spacing
 
@@ -20,23 +20,35 @@ Use the shared scales in `tokens.css` for font sizes, padding, margins and gaps.
 
 Stylelint checks lengths and percentages on these properties in CSS and Astro, including shorthand values and fallbacks. Unitless zero, `auto`, font weights and line-height ratios are allowed. Keep layout dimensions, breakpoints and illustration coordinates local to the component.
 
+## Project identity
+
+Use the shared focus color for all controls. Gold traces a recalled note, cool blue marks Agent Graph file history, and warm copper marks Caravanserai handoffs. The vault search story is illustrative. Its examples are independent. Only named sample IDs belong in vault fragments.
+
+The design library keeps public filters in `q`, `category` and `use`. The Alexandria playground keeps its questions and keys out of the URL. Example buttons populate the query without submitting it. Keep Search before optional credentials and source configuration.
+
 ## Interactions
 
 Keep CSS animation and transition times in `tokens.css`. Use `--ui-fast` for color feedback and `--motion-control` for small movements. The design library's category summaries also use `--motion-control` to preserve their 200 ms color transition. The other durations are named for their effects. Stylelint checks shorthand, duration and delay declarations in CSS and Astro. The reduced-motion rule disables transitions and animations, including on pseudo-elements.
 
-- Open search with the header button, Ctrl+K or ⌘K. Arrow keys change selection, Enter follows the destination and Escape closes the dialog. MiniSearch loads the generated index on demand.
+- Open search with the header button, Ctrl+K or ⌘K. Arrow keys change selection, Enter follows the destination and Escape closes the dialog. The first keystrokes are retained while the results load. The palette only remembers the last four eligible public page paths on this device. It omits fragments, queries and search contents.
 - Keep the static vault preview usable before the graph opens. The interactive graph loads Cytoscape on demand and provides a topic selector as a keyboard alternative to clicking a node.
-- Use the local [shadcn components](../apps/hub/src/components/ui) for command results and tabs. Every available install command remains in the initial HTML for visitors without JavaScript.
+- Use the local [shadcn components](../apps/hub/src/components/ui) for command results, tabs and playground cards. Use `buttonVariants` on hero links and `badgeVariants` on release tags so Astro can render them without client scripts. Every available install command remains in the initial HTML for visitors without JavaScript.
 - Label example data explicitly. The file timeline and task board run locally. Apply Motion transitions only after interaction and respect reduced motion.
 
 ## Verification
 
-[Lighthouse CI](../lighthouserc.cjs) runs five desktop loads each for the homepage, CodeCalc and the Alexandria playground. A separate run with `HUB_LIGHTHOUSE_MOBILE=1` measures five mobile homepage loads. CI saves the reports as `lighthouse` and `lighthouse-mobile`.
+[Lighthouse CI](../lighthouserc.cjs) runs five desktop loads each for the homepage, Projects, Reliquary-TC, CodeCalc and the Alexandria playground. A separate run with `HUB_LIGHTHOUSE_MOBILE=1` measures five mobile loads each for the homepage, Projects and Reliquary-TC. CI saves the reports as `lighthouse` and `lighthouse-mobile`.
 
 Each category must score at least 95 on the representative desktop run and at the median of the five mobile scores. Mobile Best Practices requires a median of 100. On the representative run for each device, Largest Contentful Paint must stay at or below 2.5 seconds, Cumulative Layout Shift at or below 0.1 and initial JavaScript transfer at or below 150,000 bytes. Scripts loaded only after interaction are outside this initial-load budget.
 
 Interaction to Next Paint needs real interactions. Check the 200 ms target separately with field data. A passing navigation audit cannot establish it.
 
-The [reduced-motion checks](../apps/hub/e2e/reduced-motion.spec.ts) visit all ten sitemap pages with motion reduction enabled and check the initial render and a theme switch.
+The [reduced-motion checks](../apps/hub/e2e/reduced-motion.spec.ts) visit representative pages with motion reduction enabled and check the initial render and a theme switch.
 
 Run the hub build before the unit and Playwright suites. [Product experience tests](../apps/hub/e2e/product-experience.spec.ts) cover search, graph navigation and sample data. [Accessibility tests](../apps/hub/e2e/a11y.spec.ts) check both themes.
+
+## Visual comparisons
+
+After building the hub, run `pnpm --filter hub visual` on Windows with Playwright Chromium. It compares the landing artwork, repository list, workflow, site search, compact header and vault in both themes against [the reviewed captures](../apps/hub/visual/baselines/win32). The comparison uses reduced motion to keep the frames stable. The baselines use the recorded GitHub catalog and Windows reduced transparency. Review differences before intentionally updating with `pnpm --filter hub visual --update-snapshots`. Other platforms need their own baseline because fonts and system rendering vary.
+
+Open Reliquary-TC from the directory and choose the vault search example. Follow the matching branch to the file history, then start and finish the sample task. The demonstration works locally and does not change an actual repository or board.

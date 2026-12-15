@@ -1,0 +1,52 @@
+<svg class="folio" viewBox="0 0 360 200" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="page-edge" x1="0" x2="1" y1="0" y2=".3">
+      <stop stop-color="var(--red)" />
+      <stop offset=".42" stop-color="var(--accent)" />
+      <stop offset="1" stop-color="var(--intro)" />
+    </linearGradient>
+    <g id="leaves">
+      {Array.from({ length: 32 }, (_, i) => {
+        const t = i / 31;
+        return (
+          <path
+            stroke="url(#page-edge)"
+            stroke-width={i % 8 === 0 ? 1.65 : 0.85}
+            opacity={0.48 + t * 0.5}
+            d={`M180 161 C${(201 - t * 24).toFixed(1)} ${(130 - t * 57).toFixed(1)} ${(274 - t * 39).toFixed(1)} ${(160 - t * 71).toFixed(1)} ${(343 - t * 73).toFixed(1)} ${(136 - t * 120).toFixed(1)} Q${(324 - t * 49).toFixed(1)} ${(132 - t * 52).toFixed(1)} ${(302 - t * 23).toFixed(1)} ${(118 - t * 71).toFixed(1)}`}
+          />
+        );
+      })}
+    </g>
+  </defs>
+  <g stroke="var(--sand-ink)" stroke-width=".8">
+    <ellipse cx="180" cy="100" rx="148" ry="74" stroke-dasharray="1 6" />
+    <path d="M19 103h322M180 6v124" stroke-dasharray="2 6" />
+    <path d="M145 25h12m-6 -6v12 M203 53h10m-5 -5v10 M305 46h12m-6 -6v12" />
+  </g>
+  <use href="#leaves" />
+  <use href="#leaves" transform="translate(360 0) scale(-1 1)" />
+  <path
+    d="M8 146Q90 135 180 175Q270 135 352 146M24 151Q120 150 180 181Q240 150 336 151"
+    stroke="var(--accent)"
+  />
+  <path d="M180 44l3 24 13 3-13 3-3 23-3-23-13-3 13-3z" fill="var(--accent)" />
+</svg>
+<style>
+  .folio {
+    width: 100%;
+    overflow: visible;
+    background: radial-gradient(ellipse closest-side at 50% 70%, var(--accent-soft), transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .folio use {
+      transition: translate var(--motion-illustration) ease-out;
+    }
+    .folio:hover use:first-of-type {
+      translate: 5px -4px;
+    }
+    .folio:hover use:last-of-type {
+      translate: -5px -4px;
+    }
+  }
+</style>

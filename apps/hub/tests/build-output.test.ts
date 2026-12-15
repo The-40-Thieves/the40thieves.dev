@@ -18,7 +18,7 @@ test('built home page carries a hashed CSP meta and no unsafe-inline script-src'
   expect(meta).toContain("object-src 'none'");
 });
 
-test('built home page carries the hub copy and the product links', () => {
+test('home links to a separate project catalog and carries the hub copy', () => {
   const page = html();
   const description = /<meta name="description" content="([^"]+)"/.exec(page)?.[1];
   expect(description).toBeTruthy();
@@ -28,11 +28,15 @@ test('built home page carries the hub copy and the product links', () => {
       hubHome: { seo?: { description?: string } }[];
     };
     expect(description).toBe(
-      fixture.hubHome.at(0)?.seo?.description ?? 'The 40 Thieves. Tools first.',
+      fixture.hubHome.at(0)?.seo?.description ??
+        'I build open-source tools for working with AI agents, from shared notes to file history and task boards.',
     );
   }
+  expect(page).toContain('href="/projects/"');
+  const catalog = readFileSync(`${dist}/projects/index.html`, 'utf8');
+  expect(catalog).toContain('href="/projects.md"');
   for (const name of products) {
-    expect(page).toContain(`https://github.com/The-40-Thieves/${name}`);
+    expect(catalog).toContain(`href="/${name}/"`);
   }
 });
 

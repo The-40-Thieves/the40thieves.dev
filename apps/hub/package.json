@@ -11,6 +11,7 @@
     "typecheck": "astro check",
     "test": "vitest run",
     "e2e": "playwright test",
+    "visual": "playwright test -c playwright.visual.config.ts",
     "e2e:stack": "playwright test -c playwright.stack.config.ts"
   },
   "dependencies": {

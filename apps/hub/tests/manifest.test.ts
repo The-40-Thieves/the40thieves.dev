@@ -44,15 +44,24 @@ test('the manifest lists every repo, pages for the listed ones, and provenance e
   expect(manifest.pages).toEqual([
     '/',
     '/404/',
+    '/aetheris-rs/',
     '/agent-graph/',
     '/alexandria-mcp/',
     '/alexandria/sources/',
     '/alexandria/try/',
     '/audio-forge/',
+    '/caravanserai/',
     '/changelog/',
     '/codecalc/',
+    '/deepmind-math-ds/',
     '/design/library/',
+    '/github/',
+    '/homebrew-tap/',
+    '/own-the-house/',
+    '/projects/',
     '/reliquary-tc/',
+    '/suavecitos-soundboost-ai-toolkit/',
+    '/the40thieves-dev/',
   ]);
   const codecalc = manifest.projects.find((p) => p.slug === 'codecalc');
   expect(codecalc?.page).toBe('/codecalc/');
@@ -67,10 +76,10 @@ test('the manifest lists every repo, pages for the listed ones, and provenance e
     path: 'apps/hub/content/hub/reliquary-tc.json',
     sha: build.commit,
   });
-  const unlisted = manifest.projects.find((p) => p.slug === 'own-the-house');
-  expect(unlisted?.page).toBeNull();
-  expect(unlisted?.docs).toBeNull();
-  expect(unlisted?.source.path).toBe('README.md');
+  const basic = manifest.projects.find((p) => p.slug === 'own-the-house');
+  expect(basic?.page).toBe('/own-the-house/');
+  expect(basic?.docs).toBeNull();
+  expect(basic?.source.path).toBe('README.md');
   for (const tool of manifest.tools) {
     expect(tool.source.sha).toMatch(/^[0-9a-f]{40}$/);
     expect(tool.project).toBeTruthy();
@@ -225,7 +234,10 @@ test('the manifest names the /mcp endpoint and exactly the nine hub tools (P3-S1
 });
 
 test('an emitted card for a project outside the manifest, or an unlisted one, is a violation', () => {
-  const manifest = buildManifest(entries, build);
+  const manifest = buildManifest(
+    entries.map((p) => (p.slug === 'own-the-house' ? { ...p, listed: false } : p)),
+    build,
+  );
   const inputs = { pages: new Map<string, string>(), llmsTxt: null };
   expect(
     checkSurfaces(manifest, {
@@ -306,7 +318,10 @@ test('a page without a twin, a twin outside the manifest, and a twin linking els
 });
 
 test('a page without JSON-LD, or JSON-LD naming something outside the manifest, is a violation', () => {
-  const manifest = buildManifest(entries, build);
+  const manifest = buildManifest(
+    entries.map((p) => (p.slug === 'own-the-house' ? { ...p, listed: false } : p)),
+    build,
+  );
   const inputs = { pages: new Map<string, string>(), llmsTxt: null };
   const good = new Map<string, unknown[]>([
     [

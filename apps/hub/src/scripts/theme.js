@@ -5,7 +5,7 @@
   const tint = document.querySelector('meta[name="theme-color"]');
   function apply(light) {
     root.dataset.theme = light ? 'light' : 'dark';
-    tint.content = light ? '#fffefa' : '#080909';
+    tint.content = light ? '#fffefa' : '#080a0d';
   }
   function restore() {
     try {
@@ -23,9 +23,17 @@
   });
   document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('theme-toggle').addEventListener('click', () => {
-      apply(root.dataset.theme !== 'light');
+      const light = root.dataset.theme !== 'light';
+      if (
+        document.startViewTransition &&
+        matchMedia('(prefers-reduced-motion: no-preference)').matches
+      ) {
+        document.startViewTransition(() => apply(light));
+      } else {
+        apply(light);
+      }
       try {
-        localStorage.setItem(key, root.dataset.theme);
+        localStorage.setItem(key, light ? 'light' : 'dark');
       } catch {
         // The switch still works on this page if browser storage is disabled.
       }

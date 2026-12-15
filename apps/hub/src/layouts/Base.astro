@@ -1,4 +1,5 @@
 ---
+import LightField from '../components/LightField.astro';
 import { twinPath, WEBMCP_TOOLS_META, webmcpToolsFor } from '@the40thieves/manifest';
 import { docsHome } from '../lib/mintlify.ts';
 import SiteSearch from '../components/SiteSearch.astro';
@@ -24,6 +25,7 @@ interface Props {
    */
   analytics?: boolean;
   wide?: boolean;
+  project?: boolean;
 }
 
 const { seo, jsonLd, analytics = true, wide = false } = Astro.props;
@@ -38,7 +40,12 @@ const structuredData = {
   ...(preview && { image: preview }),
 };
 const navigation = [
-  { label: 'Projects', href: '/#projects', active: Astro.url.pathname === '/' },
+  { label: 'Home', href: '/', active: pathname === '/' },
+  {
+    label: 'Projects',
+    href: '/projects/',
+    active: pathname === '/projects/' || Astro.props.project,
+  },
   {
     label: 'Playground',
     href: '/alexandria/try/',
@@ -72,7 +79,7 @@ if (Astro.csp) {
     Astro.csp.insertScriptHash(`sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}`);
   }
   // Cytoscape inserts this one static rule when its canvas renderer starts.
-  if (pathname === '/' || pathname === '/reliquary-tc/') {
+  if (pathname === '/projects/' || pathname === '/reliquary-tc/') {
     const rule = '.__________cytoscape_container { position: relative; }';
     const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rule));
     Astro.csp.insertStyleHash(`sha256-${btoa(String.fromCharCode(...new Uint8Array(hash)))}`);
@@ -86,7 +93,7 @@ if (Astro.csp) {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#080909" />
+    <meta name="theme-color" content="#080a0d" />
     <script is:inline set:html={themeScript}></script>
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64 128x128" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
@@ -134,16 +141,17 @@ if (Astro.csp) {
     <slot name="head" />
   </head>
   <body class="min-h-dvh bg-paper font-sans text-ink antialiased">
+    {!['/', '/projects/', '/reliquary-tc/'].includes(pathname) && <LightField />}
     <a class="skip-link" href="#main-content">
       Skip to content
     </a>
-    <header class="masthead">
+    <header class="masthead" data-repository={Astro.props.project || undefined}>
       <div class="site-header shell">
         <a class="brand" href="/">
           <img
-            src="/brand/Veil-Horizontal-Ivory.svg"
-            width="1540"
-            height="288"
+            src="/brand/Joined-Wordmark-Ivory.svg"
+            width="1200"
+            height="180"
             alt="The 40 Thieves"
           />
         </a>
@@ -179,6 +187,11 @@ if (Astro.csp) {
         </nav>
         <div class="header-actions">
           <SiteSearch />
+          {pathname === '/reliquary-tc/' && (
+            <a class="return-demo" href="#install">
+              Install
+            </a>
+          )}
           <a class="header-github" href="https://github.com/The-40-Thieves" aria-label="GitHub">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 .5a12 12 0 0 0-3.79 23.38c.6.11.82-.26.82-.58v-2.24c-3.34.73-4.04-1.41-4.04-1.41-.54-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.46-1.33-5.46-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18a4.64 4.64 0 0 1 1.23 3.22c0 4.61-2.8 5.62-5.47 5.92.43.37.81 1.1.81 2.22v3.3c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z" />
@@ -198,16 +211,45 @@ if (Astro.csp) {
               stroke-linecap="round"
               aria-hidden="true"
             >
-              <g class="on-dark">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
-              </g>
-              <path class="on-light" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z" />
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" />
             </svg>
           </button>
         </div>
       </div>
     </header>
+    <script>
+      // Start scroll-linked progress only once the visitor has moved down the page.
+      const trackProgress = () =>
+        document.querySelector('.masthead')?.classList.add('has-scrolled');
+      if (window.scrollY) trackProgress();
+      else window.addEventListener('scroll', trackProgress, { once: true, passive: true });
+
+      // Store public page paths only. Never persist searches, fragments or playground input.
+      const path = location.pathname;
+      if (
+        document.querySelector('#main-nav') &&
+        (document.querySelector('.masthead[data-repository]') ||
+          [
+            '/projects/',
+            '/alexandria/try/',
+            '/alexandria/sources/',
+            '/design/library/',
+            '/changelog/',
+          ].includes(path))
+      ) {
+        try {
+          const key = 'the40thieves.recent';
+          const previous = localStorage.getItem(key)?.split('|') ?? [];
+          localStorage.setItem(
+            key,
+            [path, ...previous.filter((item) => item !== path)].slice(0, 4).join('|'),
+          );
+        } catch {
+          /* Navigation works with storage disabled. */
+        }
+      }
+    </script>
     <script is:inline set:html={menuScript}></script>
     <main id="main-content" tabindex="-1" class:list={wide ? 'page-wide' : 'shell page-content'}>
       <slot />
@@ -218,6 +260,7 @@ if (Astro.csp) {
           <img
             src="/brand/Joined-Wordmark-Ivory.svg"
             loading="lazy"
+            fetchpriority="low"
             decoding="async"
             width="1200"
             height="180"

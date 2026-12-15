@@ -21,7 +21,7 @@ import {
 } from '@the40thieves/schemas';
 import { z } from 'zod';
 
-import { catalog } from './catalog.ts';
+import { catalog, externalHomepage, githubLinks, projectSummary, readmeIntro } from './catalog.ts';
 import { demoUrl, imageUrl } from './cloudinary.ts';
 import { byCategory, hostOf, USE_NOTES, useSummary } from './design-library.ts';
 import { byCluster, keyText, ROUTE_NOTES, routeSummary, upstreamTreeUrl } from './sources.ts';
@@ -190,18 +190,18 @@ export function projectTwin(
   posts: ChangelogPost[] = [],
 ): string {
   const hub = project.hub;
-  if (!hub) throw new Error(`${project.name} has no hub data`);
   const page = `${build.site}/${project.slug}/`;
   const source = hubProvenance(project, build);
-  const docsSource = hub.docs
+  const docsSource = hub?.docs
     ? `${project.url}/tree/${project.default_branch}/${hub.docs.replace(/\/$/, '')}`
     : null;
-  const published = hub.docs_url ?? (hub.docs_site ? `${build.site}/${project.slug}/docs/` : null);
+  const published =
+    hub?.docs_url ?? (hub?.docs_site ? `${build.site}/${project.slug}/docs/` : null);
   const docsUrl = published ?? docsSource;
   const lines = [
     `# ${project.name}`,
     '',
-    `> ${showcase?.summary ?? hub.tagline}`,
+    `> ${showcase?.summary ?? projectSummary(project)}`,
     '',
     `HTML version: ${page}`,
     `Repository: ${project.url}`,
@@ -228,32 +228,40 @@ export function projectTwin(
       lines.push(`- [${post.title}](${build.site}/changelog/#${post.slug})`);
     lines.push('');
   }
-  lines.push(
-    '## Measured',
-    '',
-    hub.claim.text,
-    '',
-    `Source: ${hub.claim.source} (measured ${hub.claim.measured_on})`,
-    '',
-    '## Install',
-    '',
-  );
-  for (const client of INSTALL_CLIENTS) {
-    const snippet = hub.install[client];
-    if (snippet) lines.push(`### ${client}`, '', fence(snippet, FENCE_LANG[client]), '');
+  if (hub) {
+    lines.push(
+      '## Measured',
+      '',
+      hub.claim.text,
+      '',
+      `Source: ${hub.claim.source} (measured ${hub.claim.measured_on})`,
+      '',
+      '## Install',
+      '',
+    );
+    for (const client of INSTALL_CLIENTS) {
+      const snippet = hub.install[client];
+      if (snippet) lines.push(`### ${client}`, '', fence(snippet, FENCE_LANG[client]), '');
+    }
   }
+  if (!hub)
+    lines.push(
+      '## Overview',
+      '',
+      ...readmeIntro(project, showcase?.summary ?? projectSummary(project)),
+      '',
+      '- Default branch: ' + project.default_branch,
+      '- Topics: ' + (project.taxonomy.join(', ') || 'None'),
+      '',
+    );
   lines.push('## Links', '', `- Repository: ${project.url}`);
+  if (project.readme) lines.push('- README: ' + project.url + '#readme');
   if (docsUrl) lines.push(`- Documentation: ${docsUrl}`);
   if (published && docsSource) lines.push(`- Documentation source: ${docsSource}`);
-  // A repo whose homepage is the hub or its own published docs gets no separate Homepage line.
-  const sameUrl = (a: string, b: string | null) => a.replace(/\/$/, '') === b?.replace(/\/$/, '');
-  if (
-    project.homepage &&
-    !sameUrl(project.homepage, build.site) &&
-    !sameUrl(project.homepage, published)
-  ) {
-    lines.push(`- Homepage: ${project.homepage}`);
-  }
+  const homepage = externalHomepage(project, build.site, published);
+  if (homepage) lines.push('- Homepage: ' + homepage);
+  if (project.language) lines.push('- Language: ' + project.language);
+  for (const link of githubLinks(project)) lines.push('- ' + link.label + ': ' + link.href);
   if (project.license) lines.push(`- License: ${project.license}`);
   lines.push('');
   const release = project.release;
@@ -266,6 +274,7 @@ export function projectTwin(
       release.url,
       '',
     );
+    for (const asset of project.downloads ?? []) lines.push('- Download: ' + asset.url);
     const notes = untrustedMarkdown(release.body, release.url);
     if (notes) {
       lines.push(
@@ -279,7 +288,9 @@ export function projectTwin(
   lines.push(
     '## Provenance',
     '',
-    `- Page copy: ${source.repo} at ${source.path} (${source.sha})`,
+    ...(hub || project.readme
+      ? [`- Page copy: ${source.repo} at ${source.path} (${source.sha})`]
+      : []),
     `- Repository head: ${project.head.sha} committed ${project.head.committed_at}`,
     `- Built from ${HUB_REPO} commit ${build.commit} at ${build.generatedAt}`,
     '',
@@ -293,27 +304,30 @@ export function indexTwin(
   spotlight: Spotlight | null,
   build: BuildInfo,
   home?: HubHome,
-  showcases: ReadonlyMap<string, ProjectShowcase> = new Map(),
   posts: ChangelogPost[] = [],
 ): string {
   const site = build.site;
   const sorted = [...entries].sort((a, b) => a.slug.localeCompare(b.slug));
-  const { listed, projects, other: unlisted } = catalog(sorted);
-  const releases = sorted
+  const listed = catalog(sorted);
+  const releases = listed
     .flatMap((entry) => (entry.release ? [{ entry, release: entry.release }] : []))
     .sort((a, b) => b.release.published_at.localeCompare(a.release.published_at))
     .slice(0, 5);
   const lines = [
-    '# The 40 Thieves. Tools first.',
+    '# The 40 Thieves',
     '',
-    'Open-source developer tools, each with one measured claim and a one-line install.',
+    'I build open-source tools for coding agents.',
     '',
     `HTML version: ${site}/`,
+    `Projects: ${site}/projects.md (HTML: ${site}/projects/)`,
+    `Playground: ${site}/alexandria/try.md`,
+    `Design library: ${site}/design/library.md`,
     `Machine-readable index: ${site}/manifest.json`,
     `Agent guide: ${site}/AGENTS.md`,
     `Everything in one file: ${site}/llms-full.txt`,
     '',
   ];
+  lines.push('## Projects', '', ...listed.map((p) => `- [${p.name}](${site}/${p.slug}.md)`), '');
   if (spotlight) {
     const listedSlugs = new Set(listed.map((entry) => entry.slug));
     const href =
@@ -330,9 +344,8 @@ export function indexTwin(
     if (body) lines.push(body, '');
     if (href) lines.push(`Read more: ${href}`, '');
   }
-  if (home?.intro) lines.push(home.intro, '');
   if (home?.team?.length) {
-    lines.push('## Team', '');
+    lines.push('## Contributors', '');
     for (const member of home.team)
       lines.push(
         `- ${member.name} — ${member.role}${member.bio ? ' — ' + member.bio : ''}${member.link ? ' (' + member.link + ')' : ''}`,
@@ -344,38 +357,15 @@ export function indexTwin(
     .sort((a, b) => b.published_at.localeCompare(a.published_at))
     .slice(0, 3);
   if (stories.length) {
-    lines.push('## From the team', '');
+    lines.push('## Build notes', '');
     for (const post of stories)
       lines.push(`- [${post.title}](${site}/changelog/#${post.slug}) — ${post.summary}`);
     lines.push('');
-  }
-  lines.push('## Projects', '');
-  for (const entry of projects) {
-    const summary = showcases.get(entry.slug)?.summary;
-    if (!entry.listed) {
-      lines.push(
-        `- [${entry.name}](${entry.url}) (in development) — ${summary ?? entry.description ?? 'Agent coordination'}`,
-      );
-      continue;
-    }
-    lines.push(
-      `- [${entry.name}](${site}/${entry.slug}.md): ${summary ?? entry.hub?.tagline ?? entry.description ?? entry.name} (HTML: ${site}/${entry.slug}/, repository: ${entry.url})`,
-    );
   }
   if (releases.length > 0) {
     lines.push('', '## Latest releases', '');
     for (const { entry, release } of releases) {
       lines.push(`- ${entry.name} ${release.tag} (${day(release.published_at)}): ${release.url}`);
-    }
-  }
-  if (unlisted.length > 0) {
-    lines.push('', '## Also on GitHub', '');
-    for (const entry of unlisted) {
-      lines.push(
-        entry.description
-          ? `- [${entry.name}](${entry.url}): ${entry.description}`
-          : `- [${entry.name}](${entry.url})`,
-      );
     }
   }
   lines.push(
@@ -384,6 +374,25 @@ export function indexTwin(
     `Releases feed: ${site}/releases.xml`,
     '',
   );
+  return lines.join('\n');
+}
+
+export function projectsTwin(
+  entries: ProjectEntry[],
+  build: BuildInfo,
+  showcases: ReadonlyMap<string, ProjectShowcase> = new Map(),
+): string {
+  const site = build.site;
+  const lines = ['# Projects | The 40 Thieves', '', `HTML version: ${site}/projects/`, ''];
+
+  lines.push('## Projects', '');
+  for (const entry of catalog(entries)) {
+    const summary = showcases.get(entry.slug)?.summary ?? projectSummary(entry);
+    lines.push(
+      `- [${entry.name}](${site}/${entry.slug}.md): ${summary} (HTML: ${site}/${entry.slug}/, repository: ${entry.url})`,
+    );
+  }
+  lines.push('');
   return lines.join('\n');
 }
 
@@ -435,7 +444,7 @@ export function tryTwin(build: BuildInfo): string {
   return [
     '# Try alexandria',
     '',
-    "Search eight of alexandria-mcp's sources from your browser with your own keys, read the abstracts, and ask your own model (Anthropic or OpenAI) for an answer that cites the results as [1], [2]. The page needs JavaScript.",
+    "Search seven of alexandria-mcp's sources without a visitor key. Add a CORE key for the eighth source. Read the abstracts or use your own model key (Anthropic or OpenAI) for an answer that cites the results as [1], [2]. The page needs JavaScript.",
     '',
     `HTML version: ${site}/alexandria/try/`,
     `Routing matrix: ${site}/alexandria/sources.md`,
@@ -576,7 +585,7 @@ export function agentsMd(manifest: Manifest): string {
     '',
     '## What this site is',
     '',
-    'The 40 Thieves publishes open-source developer tools, each with one measured claim and a one-line install. Every listed project has an HTML page, a Markdown twin of that page and a GitHub repository.',
+    'The 40 Thieves publishes open-source projects. Installation instructions and measured claims are included when available. Every listed project has an HTML page, a Markdown twin of that page and a GitHub repository.',
     '',
     '## Machine-readable surfaces',
     '',
