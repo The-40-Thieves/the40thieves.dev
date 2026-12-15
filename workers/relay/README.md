@@ -158,7 +158,7 @@ change status any more: the stream is cut with an error, and the log line record
 | Session lifetime     | 3600 s                                                      | `src/session.ts`                       |
 | `/v1/fetch` rate     | 60 per IP per 60 s (Rate Limiting namespace `1002`)         | `wrangler.jsonc`                       |
 | `/v1/session` rate   | 5 per IP per 60 s (Rate Limiting namespace `1003`)          | `wrangler.jsonc`                       |
-| DNS verdict cache    | 300 s per isolate (30 s for a failed lookup)                | `src/resolve.ts`                       |
+| DNS verdict cache    | Shortest TTL, 30–300 s per isolate (30 s on failure)        | `src/resolve.ts`                       |
 | Quota, site per day  | 80% of upstream's cap: 100, 360, 3,600                      | `SITE_SHARE`, `src/quota.ts`           |
 | Quota, visitor a day | 10, 30, 100 (courtlistener, guardian, ucdp)                 | `src/quota.ts`                         |
 
@@ -279,9 +279,12 @@ The deploy job skips its live refusal probes while the relay is paused and says 
 
 ## Honest limitations
 
-1. The primary control is the host allowlist. Private-address protection behind it is the DoH
-   check, which is defence in depth, not a guarantee: the Worker's own `fetch` resolves the name
-   again, so there is a DNS rebinding window between the check and the request. The target parser
+1. The host allowlist is the primary control. The DoH check caches its decision for the shortest
+   TTL across both answer sets, including aliases, up to 300 seconds. The 30-second minimum limits
+   repeat lookups but can outlast a shorter TTL. Missing or invalid TTLs and an address family
+   without an address answer use that minimum. The interval starts when the lookups begin.
+   The Worker's own `fetch` resolves the name again, so there is still a DNS rebinding window
+   between the check and the request. The target parser
    also refuses IP-literal targets, since no IP literal is on the allowlist. The
    `global_fetch_strictly_public` flag is not a private-address filter: it makes a fetch to a
    Cloudflare zone, this Worker's own included, go through that zone's public front door and
