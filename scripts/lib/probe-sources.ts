@@ -195,13 +195,22 @@ export function entryFor(
   };
 }
 
+const SERVER_ERROR = /^HTTP 5\d{2}$/;
+
 /** Error pages can advertise different CORS headers from successful responses. Keep the
  * latest probe status visible, but only reuse routing for an unchanged source. */
 export function reconcileRoute(entry: SourceEntry, previous?: SourceEntry): SourceEntry {
   if (!previous || !previous.hosts.length || previous.cors === 'unknown') return entry;
   const missing = entry.probe.status === 'failed' && !entry.hosts.length;
+  const detail = entry.probe.detail ?? '';
+  // A rejected placeholder key cannot establish that a quota source works in the browser.
+  const rejectedQuotaKey = detail === 'HTTP 401' && previous.route === 'quota-relay';
+  // Give a direct source one probe to recover. A second outage proposes the relay for review.
+  const serverError =
+    SERVER_ERROR.test(detail) &&
+    (previous.route !== 'browser-direct' || !SERVER_ERROR.test(previous.probe.detail ?? ''));
   const blocked =
-    /^HTTP (?:401|403|429|5\d{2})$/.test(entry.probe.detail ?? '') &&
+    (rejectedQuotaKey || serverError || detail === 'HTTP 403' || detail === 'HTTP 429') &&
     isDeepStrictEqual(previous.hosts, entry.hosts) &&
     entry.cors !== previous.cors;
   if (!missing && !blocked) return entry;

@@ -89,6 +89,24 @@ test.each([403, 429, 502, 503])(
   },
 );
 
+test('a second upstream outage exposes loss of browser access for review', () => {
+  const prior = entryFor(rest(), [capture()], { status: 'ok', detail: null });
+  const error = (status: number) =>
+    entryFor(rest(), [capture({ acao: null, status })], {
+      status: 'ok',
+      detail: `HTTP ${String(status)}`,
+    });
+  const first = reconcileRoute(error(502), prior);
+  expect(first.route).toBe('browser-direct');
+  const again = error(503);
+  expect(reconcileRoute(again, first)).toBe(again);
+  expect(again.route).toBe('visitor-key-relay');
+  const good = entryFor(rest(), [capture()], { status: 'ok', detail: null });
+  expect(reconcileRoute(good, first)).toBe(good);
+  const unauthorized = error(401);
+  expect(reconcileRoute(unauthorized, prior)).toBe(unauthorized);
+});
+
 test('isSimpleRequestHeader: CORS-safelisted and browser-set headers need no preflight', () => {
   for (const name of ['accept', 'Accept', 'accept-language', 'user-agent']) {
     expect(isSimpleRequestHeader(name)).toBe(true);
