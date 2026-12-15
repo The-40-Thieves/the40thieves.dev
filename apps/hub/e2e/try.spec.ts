@@ -149,6 +149,27 @@ test('the page carries the enforcing, reporting policy from _headers', async ({ 
   expect(response.headers()['reporting-endpoints']).toBe('csp-endpoint="/csp-report"');
 });
 
+test('a challenge script that fails to initialize can load on the next search', async ({
+  page,
+}) => {
+  const seen = await mockUpstreams(page);
+  await page.route(
+    'https://challenges.cloudflare.com/**',
+    (route) => route.fulfill({ contentType: 'text/javascript', body: '/* no API */' }),
+    { times: 1 },
+  );
+  await page.goto(PAGE);
+  await expect(page.locator('astro-island[ssr] .research')).toHaveCount(0);
+  await page.getByLabel('Question or keywords').fill('retry after script failure');
+  const submit = page.getByRole('button', { name: 'Search', exact: true });
+  await submit.click();
+  await expect(page.locator('[data-source="guardian"]')).toContainText('Turnstile did not start');
+  expect(seen.mints).toBe(0);
+  await submit.click();
+  await expect(page.getByRole('link', { name: 'Relay result from arXiv' })).toBeVisible();
+  expect(seen.mints).toBe(1);
+});
+
 test('a stalled renewal times out and frees the widget for the next search', async ({ page }) => {
   test.setTimeout(45_000);
   const seen = await mockUpstreams(page, 'first');
