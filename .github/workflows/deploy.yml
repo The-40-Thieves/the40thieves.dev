@@ -267,7 +267,8 @@ jobs:
 
   deploy-relay:
     name: deploy-relay
-    needs: ci
+    # Publish the playground's session renewal before the relay accepts the new signatures.
+    needs: [ci, deploy]
     runs-on: ubuntu-latest
     environment:
       name: production
