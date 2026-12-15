@@ -4,13 +4,13 @@
   "origin": "https://the40thieves.dev",
   "upstream": {
     "repo": "The-40-Thieves/alexandria-mcp",
-    "commit": "0be8f2c3014380f61a7a102406fb61e4a5c61f5a",
+    "commit": "2d782ab0a2b932ab07d25782c7f5783b801cde52",
     "sources": 152
   },
   "routes": {
     "browser-direct": 70,
-    "visitor-key-relay": 67,
-    "quota-relay": 3,
+    "visitor-key-relay": 68,
+    "quota-relay": 2,
     "mcp-only": 12
   },
   "sources": [
@@ -267,7 +267,7 @@
       "route": "visitor-key-relay",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 403"
       }
     },
     {
@@ -368,7 +368,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": "timeout"
+        "detail": "HTTP 403"
       }
     },
     {
@@ -575,7 +575,7 @@
         "type": "header",
         "daily_cap": 125
       },
-      "cors": "closed",
+      "cors": "open",
       "hosts": [
         "www.courtlistener.com"
       ],
@@ -583,7 +583,7 @@
         "url": "https://www.courtlistener.com",
         "ingest": "allowed"
       },
-      "route": "quota-relay",
+      "route": "browser-direct",
       "probe": {
         "status": "ok",
         "detail": "HTTP 401"
@@ -844,7 +844,7 @@
       "freshness": "daily",
       "description": "DOAJ — Directory of Open Access Journals. 12M+ peer-reviewed OA articles from 20,000+ journals. No API key required.",
       "key": null,
-      "cors": "open",
+      "cors": "closed",
       "hosts": [
         "doaj.org"
       ],
@@ -852,10 +852,10 @@
         "url": "https://doaj.org",
         "ingest": "allowed"
       },
-      "route": "browser-direct",
+      "route": "visitor-key-relay",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 502"
       }
     },
     {
@@ -1205,7 +1205,7 @@
       "route": "visitor-key-relay",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "source unavailable"
       }
     },
     {
@@ -1479,7 +1479,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 403"
       }
     },
     {
@@ -1567,7 +1567,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": "source unavailable"
+        "detail": "HTTP 403"
       }
     },
     {
@@ -1859,7 +1859,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 403"
       }
     },
     {
@@ -2073,7 +2073,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 429"
       }
     },
     {
@@ -3113,7 +3113,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 403"
       }
     },
     {
