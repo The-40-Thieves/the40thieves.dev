@@ -217,8 +217,15 @@ test('a visitor over the cap gets quota_reached with Retry-After to UTC midnight
   );
   await expectError(over, 'quota_reached');
   expect(h.calls).toHaveLength(10);
-  // Another visitor still has a budget.
-  const other = await h.send(quotaRequest('courtlistener', { session: good, ip: '198.51.100.9' }));
+  // The new visitor has a separate budget and must present their own session.
+  const ip = '198.51.100.9';
+  await expectError(
+    await h.send(quotaRequest('courtlistener', { session: good, ip })),
+    'session_invalid',
+  );
+  const other = await h.send(
+    quotaRequest('courtlistener', { session: await session(NOW, ip), ip }),
+  );
   expect(other.status).toBe(200);
 });
 
@@ -278,10 +285,10 @@ test('a simulated day stays inside every cap and the recorded budget', async () 
   // 250 visitors, each trying 20 requests on each source (60, inside the per-minute limit):
   // past every site cap, since 250 x 20 is more than even ucdp's 3,600.
   const h = quotaHarness();
-  const good = await session();
   let requests = 0;
   for (let visitor = 0; visitor < 250; visitor++) {
     const ip = `10.${String(visitor >> 8)}.${String(visitor & 255)}.1`;
+    const good = await session(NOW, ip);
     for (const name of QUOTA_SOURCES.keys()) {
       for (let i = 0; i < 20; i++) {
         const response = await h.send(quotaRequest(name, { session: good, ip }));
@@ -318,7 +325,7 @@ test('one IPv6 /64 is one visitor: rotating addresses inside it does not multipl
   const h = quotaHarness();
   const cap = QUOTA_SOURCES.get('courtlistener')?.visitorCap ?? 0;
   expect(cap).toBeGreaterThan(0);
-  const token = await session();
+  const token = await session(NOW, '2001:db8:1:2::1');
   for (let i = 0; i < cap; i += 1) {
     const ip = `2001:db8:1:2::${(i + 1).toString(16)}`;
     const response = await h.send(quotaRequest('courtlistener', { session: token, ip }));
@@ -328,9 +335,13 @@ test('one IPv6 /64 is one visitor: rotating addresses inside it does not multipl
     await h.send(quotaRequest('courtlistener', { session: token, ip: '2001:db8:1:2:ffff::1' })),
     'quota_reached',
   );
-  // Another /64 is another visitor.
+  const ip = '2001:db8:1:3::1';
+  await expectError(
+    await h.send(quotaRequest('courtlistener', { session: token, ip })),
+    'session_invalid',
+  );
   const other = await h.send(
-    quotaRequest('courtlistener', { session: token, ip: '2001:db8:1:3::1' }),
+    quotaRequest('courtlistener', { session: await session(NOW, ip), ip }),
   );
   expect(other.status).toBe(200);
 });
