@@ -12,6 +12,8 @@ export interface Violation {
 
 // Block mapping keys can be quoted, including when the key starts a step.
 const USES = /^\s*(?:-\s+)?(?:uses|'uses'|"uses")\s*:\s*['"]?([^'"\s#]+)['"]?/;
+const PR_TARGET = /^\s*(?:pull_request_target|'pull_request_target'|"pull_request_target")\s*:/;
+const HEAD_REF = /^\s*(?:ref|'ref'|"ref")\s*:.*head/i;
 const SHA_PIN = /@[0-9a-f]{40}$/;
 
 /** `uses:` references that need no pin: same-repository actions and workflows (`./` or `$/`) and Docker images. */
@@ -30,7 +32,7 @@ function isExempt(reference: string): boolean {
 export function checkWorkflowText(file: string, text: string): Violation[] {
   const violations: Violation[] = [];
   const lines = text.split('\n').map((line) => line.replace(/\r$/, ''));
-  const prTarget = lines.some((line) => /^\s*pull_request_target\s*:/.test(line));
+  const prTarget = lines.some((line) => PR_TARGET.test(line));
 
   lines.forEach((line, index) => {
     const match = USES.exec(line);
@@ -44,7 +46,7 @@ export function checkWorkflowText(file: string, text: string): Violation[] {
       for (let next = index + 1; next < lines.length; next++) {
         const candidate = lines[next] ?? '';
         if (USES.test(candidate)) break;
-        if (/^\s*ref:\s*.*head/i.test(candidate)) {
+        if (HEAD_REF.test(candidate)) {
           violations.push({
             file,
             line: next + 1,
