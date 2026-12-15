@@ -90,7 +90,11 @@ export function projectSummary(project: ProjectEntry) {
   return (
     project.hub?.tagline ??
     (project.description?.trim() || null) ??
-    readmeIntro(project, '').at(0)?.split('. ').at(0)?.replace(/\.?$/, '.') ??
+    readmeIntro(project, '')
+      .at(0)
+      ?.split('. ')
+      .at(0)
+      ?.replace(/(?<![.!?])$/, '.') ??
     'Source code and project information for ' + project.name + '.'
   );
 }

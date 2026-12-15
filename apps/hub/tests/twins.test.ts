@@ -188,8 +188,12 @@ test('the projects twin links each project and repository', () => {
   expect(md).toContain('HTML version: https://the40thieves.dev/projects/');
   expect(md).toContain('## Projects\n\n- [aetheris-rs]');
   for (const entry of entries) {
-    expect(md).toContain(`[${entry.name}](https://the40thieves.dev/${entry.slug}.md)`);
-    expect(md).toContain('repository: ' + entry.url);
+    const row = md
+      .split('\n')
+      .find((line) =>
+        line.includes('[' + entry.name + '](https://the40thieves.dev/' + entry.slug + '.md)'),
+      );
+    expect(row).toContain('repository: ' + entry.url + ')');
   }
   expect(md).not.toContain('## Also on GitHub');
 });
@@ -207,7 +211,9 @@ test('changelogTwin renders every post with its date, project twin link and body
     }
   }
   expect(md).toContain('The deploy commits `profile/README.md` only when it changed.');
-  expect(changelogTwin([], listed, build)).toContain('Nothing here yet.');
+  expect(changelogTwin([], listed, build)).toContain(
+    'No entries yet. [Browse the latest releases](https://the40thieves.dev/#releases)',
+  );
 });
 
 test('agentsMd is generated from the manifest and names every surface and project', () => {

@@ -110,9 +110,9 @@ const repositoryNodeSchema = z.object({
   description: z.string().nullable(),
   url: z.url(),
   homepageUrl: z.string().nullable(),
-  primaryLanguage: z.object({ name: z.string() }).nullable().optional(),
-  hasIssuesEnabled: z.boolean().optional(),
-  hasDiscussionsEnabled: z.boolean().optional(),
+  primaryLanguage: z.object({ name: z.string() }).nullable(),
+  hasIssuesEnabled: z.boolean(),
+  hasDiscussionsEnabled: z.boolean(),
   stargazerCount: z.number().int().nonnegative(),
   licenseInfo: z.object({ spdxId: z.string().nullable() }).nullable(),
   repositoryTopics: z.object({
@@ -132,11 +132,9 @@ const repositoryNodeSchema = z.object({
       description: z.string().nullable(),
       url: z.url(),
       isPrerelease: z.boolean(),
-      releaseAssets: z
-        .object({
-          nodes: z.array(z.object({ name: z.string(), downloadUrl: z.string(), size: z.number() })),
-        })
-        .optional(),
+      releaseAssets: z.object({
+        nodes: z.array(z.object({ name: z.string(), downloadUrl: z.string(), size: z.number() })),
+      }),
     })
     .nullable(),
   readme: blob,
@@ -249,7 +247,7 @@ function entryFor(node: RepositoryNode, overrides: HubOverrides, fetchedAt: stri
     // GitHub can return signatures and source maps before the actual packages.
     // Keep the direct list short and link to the complete release for verification files.
     downloads:
-      node.latestRelease?.releaseAssets?.nodes
+      node.latestRelease?.releaseAssets.nodes
         .filter(
           ({ name }) =>
             !/(?:\.(?:sigstore\.json|sig|asc|map|sha256|sha512)|SHA(?:256|512)SUMS(?:\.txt)?)$/i.test(

@@ -45,8 +45,12 @@ const gallery = data.gallery ?? [];
                   srcset={imageSources(item, i === 0 ? 1800 : 1200)}
                   sizes={
                     i === 0 || (i === gallery.length - 1 && i % 2 === 1)
-                      ? '(max-width: 960px) 94vw, 900px'
-                      : '(max-width: 640px) 94vw, (max-width: 960px) 46vw, 440px'
+                      ? split
+                        ? '(max-width: 800px) 94vw, min(46vw, 600px)'
+                        : '(max-width: 960px) 94vw, 900px'
+                      : split
+                        ? '(max-width: 640px) 94vw, (max-width: 800px) 46vw, min(22vw, 290px)'
+                        : '(max-width: 640px) 94vw, (max-width: 960px) 46vw, 440px'
                   }
                   width={item.width ?? undefined}
                   height={item.height ?? undefined}

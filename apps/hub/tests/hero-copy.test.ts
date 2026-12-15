@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { heroCopy } from '../src/lib/hero-copy.ts';
 
 test.each([
+  ['É. Zola wrote it. Full text.', 'É. Zola wrote it.', 'Full text.'],
   [
     'Link notes, e.g. French press. Find them later.',
     'Link notes, e.g. French press.',

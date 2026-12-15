@@ -21,7 +21,7 @@ const stories = (await getCollection('changelog'))
   .slice(0, 3);
 const jsonLd = siteLd(entries, __BUILD_INFO__);
 const listed = catalog(entries);
-const releases = listed
+const releases = entries
   .flatMap((entry) => (entry.release ? [{ project: entry, release: entry.release }] : []))
   .sort((a, b) => b.release.published_at.localeCompare(a.release.published_at))
   .slice(0, 5);

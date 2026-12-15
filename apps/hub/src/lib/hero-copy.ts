@@ -11,7 +11,7 @@ export function heroCopy(introduction: string) {
   const sentences = new Intl.Segmenter('en', { granularity: 'sentence' });
   for (const { segment, index } of sentences.segment(text)) {
     if (
-      /(?:^|[\s(])(?:[a-z]\.|mr\.|mrs\.|ms\.|dr\.|prof\.|vs\.|fig\.|no\.|(?:[a-z]\.){2,})$/i.test(
+      /(?:^|[\s(])(?:\p{L}\.|mr\.|mrs\.|ms\.|dr\.|prof\.|vs\.|fig\.|no\.|(?:\p{L}\.){2,})$/iu.test(
         segment.trimEnd(),
       )
     )

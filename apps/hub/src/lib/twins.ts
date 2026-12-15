@@ -314,7 +314,7 @@ export function indexTwin(
   const site = build.site;
   const sorted = [...entries].sort((a, b) => a.slug.localeCompare(b.slug));
   const listed = catalog(sorted);
-  const releases = listed
+  const releases = sorted
     .flatMap((entry) => (entry.release ? [{ entry, release: entry.release }] : []))
     .sort((a, b) => b.release.published_at.localeCompare(a.release.published_at))
     .slice(0, 5);
@@ -412,13 +412,14 @@ export function changelogTwin(
   const lines = [
     '# Changelog',
     '',
-    'What changed on this site and in the tools, written by hand. Release notes stay in the feed.',
+    'I write about changes to this site and the tools I build here.',
     '',
     `HTML version: ${site}/changelog/`,
     `Releases feed: ${site}/releases.xml`,
     '',
   ];
-  if (sorted.length === 0) lines.push('Nothing here yet.', '');
+  if (sorted.length === 0)
+    lines.push('No entries yet. [Browse the latest releases](' + site + '/#releases)', '');
   for (const post of sorted) {
     const about =
       post.project && listed.has(post.project)

@@ -93,12 +93,7 @@ const { cover = false } = Astro.props;
       opacity: 0.34;
     }
   }
-  @media (prefers-reduced-transparency: reduce) {
-    .light-field {
-      background: none;
-    }
-  }
-  @media (forced-colors: active) {
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
     .light-field {
       display: none;
     }

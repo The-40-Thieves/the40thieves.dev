@@ -2,7 +2,7 @@
 
 ## Brand and layout
 
-The homepage at `/` introduces The 40 Thieves as one developer’s open-source work. Use the Veil Stacked logo in the hero and write in the first person singular. The homepage lists repository names and the directory at `/projects/` adds descriptions and a filter. Both views use the same alphabetical [catalog](../apps/hub/src/lib/catalog.ts) and give every repository equal visual weight. Each public repository has its own page for demos, documentation, available installs and releases. When hub metadata is absent, use repository facts and the README introduction. Honor explicit opt-outs and the hub-exclude topic.
+The homepage at `/` introduces The 40 Thieves as one developer’s open-source work. Use the Veil Stacked logo in the hero and write in the first person singular. The homepage lists repository names and the directory at `/projects/` adds descriptions and a filter. Both views use the same alphabetical [catalog](../apps/hub/src/lib/catalog.ts) and give every repository equal visual weight. Each eligible listed public repository has its own page for demos, documentation, available installs and releases. When hub metadata is absent, use repository facts and the README introduction. Honor explicit opt-outs and the hub-exclude topic.
 
 Use the joined wordmark in the header and footer. Both reuse the same [brand asset](../apps/hub/public/brand/Joined-Wordmark-Ivory.svg) with theme-aware contrast. Reserve the stacked Veil for the homepage. Separate sections with thin gold rules. Use the bookmarked note, open book and swatches to connect each destination to its content. Use Thieves Incised for display headings, Inter for controls and reading, and monospace for commands and short metadata.
 

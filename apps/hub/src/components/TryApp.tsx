@@ -480,7 +480,8 @@ export default function TryApp() {
         </form>
         <details className="research-options" ref={keys}>
           <summary>
-            Optional keys <span>{llmKey || coreKey ? 'Keys added' : 'CORE & cited answers'}</span>
+            Optional keys{' '}
+            <span>{llmKey.trim() || coreKey.trim() ? 'Keys added' : 'CORE & cited answers'}</span>
           </summary>
           <fieldset disabled={!keysReady} aria-label="Your keys" className="min-w-0">
             <p className="mt-2 text-sm text-ink/80">

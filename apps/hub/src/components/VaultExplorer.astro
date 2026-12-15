@@ -58,9 +58,6 @@ const notes = [
     const detail = dialog.querySelector<HTMLElement>('#topic-detail')!;
     const controls = dialog.querySelectorAll<HTMLButtonElement>('[data-zoom]');
     const loadGraph = () => import('../scripts/vault-graph.ts');
-    const warm = () => {
-      void loadGraph().catch(() => {});
-    };
     function preview() {
       if (network.getAttribute('aria-busy') === 'true') {
         const selected = topics.selectedOptions[0];
@@ -68,14 +65,9 @@ const notes = [
       }
     }
     topics.addEventListener('change', preview);
-    const sample = dialog.closest('.memory');
-    sample?.addEventListener('vault-recall', warm, { once: true });
-    sample?.querySelector('input[value="Graph"]')?.addEventListener('change', warm, { once: true });
     let pending = false;
     for (const trigger of document.querySelectorAll<HTMLButtonElement>('[data-vault-topic]')) {
       trigger.hidden = false;
-      trigger.addEventListener('focus', warm, { once: true });
-      trigger.addEventListener('pointerenter', warm, { once: true });
       trigger.addEventListener('click', async () => {
         const topic = Array.from(topics.options).find(
           (option) => option.text === trigger.dataset.vaultTopic,
@@ -99,7 +91,7 @@ const notes = [
           }
         } catch {
           dialog.querySelector('#topic-detail')!.textContent =
-            'The graph could not load. Close and reopen to retry.';
+            'The graph could not load. Reload the page to try again.';
         } finally {
           network.removeAttribute('aria-busy');
           pending = false;
