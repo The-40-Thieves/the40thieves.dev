@@ -1,18 +1,15 @@
 ---
 import VaultMap from './VaultMap.astro';
 import VaultExplorer from './VaultExplorer.astro';
-interface Props {
-  featured?: boolean;
-}
-const { featured = false } = Astro.props;
 
 /** A local, read-only example based on Reliquary's two-session memory demo. */
 const views = ['Graph', 'Note', 'Recall'];
+const excerpt = 'Pour over provides more flavor clarity than French press.';
 const source =
   'https://github.com/The-40-Thieves/reliquary-tc/blob/main/docs/public/demo/memory-two-sessions-storyboard.svg';
 ---
 
-<fieldset class:list={['memory', { featured }]}>
+<fieldset id="sample-vault" tabindex="-1" class="memory instrument">
   <legend class="sr-only">Reliquary memory demo</legend>
   <div class="toolbar">
     <span class="name">
@@ -40,36 +37,221 @@ const source =
   </div>
   <div class="preview">
     <div class="graph">
-      <VaultMap />
+      <VaultMap detailed />
     </div>
     <div class="note">
       <small>Session 01 · Saved note</small>
-      <strong>Coffee Brewing Methods</strong>
-      <p>Pour over provides more flavor clarity than French press.</p>
-      <span>Linked to [[Tea Brewing Methods]]</span>
+      <strong data-title>Coffee Brewing Methods</strong>
+      <p data-excerpt>{excerpt}</p>
+      <span data-link>Linked to [[Tea Brewing Methods]]</span>
     </div>
     <div class="recall">
-      <small>Session 02 · New conversation</small>
-      <strong>Find my notes on French press</strong>
-      <code>search_text("French press")</code>
-      <p>
-        1 match in <b>Coffee Brewing Methods</b>
-      </p>
+      <div class="request">
+        <small>Session 02 · New conversation</small>
+        <div class="query">
+          Find my notes on
+          <select aria-label="Sample search term" disabled>
+            <option data-key="french-press">French press</option>
+            <option data-key="pour-over">pour over</option>
+            <option data-key="vault-search">Vault search</option>
+            <option data-key="cold-brew">cold brew</option>
+          </select>
+        </div>
+      </div>
+      <code data-search>search_text("French press")</code>
+      <div class="result" aria-live="polite">
+        <div data-found>
+          <strong data-title>Coffee Brewing Methods</strong>
+          <p data-excerpt>{excerpt}</p>
+        </div>
+        <div data-missing hidden>
+          <strong>No match in this sample</strong>
+          <p>Try French press or pour over, or check the saved note.</p>
+        </div>
+      </div>
     </div>
   </div>
+
+  <div class="graph">
+    <p class="match-info" hidden></p>
+  </div>
+
   <div class="caption">
-    <div class="graph">
-      <VaultExplorer />
-    </div>
+    <VaultExplorer />
+    <button type="button" class="recall jump" hidden>
+      View saved note →
+    </button>
     <span class="note">The vault keeps the original file.</span>
-    <span class="recall">A new session finds the same note.</span>
-    <a href={source}>
+
+    <a data-history-link hidden href="/agent-graph/#demo">
+      Trace search.ts →
+    </a>
+
+    <a data-source-link href={source}>
       Source <span aria-hidden="true">↗</span>
     </a>
   </div>
 </fieldset>
 
+<script>
+  for (const sample of document.querySelectorAll<HTMLElement>('.memory')) {
+    const terms = sample.querySelector('select');
+    if (!terms) continue;
+    const hero = sample.closest('.hero');
+    const unlock = hero?.querySelector<HTMLButtonElement>('.unlock');
+    const info = sample.querySelector<HTMLElement>('.match-info');
+    const graph = sample.querySelector<HTMLButtonElement>('#open-graph');
+    const command = sample.querySelector('[data-search]');
+    const excerpts = sample.querySelectorAll('[data-excerpt]');
+    const edges = sample.querySelectorAll<SVGPathElement>('[data-term]');
+    const brewing = excerpts[0].textContent;
+    const topics = sample.querySelectorAll<HTMLOptionElement>('#topic option');
+    const original = Array.from(topics, (option) => [
+      option.text,
+      option.dataset.description ?? '',
+    ]);
+    const project = [
+      ['Search design', 'Use prefix matching so partial titles work as you type.'],
+      ['Search tests', 'Verify short prefixes and mixed-case titles.'],
+      ['Agent history', 'Follow the implementation in search.ts.'],
+      ['Vault search', 'Find a note before you finish typing its title.'],
+      ['Prefix matching', 'The decision saved in the vault.'],
+      ['Partial titles', 'Test queries with the first few letters of a title.'],
+      ['Mixed case', 'Verify a match regardless of capitalization.'],
+    ];
+    const map = sample.querySelector<SVGElement>('.map svg')!;
+    const mapLabel = map.getAttribute('aria-label')!;
+    const pins = sample.querySelectorAll<HTMLButtonElement>('.map button');
+    const link = sample.querySelector<HTMLElement>('[data-link]')!;
+    const source = sample.querySelector<HTMLElement>('[data-source-link]')!;
+    let title = original[0][0];
+    function showVault(developer: boolean) {
+      const notes = developer ? project : original;
+      title = notes[0][0];
+      sample.querySelectorAll('[data-title], .seed').forEach((el) => {
+        el.textContent = title;
+      });
+      source.hidden = developer;
+      const historyLink = sample.querySelector<HTMLElement>('[data-history-link]');
+      if (historyLink) historyLink.hidden = !developer;
+      link.textContent = 'Linked to [[' + notes[1][0] + ']]';
+      map.setAttribute(
+        'aria-label',
+        developer
+          ? 'Search design connects Vault search and Prefix matching to Agent history and Search tests.'
+          : mapLabel,
+      );
+      topics.forEach((option, i) => {
+        option.text = notes[i][0];
+        option.dataset.description = notes[i][1];
+      });
+      const labels = [3, 4, 2, 1, 0].map((i) => notes[i][0]);
+      pins.forEach((pin, i) => {
+        pin.dataset.vaultTopic = labels[i];
+        pin.setAttribute('aria-label', 'Explore ' + labels[i]);
+      });
+      map.querySelectorAll('.pins > g').forEach((pin, i) => {
+        pin.querySelector('text')!.textContent = labels[i];
+        const narrow = pin.querySelector('.narrow');
+        if (narrow) {
+          const split = labels[i].lastIndexOf(' ');
+          narrow.firstChild!.textContent = labels[i].slice(0, split);
+          narrow.querySelector('tspan')!.textContent = labels[i].slice(split + 1);
+        }
+      });
+      edges.forEach((edge, i) => {
+        edge.dataset.term = labels[i].toLowerCase();
+      });
+    }
+    const found = sample.querySelector<HTMLElement>('[data-found]')!;
+    const missing = sample.querySelector<HTMLElement>('[data-missing]')!;
+    function highlight(term: string) {
+      const developer = term === 'Vault search';
+      if (developer !== (title === project[0][0])) showVault(developer);
+      const sentence = developer
+        ? 'Vault search uses prefix matching so partial titles work as you type.'
+        : brewing;
+      if (command) command.textContent = 'search_text(' + JSON.stringify(term) + ')';
+      const index = sentence.toLowerCase().indexOf(term.toLowerCase());
+      found.hidden = index < 0;
+      missing.hidden = !found.hidden;
+      for (const edge of edges) {
+        edge.classList.toggle('matched', edge.dataset.term === term.toLowerCase());
+      }
+      for (const excerpt of excerpts) {
+        excerpt.textContent = sentence;
+        if (index < 0) continue;
+        const match = document.createElement('mark');
+        match.textContent = sentence.slice(index, index + term.length);
+        excerpt.replaceChildren(
+          sentence.slice(0, index),
+          match,
+          sentence.slice(index + term.length),
+        );
+      }
+    }
+    // Only named examples are passed between pages. The fragment stays client-side.
+    const linkedOption = () =>
+      Array.from(terms.options).find((option) => location.hash === '#sample-' + option.dataset.key);
+    const syncTopic = () => {
+      const choice = terms.selectedOptions[0];
+      const key = choice.dataset.key;
+      const topic = found.hidden ? title : choice.text[0].toUpperCase() + choice.text.slice(1);
+      if (unlock) unlock.dataset.vaultTopic = topic;
+      if (graph) graph.dataset.vaultTopic = topic;
+      if (key && linkedOption() && location.hash !== '#sample-' + key) {
+        history.replaceState(history.state, '', '#sample-' + key);
+      }
+      if (info) {
+        info.hidden = found.hidden;
+        info.textContent = found.hidden ? '' : '“' + topic + '” found in ' + title;
+      }
+    };
+    const restoreExample = () => {
+      const option = linkedOption();
+      if (!option) return;
+      terms.value = option.value;
+      highlight(option.value);
+      const view = found.hidden ? 'Recall' : 'Graph';
+      sample.querySelector<HTMLInputElement>('input[value="' + view + '"]')!.checked = true;
+      syncTopic();
+    };
+    terms.disabled = false;
+    sample.addEventListener('change', (event) => {
+      sample.classList.add('engaged');
+      if (event.target !== terms) return;
+      highlight(terms.value);
+      syncTopic();
+      if (!found.hidden) {
+        sample.dispatchEvent(new CustomEvent('vault-recall', { bubbles: true }));
+      }
+    });
+    highlight(terms.value);
+    const showExample = () => {
+      restoreExample();
+      if (linkedOption()) sample.scrollIntoView({ block: 'start', behavior: 'instant' });
+    };
+    showExample();
+    window.addEventListener('hashchange', showExample);
+    window.addEventListener('pageshow', () => {
+      highlight(terms.value);
+      if (terms.selectedIndex !== 0) syncTopic();
+    });
+    const jump = sample.querySelector<HTMLButtonElement>('.jump')!;
+    jump.hidden = false;
+    jump.addEventListener('click', () => {
+      sample.classList.add('engaged');
+      const note = sample.querySelector<HTMLInputElement>('input[value="Note"]')!;
+      note.checked = true;
+      note.focus();
+    });
+  }
+</script>
 <style>
+  .memory [data-history-link][hidden],
+  .memory [data-source-link][hidden] {
+    display: none;
+  }
   .memory {
     --canvas: var(--ui-panel);
     min-width: 0;
@@ -108,14 +290,21 @@ const source =
   label {
     padding: var(--space-9) var(--space-12);
     cursor: pointer;
-    border-radius: 5px;
+    position: relative;
   }
   label:hover {
     color: var(--color-ink);
   }
   label:has(:checked) {
-    background: var(--surface);
     color: var(--accent);
+  }
+  label:has(:checked)::after {
+    content: '';
+    position: absolute;
+    inset-inline: var(--space-9);
+    bottom: var(--space-4);
+    height: 2px;
+    background: var(--red);
   }
   label:has(:focus-visible) {
     outline: 2px solid var(--accent);
@@ -161,87 +350,130 @@ const source =
     color: var(--nav-text);
     padding-block: var(--space-3);
   }
+  .memory:not(:has([value='Graph']:checked)) :global(#open-graph),
   .memory:not(:has([value='Graph']:checked)) .graph,
   .memory:not(:has([value='Note']:checked)) .note,
   .memory:not(:has([value='Recall']:checked)) .recall {
     display: none;
   }
-  .featured {
-    --canvas: var(--header);
-    background: transparent;
-    border: 0;
-    position: relative;
+  .match-info {
+    color: var(--accent);
+    font: var(--type-12)/1.5 var(--code-family);
+    border-top: 1px solid var(--line);
+    padding: var(--space-10) var(--space-memory-inset);
   }
-  .featured .toolbar,
-  .featured .caption {
-    padding: var(--space-6) 0;
-    border-color: var(--control-line);
+  .engaged .preview :is(.recall, .note, .graph) {
+    animation: read-in var(--motion-note) ease-out;
   }
-  .featured .toolbar {
-    padding-top: 0;
+  .memory :global(mark) {
+    color: var(--color-ink);
+    background: linear-gradient(color-mix(in srgb, var(--accent) 24%, transparent) 0 0) left / 100%
+      100% no-repeat;
+    border-bottom: 1px solid var(--accent);
   }
-  .featured .caption {
-    padding-bottom: 0;
-    min-height: 48px;
+  .engaged :global(mark) {
+    animation: highlight-match var(--motion-dial) ease-out;
   }
-  .featured .name {
-    gap: var(--space-10);
+  @keyframes highlight-match {
+    from {
+      background-size: 0 100%;
+    }
   }
-  .featured .views {
-    margin-right: calc(-1 * var(--space-8));
-    gap: var(--space-6);
+  .query {
+    display: flex;
+    gap: var(--space-8);
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: var(--space-4);
   }
-  .featured label {
-    position: relative;
-    background: transparent;
-    font-weight: 500;
-    padding-inline: var(--space-8);
-    transition: color var(--ui-fast) ease;
+  select {
+    min-height: 44px;
+    background: var(--surface);
+    color: var(--color-ink);
+    font-weight: 550;
+    border: 1px solid var(--field-border);
+    border-radius: 6px;
+    padding: var(--space-6) var(--space-8);
+    cursor: pointer;
   }
-  .featured label::after {
-    content: '';
-    position: absolute;
-    inset: auto 6px -7px;
-    height: 2px;
-    background: var(--accent);
-    transform: scaleX(0);
-    transition: transform var(--motion-control) ease;
+  .jump {
+    color: var(--accent);
+    font-weight: 600;
+    min-height: 44px;
   }
-  .featured label:has(:checked)::after {
-    transform: scaleX(1);
+  .jump:hover {
+    text-decoration: underline;
   }
-  .featured .preview {
+
+  .instrument {
+    --canvas: color-mix(in srgb, var(--header) 85%, var(--surface));
     position: relative;
     isolation: isolate;
+    background: var(--canvas);
+    border-radius: 2px;
+    border-block-color: var(--sand-ink);
   }
-  .featured .preview::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 0 -15%;
+  .instrument .preview .graph {
+    contain: paint;
+  }
+  .instrument .toolbar,
+  .instrument .caption {
+    gap: var(--space-8);
+    flex-wrap: wrap;
+    padding-block: var(--space-10);
+  }
+  .instrument .name {
+    font-size: var(--type-15);
+    letter-spacing: -0.015em;
+  }
+  .instrument .name svg {
+    color: var(--accent);
+  }
+  .instrument label {
+    font-weight: 550;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .instrument .preview {
+    min-height: max(260px, 61cqi);
     background: radial-gradient(
-        color-mix(in srgb, var(--muted) 24%, transparent) 0.75px,
+      circle at 50% 46%,
+      color-mix(in srgb, var(--dial-ink) 6%, transparent),
+      transparent 67%
+    );
+  }
+  .instrument .preview .graph {
+    background: radial-gradient(
+        color-mix(in srgb, var(--dial-ink) 25%, transparent) 0.8px,
         transparent 1px
       )
-      center / 18px 18px;
-    mask-image: radial-gradient(ellipse, var(--mask-opaque) 38%, transparent 74%);
+      center / 13px 13px;
   }
-  .featured .preview .graph {
-    background: none;
+  .instrument .caption {
+    min-height: 66px;
   }
-  .featured .preview :is(.note, .recall) {
-    border-left: 2px solid var(--red);
-    margin: var(--space-memory-inset);
-    padding-block: var(--space-12);
-    animation: read-in var(--motion-note) ease-out;
+  .instrument .caption a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-6);
+  }
+  .instrument .preview .result p {
+    margin-top: var(--space-6);
+  }
+  .instrument .preview code {
+    overflow-wrap: anywhere;
   }
   @keyframes read-in {
     from {
-      opacity: 0.2;
-      transform: translateY(6px);
+      transform: translateY(4px);
     }
   }
-  @container (max-width: 420px) {
+  @container (max-width:420px) {
+    .instrument .name {
+      font-size: var(--type-13);
+    }
     .name svg {
       display: none;
     }
@@ -251,11 +483,6 @@ const source =
     }
     label {
       padding: var(--space-12) var(--space-7);
-    }
-    .featured .preview :is(.note, .recall) {
-      margin: 0;
-      padding-inline: var(--space-memory-featured);
-      gap: var(--space-9);
     }
     .preview :is(.note, .recall) {
       overflow-wrap: anywhere;

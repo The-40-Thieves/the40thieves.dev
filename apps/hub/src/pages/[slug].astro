@@ -1,9 +1,21 @@
 ---
+import VaultDial from '../components/VaultDial.astro';
+import VaultNote from '../components/VaultNote.astro';
+import {
+  externalHomepage,
+  githubLinks,
+  projectName,
+  projectSummary,
+  readmeIntro,
+} from '../lib/catalog.ts';
+import DecisionTrail from '../components/DecisionTrail.astro';
+import ProjectPlate from '../components/ProjectPlate.astro';
 import { hubProvenance } from '@the40thieves/manifest';
 import { INSTALL_CLIENTS, type ProjectEntry } from '@the40thieves/schemas';
 import { getCollection } from 'astro:content';
 
 import InstallTabs from '../components/InstallTabs.tsx';
+import ReliquaryHero from '../components/ReliquaryHero.astro';
 import ProjectDemo from '../components/ProjectDemo.astro';
 import Showcase from '../components/Showcase.astro';
 import Provenance from '../components/Provenance.astro';
@@ -15,7 +27,7 @@ import { renderReleaseNotes } from '../lib/markdown.ts';
 export async function getStaticPaths() {
   const entries = await getCollection('projects');
   return entries
-    .filter((entry) => entry.data.listed && entry.data.hub)
+    .filter((entry) => entry.data.listed)
     .map((entry) => ({ params: { slug: entry.data.slug }, props: { project: entry.data } }));
 }
 
@@ -30,25 +42,27 @@ const posts = (await getCollection('changelog'))
   .filter((p) => p.project === project.slug)
   .sort((a, b) => b.published_at.localeCompare(a.published_at))
   .slice(0, 4);
+const detail = project.slug === 'reliquary-tc';
+const workflow = (await getCollection('projects')).map((entry) => entry.data);
+const hasTrail = ['agent-graph', 'reliquary-tc', 'caravanserai'].every((slug) =>
+  workflow.some((p) => p.slug === slug && p.listed),
+);
 const hasDemo = [
+  'caravanserai',
   'reliquary-tc',
   'agent-graph',
   'alexandria-mcp',
   'audio-forge',
   'codecalc',
 ].includes(project.slug);
-const title =
-  project.slug === 'reliquary-tc'
-    ? 'Reliquary-TC'
-    : project.slug === 'agent-graph'
-      ? 'Agent Graph'
-      : project.name;
+const title = projectName(project);
 const hub = project.hub;
-if (!hub) throw new Error(`${project.name} has no hub data`);
+const summary = showcase?.summary ?? projectSummary(project);
+const intro = hub ? [] : readmeIntro(project, summary);
 const build = __BUILD_INFO__;
 const source = hubProvenance(project, build);
 const notes = renderReleaseNotes(project.release?.body ?? null);
-const docsSource = hub.docs
+const docsSource = hub?.docs
   ? `${project.url}/tree/${project.default_branch}/${hub.docs.replace(/\/$/, '')}`
   : null;
 // The docs published on the hub (P2-07) once the repo's docs-deploy workflow runs; the
@@ -58,158 +72,414 @@ const guides = projectGuides(
   (await getCollection('guides')).map((e) => e.data),
 );
 const published =
-  hub.docs_url ?? guides.overview?.href ?? (hub.docs_site ? `/${project.slug}/docs/` : null);
+  hub?.docs_url ?? guides.overview?.href ?? (hub?.docs_site ? `/${project.slug}/docs/` : null);
 const docsUrl = published ?? docsSource;
-// A repo whose homepage is the hub or its own published docs gets no separate Homepage link.
-const sameUrl = (a: string, b: string | null) => a.replace(/\/$/, '') === b?.replace(/\/$/, '');
-const homepage =
-  project.homepage &&
-  !sameUrl(project.homepage, build.site) &&
-  !sameUrl(project.homepage, published && new URL(published, build.site).href)
-    ? project.homepage
-    : null;
+const { activity } = project;
+const checkLabels = {
+  SUCCESS: 'Checks passed',
+  FAILURE: 'Checks failed',
+  ERROR: 'Check error',
+  EXPECTED: 'Awaiting checks',
+  PENDING: 'Checks pending',
+};
+const homepage = externalHomepage(project, build.site, published);
 const day = (iso: string) => iso.slice(0, 10);
 const installs = INSTALL_CLIENTS.flatMap((client) => {
-  const snippet = hub.install[client];
+  const snippet = hub?.install[client];
   return snippet ? [{ client, snippet }] : [];
 });
 ---
 
 <Base
+  project
+  wide
   title={`${title} | The 40 Thieves`}
-  description={showcase?.summary ?? hub.tagline}
+  description={summary}
   seo={showcase?.seo}
   fallbackImage={showcase?.gallery?.find((item) => item.kind === 'image')}
   jsonLd={projectLd(project, build)}
 >
-  <p class="project-trail">
-    <a href="/#projects">← Projects</a>
-    {project.release && <a href="#release">{project.release.tag} ↓</a>}
-  </p>
-  <h1 class="mt-4 text-4xl font-semibold tracking-tight">{title}</h1>
-  <p class="mt-4 text-lg text-ink/80">{showcase?.summary ?? hub.tagline}</p>
-  <nav class="sections" aria-label="Project sections">
-    {hasDemo && <a href="#demo">Demo</a>}
-    {showcase?.body?.length || showcase?.gallery?.length ? <a href="#showcase">Showcase</a> : null}
-    <a href="#claim">Measured</a>
-    <a href="#install">Install</a>
-    <a href="#links">Links</a>
-    {project.release && <a href="#release">Release</a>}
-    {posts.length > 0 && <a href="#updates">Updates</a>}
-  </nav>
-  {hasDemo && (
-    <div id="demo">
-      <ProjectDemo slug={project.slug} />
-    </div>
+  {detail && (
+    <ReliquaryHero project={project} introduction={summary} docsUrl={docsUrl}>
+      <VaultDial />
+      <div slot="demo" class="shell vault-sample" id="demo">
+        <div class="sample-intro">
+          <div class="note-art">
+            <VaultNote />
+          </div>
+          <h2>Sample vault</h2>
+          <p>See the connections between notes, or choose Recall to search for a saved decision.</p>
+          <a href="#sample-vault-search">Try the vault search example →</a>
+        </div>
+        <ProjectDemo slug={project.slug} handoff={hasTrail} />
+      </div>
+    </ReliquaryHero>
   )}
-
-  {showcase && <Showcase data={showcase} />}
-  <section aria-labelledby="claim" class="mt-10">
-    <h2 class="text-xl font-semibold" id="claim">
-      Measured
-    </h2>
-    <p class="mt-2">
-      {hub.claim.text}{' '}
-      <span class="text-ink/70">
-        <a class="underline underline-offset-2" href={hub.claim.source} rel="noopener">
-          Source
-        </a>
-        {' · '}
-        {hub.claim.measured_on}
-      </span>
-    </p>
-  </section>
-
-  <section aria-labelledby="install" class="mt-10">
-    <h2 class="text-xl font-semibold" id="install">
-      Install
-    </h2>
-    <InstallTabs client:load installs={installs} />
-    {guides.links.length > 0 && (
-      <nav class="guides" aria-label="Documentation">
-        {guides.links.map(({ href, title }) => (
-          <a href={href}>
-            {title} <span aria-hidden="true">↗</span>
-          </a>
-        ))}
-      </nav>
+  <div data-product={project.slug} class:list={['shell', detail ? 'product' : 'page-content']}>
+    {!detail && (
+      <>
+        <ProjectPlate slug={project.slug} />
+        <p class="project-trail">
+          <a href="/projects/">← Projects</a>
+          {project.release && <a href="#release">{project.release.tag} ↓</a>}
+        </p>
+        <h1 class="mt-4 text-4xl font-semibold tracking-tight">{title}</h1>
+        <p class="mt-4 text-lg text-ink/80">{summary}</p>
+      </>
     )}
-  </section>
+    <nav class="sections" aria-label="Project sections">
+      {hasDemo && <a href="#demo">Demo</a>}
+      {showcase?.body?.length || showcase?.gallery?.length ? (
+        <a href="#showcase">{detail ? 'How it works' : 'Showcase'}</a>
+      ) : null}
+      {hub && <a href="#claim">Measured</a>}
+      {installs.length > 0 && <a href="#install">Install</a>}
+      {!hub && <a href="#overview">Overview</a>}
+      <a href="#links">Links</a>
+      {project.release && <a href="#release">Release</a>}
+      {posts.length > 0 && <a href="#updates">Updates</a>}
+    </nav>
+    {hasDemo && !detail && (
+      <div id="demo">
+        <ProjectDemo slug={project.slug} handoff={hasTrail} />
+      </div>
+    )}
 
-  {posts.length > 0 && (
-    <section class="mt-10" aria-labelledby="updates">
-      <h2 class="text-xl font-semibold" id="updates">
-        Project updates
-      </h2>
-      <ul>
-        {posts.map((post) => (
-          <li class="mt-4">
-            <span class="panel-label">
-              {post.category ?? 'Update'} · {day(post.published_at)}
-            </span>
-            <a class="block underline underline-offset-4" href={'/changelog/#' + post.slug}>
-              {post.title}
+    {hasTrail && detail && <DecisionTrail step={1} />}
+    {hasTrail && project.slug === 'agent-graph' && <DecisionTrail step={2} />}
+    {hasTrail && project.slug === 'caravanserai' && <DecisionTrail step={3} />}
+    {!hub && (
+      <section class="mt-10" aria-labelledby="overview">
+        <h2 id="overview" class="text-xl font-semibold">
+          Overview
+        </h2>
+        {intro.map((line) => (
+          <p class="mt-4">{line}</p>
+        ))}
+        <dl class="repo-facts">
+          <div>
+            <dt>Default branch</dt>
+            <dd>{project.default_branch}</dd>
+          </div>
+          <div>
+            <dt>Latest commit</dt>
+            <dd>
+              <a href={project.url + '/commit/' + project.head.sha}>
+                {day(project.head.committed_at)} · {project.head.sha.slice(0, 7)} ↗
+              </a>
+            </dd>
+          </div>
+          {project.license && (
+            <div>
+              <dt>License</dt>
+              <dd>{project.license}</dd>
+            </div>
+          )}
+          {project.taxonomy.length > 0 && (
+            <div>
+              <dt>Topics</dt>
+              <dd>{project.taxonomy.join(' · ')}</dd>
+            </div>
+          )}
+        </dl>
+      </section>
+    )}
+    {showcase && <Showcase data={showcase} split={detail} />}
+    {hub && (
+      <section aria-labelledby="claim" class="mt-10">
+        <h2 class="text-xl font-semibold" id="claim">
+          Measured
+        </h2>
+        <p class="mt-2">
+          {hub.claim.text}{' '}
+          <span class="text-ink/70">
+            <a class="underline underline-offset-2" href={hub.claim.source} rel="noopener">
+              Source
             </a>
+            {' · '}
+            {hub.claim.measured_on}
+          </span>
+        </p>
+      </section>
+    )}
+
+    {installs.length > 0 && (
+      <section aria-labelledby="install" class="mt-10">
+        <h2 class="text-xl font-semibold" id="install">
+          Install
+        </h2>
+        {detail ? (
+          <InstallTabs
+            setup={guides.links.find((guide) => guide.id.endsWith('/install'))?.href}
+            client:visible={{ rootMargin: '480px' }}
+            installs={installs}
+          />
+        ) : (
+          <InstallTabs client:load installs={installs} />
+        )}
+        {guides.links.length > 0 && (
+          <nav class="guides" aria-label="Documentation">
+            {guides.links.map(({ href, title }) => (
+              <a href={href}>
+                {title} <span aria-hidden="true">↗</span>
+              </a>
+            ))}
+          </nav>
+        )}
+      </section>
+    )}
+
+    {posts.length > 0 && (
+      <section class="mt-10" aria-labelledby="updates">
+        <h2 class="text-xl font-semibold" id="updates">
+          Project updates
+        </h2>
+        <ul>
+          {posts.map((post) => (
+            <li class="mt-4">
+              <span class="panel-label">
+                {post.category ?? 'Update'} · {day(post.published_at)}
+              </span>
+              <a class="block underline underline-offset-4" href={'/changelog/#' + post.slug}>
+                {post.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+    <section aria-labelledby="links" class="mt-10">
+      <h2 class="text-xl font-semibold" id="links">
+        Links
+      </h2>
+      <ul class="repository-links">
+        <li>
+          <a class="underline underline-offset-2" href={project.url} rel="noopener">
+            Repository
+          </a>
+        </li>
+        {project.readme && (
+          <li>
+            <a class="underline underline-offset-2" href={project.url + '#readme'}>
+              README
+            </a>
+          </li>
+        )}
+        {docsUrl && (
+          <li>
+            <a class="underline underline-offset-2" href={docsUrl} rel="noopener">
+              Documentation
+            </a>
+          </li>
+        )}
+        {published && docsSource && (
+          <li>
+            <a class="underline underline-offset-2" href={docsSource} rel="noopener">
+              Documentation source
+            </a>
+          </li>
+        )}
+        {homepage && (
+          <li>
+            <a class="underline underline-offset-2" href={homepage} rel="noopener">
+              Homepage
+            </a>
+          </li>
+        )}
+      </ul>
+      <h3 class="mt-6 font-semibold">Development on GitHub</h3>
+      <p class="mt-2 text-sm text-ink/70">
+        {project.language && <>{project.language} · </>}
+        {hub && project.license && <>{project.license} · </>}
+        <code>{project.default_branch}</code>
+        {activity?.checks && (
+          <>
+            {' '}
+            ·{' '}
+            <a
+              class="underline underline-offset-2"
+              href={project.url + '/commit/' + project.head.sha}
+            >
+              {checkLabels[activity.checks]}
+            </a>
+          </>
+        )}{' '}
+        · Snapshot{' '}
+        <time datetime={project.fetched_at}>
+          {project.fetched_at.slice(0, 16).replace('T', ' ')} UTC
+        </time>
+      </p>
+      {activity && activity.commits.length > 0 && (
+        <ol class="recent-commits text-sm" aria-label="Recent commits">
+          {activity.commits.map((commit) => (
+            <li>
+              <a href={project.url + '/commit/' + commit.sha}>
+                <code>{commit.sha.slice(0, 7)}</code>
+                <span>{commit.title || 'View commit'}</span>
+                <time datetime={commit.date}>{day(commit.date)}</time>
+              </a>
+            </li>
+          ))}
+        </ol>
+      )}
+      <ul class="repository-links">
+        {githubLinks(project).map(({ href, label }) => (
+          <li>
+            <a href={href}>{label}</a>
           </li>
         ))}
       </ul>
     </section>
-  )}
-  <section aria-labelledby="links" class="mt-10">
-    <h2 class="text-xl font-semibold" id="links">
-      Links
-    </h2>
-    <ul class="mt-2 space-y-1">
-      <li>
-        <a class="underline underline-offset-2" href={project.url} rel="noopener">
-          Repository
-        </a>
-      </li>
-      {docsUrl && (
-        <li>
-          <a class="underline underline-offset-2" href={docsUrl} rel="noopener">
-            Documentation
-          </a>
-        </li>
-      )}
-      {published && docsSource && (
-        <li>
-          <a class="underline underline-offset-2" href={docsSource} rel="noopener">
-            Documentation source
-          </a>
-        </li>
-      )}
-      {homepage && (
-        <li>
-          <a class="underline underline-offset-2" href={homepage} rel="noopener">
-            Homepage
-          </a>
-        </li>
-      )}
-      {project.license && <li>License: {project.license}</li>}
-    </ul>
-  </section>
 
-  {project.release && (
-    <section aria-labelledby="release" class="mt-10">
-      <h2 class="text-xl font-semibold" id="release">
-        Latest release
-      </h2>
-      <p class="mt-2">
-        <a class="underline underline-offset-2" href={project.release.url} rel="noopener">
-          {project.release.name ?? project.release.tag}
-        </a>
-        <span class="text-ink/70"> {day(project.release.published_at)}</span>
-        {project.release.prerelease && <span class="text-ink/70"> (pre-release)</span>}
-      </p>
-      {notes && <div class="release-notes mt-4" set:html={notes} />}
-    </section>
-  )}
+    {project.release && (
+      <section aria-labelledby="release" class="mt-10">
+        <h2 class="text-xl font-semibold" id="release">
+          Latest release
+        </h2>
+        <p class="mt-2">
+          <a class="underline underline-offset-2" href={project.release.url} rel="noopener">
+            {project.release.name ?? project.release.tag}
+          </a>
+          <span class="text-ink/70"> {day(project.release.published_at)}</span>
+          {project.release.prerelease && <span class="text-ink/70"> (pre-release)</span>}
+        </p>
+        {!!project.downloads?.length && (
+          <details class="mt-4">
+            <summary class="cursor-pointer">Download release files</summary>
+            <ul class="mt-2">
+              {project.downloads.map(({ name, url, size }) => (
+                <li>
+                  <a class="inline-block py-2 underline underline-offset-2" href={url}>
+                    {name}
+                  </a>{' '}
+                  · {Math.ceil(size / 1024)} KiB
+                </li>
+              ))}
+              <li>
+                <a
+                  class="inline-block py-2 underline underline-offset-2"
+                  href={project.release.url}
+                >
+                  All files on GitHub ↗
+                </a>
+              </li>
+            </ul>
+          </details>
+        )}
+        {notes && <div class="release-notes mt-4" set:html={notes} />}
+      </section>
+    )}
 
-  <Provenance source={source} head={project.head} />
+    <Provenance source={source} head={project.head} repositoryOnly={!hub && !project.readme} />
+  </div>
 </Base>
 
 <style>
+  .recent-commits {
+    margin-top: var(--space-16);
+    border-bottom: 1px solid var(--rule);
+  }
+  .recent-commits a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-8) var(--space-16);
+    padding-block: var(--space-12);
+    border-top: 1px solid var(--rule);
+    overflow-wrap: anywhere;
+  }
+  .recent-commits :is(code, time) {
+    white-space: nowrap;
+  }
+  .recent-commits code {
+    color: var(--accent);
+  }
+  .recent-commits time {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+  }
+  .recent-commits a:is(:hover, :focus-visible) span {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  @media (max-width: 36rem) {
+    .recent-commits a {
+      grid-template-columns: 1fr auto;
+    }
+    .recent-commits span {
+      grid-area: 2 / 1 / 3 / -1;
+    }
+  }
+  .repository-links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-24);
+    margin-top: var(--space-8);
+  }
+  .repository-links a {
+    display: inline-block;
+    padding-block: var(--space-8);
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    text-decoration-color: var(--rule);
+  }
+  .repository-links a:is(:hover, :focus-visible) {
+    text-decoration-color: currentColor;
+  }
+  .page-content {
+    overflow-wrap: anywhere;
+  }
+  .vault-sample {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: var(--space-40);
+    padding-block: var(--space-editorial);
+    align-items: center;
+  }
+  .note-art {
+    max-width: 210px;
+    margin-bottom: var(--space-18);
+  }
+  .sample-intro p {
+    margin-block: var(--space-14);
+    max-width: 40ch;
+    line-height: 1.6;
+  }
+  .sample-intro h2 {
+    font: 500 var(--type-editorial)/1.2 var(--display);
+  }
+  .sample-intro a,
+  dd a {
+    color: var(--accent);
+  }
+  .sample-intro a:hover,
+  dd a:hover {
+    text-decoration: underline;
+  }
+  .repo-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: var(--space-24);
+    padding-block: var(--space-24);
+    margin-top: var(--space-24);
+    border-block: 1px solid var(--rule);
+  }
+  dt {
+    font: var(--type-13) var(--code-family);
+    color: var(--muted);
+    margin-bottom: var(--space-8);
+  }
+  @media (max-width: 800px) {
+    .vault-sample {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-24);
+    }
+    .note-art {
+      display: none;
+    }
+  }
+
   .guides {
     display: flex;
     flex-wrap: wrap;
@@ -225,6 +495,12 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   .guides a:is(:hover, :focus-visible) {
     text-decoration: underline;
   }
+  [data-product='caravanserai'] {
+    --project-ink: var(--board-ink);
+  }
+  [data-product='agent-graph'] {
+    --project-ink: var(--graph-ink);
+  }
   .project-trail,
   .sections {
     display: flex;
@@ -237,19 +513,26 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     font: var(--type-13) var(--code-family);
   }
   .project-trail a:last-child:not(:first-child) {
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: var(--space-6) var(--space-12);
-    background: var(--surface);
+    color: var(--project-ink, var(--accent));
   }
   .project-trail a:hover {
     text-decoration: underline;
   }
   .sections {
     margin: var(--space-30) 0;
-    border-block: 1px solid var(--line);
+    clear: both;
+    border-block: 1px solid var(--rule);
     font-size: var(--type-14);
     gap: 0 var(--space-24);
+  }
+  @media (max-width: 380px) {
+    .page-content > h1 {
+      clear: both;
+    }
+    .page-content .sections {
+      column-gap: var(--space-14);
+      font-size: var(--type-13);
+    }
   }
   .sections a {
     padding: var(--space-14) 0;
@@ -273,9 +556,188 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     color: var(--accent);
   }
   section[aria-labelledby='claim'] {
-    background: var(--card);
+    background: var(--enamel);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    box-shadow: var(--relief);
     padding: var(--space-claim);
     border-left: 2px solid var(--accent);
     line-height: 1.8;
+  }
+  .product {
+    overflow-wrap: anywhere;
+    padding-bottom: var(--space-64);
+  }
+  .product .sections {
+    margin: 0;
+    gap: 0 var(--space-32);
+    border-top: 0;
+    color: var(--nav-text);
+    font-weight: 550;
+  }
+  .product .sections a {
+    padding-block: var(--space-20);
+    transition:
+      border-color var(--motion-control),
+      color var(--motion-control);
+  }
+  .product .sections a:is(:hover, :focus-visible),
+  .product a:hover {
+    color: var(--accent);
+  }
+  .product > section {
+    margin: 0;
+    padding-block: var(--space-ecosystem);
+    border-bottom: 1px solid var(--line);
+  }
+  .product h2,
+  .product :global(#showcase) {
+    font-family: var(--display);
+    font-size: var(--type-section-title);
+    font-style: oblique 7deg;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+  }
+  .product h2::before {
+    display: none;
+  }
+  .product h2::after {
+    content: '';
+    height: 1px;
+    flex: 1;
+    background: var(--line);
+  }
+  .product :global(.release-notes) {
+    color: var(--intro);
+    max-width: 80ch;
+  }
+  .product :global(.release-notes strong) {
+    color: var(--color-ink);
+  }
+  .product :global(.release-notes h2) {
+    font-size: var(--type-20);
+    color: var(--color-ink);
+    font-weight: 550;
+  }
+  .product :global(.release-notes a) {
+    color: var(--accent);
+    text-underline-offset: 0.2em;
+  }
+  .product section[aria-labelledby='claim'] {
+    padding: var(--space-claim);
+    display: grid;
+    grid-template-columns: minmax(190px, 26%) minmax(0, 1fr);
+    gap: var(--space-24);
+    border-block: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    align-items: center;
+  }
+  .product #claim::after {
+    display: none;
+  }
+  .product section[aria-labelledby='claim'] p {
+    margin: 0;
+    max-width: 74ch;
+  }
+  .product section[aria-labelledby='claim'] span {
+    display: block;
+    margin-top: var(--space-10);
+    font: var(--type-13)/1.6 var(--code-family);
+    color: var(--muted);
+  }
+  .product #claim + p a {
+    color: var(--accent);
+  }
+  .product :global(.install-set) {
+    margin-top: var(--space-24);
+  }
+  .product :global([data-snippet]) {
+    border: 1px solid var(--control-line);
+    border-radius: var(--ui-radius);
+    background: var(--header);
+    overflow: hidden;
+  }
+  .product :global(.install-set .panel-actions) {
+    padding: var(--space-6) var(--space-20);
+    border-bottom: 1px solid var(--line);
+    background: var(--ui-panel);
+  }
+  .product :global(.install-set pre) {
+    margin: 0;
+    padding: var(--space-24) var(--space-20);
+  }
+  .product :global(.install-set pre:focus-visible) {
+    outline-offset: -3px;
+  }
+  .product :global([data-snippet='shell'] code::before) {
+    content: '$ ';
+    color: var(--muted);
+  }
+  .product section[aria-labelledby='links'] ul {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-28);
+    margin-top: var(--space-16);
+    color: var(--nav-text);
+    font-size: var(--type-15);
+  }
+  .product section[aria-labelledby='links'] li {
+    margin: 0;
+  }
+  .product section[aria-labelledby='links'] ul a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+    gap: var(--space-8);
+  }
+  .product section[aria-labelledby='links'] ul a::after {
+    content: '↗';
+    color: var(--accent);
+  }
+  .product #release + p {
+    margin-top: var(--space-24);
+    font: var(--type-14)/1.6 var(--ui-mono);
+  }
+  .product #release + p a {
+    color: var(--accent);
+  }
+  .product :global(footer) {
+    margin-top: var(--space-28);
+    border: 0;
+    line-height: 1.75;
+    max-width: 88ch;
+  }
+  @media (max-width: 800px) {
+    .product .sections {
+      gap: 0 var(--space-18);
+      font-size: var(--type-13);
+    }
+    .product .sections a {
+      padding-block: var(--space-12);
+    }
+    .product section[aria-labelledby='claim'] {
+      grid-template-columns: 1fr;
+      gap: var(--space-12);
+    }
+    .product > section {
+      padding-block: var(--space-32);
+    }
+    .product :global(.install-set pre) {
+      padding: var(--space-16);
+    }
+  }
+  @media (max-width: 560px) {
+    .product .sections {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0 var(--space-6);
+      text-align: center;
+    }
+    .product .sections a {
+      min-height: 44px;
+      font-size: var(--type-12);
+    }
   }
 </style>

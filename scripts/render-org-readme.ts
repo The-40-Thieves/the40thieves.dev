@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { manifestSchema, type Manifest, type ManifestProject } from '@the40thieves/schemas';
+import { manifestSchema, type Manifest } from '@the40thieves/schemas';
 
 import { repoRoot } from './lib/policy.ts';
 
@@ -33,18 +33,12 @@ const TRAILER =
   /^Last updated \d{4}-\d{2}-\d{2} from the40thieves\.dev at commit (?:[0-9a-f]{7}|unknown)[.].*$/m;
 
 function cell(value: string): string {
-  return value.replaceAll('|', '\\|').replaceAll('\n', ' ');
-}
-
-function releaseCell(project: ManifestProject): string {
-  if (!project.release) return 'none yet';
-  return `[${cell(project.release.tag)}](${project.release.url}) ${project.release.published_at.slice(0, 10)}`;
-}
-
-function installCell(project: ManifestProject): string {
-  return project.install.shell
-    ? `\`${cell(project.install.shell.replaceAll('`', ''))}\``
-    : 'see the project page';
+  return value
+    .replace(/\s+/g, ' ')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replace(/[\\|[\]*`_]/g, (c) => '\\' + c);
 }
 
 export function renderOrgReadme(
@@ -53,68 +47,78 @@ export function renderOrgReadme(
   generatedAt: string,
 ): string {
   const site = manifest.site;
-  const listed = manifest.projects.filter((project) => project.page !== null);
-  const unlisted = manifest.projects.filter((project) => project.page === null);
-  for (const project of listed) {
-    if (!hashes.cards[project.slug]) throw new Error(`no card hash for ${project.slug}`);
-  }
-  const toolCounts = new Map<string, number>();
-  for (const tool of manifest.tools) {
-    toolCounts.set(tool.project, (toolCounts.get(tool.project) ?? 0) + 1);
-  }
-  const withTools = manifest.tools.length > 0;
-
-  const header = withTools
-    ? '| Project | What it is | Latest release | Tools | Install |\n| --- | --- | --- | --- | --- |'
-    : '| Project | What it is | Latest release | Install |\n| --- | --- | --- | --- |';
+  const listed = manifest.projects
+    .filter((p) => p.listed && p.page)
+    .sort((a, b) => a.slug.localeCompare(b.slug));
   const rows = listed.map((project) => {
-    const cells = [
-      `[${cell(project.name)}](${site}${project.page ?? '/'})`,
-      cell(project.tagline),
-      releaseCell(project),
-    ];
-    if (withTools) cells.push(String(toolCounts.get(project.slug) ?? 0));
-    cells.push(installCell(project));
-    return `| ${cells.join(' | ')} |`;
+    if (!hashes.cards[project.slug]) throw new Error('no card hash for ' + project.slug);
+    const summary = project.tagline.split(/(?<=\.)\s/).at(0) ?? project.tagline;
+    const about =
+      summary.length > 135 ? summary.slice(0, 132).replace(/\s+\S*$/, '') + '…' : summary;
+    return (
+      '| [' +
+      cell(project.name) +
+      '](' +
+      site +
+      (project.page ?? '/') +
+      ') | ' +
+      cell(about) +
+      ' | [Source](' +
+      project.repo +
+      ') |'
+    );
   });
-
+  const releases = listed
+    .flatMap((p) => (p.release ? [{ name: p.name, ...p.release }] : []))
+    .sort((a, b) => b.published_at.localeCompare(a.published_at))
+    .slice(0, 4);
   const lines = [
-    `[![The 40 Thieves. Tools first.](${site}/og/banner.svg?v=${hashes.banner})](${site})`,
+    '[![The 40 Thieves](' + site + '/og/banner.svg?v=' + hashes.banner + ')](' + site + ')',
     '',
-    'Open-source developer tools, each with one measured claim and a one-line install.',
+    'I build open-source tools. Explore each project for examples, documentation and installation instructions.',
     '',
-    ...listed.map(
-      (project) =>
-        `[![${cell(project.name)}](${site}/og/card/${project.slug}.svg?v=${hashes.cards[project.slug] ?? ''})](${site}${project.page ?? '/'})`,
-    ),
+    '[Website](' +
+      site +
+      ') · [Projects](' +
+      site +
+      '/projects/) · [Documentation](https://docs.the40thieves.dev/) · [Changelog](' +
+      site +
+      '/changelog/)',
     '',
     '## Projects',
     '',
-    header,
+    '| Project | What it does | GitHub |',
+    '| --- | --- | --- |',
     ...rows,
     '',
-    `Product pages, install snippets for each client and the release notes live at [${site.replace('https://', '')}](${site}). ` +
-      `Releases feed: ${site}/releases.xml. Machine-readable index: ${site}/manifest.json.`,
-  ];
-  if (unlisted.length > 0) {
-    lines.push(
-      '',
-      '## Also on GitHub',
-      '',
-      ...unlisted.map((project) => `- [${cell(project.name)}](${project.repo})`),
-    );
-  }
-  lines.push(
+    ...(releases.length
+      ? [
+          '## Recent releases',
+          '',
+          ...releases.map(
+            (r) =>
+              '- [' +
+              cell(r.name) +
+              ' ' +
+              cell(r.tag) +
+              '](' +
+              r.url +
+              ') · ' +
+              r.published_at.slice(0, 10),
+          ),
+          '',
+        ]
+      : []),
+    '[Release feed](' + site + '/releases.xml) · [Project catalog](' + site + '/manifest.json)',
     '',
     '## Contributing',
     '',
-    'Contributions are welcome on every project: [CONTRIBUTING](../CONTRIBUTING.md). ' +
-      'Security reports: [SECURITY](../SECURITY.md). Conduct: [CODE_OF_CONDUCT](../CODE_OF_CONDUCT.md).',
+    '[Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Code of conduct](../CODE_OF_CONDUCT.md)',
     '',
     `Last updated ${generatedAt.slice(0, 10)} from the40thieves.dev at commit ${(manifest.commit ?? 'unknown').slice(0, 7)}. ` +
-      'This file is generated by the hub deploy; edits here are overwritten.',
+      'This file is generated by the hub deploy. Local edits will be overwritten.',
     '',
-  );
+  ];
   return lines.join('\n');
 }
 

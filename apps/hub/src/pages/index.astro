@@ -1,11 +1,10 @@
 ---
+import RepositoryList from '../components/RepositoryList.astro';
+import Swatches from '../components/Swatches.astro';
 import { getCollection } from 'astro:content';
 
-import BoardPreview from '../components/BoardPreview.tsx';
-import InstallSnippet from '../components/InstallSnippet.astro';
-import MemoryDemo from '../components/MemoryDemo.astro';
-import ProjectArt from '../components/ProjectArt.astro';
-import ProjectDemo from '../components/ProjectDemo.astro';
+import Dawn from '../components/Dawn.astro';
+import '../styles/collection.css';
 import Base from '../layouts/Base.astro';
 import { catalog } from '../lib/catalog.ts';
 import { imageUrl, imageSources, portraitUrl } from '../lib/cloudinary.ts';
@@ -15,15 +14,13 @@ import { renderPortableText } from '../lib/portable-text.ts';
 
 const entries = (await getCollection('projects')).map((entry) => entry.data);
 const home = (await getCollection('home')).at(0)?.data;
-const showcases = new Map((await getCollection('showcases')).map(({ data }) => [data.slug, data]));
-const boardImage = showcases.get('caravanserai')?.gallery?.find((item) => item.kind === 'image');
 const stories = (await getCollection('changelog'))
   .map((e) => e.data)
   .filter((p) => p.category && p.category !== 'Update')
   .sort((a, b) => b.published_at.localeCompare(a.published_at))
   .slice(0, 3);
 const jsonLd = siteLd(entries, __BUILD_INFO__);
-const { flagship, related, listed, tools, other: unlisted } = catalog(entries);
+const listed = catalog(entries);
 const releases = entries
   .flatMap((entry) => (entry.release ? [{ project: entry, release: entry.release }] : []))
   .sort((a, b) => b.release.published_at.localeCompare(a.release.published_at))
@@ -37,173 +34,28 @@ const listedSlugs = new Set(listed.map((project) => project.slug));
 const spotlightHref =
   spotlight?.link ??
   (spotlight?.project && listedSlugs.has(spotlight.project) ? `/${spotlight.project}/` : null);
-const identities: Partial<Record<string, { label: string; path: string }>> = {
-  'alexandria-mcp': {
-    label: 'Research & discovery',
-    path: 'M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1z M12 6v14',
-  },
-  'audio-forge': {
-    label: 'Audio & production',
-    path: 'M2 10v4m4-9v14m4-17v20m4-14v8m4-11v14m4-9v4',
-  },
-  codecalc: { label: 'Code & computation', path: 'M7 7l-5 5 5 5m10-10 5 5-5 5M14 3l-4 18' },
-};
 ---
 
 <Base
   title="The 40 Thieves"
-  description="The 40 Thieves. Tools first."
+  description="I build open-source tools for working with AI agents, from shared notes to file history and task boards."
   seo={home?.seo}
-  fallbackImage={spotlight?.image ?? (flagship && showcases.get(flagship.slug)?.seo?.image)}
+  fallbackImage={spotlight?.image}
   jsonLd={jsonLd}
   wide
 >
-  {flagship && (
-    <section class="hero" id="project-reliquary-tc" aria-labelledby="hero-title">
-      <div class="shell hero-copy">
-        <div class="intro">
-          <p class="eyebrow">
-            Flagship project {flagship.release && <span>{flagship.release.tag}</span>}
-          </p>
-          <h1 id="hero-title">
-            Reliquary<span>-TC</span>
-          </h1>
-          <p class="hero-description">
-            {home?.intro ??
-              showcases.get(flagship.slug)?.summary ??
-              'Give your agents a memory you own. Connect them to your Obsidian vault and control what they can read and change.'}
-          </p>
-          <div class="hero-actions">
-            <a class="button button-primary" href={`/${flagship.slug}/`}>
-              Explore Reliquary <span aria-hidden="true">→</span>
-            </a>
-            <a class="button button-secondary" href="#projects">
-              All projects <span aria-hidden="true">↓</span>
-            </a>
-          </div>
-          <div class="flagship-links">
-            {flagship.hub?.docs_url && <a href={flagship.hub.docs_url}>Documentation ↗</a>}
-            <a href={flagship.url} aria-label="Reliquary on GitHub">
-              GitHub ↗
-            </a>
-          </div>
-        </div>
-        <MemoryDemo featured />
+  <Dawn />
+  <div class="shell collection">
+    <section class="directory" aria-labelledby="directory-title">
+      <div class="section-heading">
+        <h2 id="directory-title">Projects</h2>
+        <a href="/projects/">Browse all {listed.length} →</a>
       </div>
+      <RepositoryList projects={listed} compact />
     </section>
-  )}
-  <div class="shell" id="projects">
-    {!flagship && <h1>The 40 Thieves</h1>}
-    {related.length > 0 && (
-      <section aria-labelledby="ecosystem" class="ecosystem">
-        <h2 id="ecosystem">Agent ecosystem</h2>
-        {related.map((project) => (
-          <a
-            href={project.listed ? `/${project.slug}/` : project.url}
-            id={`project-${project.slug}`}
-          >
-            <span class="illustration">
-              <ProjectArt slug={project.slug} />
-            </span>
-            <span class="project-name">
-              {project.slug === 'agent-graph' ? 'Agent Graph' : 'Caravanserai'}
-            </span>
-            <span class="summary">
-              {showcases.get(project.slug)?.summary ??
-                (project.slug === 'agent-graph'
-                  ? 'Trace a file’s history across coding agents and sessions.'
-                  : 'Coordinate agents with messages and a shared Kanban board.')}
-            </span>
-            <span class="destination">
-              {project.listed ? 'Explore' : 'In development · GitHub'}{' '}
-              <span aria-hidden="true">{project.listed ? '→' : '↗'}</span>
-            </span>
-          </a>
-        ))}
-        {related.some((project) => project.slug === 'caravanserai') && (
-          <details class="board-preview">
-            <summary>
-              Preview the task board <span class="disclosure" aria-hidden="true"></span>
-            </summary>
-            <BoardPreview client:visible />
-            {boardImage && (
-              <a class="board-image" href={imageUrl(boardImage, 1920)}>
-                View full-size board screenshot ↗
-              </a>
-            )}
-          </details>
-        )}
-      </section>
-    )}
-    {tools.length > 0 && (
-      <section class="projects-section" aria-labelledby="tools">
-        <div class="section-heading">
-          <h2 id="tools">More open-source tools</h2>
-          <span class="section-count">{String(tools.length).padStart(2, '0')} PROJECTS</span>
-        </div>
-        <div class="project-index">
-          {tools.map((project, index) => {
-            const identity = identities[project.slug] ?? {
-              label: 'Developer tools',
-              path: 'M4 5h16v14H4z M8 10l2 2-2 2m5 0h3',
-            };
-            return (
-              <details class="project-row" id={`project-${project.slug}`}>
-                <summary>
-                  <span class="card-number" aria-hidden="true">
-                    /{String(index + 1).padStart(2, '0')}
-                  </span>
-                  <svg
-                    class="project-glyph"
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d={identity.path} />
-                  </svg>
-                  <span class="project-title">{project.name}</span>
-                  <span class="project-category">{identity.label}</span>
-                  {project.release && <span class="release-version">{project.release.tag}</span>}
-                  <span class="disclosure" aria-hidden="true"></span>
-                </summary>
-                <div class="project-body">
-                  <div>
-                    <p class="project-description">
-                      {showcases.get(project.slug)?.summary ??
-                        project.hub?.tagline ??
-                        project.description}
-                    </p>
-                    <div class="project-links">
-                      <a href={`/${project.slug}/`}>
-                        Explore project <span aria-hidden="true">→</span>
-                      </a>
-                      <a href={project.url} rel="noopener" aria-label={`${project.name} on GitHub`}>
-                        GitHub ↗
-                      </a>
-                    </div>
-                    {project.hub?.install.shell && (
-                      <InstallSnippet
-                        client="shell"
-                        project={project.slug}
-                        snippet={project.hub.install.shell}
-                      />
-                    )}
-                  </div>
-                  <ProjectDemo slug={project.slug} />
-                </div>
-              </details>
-            );
-          })}
-        </div>
-      </section>
-    )}
     <div class="updates-grid">
       <section aria-labelledby="releases">
-        <div class="section-heading compact">
+        <div class="section-heading">
           <div>
             <p class="eyebrow">Changelog</p>
             <h2 id="releases">Latest releases</h2>
@@ -216,7 +68,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
                 <a href={release.url} rel="noopener">
                   <div>
                     <span class="release-project">{project.name}</span>
-                    <span class="release-version">{release.tag}</span>
+                    <span class="release-tag">{release.tag}</span>
                   </div>
                   <time datetime={release.published_at}>{day(release.published_at)}</time>
                   <span aria-hidden="true">↗</span>
@@ -233,9 +85,9 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
         </div>
       </section>
       <aside class="library-card" aria-labelledby="library-title">
-        <span class="library-symbol" aria-hidden="true">
-          ✳
-        </span>
+        <div class="mini-fan">
+          <Swatches />
+        </div>
         <p class="eyebrow">Design library</p>
         <h2 id="library-title">Creative resources</h2>
         <p>
@@ -249,10 +101,15 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     </div>
 
     {spotlight && (
-      <section aria-labelledby="spotlight" class="spotlight-section">
+      <section
+        aria-labelledby="spotlight"
+        class:list={['spotlight-section', { brief: !spotlight.image && !spotlight.body }]}
+      >
         <div class="spotlight-copy">
-          <p class="eyebrow">FROM THE COLLECTIVE</p>
-          <h2 id="spotlight">Spotlight</h2>
+          <p class="eyebrow">Project news</p>
+          <h2 id="spotlight" class:list={{ 'sr-only': !spotlight.image && !spotlight.body }}>
+            Spotlight
+          </h2>
           <h3>
             {spotlightHref ? <a href={spotlightHref}>{spotlight.title} ↗</a> : spotlight.title}
           </h3>
@@ -278,8 +135,8 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
 
     {stories.length > 0 && (
       <section class="more-section" aria-labelledby="stories">
-        <div class="section-heading compact">
-          <h2 id="stories">From the team</h2>
+        <div class="section-heading">
+          <h2 id="stories">Build notes</h2>
         </div>
         <ul class="more-grid">
           {stories.map((post) => (
@@ -299,8 +156,8 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     )}
     {home?.team?.length ? (
       <section class="more-section" aria-labelledby="people">
-        <div class="section-heading compact">
-          <h2 id="people">Team</h2>
+        <div class="section-heading">
+          <h2 id="people">Contributors</h2>
         </div>
         <ul class="more-grid">
           {home.team.map((person) => (
@@ -332,39 +189,26 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
         </ul>
       </section>
     ) : null}
-    {unlisted.length > 0 && (
-      <section aria-labelledby="more" class="more-section">
-        <div class="section-heading compact">
-          <div>
-            <p class="eyebrow">KEEP EXPLORING</p>
-            <h2 id="more">
-              Also on GitHub<span>.</span>
-            </h2>
-          </div>
-        </div>
-        <ul class="more-grid">
-          {unlisted.map((project) => (
-            <li>
-              <a href={project.url} rel="noopener">
-                {project.name}
-                <span aria-hidden="true">↗</span>
-              </a>
-              {project.description && <p>{project.description}</p>}
-            </li>
-          ))}
-        </ul>
-      </section>
-    )}
   </div>
 </Base>
 
 <script>
-  function revealProject() {
-    const target = document.getElementById(location.hash.slice(1));
-    if (target instanceof HTMLDetailsElement && target.matches('.project-row')) target.open = true;
+  // Bookmarks from before the catalogue had its own page.
+  function followProjectBookmark() {
+    if (['#principle', '#sample-vault'].includes(location.hash)) {
+      location.replace('/reliquary-tc/' + location.search + '#sample-vault-search');
+      return;
+    }
+    if (['#ecosystem', '#tools', '#more'].includes(location.hash)) {
+      location.replace('/projects/' + location.search + '#projects');
+      return;
+    }
+    if (/^#(?:projects|project-[a-z0-9-]+)$/.test(location.hash)) {
+      location.replace('/projects/' + location.search + location.hash);
+    }
   }
-  revealProject();
-  window.addEventListener('hashchange', revealProject);
+  followProjectBookmark();
+  window.addEventListener('hashchange', followProjectBookmark);
   const image = document.querySelector<HTMLImageElement>('.spotlight-section img');
   if (image) {
     if (image.complete && !image.naturalWidth) image.hidden = true;
@@ -380,393 +224,60 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
 </script>
 
 <style>
-  h1,
-  h2,
-  .project-title {
-    font-family: var(--display);
-    font-style: oblique 7deg;
-    font-variant-caps: small-caps;
+  .directory {
+    padding-top: var(--space-40);
   }
-  .eyebrow,
-  .project-category,
-  .section-count {
-    font-family: var(--code-family);
-    font-size: var(--type-12);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    font-weight: 500;
+  .directory a {
     color: var(--accent);
-  }
-  .eyebrow {
-    display: flex;
-    align-items: center;
-    gap: var(--space-14);
-  }
-  .eyebrow::before {
-    content: '';
-    width: 36px;
-    height: 2px;
-    background: var(--red);
-  }
-  .hero {
-    position: relative;
-    isolation: isolate;
-    overflow: clip;
-    background:
-      radial-gradient(
-        ellipse 42% 75% at 74% 50%,
-        color-mix(in srgb, var(--surface) 75%, transparent),
-        transparent
-      ),
-      var(--header);
-    border-bottom: 1px solid var(--line);
-  }
-  .intro {
-    container-type: inline-size;
-    overflow-wrap: anywhere;
-  }
-  @keyframes arrive {
-    from {
-      opacity: 0;
-      transform: translateY(12px);
-    }
-  }
-  .hero-copy {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.07fr);
-    align-items: center;
-    gap: var(--space-hero-gap);
-    padding-block: var(--space-hero-block);
-  }
-  .eyebrow span {
-    color: var(--nav-text);
-    border-left: 1px solid var(--control-line);
-    padding-left: var(--space-14);
-    letter-spacing: 0;
-    text-transform: none;
-    min-width: 0;
-  }
-  h1 {
-    font-size: var(--type-hero);
-    line-height: 1.1;
-    font-weight: 450;
-    margin: var(--space-22) 0 var(--space-20);
-  }
-  h1 span {
-    color: var(--accent);
-  }
-  .flagship-links {
-    display: flex;
-    gap: var(--space-24);
-    font-size: var(--type-14);
-    color: var(--muted);
-    margin-top: var(--space-20);
-  }
-  .flagship-links a:hover {
-    color: var(--accent);
-  }
-  .ecosystem {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--space-20);
-    padding-top: var(--space-ecosystem);
-  }
-  #ecosystem,
-  .board-preview,
-  .ecosystem > a:only-of-type {
-    grid-column: 1 / -1;
-  }
-  #ecosystem {
-    margin: 0 0 var(--space-24);
-    display: flex;
-    align-items: center;
-    gap: var(--space-24);
-  }
-  #ecosystem::after {
-    content: '';
-    height: 1px;
-    background: var(--line);
-    flex: 1;
-  }
-  .ecosystem > a {
-    --art-width: 37%;
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    flex-direction: column;
-    align-items: start;
-    gap: var(--space-14);
-    padding: var(--space-project-card);
-    padding-right: var(--art-width);
-    border: 1px solid var(--line);
-    border-radius: var(--ui-radius);
-    background: linear-gradient(110deg, var(--ui-panel) 20%, var(--surface));
-    overflow: hidden;
-  }
-  .illustration {
-    pointer-events: none;
-    position: absolute;
-    width: var(--art-width);
-    top: 50%;
-    right: -3%;
-    z-index: -1;
-    transform: translateY(-50%);
-    transition: transform var(--motion-illustration) ease-out;
-  }
-  .ecosystem > a:is(:hover, :focus-visible) {
-    border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
-  }
-  .ecosystem > a:is(:hover, :focus-visible) .illustration {
-    transform: translate(-4%, -50%);
-  }
-  .project-name {
-    font-size: var(--type-project-name);
-    font-weight: 550;
-    letter-spacing: -0.035em;
-    line-height: 1.2;
-  }
-  .summary {
-    color: var(--nav-text);
     font-size: var(--type-15);
-    line-height: 1.6;
-    max-width: 48ch;
-    text-wrap: pretty;
-    overflow-wrap: anywhere;
+    padding-block: var(--space-10);
   }
-  .destination {
-    margin-top: auto;
-    padding-top: var(--space-12);
-    color: var(--accent);
-    font-size: var(--type-14);
-    font-weight: 550;
-  }
-  .destination span {
-    display: inline-block;
-    margin-left: var(--space-8);
-    transition: transform var(--motion-control);
-  }
-  .ecosystem a:is(:hover, :focus-visible) .destination span {
-    transform: translateX(4px);
-  }
-  .board-preview summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--space-12) 0;
-    gap: var(--space-8);
-    color: var(--nav-text);
-    font-size: var(--type-14);
-    margin-left: var(--space-preview-offset);
-    border-bottom: 1px solid var(--line);
-  }
-  .board-preview summary::-webkit-details-marker {
-    display: none;
-  }
-  .board-preview summary:hover,
-  .board-preview[open] summary {
-    color: var(--accent);
-  }
-  .board-preview[open] summary {
-    margin-bottom: var(--space-18);
-  }
-  .board-image {
-    display: inline-block;
-    padding: var(--space-14) 0;
-    color: var(--accent);
-    font-size: var(--type-14);
-    text-underline-offset: 4px;
-  }
-  .board-image:hover {
+  .directory a:hover {
     text-decoration: underline;
   }
-  .hero-description {
-    max-width: 45ch;
-    font-size: var(--type-hero-description);
-    color: var(--intro);
-    line-height: 1.65;
-    text-wrap: pretty;
-  }
-  .hero-actions {
+  .library-card a {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-14);
-    margin-top: var(--space-32);
-  }
-  .button {
-    display: inline-flex;
-    justify-content: center;
     align-items: center;
-    gap: var(--space-20);
-    min-height: 52px;
-    padding: var(--space-13) var(--space-23);
-    border: 1px solid transparent;
-    border-radius: 6px;
-    font-size: var(--type-14);
+    gap: var(--space-12);
+    margin-top: var(--space-22);
+    font-size: var(--type-15);
     font-weight: 600;
-    color: var(--color-ink);
-  }
-  .button-primary {
-    color: var(--primary-foreground);
-    background: var(--primary);
-    border-color: var(--primary-border);
-  }
-  .button-primary:hover {
-    background: var(--primary-hover);
-    border-color: var(--primary-hover-border);
-  }
-  .button-secondary {
-    background: var(--secondary);
-    border-color: var(--secondary-line);
-  }
-  .button-secondary:hover {
-    background: var(--surface);
-    border-color: var(--accent);
-  }
-  .button span {
-    font: var(--type-20)/1 var(--font-sans);
-    transition: transform var(--motion-control);
-  }
-  .button-primary:is(:hover, :focus-visible) span {
-    transform: translateX(3px);
-  }
-  .button-secondary:is(:hover, :focus-visible) span {
-    transform: translateY(3px);
-  }
-  .projects-section {
-    padding-block: var(--space-48) var(--space-24);
-  }
-  .section-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: end;
-    gap: var(--space-20);
-    margin-bottom: var(--space-30);
-  }
-  h2 {
-    font-size: var(--type-section-title);
-    font-weight: 500;
-    line-height: 1.2;
-    margin-top: var(--space-12);
-  }
-  .section-count {
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  .project-index {
-    border-top: 1px solid var(--line);
-  }
-  .project-row {
-    border-bottom: 1px solid var(--line);
-  }
-  .project-row summary {
-    display: flex;
-    align-items: center;
-    gap: var(--space-project-summary);
-    list-style: none;
-    padding: var(--space-26) var(--space-6);
-  }
-  .project-row summary::-webkit-details-marker {
-    display: none;
-  }
-  .project-glyph {
-    width: 32px;
-    flex: none;
-  }
-  .card-number {
-    font: var(--type-13) var(--code-family);
-  }
-  .project-title {
-    font-size: var(--type-project-title);
-    font-weight: 500;
-    overflow-wrap: anywhere;
-    margin-right: auto;
-    transition: transform var(--motion-project-title);
-  }
-  .card-number,
-  .project-category,
-  .project-glyph,
-  .disclosure {
-    color: var(--muted);
-  }
-  .project-row:is([open], :hover, :focus-within) :is(.card-number, .project-glyph, .disclosure) {
     color: var(--accent);
   }
-  .project-row summary:is(:hover, :focus-visible) .project-title {
-    transform: translateX(5px);
-    color: var(--accent);
-  }
-  .project-row[open] {
-    box-shadow: inset 0 1px var(--accent);
-  }
-  .project-row .release-version {
-    color: var(--muted);
-    max-width: 130px;
-  }
-  .disclosure {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    flex: none;
-  }
-  .disclosure::before,
-  .disclosure::after {
-    content: '';
-    width: 18px;
-    height: 1.5px;
-    background: currentColor;
-    grid-area: 1/1;
-  }
-  .disclosure::after {
-    transform: rotate(90deg);
-    transition: transform var(--motion-disclosure);
-  }
-  [open] .disclosure::after {
-    transform: rotate(0deg);
-  }
-  .project-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    align-items: center;
-    gap: var(--space-project-body);
-    padding: var(--space-6) var(--space-4) var(--space-40);
-    animation: arrive var(--motion-arrival) ease-out;
-  }
-  .project-body > div {
-    min-width: 0;
-  }
-  .project-description {
-    font-size: var(--type-16);
-    line-height: 1.8;
-    color: var(--nav-text);
-    max-width: 50ch;
-  }
-  .project-links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-24);
-    font-size: var(--type-14);
-    margin-top: var(--space-16);
-  }
-  .project-links a:first-child {
-    color: var(--accent);
-    font-weight: 600;
-  }
-  .project-links a:hover {
-    text-decoration: underline;
-  }
-  .project-links span {
-    margin-left: var(--space-8);
+  .library-card a:hover {
+    color: var(--foreground);
   }
   .updates-grid {
     display: grid;
-    grid-template-columns: 1.5fr 1fr;
-    gap: var(--space-56);
-    padding-block: var(--space-52) var(--space-72);
+    grid-template-columns: 1.35fr 1fr;
+    gap: var(--space-columns);
+    padding-block: var(--space-editorial);
   }
-  .compact h2 {
-    font-size: var(--type-28);
+  .library-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    border-left: 1px solid var(--rule);
+    padding-left: var(--space-56);
+  }
+  .library-card p:not(.eyebrow) {
+    font-size: var(--type-16);
+    line-height: 1.6;
+    max-width: 38ch;
+    color: var(--muted);
+    margin-top: var(--space-16);
+  }
+  .mini-fan {
+    width: 92px;
+    margin-bottom: var(--space-16);
+  }
+  .updates-grid .section-heading {
+    margin-bottom: var(--space-18);
+  }
+  .release-tag {
+    font: var(--type-13) var(--ui-mono);
+    color: var(--accent);
   }
   .release-list li {
     border-bottom: 1px solid var(--line);
@@ -775,7 +286,7 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     display: flex;
     align-items: center;
     gap: var(--space-14);
-    padding-block: var(--space-20);
+    padding-block: var(--space-18);
   }
   .release-list a > div {
     flex: 1;
@@ -785,19 +296,11 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     flex-wrap: wrap;
   }
   .release-project {
-    font-size: var(--type-14);
-  }
-  .release-version {
-    font: var(--type-12) var(--code-family);
-    padding: var(--space-4) var(--space-7);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    color: var(--accent);
-    overflow-wrap: anywhere;
+    font-size: var(--type-17);
+    letter-spacing: -0.02em;
   }
   .release-list time {
-    font: var(--type-12) var(--code-family);
+    font: var(--type-13) var(--code-family);
     color: var(--muted);
   }
   .release-list a > span {
@@ -821,45 +324,12 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
     font-size: var(--type-14);
     padding-block: var(--space-24);
   }
-  .library-card {
-    background: var(--library);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: var(--space-30);
-  }
-  .library-symbol {
-    display: block;
-    color: var(--accent);
-    font-size: var(--type-54);
-    line-height: 1;
-    margin-bottom: var(--space-27);
-  }
-  .library-card h2 {
-    font-size: var(--type-26);
-  }
-  .library-card p:not(.eyebrow) {
-    font-size: var(--type-14);
-    color: var(--muted);
-    margin-top: var(--space-18);
-    line-height: 1.8;
-  }
-  .library-card > a {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-10);
-    margin-top: var(--space-28);
-    font-size: var(--type-14);
-    font-weight: 500;
-  }
-  .library-card > a:hover {
-    color: var(--accent);
-  }
   .spotlight-section {
     display: flex;
     gap: var(--space-40);
     align-items: center;
     padding-block: var(--space-40);
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--rule);
   }
   .spotlight-copy {
     flex: 1;
@@ -901,126 +371,43 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
   .spotlight-section a:hover {
     color: var(--accent);
   }
-  .more-section {
-    padding-block: var(--space-40) var(--space-64);
-    border-top: 1px solid var(--line);
-  }
-  .more-grid {
+  .spotlight-section.brief .spotlight-copy {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-28);
+    grid-template-columns: 1fr 3fr auto;
+    align-items: baseline;
+    gap: var(--space-10) var(--space-20);
   }
-  .more-grid a {
-    font-size: var(--type-14);
-    display: flex;
-    gap: var(--space-12);
-    justify-content: space-between;
-    overflow-wrap: anywhere;
+  .brief h3 {
+    margin: 0;
+    font-weight: 600;
   }
-  .more-grid a:hover {
-    color: var(--accent);
+  .brief p:not(.eyebrow) {
+    grid-column: 2;
+    font-size: var(--type-15);
   }
-  .more-grid a span {
-    color: var(--muted);
-  }
-  .more-grid p {
-    color: var(--muted);
-    font-size: var(--type-14);
-    line-height: 1.65;
-    margin-top: var(--space-10);
+  .brief time {
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0;
   }
   @media (max-width: 1000px) {
-    .button {
-      padding-inline: var(--space-16);
-      gap: var(--space-12);
-    }
-    .updates-grid {
-      gap: var(--space-30);
-    }
-  }
-  @media (max-width: 800px) {
-    .hero-copy {
-      grid-template-columns: minmax(0, 1fr);
-      padding-block: var(--space-36) var(--space-26);
-      gap: var(--space-28);
-    }
-    .hero .eyebrow {
-      font-size: var(--type-12);
-    }
-    h1 {
-      font-size: var(--type-hero-compact);
-      margin-block: var(--space-12) var(--space-22);
-    }
-    .hero-description {
-      max-width: 54ch;
-    }
-    .hero-actions {
-      gap: var(--space-10);
-      margin-top: var(--space-24);
-      max-width: 435px;
-    }
-    .button {
-      font-size: var(--type-13);
-      padding-inline: var(--space-12);
-      gap: var(--space-10);
-    }
-    .hero-actions .button {
-      flex: 1 0 auto;
-    }
-    .projects-section {
-      padding-block: var(--space-48) var(--space-40);
-    }
-    .section-heading {
-      align-items: start;
-    }
-    .section-count {
-      padding-top: var(--space-2);
-    }
-    .project-body {
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-20);
-      padding-bottom: var(--space-24);
-    }
-    .project-category,
-    .project-row .release-version {
-      display: none;
-    }
-    .project-row summary {
-      padding: var(--space-20) 0;
-      gap: var(--space-12);
-    }
-    .project-glyph {
-      width: 23px;
-    }
-    .project-title {
-      font-size: var(--type-project-title-compact);
-    }
-    .card-number {
-      display: none;
-    }
-    .ecosystem {
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-14);
-    }
-    #ecosystem {
-      margin-bottom: var(--space-6);
-    }
-    .board-preview summary {
-      margin: calc(-1 * var(--space-8)) 0 0;
-    }
-    .illustration {
-      max-width: 250px;
-    }
     .updates-grid {
       grid-template-columns: 1fr;
-      padding-block: var(--space-48);
       gap: var(--space-40);
     }
     .library-card {
-      padding: var(--space-28);
+      border-left: none;
+      border-top: 1px solid var(--rule);
+      padding: var(--space-40) 0 0;
     }
-    .more-grid {
-      grid-template-columns: 1fr 1fr;
+    .spotlight-section.brief .spotlight-copy {
+      display: block;
+    }
+    .brief h3 {
+      margin: var(--space-14) 0 var(--space-8);
+    }
+    .brief time {
+      margin-top: var(--space-12);
     }
     .spotlight-section {
       flex-direction: column;
@@ -1030,52 +417,17 @@ const identities: Partial<Record<string, { label: string; path: string }>> = {
       width: 100%;
     }
   }
-  @media (max-width: 460px) {
-    .ecosystem > a {
-      padding: var(--space-20);
-      gap: var(--space-12);
-    }
-    .illustration {
-      top: 0;
-      width: min(32%, 104px);
-      max-height: 72px;
-      overflow: hidden;
-      transform: translateY(-20%);
-      mask-image: linear-gradient(var(--mask-opaque) 65%, transparent);
-    }
-    .ecosystem > a:is(:hover, :focus-visible) .illustration {
-      transform: translate(-3%, -20%);
-    }
-    .destination {
-      padding-top: var(--space-4);
-    }
-    .hero-actions .button {
-      gap: var(--space-8);
-      padding-inline: var(--space-10);
-    }
-    .section-count {
-      display: none;
-    }
-  }
-  @media (max-width: 380px) {
-    .hero .eyebrow {
-      font-size: var(--type-11);
-      letter-spacing: 0.08em;
-    }
-    .hero-actions .button {
-      font-size: var(--type-12);
-      gap: var(--space-6);
-      padding-inline: var(--space-8);
-    }
-
-    .more-grid {
-      grid-template-columns: 1fr;
-    }
-    .release-list a {
-      flex-wrap: wrap;
-    }
+  @media (max-width: 680px) {
+    .release-list a,
     .release-list a > div {
-      flex-basis: 100%;
+      gap: var(--space-6);
+    }
+    .release-project {
+      font-size: var(--type-15);
+    }
+    .release-list time,
+    .release-tag {
+      font-size: var(--type-12);
     }
   }
 </style>

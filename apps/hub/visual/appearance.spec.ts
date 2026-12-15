@@ -1,0 +1,29 @@
+import { test, expect } from '@playwright/test';
+
+for (const theme of ['dark', 'light']) {
+  test('brand, workflow and search in ' + theme, async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 780 });
+    await page.goto('/');
+    if (theme === 'light') await page.locator('#theme-toggle').click();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('.dawn')).toHaveScreenshot('landing-' + theme + '.png');
+    await expect(page.locator('.compact.repositories')).toHaveScreenshot(
+      'directory-' + theme + '.png',
+    );
+    await page.goto('/agent-graph/');
+    await page.locator('.trail').scrollIntoViewIfNeeded();
+    await expect(page.locator('.trail')).toHaveScreenshot('workflow-' + theme + '.png');
+    await page.keyboard.press('Control+k');
+    await page.locator('[cmdk-input]').fill('file history');
+    await expect(page.locator('.destination-preview h3')).toHaveText('Agent Graph');
+    await expect(page.locator('#search-dialog')).toHaveScreenshot('search-' + theme + '.png');
+  });
+  test('compact header and the sample decision in ' + theme, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/reliquary-tc/#sample-vault-search');
+    if (theme === 'light') await page.locator('#theme-toggle').click();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('.masthead')).toHaveScreenshot('header-' + theme + '.png');
+    await expect(page.locator('.memory')).toHaveScreenshot('memory-' + theme + '.png');
+  });
+}

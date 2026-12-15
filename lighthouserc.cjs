@@ -1,6 +1,6 @@
 // Lighthouse CI serves the built hub from disk and runs each page five times.
 // Categories require 95, except mobile Best Practices which requires 100.
-// The mobile homepage check is additional to the three desktop budget pages.
+// Check the three landscape pages under both desktop and mobile emulation.
 const mobile = process.env.HUB_LIGHTHOUSE_MOBILE === '1';
 const categories = ['performance', 'accessibility', 'best-practices', 'seo'];
 const maximum = (maxNumericValue) => [
@@ -14,8 +14,14 @@ module.exports = {
       staticDistDir: 'apps/hub/dist/client',
       // The local static server replaces the origin. Mobile uses Lighthouse's default emulation.
       url: mobile
-        ? ['http://localhost/']
-        : ['http://localhost/', 'http://localhost/codecalc/', 'http://localhost/alexandria/try/'],
+        ? ['http://localhost/', 'http://localhost/projects/', 'http://localhost/reliquary-tc/']
+        : [
+            'http://localhost/',
+            'http://localhost/projects/',
+            'http://localhost/reliquary-tc/',
+            'http://localhost/codecalc/',
+            'http://localhost/alexandria/try/',
+          ],
       numberOfRuns: 5,
       settings: mobile ? {} : { preset: 'desktop' },
     },

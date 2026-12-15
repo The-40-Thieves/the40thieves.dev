@@ -1,4 +1,8 @@
 ---
+interface Props {
+  detailed?: boolean;
+}
+const { detailed = false } = Astro.props;
 // The upper nodes are terms in the note, the lower ones are linked notes.
 const topics = [
   { label: 'Pour over', x: 132, y: 93, labelY: 64 },
@@ -8,84 +12,199 @@ const topics = [
 ];
 ---
 
-<svg
-  viewBox="0 0 600 366"
-  role="img"
-  aria-label="Coffee Brewing Methods links to Tea Brewing Methods and Proper Grinding Technique. The coffee note mentions pour over and French press."
->
-  <defs>
-    <radialGradient id="vault-glow">
-      <stop stop-color="var(--red)" stop-opacity=".5" />
-      <stop offset=".45" stop-color="var(--red)" stop-opacity=".1" />
-      <stop offset="1" stop-color="var(--red)" stop-opacity="0" />
-    </radialGradient>
-    <g id="vault-pin">
-      <circle r="12" stroke="currentColor" fill="var(--canvas)" />
-      <circle r="6" fill="currentColor" />
-    </g>
-  </defs>
-  <g fill="none" stroke="currentColor" stroke-width=".8" opacity=".33">
-    <circle cx="300" cy="170" r="127" stroke-dasharray="2 6" />
-    <ellipse cx="300" cy="170" rx="232" ry="139" transform="rotate(-13 300 170)" />
-    <path d="M16 170H584M300 6V355" stroke-dasharray="2 7" />
-    <path d="M31 210 85 156 132 93 212 116 270 47 379 76 456 76 545 134 515 201 473 270 381 244 309 329 215 259 145 282 85 156 212 116M379 76 515 201 572 224M31 210 145 282M473 270 557 321M270 47 196 22" />
-    <path
-      d="M38 76h12m-6-6v12M550 250h12m-6-6v12M246 333h12m-6-6v12M350 26h12m-6-6v12"
-      stroke-width="1.5"
-    />
-  </g>
-  <g fill="currentColor" opacity=".8">
-    <path
-      stroke="currentColor"
-      stroke-linecap="round"
-      stroke-width="5"
-      d="M31 210h0M85 156h0M212 116h0M270 47h0M379 76h0M545 134h0M515 201h0M381 244h0M309 329h0M215 259h0M572 224h0M557 321h0M196 22h0"
-    />
-  </g>
-  <g fill="none" stroke-width="1.6">
-    {topics.map(({ x, y, suffix }) => (
-      <path
-        class:list={['branch', { linked: suffix }]}
-        pathLength="1"
-        d={`M300 170L${String(x)} ${String(y)}`}
-      />
-    ))}
-  </g>
-  <g transform="translate(300 170)">
-    <circle fill="url(#vault-glow)" r="100" />
-    <g stroke="var(--red)" fill="none">
-      <circle r="58" opacity=".55" stroke-width="4" stroke-dasharray="1 5.07" />
-      <circle r="39" opacity=".8" />
-      <circle r="26" fill="var(--canvas)" />
-    </g>
-    <circle r="17" fill="var(--red)" />
-    <path d="M-6 -7H6V7H-6ZM-2 -7V7" fill="none" stroke="white" stroke-width="1.7" />
-  </g>
-  <g text-anchor="middle">
-    {topics.map(({ x, y, labelY, label, suffix }) => (
-      <g>
-        <use href="#vault-pin" x={x} y={y} class:list={{ linked: suffix }} />
-        <text class:list={{ wide: suffix }} x={x} y={labelY}>
-          {suffix ? label + ' ' + suffix : label}
-        </text>
-        {suffix && (
-          <text class="narrow" x={x} y={labelY}>
-            {label}
-            <tspan x={x} dy="1.1em">
-              {suffix}
-            </tspan>
-          </text>
-        )}
+<div class="map">
+  {topics.map(({ label, suffix }) => {
+    const topic = suffix ? label + ' ' + suffix : label;
+    return (
+      <button
+        hidden
+        type="button"
+        data-vault-topic={topic}
+        aria-haspopup="dialog"
+        aria-label={'Explore ' + topic}
+      ></button>
+    );
+  })}
+  <button
+    hidden
+    type="button"
+    data-vault-topic="Coffee Brewing Methods"
+    aria-haspopup="dialog"
+    aria-label="Explore Coffee Brewing Methods"
+  ></button>
+  <svg
+    viewBox="0 0 600 366"
+    role="img"
+    aria-label="Coffee Brewing Methods links to Tea Brewing Methods and Proper Grinding Technique. The coffee note mentions pour over and French press."
+  >
+    <defs>
+      <radialGradient id="vault-glow">
+        <stop stop-color="var(--red)" stop-opacity=".5" />
+        <stop offset=".45" stop-color="var(--red)" stop-opacity=".1" />
+        <stop offset="1" stop-color="var(--red)" stop-opacity="0" />
+      </radialGradient>
+      <g id="vault-pin">
+        <circle r="12" stroke="currentColor" fill="var(--canvas)" />
+        <circle r="6" fill="currentColor" />
       </g>
-    ))}
-    <text x="300" y="251" class="seed">
-      Coffee Brewing Methods
-    </text>
-  </g>
-</svg>
+    </defs>
+    {detailed && (
+      <g transform="translate(300 170)" fill="none" stroke="var(--dial-ink)">
+        <circle r="155" opacity=".25" />
+        <circle r="149" stroke-dasharray="1 4.2" stroke-width="6" opacity=".45" />
+        <circle r="143" stroke-dasharray="1 36.44" stroke-width="12" opacity=".8" />
+        <circle r="91" stroke-dasharray="1 4.1" opacity=".6" />
+        <path d="M-14 -161H14 M-14 161H14 M-161 -14V14 M161 -14V14" stroke-width="2" />
+        <path d="M-5 -157H5L0 -150Z" fill="var(--red)" stroke="none" />
+      </g>
+    )}
+    <g fill="none" stroke="currentColor" stroke-width=".8" opacity=".33">
+      <circle cx="300" cy="170" r="127" stroke-dasharray="2 6" />
+      <ellipse cx="300" cy="170" rx="232" ry="139" transform="rotate(-13 300 170)" />
+      <path d="M16 170H584M300 6V355" stroke-dasharray="2 7" />
+      <path d="M31 210 85 156 132 93 212 116 270 47 379 76 456 76 545 134 515 201 473 270 381 244 309 329 215 259 145 282 85 156 212 116M379 76 515 201 572 224M31 210 145 282M473 270 557 321M270 47 196 22" />
+      <path
+        d="M38 76h12m-6-6v12M550 250h12m-6-6v12M246 333h12m-6-6v12M350 26h12m-6-6v12"
+        stroke-width="1.5"
+      />
+    </g>
+    <g fill="currentColor" opacity=".8">
+      <path
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-width="5"
+        d="M31 210h0M85 156h0M212 116h0M270 47h0M379 76h0M545 134h0M515 201h0M381 244h0M309 329h0M215 259h0M572 224h0M557 321h0M196 22h0"
+      />
+    </g>
+    <g fill="none" stroke-width="1.6">
+      {topics.map(({ x, y, suffix, label }) => (
+        <path
+          class:list={['branch', { linked: suffix }]}
+          data-term={suffix ? undefined : label.toLowerCase()}
+          pathLength="1"
+          d={`M300 170L${String(x)} ${String(y)}`}
+        />
+      ))}
+    </g>
+    <g class="hub" transform="translate(300 170)">
+      <circle fill="url(#vault-glow)" r="100" />
+      <g stroke="var(--red)" fill="none">
+        <circle r="58" opacity=".55" stroke-width="4" stroke-dasharray="1 5.07" />
+        <circle r="39" opacity=".8" />
+        <circle r="26" fill="var(--canvas)" />
+      </g>
+      <circle r="17" fill="var(--red)" />
+      <path d="M-6 -7H6V7H-6ZM-2 -7V7" fill="none" stroke="white" stroke-width="1.7" />
+    </g>
+    <g class="pins" text-anchor="middle">
+      {topics.map(({ x, y, labelY, label, suffix }) => (
+        <g>
+          <g transform={`translate(${String(x)} ${String(y)})`}>
+            <use href="#vault-pin" class:list={{ linked: suffix }} />
+          </g>
+          <text class:list={{ wide: suffix }} x={x} y={labelY}>
+            {suffix ? label + ' ' + suffix : label}
+          </text>
+          {suffix && (
+            <text class="narrow" x={x} y={labelY}>
+              {label}
+              <tspan x={x} dy="1.1em">
+                {suffix}
+              </tspan>
+            </text>
+          )}
+        </g>
+      ))}
+      <text x="300" y="251" class="seed">
+        Coffee Brewing Methods
+      </text>
+    </g>
+  </svg>
+</div>
 
 <style>
+  .map {
+    position: relative;
+  }
+  /* Keep the click targets over both the pin and its label at every scale. */
+  button {
+    position: absolute;
+    z-index: 1;
+    width: 36%;
+    height: 29%;
+    cursor: zoom-in;
+    outline-offset: 0;
+    border-radius: var(--ui-radius);
+  }
+  button:nth-child(1) {
+    left: 4%;
+    top: 7%;
+  }
+  button:nth-child(2) {
+    right: 6%;
+    top: 3%;
+  }
+  button:nth-child(3) {
+    left: 1%;
+    bottom: 0;
+    width: 46%;
+  }
+  button:nth-child(4) {
+    right: 1%;
+    bottom: 0;
+    width: 45%;
+  }
+  button:nth-child(5) {
+    left: 23%;
+    top: 36%;
+    width: 54%;
+    height: 35%;
+  }
+  button:is(:hover, :focus-visible, :active) ~ svg .hub > circle:first-child {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+  .hub > circle:first-child {
+    transition:
+      transform var(--motion-illustration),
+      opacity var(--motion-control);
+    opacity: 0.8;
+  }
+  button:nth-child(1):is(:hover, :focus-visible, :active)
+    ~ svg
+    :is(.branch, .pins > g):nth-child(1),
+  button:nth-child(2):is(:hover, :focus-visible, :active)
+    ~ svg
+    :is(.branch, .pins > g):nth-child(2),
+  button:nth-child(3):is(:hover, :focus-visible, :active)
+    ~ svg
+    :is(.branch, .pins > g):nth-child(3),
+  button:nth-child(4):is(:hover, :focus-visible, :active)
+    ~ svg
+    :is(.branch, .pins > g):nth-child(4),
+  button:nth-child(5):is(:hover, :focus-visible, :active) ~ svg .branch {
+    color: var(--red);
+    stroke-width: 3;
+    --pin-ink: var(--red);
+    --label-ink: var(--accent);
+    --pin-scale: 1.35;
+  }
+  .pins use {
+    color: var(--pin-ink, inherit);
+    transform-origin: center;
+    transform-box: fill-box;
+    transform: scale(var(--pin-scale, 1));
+    transition: transform var(--motion-control);
+  }
+  .pins use.linked {
+    color: var(--pin-ink, var(--accent));
+  }
+  .pins g text {
+    fill: var(--label-ink, var(--intro));
+  }
+
   svg {
+    display: block;
     width: 100%;
     color: var(--muted);
   }
@@ -93,7 +212,14 @@ const topics = [
     color: var(--accent);
   }
   .branch {
+    transition:
+      color var(--motion-control),
+      stroke-width var(--motion-control);
     stroke: currentColor;
+  }
+  .matched {
+    color: var(--accent);
+    stroke-width: 3;
   }
   text {
     fill: var(--intro);
@@ -134,14 +260,27 @@ const topics = [
       font-size: var(--type-26);
     }
   }
+  @media (min-width: 801px) {
+    :global(.engaged) .matched {
+      filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 52%, transparent));
+    }
+  }
   @media (prefers-reduced-motion: no-preference) {
-    .branch {
+    :global(.engaged) .branch {
       stroke-dasharray: 1;
       animation: connect var(--motion-connection) ease-out both;
     }
+    :global(.engaged) .matched {
+      --branch-start: -1;
+      animation-duration: var(--motion-branch);
+    }
+    :global(.engaged) .branch.linked {
+      animation-delay: var(--motion-branch);
+      animation-duration: var(--motion-branch);
+    }
     @keyframes connect {
       from {
-        stroke-dashoffset: 1;
+        stroke-dashoffset: var(--branch-start, 1);
       }
       to {
         stroke-dashoffset: 0;

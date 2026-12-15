@@ -1,4 +1,5 @@
 ---
+import Folio from '../../components/Folio.astro';
 import TryApp from '../../components/TryApp.tsx';
 import Base from '../../layouts/Base.astro';
 import { tryLd } from '../../lib/json-ld.ts';
@@ -17,31 +18,38 @@ const jsonLd = tryLd(__BUILD_INFO__);
 
 <Base
   title="Try alexandria"
-  description="Search eight of alexandria's sources from your browser with your own keys, read the abstracts, and get an answer from your own model that cites them."
+  description="Search public sources without a key. Read the abstracts and optionally ask your own model for a cited answer."
   jsonLd={jsonLd}
   analytics={false}
 >
   <link slot="head" rel="manifest" href="/alexandria/try/manifest.webmanifest" />
   <link slot="head" rel="icon" href="/alexandria/try/icon.svg" type="image/svg+xml" />
-  <h1 class="text-4xl font-semibold tracking-tight">Try alexandria</h1>
-  <p class="mt-4 text-lg text-ink/80">
-    Search eight of alexandria-mcp's sources from your browser, read what they return, and ask your
-    own model for an answer that cites them. Three sources answer your browser directly, three go
-    through the relay, and two use the site's small daily allowance; the
-    <a class="underline underline-offset-2" href="/alexandria/sources/">
+  <div class="research-head">
+    <div>
+      <p class="page-label">Research playground</p>
+      <h1>Try Alexandria</h1>
+      <p>
+        Search papers, news and public records.
+        <br />
+        No API key needed to start.
+      </p>
+    </div>
+    <div class="book">
+      <Folio />
+    </div>
+  </div>
+  <TryApp client:load />
+  <p class="mt-6 text-sm text-muted-foreground">
+    This page sends no analytics. See the{' '}
+    <a class="underline" href="/alexandria/sources/">
       routing matrix
     </a>{' '}
-    says why.
-  </p>
-  <p class="mt-2 text-sm text-ink/80">
-    Your keys stay in this page's memory unless you choose to keep them for the tab. This page sends
-    no analytics, and its content policy allows only the hosts listed in its
-    <a class="underline underline-offset-2" href="/alexandria/try.md">
+    for source details and the{' '}
+    <a class="underline" href="/alexandria/try.md">
       Markdown twin
-    </a>
-    .
+    </a>{' '}
+    for the allowed hosts.
   </p>
-  <TryApp client:load />
   <noscript>
     <p class="mt-8">
       The search runs in your browser and needs JavaScript. The
@@ -52,3 +60,45 @@ const jsonLd = tryLd(__BUILD_INFO__);
     </p>
   </noscript>
 </Base>
+<style>
+  .research-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-16);
+    margin-bottom: var(--space-32);
+    color: var(--intro);
+    font-size: var(--type-18);
+    line-height: 1.55;
+  }
+  h1 {
+    font-style: oblique 7deg;
+    font-size: var(--type-page-title);
+    font-weight: 490;
+    line-height: 1.15;
+    font-family: var(--display);
+    margin: var(--space-18) 0;
+    color: var(--foreground);
+  }
+  .book {
+    width: 36%;
+    flex-shrink: 0;
+  }
+  @media (max-width: 740px) {
+    .research-head {
+      font-size: var(--type-16);
+      margin-bottom: var(--space-24);
+    }
+    .book {
+      position: absolute;
+      right: 0;
+      top: -16px;
+      width: 22%;
+      max-width: 90px;
+    }
+    h1 {
+      margin-top: var(--space-32);
+    }
+  }
+</style>

@@ -9,7 +9,7 @@ import type { APIContext } from 'astro';
 export async function getStaticPaths() {
   const entries = await getCollection('projects');
   return entries
-    .filter((entry) => entry.data.listed && entry.data.hub)
+    .filter((entry) => entry.data.listed)
     .map((entry) => ({ params: { slug: entry.data.slug } }));
 }
 

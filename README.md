@@ -2,6 +2,8 @@
 
 Monorepo for [the40thieves.dev](https://the40thieves.dev), the public hub for The 40 Thieves, and the Cloudflare Workers that sit behind it.
 
+[Project page](https://the40thieves.dev/the40thieves-dev/) · [All projects](https://the40thieves.dev/projects/) · [Issues](https://github.com/The-40-Thieves/the40thieves.dev/issues)
+
 ## Layout
 
 | Path              | What lives there                                                                                                                                                                                                      |

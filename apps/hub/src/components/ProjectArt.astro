@@ -11,8 +11,8 @@ const { slug } = Astro.props;
     <g transform="rotate(-24 110 95)">
       <path d="M-20 58H250 M-20 95H250 M-20 132H250" stroke-dasharray="2 6" opacity=".45" />
       <path d="M-20 95H250" />
-      <path class="track" d="M0 132H60C88 132 85 95 112 95H244" />
-      <path class="track" d="M19 95H52C79 95 75 58 105 58H268" />
+      <path class="track" pathLength="1" d="M0 132H60C88 132 85 95 112 95H244" />
+      <path class="track" pathLength="1" d="M19 95H52C79 95 75 58 105 58H268" />
       {[
         [51, 95],
         [59, 132],
@@ -42,7 +42,7 @@ const { slug } = Astro.props;
           {(lane === 1 ? [27, 72] : [27]).map((y) => (
             <g
               transform={`translate(6 ${String(y)})`}
-              class:list={{ track: lane === 1 && y === 27 }}
+              class:list={{ handoff: lane === 1 && y === 27 }}
             >
               <rect width="42" height="37" rx="4" fill="currentColor" fill-opacity=".08" />
               <path d="M7 10h26M7 16h16" opacity=".7" />
@@ -67,6 +67,61 @@ const { slug } = Astro.props;
     );
   }
   .track {
-    color: var(--accent);
+    color: var(--project-ink, var(--accent));
+  }
+  :global(
+      [data-product]:has(
+        .project-artwork:hover,
+        .project-trail a:is(:hover, :focus-visible),
+        .sections a:is(:hover, :focus-visible),
+        details[open]
+      )
+    )
+    path.track {
+    stroke-dasharray: 1;
+    animation: trace var(--motion-connection) ease-out;
+  }
+  @keyframes trace {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  :global(
+      [data-product]:has(
+        .project-artwork:hover,
+        .project-trail a:is(:hover, :focus-visible),
+        .sections a:is(:hover, :focus-visible),
+        details[open]
+      )
+    )
+    g.track
+    circle:last-child {
+    fill: var(--red);
+    transform: scale(1.55);
+  }
+  g.track circle:last-child {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      transform var(--motion-illustration),
+      fill var(--motion-control);
+  }
+  .handoff {
+    color: var(--red);
+    transition: translate var(--motion-illustration) ease-out;
+  }
+  :global(
+      [data-product]:has(
+        .project-artwork:hover,
+        .project-trail a:is(:hover, :focus-visible),
+        .sections a:is(:hover, :focus-visible),
+        details[open]
+      )
+    )
+    .handoff {
+    translate: 62px 45px;
   }
 </style>

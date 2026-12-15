@@ -1,0 +1,101 @@
+---
+interface Props {
+  cover?: boolean;
+}
+const { cover = false } = Astro.props;
+---
+
+<div class:list={['light-field', { cover }]} aria-hidden="true">
+  <svg viewBox="0 0 1440 620" fill="none" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="etch" x2=".92" y2=".48">
+        <stop stop-color="var(--graph-ink)" stop-opacity=".3" />
+        <stop offset=".27" stop-color="var(--accent)" />
+        <stop offset=".61" stop-color="var(--board-ink)" stop-opacity=".46" />
+        <stop offset=".96" stop-color="var(--red)" stop-opacity="0" />
+      </linearGradient>
+      <g id="filaments" stroke="url(#etch)">
+        {Array.from({ length: 16 }, (_, i) => (
+          <path
+            stroke-width={i % 7 === 0 ? 1.7 : 0.85}
+            opacity={i % 7 === 0 ? 0.9 : 0.55}
+            d={[
+              'M-65',
+              24 + i * 9,
+              'C',
+              120 + i * 2,
+              120 + i * 14,
+              16 + i * 12,
+              324 - i * 4,
+              171 + i * 4,
+              375 - i * 7,
+              'S',
+              450 - i * 8,
+              371 + i * 12,
+              512,
+              568 + i * 4,
+            ].join(' ')}
+          />
+        ))}
+      </g>
+    </defs>
+    <use href="#filaments" />
+    <use href="#filaments" transform="translate(1440 132) scale(-1 .83)" />
+  </svg>
+</div>
+<style>
+  .light-field {
+    pointer-events: none;
+    position: absolute;
+    inset: 0 0 auto;
+    height: min(630px, 65vw);
+    z-index: -1;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 35% 50% at 0% 28%, var(--ice), transparent),
+      radial-gradient(ellipse 34% 48% at 100% 50%, var(--brass), transparent);
+    mask-image: linear-gradient(to bottom, var(--mask-opaque) 60%, transparent);
+  }
+  svg {
+    width: 100%;
+    height: 100%;
+    opacity: 0.28;
+    mask-image: linear-gradient(90deg, var(--mask-opaque), transparent 24% 76%, var(--mask-opaque));
+  }
+  .cover {
+    z-index: auto;
+    height: 100%;
+    mask-image: none;
+  }
+  .cover svg {
+    opacity: 0.49;
+    mask-image: linear-gradient(90deg, var(--mask-opaque), transparent 32% 68%, var(--mask-opaque));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cover svg {
+      transition: transform var(--motion-reflection) var(--ease-glass);
+    }
+    :global(.tracking) .cover svg {
+      transform: translate(calc(var(--wind, 0) * -14px), calc(var(--lift, 0) * 9px)) scale(1.045);
+    }
+  }
+  @media (max-width: 800px) {
+    .light-field {
+      height: 320px;
+    }
+    .cover {
+      height: 88%;
+    }
+    svg {
+      opacity: 0.16;
+    }
+    .cover svg {
+      opacity: 0.34;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .light-field {
+      display: none;
+    }
+  }
+</style>

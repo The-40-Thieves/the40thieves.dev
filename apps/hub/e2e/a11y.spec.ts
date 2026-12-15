@@ -4,8 +4,12 @@ import { expect, test } from '@playwright/test';
 // P2-06 acceptance: axe reports zero serious or critical violations on the first-cut pages.
 const pages = [
   '/',
+  '/projects/',
   '/reliquary-tc/',
   '/agent-graph/',
+  '/caravanserai/',
+  '/own-the-house/',
+  '/github/',
   '/codecalc/',
   '/404',
   '/design/library/',
@@ -23,6 +27,8 @@ for (const theme of ['dark', 'light']) {
       if (theme === 'light') {
         await page.getByRole('button', { name: 'Switch to light mode' }).click();
         await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+        // The palette changes before the old dark snapshot finishes fading out.
+        await page.evaluate(() => document.activeViewTransition?.finished);
       }
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])

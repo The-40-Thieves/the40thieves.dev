@@ -1,6 +1,6 @@
 @theme {
-  --color-ink: #faf5ec;
-  --color-paper: #0e0f11;
+  --color-ink: #f5f2eb;
+  --color-paper: #080a0d;
   --font-sans: Inter, 'Segoe UI', system-ui, sans-serif;
 }
 :root {
@@ -17,24 +17,32 @@
   --type-15: 15px;
   --type-16: 16px;
   --type-17: 17px;
+  --type-18: 18px;
   --type-20: 20px;
   --type-23: 23px;
   --type-24: 24px;
   --type-25: 25px;
   --type-26: 26px;
   --type-28: 28px;
-  --type-54: 54px;
+  --type-editorial: clamp(27px, 2.4vw, 34px);
+  --space-editorial: clamp(40px, 4.7vw, 68px);
+  --space-columns: clamp(50px, 7vw, 110px);
 
   --type-memory-note: clamp(14px, 3cqi, 16px);
   --type-memory-emphasis: 1.25em;
   --type-route-label: clamp(11px, 1vw, 13px);
   --type-guide: 0.9375rem;
-  --type-hero: min(12cqi, 70px);
+  --type-hero: min(13.45cqi, 88px);
+  --type-principle: clamp(26px, 3.1vw, 48px);
+  --type-welcome: clamp(18px, 1.45vw, 22px);
+  --space-horizon: clamp(135px, 14vw, 215px);
+  --space-horizon-small: 135px;
+  --type-hero-lead: clamp(20px, 1.85vw, 28px);
   --type-project-name: clamp(24px, 2.2vw, 32px);
   --type-hero-description: clamp(16px, 1.25vw, 18px);
   --type-section-title: clamp(22px, 2.3vw, 32px);
   --type-project-title: clamp(20px, 2vw, 28px);
-  --type-hero-compact: min(11.6cqi, 66px);
+  --type-hero-compact: min(13.35cqi, 68px);
   --type-project-title-compact: clamp(15px, 4.4vw, 24px);
   --type-page-title: clamp(1.75rem, 4vw, 3.375rem);
   --type-mobile-link: clamp(11px, 3.3vw, 14px);
@@ -72,20 +80,17 @@
   --space-80: 80px;
   --space-96: 96px;
 
-  --space-preview-offset: calc(50% + var(--space-10));
   --space-demo: clamp(16px, 2vw, 28px);
   --space-claim: clamp(18px, 3vw, 32px);
   --space-library-search: clamp(16px, 3vw, 28px);
-  --space-hero-gap: clamp(32px, 5vw, 76px);
-  --space-hero-block: clamp(44px, 4vw, 76px);
   --space-ecosystem: clamp(40px, 4vw, 60px);
+  --space-ridges: clamp(42px, 7vw, 84px);
   --space-project-card: clamp(22px, 2.2vw, 32px);
   --space-project-summary: clamp(14px, 2vw, 32px);
   --space-project-body: clamp(32px, 5vw, 84px);
   --space-nav-gap: clamp(18px, 2.3vw, 40px);
   --space-memory-inset: 4%;
   --space-memory-padding: 7%;
-  --space-memory-featured: 5%;
   --space-guide-row: 0.25rem;
   --space-guide-column: 1.5rem;
   --space-guide-block: 1rem;
@@ -104,56 +109,144 @@
   --motion-illustration: 360ms;
   --motion-spotlight: 450ms;
   --motion-connection: 650ms;
+  --motion-dial: 460ms;
+  --motion-crossing: 1400ms;
+  --sand-ink: #ba9661;
+  --horizon: #0d1015;
+  --sky: #080a0d;
+  --glass-tint: #232731a8;
+  --glass-rim: #e2ecff36;
+  --glass-shade: #090b11a3;
+  --glass-light: #ffffff;
+  --glass-wash: #96bdf520;
+  --glass-red: #8f1628;
+  --glass-depth: 0 12px 32px #02050a38;
+  --glass-reflection: linear-gradient(158deg, #ffffff17, transparent 32% 66%, #e0bf8b0a);
+  --glass-lip: inset 0 1px 1px #ffffff38, inset 0 -1px 1px #f2ddbb18;
+  --glass-logo: linear-gradient(
+    148deg,
+    #fff,
+    #a2adbf 31%,
+    #fffaea 46%,
+    #b8b1a8 53%,
+    #fff 68%,
+    #d8b786
+  );
+  --paper-grain: 0.055;
+  --motion-reflection: 760ms;
+  --motion-branch: 420ms;
+  --dial-glint: #ffefcb;
+  --dial-ink: #dabb85;
   --motion-flow: 8s;
   --display: 'Thieves Incised', Inter, sans-serif;
-  --accent: #d6b473;
-  --red: #d33740;
-  --muted: #a8b0bc;
-  --line: #30343b;
-  --surface: #1c1f24;
-  --header: #080909;
-  --nav-text: #c4cad2;
-  --control-line: #3d424b;
-  --intro: #d3d7de;
-  --hero: radial-gradient(ellipse at 70% 48%, #1c2129, transparent 56%), #090a0d;
-  --card: linear-gradient(120deg, var(--surface), #16181c);
-  --library: var(--surface);
-  --secondary: #111317ce;
-  --secondary-line: #555961;
+  --accent: #e8c587;
+  --dial-shadow: #0009;
+  --red: #d63046;
+  --muted: #aeb9c9;
+  --line: #2b3442;
+  --surface: #1b222d;
+  --header: #080a0d;
+  --nav-text: #cbd4e0;
+  --control-line: #435166;
+  --intro: #d8e0eb;
+  --hero: radial-gradient(ellipse at 70% 48%, #202c3e, transparent 56%), #090c11;
+  --card: #151a21;
+  --panel-fill: linear-gradient(125deg, var(--surface), var(--card) 78%);
+  --panel-shadow: inset 0 1px #ffffff08, 0 8px 32px #01050924;
+  --positive: #76dfb7;
+  --graph-ink: #89c9df;
+  --board-ink: #edab83;
+  --field-border: #68778c;
+  --primary: #c62838;
+  --primary-hover: #b72132;
+  --rule: color-mix(in srgb, var(--accent) 24%, transparent);
+  --illustration-wash: #a8c6e414;
+  --pg-top: #354151;
+  --pg-base: #0c1119;
+  --ribbon: #eb4242;
+  --ribbon-edge: #ffc299;
+  --secondary: var(--surface);
+  --secondary-line: #59687b;
 }
 :root[data-theme='light'] {
   color-scheme: light;
-  --color-paper: #f8f7f3;
-  --color-ink: #171b21;
-  --accent: #80520c;
-  --red: #bd2331;
-  --muted: #505965;
-  --line: #d3d3cf;
-  --surface: #eeeee9;
+  --sand-ink: #85502a;
+  --horizon: #eeeae2;
+  --sky: #faf8f3;
+  --glass-tint: #fffef8a8;
+  --glass-rim: #685b472b;
+  --glass-shade: #4b392323;
+  --glass-wash: #76664d0b;
+  --glass-depth: 0 10px 26px #70552b16;
+  --glass-reflection: linear-gradient(152deg, #ffffffda, transparent 38% 70%, #cfb79624);
+  --glass-lip: inset 0 1px 2px #fff, inset 0 -1px 2px #99806736;
+  --glass-logo: linear-gradient(
+    148deg,
+    #131415,
+    #4b535f 31%,
+    #131415 46%,
+    #554433 53%,
+    #151515 68%,
+    #392815
+  );
+  --paper-grain: 0.078;
+  --dial-shadow: #242d3a40;
+  --dial-glint: #fff;
+  --dial-ink: #70491b;
+  --color-paper: #f5f2eb;
+  --color-ink: #141b26;
+  --accent: #805008;
+  --red: #b51e33;
+  --muted: #4d5a6b;
+  --line: #d9d6ce;
+  --surface: #edece8;
   --header: #fffefa;
   --nav-text: #353c45;
-  --control-line: #cacbc8;
+  --control-line: #c0c6cf;
   --intro: var(--nav-text);
   --hero: radial-gradient(ellipse at 70% 48%, #e3e5e6, transparent 57%), #f9f8f4;
-  --card: #fffefa;
-  --library: var(--card);
-  --secondary: var(--card);
+  --card: #ffffff;
+  --panel-fill: linear-gradient(125deg, var(--card) 45%, #f4f5f8);
+  --panel-shadow: 0 2px 4px #1d293509, 0 10px 28px #1d29350a;
+  --field-border: #7c8490;
+  --positive: #066247;
+  --graph-ink: #116080;
+  --board-ink: #983f15;
+  --primary: #b51e33;
+  --primary-hover: #9f1529;
+  --illustration-wash: #9e652612;
+  --pg-top: #fffefa;
+  --pg-base: #eae3d3;
+  --secondary: var(--surface);
   --secondary-line: var(--control-line);
 }
-/* Reuse the site's theme switch. Card and muted utilities need solid surfaces
-   because the site's --card is a gradient and --muted is a text color. */
+/* shadcn semantic colors follow the existing theme switch. */
 :root {
   --background: var(--color-paper);
   --foreground: var(--color-ink);
   --card-foreground: var(--foreground);
-  --popover: var(--surface);
+  --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --primary: #c6303a;
   --primary-foreground: #fff;
   --primary-border: #d54049;
-  --primary-hover: #cb303d;
   --primary-hover-border: #ff858b;
-  --field-border: #616974;
+  --accent-soft: color-mix(in oklch, var(--accent) 10%, transparent);
+  --accent-edge: color-mix(in oklch, var(--accent) 40%, var(--control-line));
+  --accent-lit: color-mix(in oklch, var(--accent) 72%, var(--foreground));
+  --accent-press: color-mix(in oklch, var(--accent) 18%, var(--card));
+  --focus-ring: color-mix(in oklch, var(--accent) 78%, var(--foreground));
+  --crimson-lit: color-mix(in oklch, var(--ribbon) 74%, var(--primary));
+  --crimson-deep: color-mix(in oklch, var(--primary) 54%, var(--glass-red));
+  --ice: color-mix(in oklch, var(--graph-ink) 9%, transparent);
+  --brass: color-mix(in oklch, var(--board-ink) 10%, transparent);
+  --edge: color-mix(in oklch, var(--nav-text) 21%, var(--card));
+  --bevel: linear-gradient(112deg, var(--glass-rim), transparent 30% 68%, var(--rule));
+  --enamel:
+    radial-gradient(ellipse 85% 90% at 98% 0%, var(--illustration-wash), transparent),
+    var(--glass-reflection), var(--panel-fill);
+  --relief: var(--glass-lip), var(--panel-shadow);
+  --ease-glass: cubic-bezier(0.22, 0.78, 0.19, 1);
+  --motion-scene: 520ms;
   --dialog-shadow: 0 16px 70px #0004;
   --dialog-backdrop: #06070bbc;
   --menu-shadow: 0 24px 42px #0003;
@@ -163,8 +256,8 @@
   --accent-foreground: var(--background);
   --destructive: var(--red);
   --border: var(--line);
-  --input: var(--control-line);
-  --ring: var(--accent);
+  --input: var(--field-border);
+  --ring: var(--focus-ring);
   --chart-1: var(--accent);
   --chart-2: var(--muted);
   --chart-3: var(--red);
