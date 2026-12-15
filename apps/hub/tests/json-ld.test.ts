@@ -41,7 +41,10 @@ test('siteLd describes the site and lists only the projects with a page', () => 
     url: 'https://the40thieves.dev',
   });
   expect(ld.hasPart.map((part) => part.url)).toEqual(
-    entries.map((p) => 'https://the40thieves.dev/' + p.slug + '/').sort(),
+    entries
+      .filter((p) => p.listed)
+      .map((p) => 'https://the40thieves.dev/' + p.slug + '/')
+      .sort(),
   );
   expect(ld.hasPart.every((part) => part['@type'] === 'SoftwareSourceCode')).toBe(true);
 });

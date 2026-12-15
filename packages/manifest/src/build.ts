@@ -89,7 +89,7 @@ function installFor(entry: ProjectEntry): ManifestInstall {
 export function projectSummary(project: ProjectEntry) {
   return (
     project.hub?.tagline ??
-    project.description ??
+    (project.description?.trim() || null) ??
     readmeIntro(project, '').at(0)?.split('. ').at(0)?.replace(/\.?$/, '.') ??
     'Source code and project information for ' + project.name + '.'
   );
@@ -106,6 +106,7 @@ export function readmeIntro(project: ProjectEntry, summary: string) {
       .at(0) ?? '';
   return intro
     .split(/\n\s*\n/)
+    .map((p) => p.replace(/(?<!!)\[([^\]\n]+)\]\([^()\s]+\)/g, (_, label: string) => label))
     .filter((p) => /^[A-Za-z*]/.test(p) && !/[<>\[\]|]/.test(p))
     .map((p) =>
       p

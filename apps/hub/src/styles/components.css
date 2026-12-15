@@ -308,6 +308,7 @@ a.release-version:hover {
     backdrop-filter: none;
   }
   .studio-dialog,
+  .research-panel,
   .tool-panel {
     background: var(--panel-fill);
   }

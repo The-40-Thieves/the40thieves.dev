@@ -195,10 +195,15 @@ const spotlightHref =
 <script>
   // Bookmarks from before the catalogue had its own page.
   function followProjectBookmark() {
-    if (location.hash === '#principle') location.replace('/reliquary-tc/#sample-vault-search');
-    if (
-      /^#(?:projects|ecosystem|tools|more|sample-vault|project-[a-z0-9-]+)$/.test(location.hash)
-    ) {
+    if (['#principle', '#sample-vault'].includes(location.hash)) {
+      location.replace('/reliquary-tc/' + location.search + '#sample-vault-search');
+      return;
+    }
+    if (['#ecosystem', '#tools', '#more'].includes(location.hash)) {
+      location.replace('/projects/' + location.search + '#projects');
+      return;
+    }
+    if (/^#(?:projects|project-[a-z0-9-]+)$/.test(location.hash)) {
       location.replace('/projects/' + location.search + location.hash);
     }
   }

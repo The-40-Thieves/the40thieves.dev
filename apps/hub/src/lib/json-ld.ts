@@ -109,7 +109,7 @@ export function tryLd(build: BuildInfo): Record<string, unknown> {
     '@type': 'WebApplication',
     name: 'Try alexandria',
     description:
-      "Search eight of alexandria-mcp's sources from the browser with the visitor's own keys, read the abstracts, and get an answer from the visitor's own model that cites them.",
+      'Search public sources without a key. Read the abstracts and optionally ask your own model for a cited answer.',
     url: `${build.site}/alexandria/try/`,
     applicationCategory: 'ResearchApplication',
     operatingSystem: 'Any (runs in a web browser)',

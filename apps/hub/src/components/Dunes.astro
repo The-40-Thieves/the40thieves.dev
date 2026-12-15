@@ -101,6 +101,7 @@ const ridge = cut(0);
       stage.style.removeProperty('--lift');
       dial?.style.removeProperty('--drift-x');
       dial?.style.removeProperty('--drift-y');
+      dial?.style.removeProperty('--bearing');
     }
 
     stage.addEventListener('pointermove', ({ pointerType, clientX, clientY, target }) => {

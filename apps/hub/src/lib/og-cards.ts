@@ -136,19 +136,20 @@ export function cardSvg(project: CardProject): string {
   const { width, height } = CARD_SIZE;
   const x = MARGIN + 40;
   const usable = width - x - MARGIN;
+  const nameWidth = project.release ? usable - 405 : usable;
   const parts = [open(width, height, `${project.name}: ${project.tagline}`)];
   parts.push(
     text(project.name, {
       x,
       y: 104,
-      size: Math.min(44, Math.floor(usable / Math.max(project.name.length * 0.64, 1))),
+      size: Math.min(44, Math.floor(nameWidth / Math.max(project.name.length * 0.8, 1))),
       weight: 600,
     }),
   );
   if (project.release) {
     const release = `${project.release.tag} · ${project.release.published_at.slice(0, 10)}`;
     parts.push(
-      text(`Latest ${release}`, {
+      text(wrapLines(`Latest ${release}`, 34, 1)[0] ?? '', {
         x: width - MARGIN,
         y: 104,
         size: 20,

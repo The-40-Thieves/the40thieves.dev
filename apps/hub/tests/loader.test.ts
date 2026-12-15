@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { expect, test } from 'vitest';
 
-import { catalog, externalHomepage, githubLinks } from '../src/lib/catalog.ts';
+import { catalog, externalHomepage, githubLinks, projectSummary } from '../src/lib/catalog.ts';
 import {
   HUB_EXCLUDE_TOPIC,
   fetchOrganization,
@@ -216,4 +216,15 @@ test('catalog skips empty repositories and suppresses circular homepages', () =>
   expect(
     githubLinks({ ...p, issuesEnabled: true, discussionsEnabled: true }).map((l) => l.label),
   ).toEqual(expect.arrayContaining(['Open issues', 'Discussions', 'Report an issue']));
+});
+test('empty descriptions fall back to readable introductory prose with links', () => {
+  const p = toEntries(clone(), new Map(), fetchedAt)[0];
+  const summary = projectSummary({
+    ...p,
+    hub: null,
+    description: ' ',
+    readme:
+      '# Example\n\nRead the [public guide](https://example.org) to configure your first working installation.',
+  });
+  expect(summary).toBe('Read the public guide to configure your first working installation.');
 });

@@ -162,3 +162,18 @@ test('publishing the generated profile does not trigger another deployment', () 
     classifyGitHub('push', { ...update, head_commit: { message: 'Fix guidelines' } })?.event,
   ).toBe('push');
 });
+test('removing a published release still refreshes the catalog after GitHub marks it draft', () => {
+  for (const action of ['deleted', 'unpublished']) {
+    expect(
+      classifyGitHub('release', { action, repository, release: { tag_name: 'v1', draft: true } })
+        ?.event,
+    ).toBe('release.' + action);
+  }
+  for (const action of ['deleted', 'transferred']) {
+    for (const flags of [{ private: true }, { fork: true }]) {
+      expect(
+        classifyGitHub('repository', { action, repository: { ...repository, ...flags } }),
+      ).toBeNull();
+    }
+  }
+});

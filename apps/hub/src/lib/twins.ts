@@ -24,6 +24,7 @@ import { z } from 'zod';
 import { catalog, externalHomepage, githubLinks, projectSummary, readmeIntro } from './catalog.ts';
 import { demoUrl, imageUrl } from './cloudinary.ts';
 import { byCategory, hostOf, USE_NOTES, useSummary } from './design-library.ts';
+import type { projectGuides } from './mintlify.ts';
 import { byCluster, keyText, ROUTE_NOTES, routeSummary, upstreamTreeUrl } from './sources.ts';
 import { CONNECT_ORIGINS } from './try/relay.ts';
 import { ROUTE_LABELS, TRY_SOURCES } from './try/sources.ts';
@@ -188,6 +189,7 @@ export function projectTwin(
   build: BuildInfo,
   showcase?: ProjectShowcase,
   posts: ChangelogPost[] = [],
+  guides?: ReturnType<typeof projectGuides>,
 ): string {
   const hub = project.hub;
   const page = `${build.site}/${project.slug}/`;
@@ -196,7 +198,9 @@ export function projectTwin(
     ? `${project.url}/tree/${project.default_branch}/${hub.docs.replace(/\/$/, '')}`
     : null;
   const published =
-    hub?.docs_url ?? (hub?.docs_site ? `${build.site}/${project.slug}/docs/` : null);
+    hub?.docs_url ??
+    guides?.overview?.href ??
+    (hub?.docs_site ? `${build.site}/${project.slug}/docs/` : null);
   const docsUrl = published ?? docsSource;
   const lines = [
     `# ${project.name}`,
@@ -257,6 +261,7 @@ export function projectTwin(
   lines.push('## Links', '', `- Repository: ${project.url}`);
   if (project.readme) lines.push('- README: ' + project.url + '#readme');
   if (docsUrl) lines.push(`- Documentation: ${docsUrl}`);
+  for (const guide of guides?.links ?? []) lines.push('- ' + guide.title + ': ' + guide.href);
   if (published && docsSource) lines.push(`- Documentation source: ${docsSource}`);
   const homepage = externalHomepage(project, build.site, published);
   if (homepage) lines.push('- Homepage: ' + homepage);
@@ -431,7 +436,9 @@ export function notFoundTwin(build: BuildInfo): string {
   return [
     '# Not found',
     '',
-    'This page does not exist on the40thieves.dev.',
+    'This page may have moved or the link may be incomplete.',
+    '',
+    'Explore projects: ' + build.site + '/projects/ (Markdown: ' + build.site + '/projects.md)',
     '',
     `Back to the hub: ${build.site}/ (Markdown: ${build.site}/index.md)`,
     '',

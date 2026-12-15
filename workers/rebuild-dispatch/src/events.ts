@@ -38,6 +38,7 @@ export function classifyGitHub(event: string, payload: unknown, self?: string): 
   const action = payload['action'];
   const info = payload['repository'];
   if (!isDict(info)) return null;
+  if (info['fork'] === true || (info['private'] === true && action !== 'privatized')) return null;
   // A removal must invalidate the public catalog without logging a now-private name.
   if (
     event === 'repository' &&
@@ -45,7 +46,7 @@ export function classifyGitHub(event: string, payload: unknown, self?: string): 
   ) {
     return { source: 'github', event: 'repository.' + action, subject: 'Public catalog changed' };
   }
-  if (info['private'] === true || info['fork'] === true) return null;
+
   const isSelf = self !== undefined && repository.fullName.toLowerCase() === self.toLowerCase();
   switch (event) {
     case 'release': {
@@ -56,7 +57,12 @@ export function classifyGitHub(event: string, payload: unknown, self?: string): 
         !isDict(release)
       )
         return null;
-      if (release['draft'] === true || release['prerelease'] === true) return null;
+      if (
+        action !== 'unpublished' &&
+        action !== 'deleted' &&
+        (release['draft'] === true || release['prerelease'] === true)
+      )
+        return null;
       const tag = release['tag_name'];
       if (typeof tag !== 'string') return null;
       return {

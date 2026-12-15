@@ -233,6 +233,11 @@ test('the filter matches names and descriptions and can recover from no matches'
   const total = await entries.count();
   await field.fill('agent graph');
   await expect(page.locator('#project-agent-graph')).toBeVisible();
+  const summary = await page.locator('#project-agent-graph .summary').innerText();
+  const phrase = summary.split(/\s+/).slice(0, 5).join(' ');
+  expect('agent graph').not.toContain(phrase.toLowerCase());
+  await field.fill(phrase);
+  await expect(page.locator('#project-agent-graph')).toBeVisible();
   await field.fill('zz-no-project-here');
   await expect(entries).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear filter' }).click();

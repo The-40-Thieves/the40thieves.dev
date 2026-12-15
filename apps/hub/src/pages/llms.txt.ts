@@ -30,7 +30,7 @@ export async function GET(): Promise<Response> {
     `Releases feed: ${site}/releases.xml`,
     `Changelog: ${site}/changelog.md (HTML: ${site}/changelog/)`,
     `alexandria source routing matrix: ${site}/alexandria/sources.md (HTML: ${site}/alexandria/sources/, JSON: ${site}/alexandria/sources.json)`,
-    `Try alexandria (search with your own keys, cited answers): ${site}/alexandria/try.md (HTML: ${site}/alexandria/try/)`,
+    `Try alexandria (keyless public search, optional cited answers): ${site}/alexandria/try.md (HTML: ${site}/alexandria/try/)`,
     `Design resource library, licence-checked: ${site}/design/library.md (HTML: ${site}/design/library/, JSON: ${site}/design/library.json)`,
     '',
   ];

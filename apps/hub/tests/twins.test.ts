@@ -176,6 +176,8 @@ test('the homepage links to the catalog and carries releases and the spotlight',
   );
   expect(md).toContain('https://the40thieves.dev/codecalc.md');
   expect(md).toContain('Projects: https://the40thieves.dev/projects.md');
+  for (const p of entries.filter((p) => p.listed))
+    expect(md).toContain('[' + p.name + '](https://the40thieves.dev/' + p.slug + '.md)');
   expect(md).toContain('Changelog: https://the40thieves.dev/changelog.md');
   expect(md).toContain('Releases feed: https://the40thieves.dev/releases.xml');
   expect(indexTwin(entries, null, build)).not.toContain('## Spotlight');
@@ -271,4 +273,14 @@ test('llmsFull concatenates every twin in manifest page order under 1 MB', () =>
 test('llmsFull refuses to grow past the limit', () => {
   const huge = [{ path: '/index.md', markdown: 'y'.repeat(MAX_LLMS_FULL_BYTES) }];
   expect(() => llmsFull(manifest, huge)).toThrow(/1 MB/);
+});
+test('project twins carry published guide links without a duplicate homepage', () => {
+  const href = 'https://docs.the40thieves.dev/agent-graph';
+  const overview = { id: 'agent-graph', href, title: 'Guide', summary: '' };
+  const md = projectTwin({ ...project('agent-graph'), homepage: href }, build, undefined, [], {
+    overview,
+    links: [{ ...overview, title: 'Setup', href: href + '/getting-started' }],
+  });
+  expect(md).toContain('Setup: ' + href + '/getting-started');
+  expect(md).not.toContain('- Homepage:');
 });

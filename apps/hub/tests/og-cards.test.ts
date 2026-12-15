@@ -39,7 +39,7 @@ test('wrapLines wraps at word boundaries, caps the line count and marks the cut'
 
 test('the banner carries the hub copy, the repository count and the brand sizes', () => {
   const svg = bannerSvg({
-    wordmark: '<g/>',
+    wordmark: '<g id="signature"/>',
     projects: ['codecalc', 'alexandria-mcp', 'audio-forge'],
   });
   expect(svg.startsWith('<svg ')).toBe(true);
@@ -47,6 +47,7 @@ test('the banner carries the hub copy, the repository count and the brand sizes'
   expect(svg).toContain(`height="${String(BANNER_SIZE.height)}"`);
   expect(svg).toContain('The 40 Thieves');
   expect(svg).toContain('3 repositories');
+  expect(svg).toContain('<g id="signature"/>');
   expect(svg).toContain('#0c0f13');
   expect(svg).toContain('<title>');
   expect(svgViolations(svg)).toEqual([]);

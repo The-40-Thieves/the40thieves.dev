@@ -92,6 +92,12 @@ test('one alphabetical project directory, direct source links and recent release
   );
   expect(md).toContain('51 tools \\| sandboxed.');
   expect(md).not.toContain('own-the-house');
+  expect(md).toContain(
+    '| [audio-forge](https://the40thieves.dev/audio-forge/) | An audio delivery pipeline AI agents can drive. | [Source](https://github.com/The-40-Thieves/audio-forge) |',
+  );
+  expect(md).toContain(
+    '| [codecalc](https://the40thieves.dev/codecalc/) | A calculator for agents: 51 tools \\| sandboxed. | [Source](https://github.com/The-40-Thieves/codecalc) |',
+  );
   expect(md).toContain('/projects/');
   expect(md).toContain('/releases.xml');
   expect(md).toContain('[Security](../SECURITY.md)');
@@ -132,6 +138,7 @@ test('repository descriptions cannot inject extra links or rows', () => {
   const projects = manifest.projects.map((p) => ({ ...p, tagline: '[test](example)\n| <img>' }));
   const md = renderOrgReadme({ ...manifest, projects }, hashes, '2026-11-04');
   expect(md).not.toContain('[test](');
+  expect(md).not.toContain('\n\\| &lt;img&gt;');
   expect(md).toContain('\\| &lt;img&gt;');
 });
 test('the trailer is still recognised when the build ran outside git', () => {
@@ -148,4 +155,24 @@ test('the trailer is still recognised when the build ran outside git', () => {
   expect(noCommit).toContain('at commit unknown.');
   expect(bodyOf(noCommit)).not.toContain('Last updated');
   expect(readmeChanged(noCommit, nextDay)).toBe(false);
+});
+test('the four most recent releases are ordered by publication date', () => {
+  const codecalc = manifest.projects.find((p) => p.slug === 'codecalc');
+  if (!codecalc?.release) throw new Error('Missing fixture');
+  const release = codecalc.release;
+  const projects = [1, 5, 2, 4, 3].map((n) => ({
+    ...codecalc,
+    release: {
+      ...release,
+      tag: 'v' + String(n),
+      published_at: '2026-09-0' + String(n) + 'T12:00:00Z',
+    },
+  }));
+  const output = renderOrgReadme({ ...manifest, projects }, hashes, '2026-11-05');
+  expect(output.match(/codecalc v\d/g)).toEqual([
+    'codecalc v5',
+    'codecalc v4',
+    'codecalc v3',
+    'codecalc v2',
+  ]);
 });

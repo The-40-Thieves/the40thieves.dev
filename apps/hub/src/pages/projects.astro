@@ -93,7 +93,7 @@ const summaries = new Map(
   update();
   // Keep existing bookmarks to the demos working after moving them onto the repository pages.
   function resolveBookmark() {
-    const hash = location.hash;
+    const hash = location.hash === '#sample-vault' ? '#sample-vault-search' : location.hash;
     const link =
       hash === '#handoff'
         ? '/caravanserai/#demo'

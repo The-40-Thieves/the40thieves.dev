@@ -1,4 +1,4 @@
-// Regenerate with node scripts/render-dunes.ts from the hub directory.
+// From the hub directory, run pnpm exec playwright install chromium first, then node scripts/render-dunes.ts.
 // Render just the immutable engraved lines. The theme supplies the color at paint time.
 import { writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';

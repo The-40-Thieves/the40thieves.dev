@@ -2,7 +2,7 @@
   <svg viewBox="0 0 246 186" fill="none">
     {['var(--graph-ink)', 'var(--positive)', 'var(--accent)', 'var(--board-ink)', 'var(--red)'].map(
       (ink, i) => (
-        <g color={ink} transform={`rotate(${String(i * 23 - 46)} 123 154)`}>
+        <g color={ink} transform={`rotate(${String(i * 23 - 46)})`}>
           <rect
             x="102"
             y="14"
@@ -36,6 +36,8 @@
     width: 100%;
   }
   .swatches g {
+    transform-box: view-box;
+    transform-origin: 123px 154px;
     transition: rotate var(--motion-illustration) cubic-bezier(0.2, 0.85, 0.2, 1);
   }
   @media (prefers-reduced-motion: no-preference) {

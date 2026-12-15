@@ -190,7 +190,6 @@ const stars = Array.from({ length: 40 }, (_, i) => {
     margin-top: var(--space-28);
   }
   .paths a {
-    border-radius: var(--ui-radius);
     min-height: 48px;
   }
   .paths .button-primary::before {
@@ -289,6 +288,16 @@ const stars = Array.from({ length: 40 }, (_, i) => {
       width: 160%;
       max-width: none;
       left: -30%;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .reflections,
+    h1::after {
+      display: none;
+    }
+    .dawn,
+    :global(html[data-theme='light']) .dawn {
+      background-image: none;
     }
   }
 </style>
