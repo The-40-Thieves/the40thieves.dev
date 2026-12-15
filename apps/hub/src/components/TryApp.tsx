@@ -191,28 +191,50 @@ export default function TryApp() {
 
   async function relaySession(): Promise<string> {
     if (sessionIsFresh(session.current, Date.now())) return session.current?.session ?? '';
-    const turnstile = await loadTurnstile();
-    const element = widget.current;
-    if (element === null) throw new Error('no place for the check');
-    const token = await new Promise<string>((resolve, reject) => {
-      const id = turnstile.render(element, {
-        sitekey: sitekeyFor(location.hostname),
-        callback: (value) => {
-          resolve(value);
-          setTimeout(() => {
-            turnstile.remove(id);
-          }, 0);
-        },
-        'error-callback': () => {
-          reject(new Error('The check did not pass.'));
-        },
-        'expired-callback': () => {
-          reject(new Error('The check expired.'));
-        },
+    const controller = new AbortController();
+    const timeoutError = new DOMException('The check timed out.', 'TimeoutError');
+    const timeout = window.setTimeout(() => {
+      controller.abort(timeoutError);
+    }, SEARCH_TIMEOUT_MS);
+    let removeWidget: (() => void) | undefined;
+    try {
+      const token = await new Promise<string>((resolve, reject) => {
+        controller.signal.addEventListener(
+          'abort',
+          () => {
+            reject(timeoutError);
+          },
+          {
+            once: true,
+          },
+        );
+        void loadTurnstile()
+          .then((turnstile) => {
+            if (controller.signal.aborted) return;
+            const element = widget.current;
+            if (element === null) throw new Error('no place for the check');
+            const id = turnstile.render(element, {
+              sitekey: sitekeyFor(location.hostname),
+              callback: resolve,
+              'error-callback': () => {
+                reject(new Error('The check did not pass.'));
+              },
+              'expired-callback': () => {
+                reject(new Error('The check expired.'));
+              },
+            });
+            removeWidget = () => {
+              turnstile.remove(id);
+            };
+          })
+          .catch(reject);
       });
-    });
-    session.current = await mintSession(token);
-    return session.current.session;
+      session.current = await mintSession(token, fetch, controller.signal);
+      return session.current.session;
+    } finally {
+      window.clearTimeout(timeout);
+      removeWidget?.();
+    }
   }
 
   async function searchOne(

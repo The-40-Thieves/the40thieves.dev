@@ -74,9 +74,11 @@ export function sessionIsFresh(session: RelaySession | null, now: number): boole
 export async function mintSession(
   token: string,
   fetcher: typeof fetch = fetch,
+  signal?: AbortSignal,
 ): Promise<RelaySession> {
   const response = await fetcher(`${RELAY_ORIGIN}/v1/session`, {
     method: 'POST',
+    ...(signal ? { signal } : {}),
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ token }),
     credentials: 'omit',

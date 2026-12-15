@@ -149,6 +149,41 @@ test('the page carries the enforcing, reporting policy from _headers', async ({ 
   expect(response.headers()['reporting-endpoints']).toBe('csp-endpoint="/csp-report"');
 });
 
+test('a stalled renewal times out and frees the widget for the next search', async ({ page }) => {
+  test.setTimeout(45_000);
+  const seen = await mockUpstreams(page, 'first');
+  await page.route('https://challenges.cloudflare.com/**', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `let calls = 0;
+        window.turnstile = {
+          render(el, opts) {
+            const widget = document.createElement('span');
+            widget.id = 'challenge-' + ++calls;
+            el.appendChild(widget);
+            if (calls !== 2) setTimeout(() => opts.callback('XXXX.DUMMY.TOKEN.XXXX'), 10);
+            return widget.id;
+          },
+          remove(id) { document.getElementById(id)?.remove(); }
+        };`,
+    }),
+  );
+  await page.goto(PAGE);
+  await expect(page.locator('astro-island[ssr] .research')).toHaveCount(0);
+  await page.getByLabel('Question or keywords').fill('interrupted challenge');
+  const submit = page.getByRole('button', { name: 'Search', exact: true });
+  await submit.click();
+  await expect(page.locator('#challenge-2')).toHaveCount(1);
+  await expect(page.locator('[data-source="guardian"]')).toContainText('No answer in time', {
+    timeout: 24_000,
+  });
+  await expect(page.locator('#challenge-2')).toHaveCount(0);
+  expect(seen.mints).toBe(1);
+  await submit.click();
+  await expect(page.getByRole('link', { name: 'Relay result from arXiv' })).toBeVisible();
+  expect(seen.mints).toBe(2);
+});
+
 for (const reject of ['first', 'always', 'key'] as const) {
   test(`parallel relay requests share one renewal only for session refusals (${reject})`, async ({
     page,
