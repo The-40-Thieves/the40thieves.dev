@@ -5,6 +5,7 @@ import { createDohResolver } from '../src/resolve.ts';
 interface Rec {
   type: number;
   data: string;
+  TTL?: number;
 }
 
 function body(records: Rec[] | undefined, status = 0): string {
@@ -146,13 +147,13 @@ test('an unparsable body is refused', async () => {
   expect(await resolve('garbage.example.com')).toEqual({ ok: false });
 });
 
-test('a verdict is cached for 300 s per host', async () => {
+test('a 60 s answer is resolved again at expiry for each host', async () => {
   const { fetchFn, calls } = fakeDoh({ A: publicA, AAAA: publicAAAA });
   const time = clock();
   const resolve = createDohResolver({ fetch: fetchFn, now: time.now });
   await resolve('cache.example.com');
   expect(calls).toHaveLength(2);
-  time.advance(299_000);
+  time.advance(59_000);
   expect(await resolve('cache.example.com')).toEqual({ ok: true });
   expect(calls).toHaveLength(2);
   await resolve('other.example.com');
@@ -160,6 +161,40 @@ test('a verdict is cached for 300 s per host', async () => {
   time.advance(1_000);
   expect(await resolve('cache.example.com')).toEqual({ ok: true });
   expect(calls).toHaveLength(6);
+});
+
+test.each([
+  { alias: 40, v4: 90, v6: 120, seconds: 40 },
+  { alias: 80, v4: 60, v6: 35, seconds: 35 },
+  { alias: 80, v4: 0, v6: 70, seconds: 30 },
+  { alias: 900, v4: 3600, v6: 1800, seconds: 300 },
+])('uses the shortest bounded DNS lifetime ($seconds s)', async ({ alias, v4, v6, seconds }) => {
+  const { fetchFn, calls } = fakeDoh({
+    A: body([
+      { type: 5, data: 'edge.example.net.', TTL: alias },
+      { type: 1, data: '93.184.216.34', TTL: v4 },
+    ]),
+    AAAA: body([{ type: 28, data: '2606:2800:220:1:248:1893:25c8:1946', TTL: v6 }]),
+  });
+  const time = clock();
+  const resolve = createDohResolver({ fetch: fetchFn, now: time.now });
+  expect(await resolve('api.example.com')).toEqual({ ok: true });
+  time.advance(seconds * 1000 - 1);
+  await resolve('api.example.com');
+  expect(calls).toHaveLength(2);
+  time.advance(1);
+  await resolve('api.example.com');
+  expect(calls).toHaveLength(4);
+});
+
+test('a malformed lifetime does not extend the cache for an address denial', async () => {
+  const { fetchFn, calls } = fakeDoh({ A: body([{ type: 1, data: '10.0.0.5', TTL: -1 }]) });
+  const time = clock();
+  const resolve = createDohResolver({ fetch: fetchFn, now: time.now });
+  expect(await resolve('api.example.com')).toEqual({ ok: false });
+  time.advance(30_000);
+  expect(await resolve('api.example.com')).toEqual({ ok: false });
+  expect(calls).toHaveLength(4);
 });
 
 test('a failed lookup is cached for 30 s, not 300', async () => {
