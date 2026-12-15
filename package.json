@@ -52,6 +52,7 @@
     "stylelint": "18.2.0",
     "typescript": "catalog:",
     "typescript-eslint": "8.72.0",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "yaml": "2.9.1"
   }
 }
