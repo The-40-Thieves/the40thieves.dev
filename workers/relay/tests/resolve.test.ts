@@ -147,6 +147,21 @@ test('an unparsable body is refused', async () => {
   expect(await resolve('garbage.example.com')).toEqual({ ok: false });
 });
 
+test('time spent waiting for the DNS answers counts toward the cache lifetime', async () => {
+  const { fetchFn, calls } = fakeDoh({ A: publicA, AAAA: publicAAAA });
+  const time = clock();
+  const resolve = createDohResolver({ fetch: fetchFn, now: time.now });
+  const pending = resolve('slow.example.com');
+  time.advance(4_000);
+  expect(await pending).toEqual({ ok: true });
+  time.advance(55_999);
+  await resolve('slow.example.com');
+  expect(calls).toHaveLength(2);
+  time.advance(1);
+  await resolve('slow.example.com');
+  expect(calls).toHaveLength(4);
+});
+
 test('a 60 s answer is resolved again at expiry for each host', async () => {
   const { fetchFn, calls } = fakeDoh({ A: publicA, AAAA: publicAAAA });
   const time = clock();

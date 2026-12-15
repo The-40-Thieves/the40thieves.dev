@@ -84,14 +84,16 @@ export function createDohResolver(deps: { fetch: typeof fetch; now: () => number
   const cache = new Map<string, { result: { ok: true } | { ok: false }; expiresAt: number }>();
   return async (host) => {
     const key = host.toLowerCase();
+    const startedAt = deps.now();
     const hit = cache.get(key);
     if (hit !== undefined) {
-      if (deps.now() < hit.expiresAt) return hit.result;
+      if (startedAt < hit.expiresAt) return hit.result;
       cache.delete(key);
     }
     const verdict = await judge(deps.fetch, key);
     const result = verdict.ok ? ({ ok: true } as const) : ({ ok: false } as const);
-    cache.set(key, { result, expiresAt: deps.now() + verdict.ttlMs });
+    // Time waiting for the slower family must not extend the first answer's lifetime.
+    cache.set(key, { result, expiresAt: startedAt + verdict.ttlMs });
     return result;
   };
 }
