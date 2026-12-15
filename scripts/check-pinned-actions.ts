@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 
+import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
+
 import { repoRoot } from './lib/policy.ts';
 
 export interface Violation {
@@ -12,7 +14,6 @@ export interface Violation {
 
 // Block mapping keys can be quoted, including when the key starts a step.
 const USES = /^\s*(?:-\s+)?(?:uses|'uses'|"uses")\s*:\s*['"]?([^'"\s#]+)['"]?/;
-const PR_TARGET = /^\s*(?:pull_request_target|'pull_request_target'|"pull_request_target")\s*:/;
 const HEAD_REF = /^\s*(?:ref|'ref'|"ref")\s*:.*head/i;
 const SHA_PIN = /@[0-9a-f]{40}$/;
 
@@ -21,6 +22,17 @@ function isExempt(reference: string): boolean {
   return (
     reference.startsWith('./') || reference.startsWith('$/') || reference.startsWith('docker://')
   );
+}
+
+// GitHub permits a scalar event, a list, or a mapping with event-specific options.
+// Inspect the YAML nodes directly, without expanding aliases or interpreting step scripts.
+function runsOnPullRequestTarget(text: string): boolean {
+  const trigger = parseDocument(text).get('on', true);
+  if (isMap(trigger)) return trigger.has('pull_request_target');
+  if (isSeq(trigger)) {
+    return trigger.items.some((event) => isScalar(event) && event.value === 'pull_request_target');
+  }
+  return isScalar(trigger) && trigger.value === 'pull_request_target';
 }
 
 /**
@@ -32,7 +44,7 @@ function isExempt(reference: string): boolean {
 export function checkWorkflowText(file: string, text: string): Violation[] {
   const violations: Violation[] = [];
   const lines = text.split('\n').map((line) => line.replace(/\r$/, ''));
-  const prTarget = lines.some((line) => PR_TARGET.test(line));
+  const prTarget = runsOnPullRequestTarget(text);
 
   lines.forEach((line, index) => {
     const match = USES.exec(line);

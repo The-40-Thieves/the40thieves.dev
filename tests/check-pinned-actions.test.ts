@@ -73,10 +73,36 @@ test.each([
   ]);
 });
 
+test.each([
+  'on: pull_request_target',
+  '"on" : "pull_request_target" # comment',
+  "on: [push, 'pull_request_target', workflow_dispatch]",
+  'on: [push,\n  pull_request_target\n]',
+  'on:\n  - push\n  - pull_request_target',
+  'on: { pull_request_target: {} }',
+])('checks checkout refs for trigger %s', (trigger) => {
+  const text = [
+    trigger,
+    'steps:',
+    '  - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567',
+    '    with:',
+    '      ref: ${{ github.event.pull_request.head.sha }}',
+  ].join('\n');
+  expect(checkWorkflowText('x.yml', text)).toMatchObject([
+    { reason: 'pull_request_target_checkout_head' },
+  ]);
+});
+
 test('does not flag a plain pull_request checkout of the head', () => {
   const text =
     'on:\n  pull_request:\nsteps:\n  - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567\n    with:\n      ref: ${{ github.event.pull_request.head.sha }}';
   expect(checkWorkflowText('x.yml', text)).toEqual([]);
+  expect(
+    checkWorkflowText(
+      'x.yml',
+      text.replace('on:\n  pull_request:', 'on: [pull_request, push] # pull_request_target'),
+    ),
+  ).toEqual([]);
 });
 
 test('checkWorkflows walks a .github tree: workflows and composite action.yml files', () => {
