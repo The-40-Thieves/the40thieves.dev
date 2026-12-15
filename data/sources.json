@@ -9,8 +9,8 @@
   },
   "routes": {
     "browser-direct": 70,
-    "visitor-key-relay": 68,
-    "quota-relay": 2,
+    "visitor-key-relay": 67,
+    "quota-relay": 3,
     "mcp-only": 12
   },
   "sources": [
@@ -575,7 +575,7 @@
         "type": "header",
         "daily_cap": 125
       },
-      "cors": "open",
+      "cors": "closed",
       "hosts": [
         "www.courtlistener.com"
       ],
@@ -583,7 +583,7 @@
         "url": "https://www.courtlistener.com",
         "ingest": "allowed"
       },
-      "route": "browser-direct",
+      "route": "quota-relay",
       "probe": {
         "status": "ok",
         "detail": "HTTP 401"
@@ -844,7 +844,7 @@
       "freshness": "daily",
       "description": "DOAJ — Directory of Open Access Journals. 12M+ peer-reviewed OA articles from 20,000+ journals. No API key required.",
       "key": null,
-      "cors": "closed",
+      "cors": "open",
       "hosts": [
         "doaj.org"
       ],
@@ -852,7 +852,7 @@
         "url": "https://doaj.org",
         "ingest": "allowed"
       },
-      "route": "visitor-key-relay",
+      "route": "browser-direct",
       "probe": {
         "status": "ok",
         "detail": "HTTP 502"

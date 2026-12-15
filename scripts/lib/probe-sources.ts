@@ -195,13 +195,13 @@ export function entryFor(
   };
 }
 
-/** A missing response or a runner block is not evidence of a new route. Keep the
+/** Error pages can advertise different CORS headers from successful responses. Keep the
  * latest probe status visible, but only reuse routing for an unchanged source. */
 export function reconcileRoute(entry: SourceEntry, previous?: SourceEntry): SourceEntry {
   if (!previous || !previous.hosts.length || previous.cors === 'unknown') return entry;
   const missing = entry.probe.status === 'failed' && !entry.hosts.length;
   const blocked =
-    (entry.probe.detail === 'HTTP 403' || entry.probe.detail === 'HTTP 429') &&
+    /^HTTP (?:401|403|429|5\d{2})$/.test(entry.probe.detail ?? '') &&
     isDeepStrictEqual(previous.hosts, entry.hosts) &&
     entry.cors !== previous.cors;
   if (!missing && !blocked) return entry;
