@@ -1,4 +1,5 @@
 ---
+import Folio from '../../components/Folio.astro';
 import { SOURCE_ROUTES } from '@the40thieves/schemas';
 
 import Base from '../../layouts/Base.astro';
@@ -23,15 +24,20 @@ const shortCommit = file.upstream.commit.slice(0, 7);
   description="Which of alexandria-mcp's sources a browser may call directly, which go through the relay, and which stay MCP-only."
   jsonLd={jsonLd}
 >
-  <h1 class="text-4xl font-semibold tracking-tight">alexandria sources</h1>
+  <div class="page-plate">
+    <Folio />
+  </div>
+  <p class="page-label">Source directory</p>
+  <h1 class="text-4xl font-semibold tracking-tight">Alexandria sources</h1>
   <p class="mt-4 text-lg text-ink/80">
-    Which of alexandria-mcp's sources a browser on this site may call directly, which go through the
-    relay, and which stay MCP-only. Probed from <code>{file.origin}</code> against
+    Some sources work directly in your browser. Others use the relay or require an MCP client.
+  </p>
+  <p class="mt-4 text-sm text-muted-foreground">
+    A weekly check tests access from <code>{file.origin}</code> against{' '}
     <a class="underline underline-offset-2" href={upstreamTreeUrl(file)}>
       {file.upstream.repo}
-    </a>
-    at <code>{shortCommit}</code>; a weekly job re-runs the probe and proposes any change as a pull
-    request.
+    </a>{' '}
+    at <code>{shortCommit}</code> and proposes any changes in a pull request.
   </p>
   <p class="mt-2 text-sm">
     <a class="underline underline-offset-2" href="/alexandria/sources.json">
@@ -47,11 +53,11 @@ const shortCommit = file.upstream.commit.slice(0, 7);
     </a>
   </p>
 
-  <p class="mt-8 font-medium">{routeSummary(file)}</p>
+  <p class="mt-8 clear-both border-t border-(--rule) pt-6 font-medium">{routeSummary(file)}</p>
   <dl class="mt-4 space-y-2 text-sm text-ink/80">
     {SOURCE_ROUTES.map((route) => (
       <div>
-        <dt class="inline font-mono font-medium text-ink">{route}</dt>
+        <dt class="inline font-mono font-medium text-accent">{route}</dt>
         <dd class="inline">: {ROUTE_NOTES[route]}.</dd>
       </div>
     ))}

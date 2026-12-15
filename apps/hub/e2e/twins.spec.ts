@@ -13,6 +13,7 @@ test('a Markdown twin is served as text/markdown with the static headers', async
 test('every HTML page carries a Link header to its twin', async ({ request }) => {
   for (const [path, twin] of [
     ['/', '/index.md'],
+    ['/projects/', '/projects.md'],
     ['/codecalc/', '/codecalc.md'],
     ['/changelog/', '/changelog.md'],
     ['/design/library/', '/design/library.md'],

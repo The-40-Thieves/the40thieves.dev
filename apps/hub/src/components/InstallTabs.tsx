@@ -10,7 +10,13 @@ const names: Record<InstallClient, string> = {
   vscode: 'VS Code',
 };
 
-function Snippet({ client, snippet, ready = true }: Install & { ready?: boolean }) {
+function Snippet({
+  client,
+  snippet,
+  ready = true,
+  setup,
+}: Install & { ready?: boolean; setup?: string }) {
+  const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState('Copy');
   useEffect(() => {
     if (feedback === 'Copy') return;
@@ -25,6 +31,7 @@ function Snippet({ client, snippet, ready = true }: Install & { ready?: boolean 
     try {
       await navigator.clipboard.writeText(snippet);
       setFeedback('Copied');
+      setCopied(true);
     } catch {
       setFeedback('Copy failed');
     }
@@ -48,11 +55,16 @@ function Snippet({ client, snippet, ready = true }: Install & { ready?: boolean 
       <pre tabIndex={0}>
         <code id={'install-' + client}>{snippet}</code>
       </pre>
+      {copied && setup && (
+        <a className="mt-3 inline-flex min-h-11 items-center text-accent underline" href={setup}>
+          Continue with the installation guide ↗
+        </a>
+      )}
     </div>
   );
 }
 
-export default function InstallTabs({ installs }: { installs: Install[] }) {
+export default function InstallTabs({ installs, setup }: { installs: Install[]; setup?: string }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     setReady(true);
@@ -63,7 +75,7 @@ export default function InstallTabs({ installs }: { installs: Install[] }) {
       {!ready ? (
         installs.map((install) => <Snippet key={install.client} {...install} ready={false} />)
       ) : installs.length === 1 ? (
-        <Snippet {...installs[0]} />
+        <Snippet {...installs[0]} setup={setup} />
       ) : (
         <Tabs defaultValue={installs[0].client}>
           <TabsList aria-label="Install client">
@@ -75,7 +87,7 @@ export default function InstallTabs({ installs }: { installs: Install[] }) {
           </TabsList>
           {installs.map((install) => (
             <TabsContent key={install.client} value={install.client}>
-              <Snippet {...install} />
+              <Snippet {...install} setup={setup} />
             </TabsContent>
           ))}
         </Tabs>

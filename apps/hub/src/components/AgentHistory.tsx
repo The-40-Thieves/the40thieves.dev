@@ -6,7 +6,7 @@ const files = [
   {
     name: 'search.ts',
     events: [
-      ['09:14', 'Claude Code', 'Added prefix matching to project search.'],
+      ['09:14', 'Claude Code', 'Added prefix matching to vault search.'],
       ['10:06', 'Codex', 'Fixed duplicate results when titles match.'],
       ['11:22', 'Cursor', 'Added a test for mixed-case queries.'],
     ],
@@ -20,7 +20,7 @@ const files = [
   },
 ];
 
-export default function AgentHistory() {
+export default function AgentHistory({ handoff = true }: { handoff?: boolean }) {
   const [active, setActive] = useState<string>();
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -61,15 +61,15 @@ export default function AgentHistory() {
                   {i < file.events.length - 1 && (
                     <span
                       aria-hidden
-                      className="history-line absolute left-1 top-6 h-full w-px origin-top bg-accent/60"
+                      className="history-line absolute left-1 top-6 h-full w-px origin-top bg-(--graph-ink)/60"
                     />
                   )}
                   <span
                     aria-hidden
-                    className="absolute top-5 left-0 size-[9px] rounded-full border border-accent bg-paper"
+                    className="absolute top-5 left-0 size-[9px] rounded-full border border-(--graph-ink) bg-paper"
                   />
                   <span className="panel-label">{time}</span>
-                  <strong className="text-accent">{agent}</strong>
+                  <strong className="text-(--graph-ink)">{agent}</strong>
                   <span className="col-start-2 text-ink">{action}</span>
                 </motion.li>
               ))}
@@ -77,6 +77,14 @@ export default function AgentHistory() {
           </TabsContent>
         ))}
       </Tabs>
+      {handoff && (!active || active === 'search.ts') && (
+        <a
+          className="mt-3 inline-flex min-h-11 items-center gap-2 border-t border-border pt-3 text-sm font-medium text-(--board-ink) hover:underline"
+          href="/caravanserai/#demo"
+        >
+          Finish the task in Caravanserai →
+        </a>
+      )}
     </section>
   );
 }

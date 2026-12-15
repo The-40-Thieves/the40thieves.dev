@@ -86,11 +86,48 @@ function installFor(entry: ProjectEntry): ManifestInstall {
   ) as ManifestInstall;
 }
 
+export function projectSummary(project: ProjectEntry) {
+  return (
+    project.hub?.tagline ??
+    (project.description?.trim() || null) ??
+    readmeIntro(project, '')
+      .at(0)
+      ?.split('. ')
+      .at(0)
+      ?.replace(/(?<![.!?])$/, '.') ??
+    'Source code and project information for ' + project.name + '.'
+  );
+}
+
+// The GitHub fixture can contain only the beginning of the README. Use complete
+// prose paragraphs and render as text, leaving badges, code and markup on GitHub.
+export function readmeIntro(project: ProjectEntry, summary: string) {
+  if (!project.readme) return [];
+  const intro =
+    project.readme
+      .replaceAll('\r', '')
+      .split(/\n#{2,}\s/)
+      .at(0) ?? '';
+  return intro
+    .split(/\n\s*\n/)
+    .map((p) => p.replace(/(?<!!)\[([^\]\n]+)\]\([^()\s]+\)/g, (_, label: string) => label))
+    .filter((p) => /^[A-Za-z*]/.test(p) && !/[<>\[\]|]/.test(p))
+    .map((p) =>
+      p
+        .replace(/[*\x60]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .map((p) => (summary && p.startsWith(summary + ' ') ? p.slice(summary.length).trim() : p))
+    .filter((p) => p.length > 38 && p.length < 560 && /[.!?]$/.test(p) && !summary.includes(p))
+    .slice(0, 2);
+}
+
 function projectFor(entry: ProjectEntry, build: BuildInfo): ManifestProject {
   return {
     slug: entry.slug,
     name: entry.name,
-    tagline: entry.hub?.tagline ?? entry.description ?? entry.name,
+    tagline: projectSummary(entry),
     description: entry.description,
     listed: entry.listed,
     repo: entry.url,
@@ -137,6 +174,7 @@ export const STATIC_PAGES = [
   '/alexandria/sources/',
   '/alexandria/try/',
   '/design/library/',
+  '/projects/',
 ] as const;
 
 /**

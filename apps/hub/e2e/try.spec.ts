@@ -135,6 +135,7 @@ test('a full session: search with a visitor key, results from a direct and a rel
 }) => {
   const seen = await mockUpstreams(page);
   await page.goto(PAGE);
+  await page.getByText('Optional keys').click();
   await page.getByLabel('Anthropic API key').fill('sk-ant-e2e-visitor-key');
   await page.getByLabel('CORE API key', { exact: false }).fill('core-e2e-key');
   await page.getByLabel('Question or keywords').fill('relay test');
@@ -155,7 +156,10 @@ test('a full session: search with a visitor key, results from a direct and a rel
     'www.courtlistener.com',
   ]);
 
-  await page.locator('summary', { hasText: 'Read' }).first().click();
+  await page
+    .locator('summary', { hasText: /^Read$/ })
+    .first()
+    .click();
   await expect(page.getByText('Fetched directly', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Answer with citations' }).click();
@@ -173,19 +177,23 @@ test('a full session: search with a visitor key, results from a direct and a rel
 test('a reload without the opt-in forgets the key; with it the tab keeps it', async ({ page }) => {
   await mockUpstreams(page);
   await page.goto(PAGE);
+  await page.getByText('Optional keys').click();
   const key = page.getByLabel('Anthropic API key');
   await key.fill('sk-ant-forget-me');
   await page.reload();
+  await page.getByText('Optional keys').click();
   await expect(page.getByLabel('Anthropic API key')).toHaveValue('');
   expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain('sk-ant');
 
   await page.getByLabel('Anthropic API key').fill('sk-ant-keep-me');
   await page.getByLabel('Keep my keys for this tab', { exact: false }).check();
   await page.reload();
+  await page.getByText('Optional keys').click();
   await expect(page.getByLabel('Anthropic API key')).toHaveValue('sk-ant-keep-me');
 
   await page.getByRole('button', { name: 'Forget keys' }).click();
   await page.reload();
+  await page.getByText('Optional keys').click();
   await expect(page.getByLabel('Anthropic API key')).toHaveValue('');
   expect(await violations(page)).toEqual([]);
 });

@@ -1,0 +1,84 @@
+:where(.collection) {
+  h1,
+  h2,
+  .project-title {
+    font-family: var(--display);
+    font-style: oblique 7deg;
+    letter-spacing: -0.025em;
+  }
+  .eyebrow,
+  .project-category,
+  .section-count {
+    font-family: var(--code-family);
+    font-size: var(--type-12);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-14);
+  }
+  .eyebrow::before {
+    content: '';
+    width: 28px;
+    height: 1px;
+    background: var(--red);
+  }
+  .section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: var(--space-20);
+    margin-bottom: var(--space-30);
+  }
+  h2 {
+    font-size: var(--type-editorial);
+    font-weight: 475;
+    line-height: 1.15;
+    margin-top: var(--space-12);
+  }
+  .more-section {
+    padding-block: var(--space-40) var(--space-64);
+    border-top: 1px solid var(--rule);
+  }
+  .more-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-28);
+  }
+  .more-grid a {
+    font-size: var(--type-16);
+    display: flex;
+    gap: var(--space-12);
+    justify-content: space-between;
+    overflow-wrap: anywhere;
+  }
+  .more-grid a:hover {
+    color: var(--accent);
+  }
+  .more-grid a span {
+    color: var(--muted);
+  }
+  .more-grid p {
+    color: var(--muted);
+    font-size: var(--type-14);
+    line-height: 1.65;
+    margin-top: var(--space-10);
+  }
+  @media (max-width: 800px) {
+    .section-heading {
+      align-items: start;
+    }
+    .more-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 380px) {
+    .more-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+}

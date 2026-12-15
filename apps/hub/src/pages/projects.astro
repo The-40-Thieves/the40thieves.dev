@@ -1,0 +1,167 @@
+---
+import { getCollection } from 'astro:content';
+import RepositoryList from '../components/RepositoryList.astro';
+import Base from '../layouts/Base.astro';
+import { catalog } from '../lib/catalog.ts';
+import { siteLd } from '../lib/json-ld.ts';
+const entries = (await getCollection('projects')).map(({ data }) => data);
+const projects = catalog(entries);
+const summaries = new Map(
+  (await getCollection('showcases')).map(({ data }) => [data.slug, data.summary]),
+);
+---
+
+<Base
+  title="Projects | The 40 Thieves"
+  description="Browse my open-source repositories. Each project has its own page with source links, documentation and available releases."
+  jsonLd={{
+    ...siteLd(entries, __BUILD_INFO__),
+    '@type': 'CollectionPage',
+    name: 'Projects',
+    url: new URL('/projects/', Astro.site).href,
+  }}
+  wide
+>
+  <section class="shell directory" id="projects" aria-labelledby="directory-title">
+    <p class="page-label">The 40 Thieves</p>
+    <div class="heading">
+      <h1 id="directory-title">Projects</h1>
+      <label hidden id="filter-label">
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          aria-hidden="true"
+        >
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 6 6" />
+        </svg>
+        <span class="sr-only">Filter repositories</span>
+        <input
+          id="repo-filter"
+          type="search"
+          autocomplete="off"
+          placeholder="Filter repositories"
+        />
+      </label>
+    </div>
+    <div class="directory-meta">
+      <output for="repo-filter">{projects.length} repositories</output>
+      <span> A – Z </span>
+    </div>
+    <RepositoryList projects={projects} summaries={summaries} />
+    <p hidden id="no-results">
+      No repositories match. <button type="button">Clear filter</button>
+    </p>
+  </section>
+</Base>
+<script>
+  const directory = document.querySelector<HTMLElement>('.directory')!;
+  const filter = directory.querySelector<HTMLInputElement>('#repo-filter')!;
+  const rows = Array.from(directory.querySelectorAll<HTMLElement>('[data-project]'));
+  const empty = directory.querySelector<HTMLElement>('#no-results')!;
+  const count = directory.querySelector('output')!;
+  const normalize = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[-_.]+/g, ' ')
+      .trim();
+  const index = rows.map((row) =>
+    normalize((row.dataset.project ?? '') + ' ' + (row.textContent ?? '')),
+  );
+  function update() {
+    const query = normalize(filter.value);
+    let matches = 0;
+    rows.forEach((row, i) => {
+      row.hidden = !index[i].includes(query);
+      if (!row.hidden) matches++;
+    });
+    empty.hidden = matches !== 0;
+    count.textContent = String(matches) + (matches === 1 ? ' repository' : ' repositories');
+  }
+  directory.querySelector<HTMLElement>('#filter-label')!.hidden = false;
+  filter.addEventListener('input', update);
+  empty.querySelector('button')!.addEventListener('click', () => {
+    filter.value = '';
+    update();
+    filter.focus();
+  });
+  window.addEventListener('pageshow', update);
+  update();
+  // Keep existing bookmarks to the demos working after moving them onto the repository pages.
+  function resolveBookmark() {
+    const hash = location.hash === '#sample-vault' ? '#sample-vault-search' : location.hash;
+    const link =
+      hash === '#handoff'
+        ? '/caravanserai/#demo'
+        : hash === '#history'
+          ? '/agent-graph/#demo'
+          : /^#sample-[a-z-]+$/.test(hash)
+            ? '/reliquary-tc/' + hash
+            : null;
+    if (link && rows.some((row) => link.startsWith('/' + row.dataset.project + '/')))
+      location.replace(link);
+  }
+  resolveBookmark();
+  window.addEventListener('hashchange', resolveBookmark);
+</script>
+<style>
+  .directory {
+    padding-block: var(--space-editorial);
+  }
+  .heading,
+  .directory-meta,
+  label:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-16);
+  }
+  .heading {
+    margin: var(--space-12) 0 var(--space-32);
+    flex-wrap: wrap;
+  }
+  h1 {
+    font: 480 var(--type-page-title)/1.12 var(--display);
+    font-style: oblique 7deg;
+    letter-spacing: -0.03em;
+  }
+  label {
+    border: 1px solid var(--control-line);
+    background: var(--glass-reflection), var(--header);
+    border-radius: var(--ui-radius);
+    padding: 0 var(--space-14);
+    width: min(100%, 320px);
+    color: var(--accent);
+  }
+  input {
+    min-height: 46px;
+    flex: 1;
+    min-width: 0;
+    color: var(--foreground);
+    font-size: var(--type-16);
+  }
+  input::placeholder {
+    color: var(--muted);
+  }
+  .directory-meta {
+    margin-bottom: var(--space-16);
+    color: var(--muted);
+    font: 500 var(--type-13)/1.4 var(--code-family);
+  }
+  #no-results {
+    padding-block: var(--space-32);
+  }
+  button {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  @media (max-width: 650px) {
+    label {
+      width: 100%;
+    }
+  }
+</style>

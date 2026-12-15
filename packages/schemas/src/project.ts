@@ -40,6 +40,27 @@ export const projectEntrySchema = z
     description: z.string().nullable(),
     url: z.url(),
     homepage: z.url().nullable(),
+    language: z.string().nullable().optional(),
+    issuesEnabled: z.boolean().optional(),
+    discussionsEnabled: z.boolean().optional(),
+    downloads: z
+      .array(
+        z.object({
+          name: z.string(),
+          url: z.url().startsWith('https://github.com/'),
+          size: z.number().nonnegative(),
+        }),
+      )
+      .optional(),
+    activity: z
+      .object({
+        issues: z.number().int().nonnegative().optional(),
+        pulls: z.number().int().nonnegative().optional(),
+        milestones: z.number().int().nonnegative().optional(),
+        checks: z.enum(['SUCCESS', 'PENDING', 'FAILURE', 'ERROR', 'EXPECTED']).optional(),
+        commits: z.array(z.object({ sha, date: z.iso.datetime(), title: z.string() })).max(3),
+      })
+      .optional(),
     stars: z.number().int().nonnegative(),
     topics: z.array(z.string()),
     /** Topics minus hub control topics; the taxonomy the pages group by. */

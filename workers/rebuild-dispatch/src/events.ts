@@ -35,28 +35,64 @@ export function classifyGitHub(event: string, payload: unknown, self?: string): 
   if (!isDict(payload)) return null;
   const repository = repositoryOf(payload);
   if (repository === null) return null;
+  const action = payload['action'];
+  const info = payload['repository'];
+  if (!isDict(info)) return null;
+  if (info['fork'] === true || (info['private'] === true && action !== 'privatized')) return null;
+  // A removal must invalidate the public catalog without logging a now-private name.
+  if (
+    event === 'repository' &&
+    (action === 'privatized' || action === 'deleted' || action === 'transferred')
+  ) {
+    return { source: 'github', event: 'repository.' + action, subject: 'Public catalog changed' };
+  }
+
   const isSelf = self !== undefined && repository.fullName.toLowerCase() === self.toLowerCase();
   switch (event) {
     case 'release': {
       const release = payload['release'];
-      if (payload['action'] !== 'published' || !isDict(release)) return null;
-      if (release['draft'] === true || release['prerelease'] === true) return null;
+      if (
+        typeof action !== 'string' ||
+        !['published', 'edited', 'deleted', 'unpublished', 'released'].includes(action) ||
+        !isDict(release)
+      )
+        return null;
+      if (
+        action !== 'unpublished' &&
+        action !== 'deleted' &&
+        (release['draft'] === true || release['prerelease'] === true)
+      )
+        return null;
       const tag = release['tag_name'];
       if (typeof tag !== 'string') return null;
       return {
         source: 'github',
-        event: 'release.published',
+        event: 'release.' + action,
         subject: `${repository.fullName} ${tag}`,
       };
     }
     case 'push': {
       const ref = payload['ref'];
+      if (
+        repository.fullName.toLowerCase().endsWith('/.github') &&
+        isDict(payload['head_commit']) &&
+        isDict(payload['head_commit']['author']) &&
+        payload['head_commit']['author']['username'] === 'the40thieves-bot[bot]' &&
+        String(payload['head_commit']['message']).startsWith(
+          'org README: regenerated from the hub manifest at ',
+        )
+      )
+        return null;
       if (isSelf || ref !== `refs/heads/${repository.defaultBranch}`) return null;
       return { source: 'github', event: 'push', subject: `${repository.fullName} ${ref}` };
     }
     case 'repository': {
-      if (payload['action'] !== 'publicized') return null;
-      return { source: 'github', event: 'repository.publicized', subject: repository.fullName };
+      if (
+        typeof action !== 'string' ||
+        !['publicized', 'created', 'edited', 'renamed', 'archived', 'unarchived'].includes(action)
+      )
+        return null;
+      return { source: 'github', event: 'repository.' + action, subject: repository.fullName };
     }
     default:
       return null;

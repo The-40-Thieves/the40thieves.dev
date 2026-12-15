@@ -34,6 +34,20 @@ export default function BoardPreview() {
           Reset
         </button>
       </div>
+      <p className="mb-5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+        <span className="font-mono text-(--board-ink)">search.ts</span>
+        {cards.find((card) => card.id === 'search')?.lane === 2
+          ? 'Prefix matching is complete.'
+          : 'Use prefix matching for vault search.'}
+      </p>
+      {cards.find((card) => card.id === 'search')?.lane === 2 && (
+        <a
+          href="/reliquary-tc/#sample-vault-search"
+          className="inline-flex min-h-11 items-center text-accent hover:underline"
+        >
+          Return to the saved decision →
+        </a>
+      )}
       <LayoutGroup id={group}>
         <div className="grid gap-4 @lg:grid-cols-3">
           {lanes.map((lane, i) => (
@@ -46,7 +60,7 @@ export default function BoardPreview() {
                 .map((card) => (
                   <motion.div
                     key={card.id}
-                    className="relative mb-2 rounded-md border border-border bg-paper p-4"
+                    className="relative mb-2 rounded-xl border border-border border-l-2 border-l-(--board-ink) bg-paper p-4"
                     tabIndex={-1}
                     ref={(element) => {
                       if (element && nextFocus.current === card.id) {

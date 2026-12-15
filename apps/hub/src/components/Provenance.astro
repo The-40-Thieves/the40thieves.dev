@@ -2,6 +2,7 @@
 import type { Provenance } from '@the40thieves/schemas';
 
 interface Props {
+  repositoryOnly?: boolean;
   /** Where the page copy came from. */
   source: Provenance;
   /** The project's head commit the data was read at. */
@@ -17,12 +18,16 @@ const sourceUrl = `https://github.com/${source.repo}/blob/${source.sha}/${source
 
 <footer class="mt-16 border-t border-ink/20 pt-4 text-sm text-ink/70">
   <p>
-    Copy from{' '}
-    <a class="underline underline-offset-2" href={sourceUrl} rel="noopener">
-      {source.repo}:{source.path}
-    </a>{' '}
-    at <code>{short(source.sha)}</code>. Repository read at <code>{short(head.sha)}</code> (
-    {day(head.committed_at)}). Site built from <code>{short(build.commit)}</code> on{' '}
-    {day(build.generatedAt)}.
+    {!Astro.props.repositoryOnly && (
+      <>
+        Copy from{' '}
+        <a class="underline underline-offset-2" href={sourceUrl} rel="noopener">
+          {source.repo}:{source.path}
+        </a>{' '}
+        at <code>{short(source.sha)}</code>.{' '}
+      </>
+    )}
+    Repository read at <code>{short(head.sha)}</code> ({day(head.committed_at)}). Site built from{' '}
+    <code>{short(build.commit)}</code> on {day(build.generatedAt)}.
   </p>
 </footer>

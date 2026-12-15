@@ -67,9 +67,17 @@ const { slug } = Astro.props;
     );
   }
   .track {
-    color: var(--accent);
+    color: var(--project-ink, var(--accent));
   }
-  :global(a:is(:hover, :focus-visible)) path.track {
+  :global(
+      [data-product]:has(
+        .project-artwork:hover,
+        .project-trail a:is(:hover, :focus-visible),
+        .sections a:is(:hover, :focus-visible),
+        details[open]
+      )
+    )
+    path.track {
     stroke-dasharray: 1;
     animation: trace var(--motion-connection) ease-out;
   }
@@ -81,11 +89,39 @@ const { slug } = Astro.props;
       stroke-dashoffset: 0;
     }
   }
+  :global(
+      [data-product]:has(
+        .project-artwork:hover,
+        .project-trail a:is(:hover, :focus-visible),
+        .sections a:is(:hover, :focus-visible),
+        details[open]
+      )
+    )
+    g.track
+    circle:last-child {
+    fill: var(--red);
+    transform: scale(1.55);
+  }
+  g.track circle:last-child {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      transform var(--motion-illustration),
+      fill var(--motion-control);
+  }
   .handoff {
     color: var(--red);
     transition: translate var(--motion-illustration) ease-out;
   }
-  :global(a:is(:hover, :focus-visible)) .handoff {
-    translate: 0 -6px;
+  :global(
+      [data-product]:has(
+        .project-artwork:hover,
+        .project-trail a:is(:hover, :focus-visible),
+        .sections a:is(:hover, :focus-visible),
+        details[open]
+      )
+    )
+    .handoff {
+    translate: 62px 45px;
   }
 </style>

@@ -5,7 +5,7 @@ import type {
   ProjectEntry,
   SourcesFile,
 } from '@the40thieves/schemas';
-import { catalog } from './catalog.ts';
+import { catalog, projectSummary } from './catalog.ts';
 
 /**
  * JSON-LD (schema.org) for every page (P3-S2). Pure functions of the collection data, so
@@ -21,13 +21,11 @@ function organization(build: BuildInfo) {
 
 /** `SoftwareSourceCode` for a product page. */
 export function projectLd(project: ProjectEntry, build: BuildInfo): Record<string, unknown> {
-  const hub = project.hub;
-  if (!hub) throw new Error(`${project.name} has no hub data`);
   return {
     '@context': CONTEXT,
     '@type': 'SoftwareSourceCode',
     name: project.name,
-    description: hub.tagline,
+    description: projectSummary(project),
     url: `${build.site}/${project.slug}/`,
     codeRepository: project.url,
     license: project.license ? `https://spdx.org/licenses/${project.license}` : undefined,
@@ -39,13 +37,12 @@ export function projectLd(project: ProjectEntry, build: BuildInfo): Record<strin
 
 /** `WebSite` for the home page, listing the projects that have a page. */
 export function siteLd(entries: ProjectEntry[], build: BuildInfo): Record<string, unknown> {
-  const { listed } = catalog(entries);
+  const listed = catalog(entries);
   return {
     '@context': CONTEXT,
     '@type': 'WebSite',
     name: 'The 40 Thieves',
-    description:
-      'Open-source developer tools, each with one measured claim and a one-line install.',
+    description: 'Open-source projects, documentation and releases from The 40 Thieves.',
     url: `${build.site}/`,
     publisher: organization(build),
     hasPart: listed.map((entry) => ({
@@ -112,7 +109,7 @@ export function tryLd(build: BuildInfo): Record<string, unknown> {
     '@type': 'WebApplication',
     name: 'Try alexandria',
     description:
-      "Search eight of alexandria-mcp's sources from the browser with the visitor's own keys, read the abstracts, and get an answer from the visitor's own model that cites them.",
+      'Search public sources without a key. Read the abstracts and optionally ask your own model for a cited answer.',
     url: `${build.site}/alexandria/try/`,
     applicationCategory: 'ResearchApplication',
     operatingSystem: 'Any (runs in a web browser)',
