@@ -70,6 +70,8 @@ async function judge(fetchFn: typeof fetch, host: string): Promise<Verdict> {
   if (a === null || aaaa === null) return { ok: false, ttlMs: FAILED_LOOKUP_TTL_MS };
   const addresses = [...a.addresses, ...aaaa.addresses];
   if (addresses.length === 0) return { ok: false, ttlMs: FAILED_LOOKUP_TTL_MS };
+  // Keep empty families in the minimum. Rechecking a single-stack host after 30 s
+  // lets us catch a newly added non-public address in the previously empty family.
   return { ok: addresses.every(isPublicAddress), ttlMs: Math.min(a.ttlMs, aaaa.ttlMs) };
 }
 
