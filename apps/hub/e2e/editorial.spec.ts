@@ -25,7 +25,7 @@ test('project gallery uses a responsive Cloudinary source and click-to-play vide
   );
   await page.setViewportSize({ width: 360, height: 760 });
   await page.goto('/reliquary-tc/');
-  await page.getByRole('link', { name: 'Showcase', exact: true }).click();
+  await page.getByRole('link', { name: 'How it works', exact: true }).click();
   await expect(
     page.getByText('Follow the connections between notes in a sample vault.'),
   ).toBeVisible();

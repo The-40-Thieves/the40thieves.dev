@@ -3,6 +3,7 @@ import type { Manifest } from '@the40thieves/schemas';
 import { getCollection } from 'astro:content';
 
 import { designLibrary } from './design-library.ts';
+import { projectGuides } from './mintlify.ts';
 import { sourcesFile } from './sources.ts';
 import {
   changelogTwin,
@@ -10,6 +11,7 @@ import {
   indexTwin,
   notFoundTwin,
   projectTwin,
+  projectsTwin,
   sourcesTwin,
   tryTwin,
   type Twin,
@@ -28,6 +30,7 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
   const showcases = new Map(
     (await getCollection('showcases')).map(({ data }) => [data.slug, data]),
   );
+  const guides = (await getCollection('guides')).map((e) => e.data);
   const manifest = buildManifest(entries, build, posts);
   const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
   const listed = new Set(entries.filter((entry) => entry.listed).map((entry) => entry.slug));
@@ -38,8 +41,8 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
       .at(0) ?? null;
   const twins = manifest.pages.map((page): Twin => {
     const path = twinPath(page);
-    if (page === '/')
-      return { path, markdown: indexTwin(entries, spotlight, build, home, showcases, posts) };
+    if (page === '/') return { path, markdown: indexTwin(entries, spotlight, build, home, posts) };
+    if (page === '/projects/') return { path, markdown: projectsTwin(entries, build, showcases) };
     if (page === '/404/') return { path, markdown: notFoundTwin(build) };
     if (page === '/changelog/') return { path, markdown: changelogTwin(posts, listed, build) };
     if (page === '/alexandria/sources/') return { path, markdown: sourcesTwin(sourcesFile, build) };
@@ -49,7 +52,16 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
     const slug = page.replace(/^\/|\/$/g, '');
     const project = bySlug.get(slug);
     if (!project) throw new Error(`manifest page ${page} has no project entry`);
-    return { path, markdown: projectTwin(project, build, showcases.get(slug), posts) };
+    return {
+      path,
+      markdown: projectTwin(
+        project,
+        build,
+        showcases.get(slug),
+        posts,
+        projectGuides(slug, guides),
+      ),
+    };
   });
   return { manifest, twins };
 }

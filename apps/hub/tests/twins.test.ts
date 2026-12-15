@@ -9,6 +9,7 @@ import {
   agentsMd,
   changelogTwin,
   indexTwin,
+  projectsTwin,
   llmsFull,
   MAX_LLMS_FULL_BYTES,
   portableTextToMarkdown,
@@ -163,10 +164,10 @@ test('portableTextToMarkdown renders blocks, marks, links, lists and figures', (
   expect(portableTextToMarkdown(null)).toBe('');
 });
 
-test('indexTwin lists the projects with their twins, the releases and the spotlight', () => {
+test('the homepage links to the catalog and carries releases and the spotlight', () => {
   const spotlight = spotlights.find((s) => s.slug === 'codecalc-0-13') ?? null;
   const md = indexTwin(entries, spotlight, build);
-  expect(md.startsWith('# The 40 Thieves. Tools first.\n\n')).toBe(true);
+  expect(md.startsWith('# The 40 Thieves\n\n')).toBe(true);
   expect(md).toContain('HTML version: https://the40thieves.dev/');
   expect(md).toContain('Machine-readable index: https://the40thieves.dev/manifest.json');
   expect(md).toContain('Agent guide: https://the40thieves.dev/AGENTS.md');
@@ -174,20 +175,27 @@ test('indexTwin lists the projects with their twins, the releases and the spotli
     '## Spotlight\n\n**codecalc 0.13: one calculator for 31 languages** (2026-11-03)',
   );
   expect(md).toContain('https://the40thieves.dev/codecalc.md');
-  expect(md).toContain('## Projects\n\n- [reliquary-tc]');
-  expect(md).toContain('[agent-graph](https://the40thieves.dev/agent-graph.md)');
-  expect(md).toContain(
-    '[caravanserai](https://github.com/The-40-Thieves/caravanserai) (in development)',
-  );
-  for (const slug of ['codecalc', 'alexandria-mcp', 'audio-forge']) {
-    expect(md).toContain(`- [${slug}](https://the40thieves.dev/${slug}.md): `);
-    expect(md).toContain(`HTML: https://the40thieves.dev/${slug}/`);
-  }
-  expect(md).toContain('## Also on GitHub\n');
-  expect(md).toContain('- [own-the-house](https://github.com/The-40-Thieves/own-the-house)');
+  expect(md).toContain('Projects: https://the40thieves.dev/projects.md');
+  for (const p of entries.filter((p) => p.listed))
+    expect(md).toContain('[' + p.name + '](https://the40thieves.dev/' + p.slug + '.md)');
   expect(md).toContain('Changelog: https://the40thieves.dev/changelog.md');
   expect(md).toContain('Releases feed: https://the40thieves.dev/releases.xml');
   expect(indexTwin(entries, null, build)).not.toContain('## Spotlight');
+});
+
+test('the projects twin links each project and repository', () => {
+  const md = projectsTwin(entries, build);
+  expect(md).toContain('HTML version: https://the40thieves.dev/projects/');
+  expect(md).toContain('## Projects\n\n- [aetheris-rs]');
+  for (const entry of entries) {
+    const row = md
+      .split('\n')
+      .find((line) =>
+        line.includes('[' + entry.name + '](https://the40thieves.dev/' + entry.slug + '.md)'),
+      );
+    expect(row).toContain('repository: ' + entry.url + ')');
+  }
+  expect(md).not.toContain('## Also on GitHub');
 });
 
 test('changelogTwin renders every post with its date, project twin link and body', () => {
@@ -203,7 +211,9 @@ test('changelogTwin renders every post with its date, project twin link and body
     }
   }
   expect(md).toContain('The deploy commits `profile/README.md` only when it changed.');
-  expect(changelogTwin([], listed, build)).toContain('Nothing here yet.');
+  expect(changelogTwin([], listed, build)).toContain(
+    'No entries yet. [Browse the latest releases](https://the40thieves.dev/#releases)',
+  );
 });
 
 test('agentsMd is generated from the manifest and names every surface and project', () => {
@@ -269,4 +279,14 @@ test('llmsFull concatenates every twin in manifest page order under 1 MB', () =>
 test('llmsFull refuses to grow past the limit', () => {
   const huge = [{ path: '/index.md', markdown: 'y'.repeat(MAX_LLMS_FULL_BYTES) }];
   expect(() => llmsFull(manifest, huge)).toThrow(/1 MB/);
+});
+test('project twins carry published guide links without a duplicate homepage', () => {
+  const href = 'https://docs.the40thieves.dev/agent-graph';
+  const overview = { id: 'agent-graph', href, title: 'Guide', summary: '' };
+  const md = projectTwin({ ...project('agent-graph'), homepage: href }, build, undefined, [], {
+    overview,
+    links: [{ ...overview, title: 'Setup', href: href + '/getting-started' }],
+  });
+  expect(md).toContain('Setup: ' + href + '/getting-started');
+  expect(md).not.toContain('- Homepage:');
 });

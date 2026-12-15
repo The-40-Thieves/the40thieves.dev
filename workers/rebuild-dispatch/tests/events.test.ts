@@ -48,7 +48,7 @@ test('everything else from GitHub is ignored before any work', () => {
   ).toBeNull();
   expect(classifyGitHub('push', { ref: 'refs/heads/feature', repository })).toBeNull();
   expect(classifyGitHub('push', { ref: 'refs/tags/v1', repository })).toBeNull();
-  expect(classifyGitHub('repository', { action: 'created', repository })).toBeNull();
+  expect(classifyGitHub('repository', { action: 'unknown', repository })).toBeNull();
   expect(classifyGitHub('ping', { zen: 'x' })).toBeNull();
   expect(classifyGitHub('issues', { action: 'opened', repository })).toBeNull();
   expect(classifyGitHub('push', 'not an object')).toBeNull();
@@ -120,4 +120,60 @@ test('a push to the hub repository itself is ignored: its own deploy already run
       'The-40-Thieves/the40thieves.dev',
     ),
   ).not.toBeNull();
+});
+
+test('catalog lifecycle events refresh the directory without leaking private names', () => {
+  for (const action of [
+    'created',
+    'edited',
+    'renamed',
+    'archived',
+    'unarchived',
+    'publicized',
+    'deleted',
+    'transferred',
+  ]) {
+    expect(classifyGitHub('repository', { action, repository })?.event).toBe(
+      'repository.' + action,
+    );
+  }
+  const hidden = { ...repository, private: true };
+  expect(classifyGitHub('repository', { action: 'privatized', repository: hidden })?.subject).toBe(
+    'Public catalog changed',
+  );
+  expect(classifyGitHub('repository', { action: 'edited', repository: hidden })).toBeNull();
+  expect(classifyGitHub('push', { ref: 'refs/heads/main', repository: hidden })).toBeNull();
+  expect(
+    classifyGitHub('release', { action: 'edited', release: { tag_name: 'v1' }, repository })?.event,
+  ).toBe('release.edited');
+});
+
+test('publishing the generated profile does not trigger another deployment', () => {
+  const update = {
+    ref: 'refs/heads/main',
+    repository: { ...repository, full_name: 'The-40-Thieves/.github' },
+    head_commit: {
+      author: { username: 'the40thieves-bot[bot]' },
+      message: 'org README: regenerated from the hub manifest at 1234567',
+    },
+  };
+  expect(classifyGitHub('push', update)).toBeNull();
+  expect(
+    classifyGitHub('push', { ...update, head_commit: { message: 'Fix guidelines' } })?.event,
+  ).toBe('push');
+});
+test('removing a published release still refreshes the catalog after GitHub marks it draft', () => {
+  for (const action of ['deleted', 'unpublished']) {
+    expect(
+      classifyGitHub('release', { action, repository, release: { tag_name: 'v1', draft: true } })
+        ?.event,
+    ).toBe('release.' + action);
+  }
+  for (const action of ['deleted', 'transferred']) {
+    for (const flags of [{ private: true }, { fork: true }]) {
+      expect(
+        classifyGitHub('repository', { action, repository: { ...repository, ...flags } }),
+      ).toBeNull();
+    }
+  }
 });

@@ -37,18 +37,20 @@ test('wrapLines wraps at word boundaries, caps the line count and marks the cut'
   expect(wrapLines('supercalifragilistic', 5, 2)).toEqual(['super…']);
 });
 
-test('the banner carries the hub copy, the listed project names and the brand sizes', () => {
-  const svg = bannerSvg({ projects: ['codecalc', 'alexandria-mcp', 'audio-forge'] });
+test('the banner carries the hub copy, the repository count and the brand sizes', () => {
+  const svg = bannerSvg({
+    wordmark: '<g id="signature"/>',
+    projects: ['codecalc', 'alexandria-mcp', 'audio-forge'],
+  });
   expect(svg.startsWith('<svg ')).toBe(true);
   expect(svg).toContain(`width="${String(BANNER_SIZE.width)}"`);
   expect(svg).toContain(`height="${String(BANNER_SIZE.height)}"`);
-  expect(svg).toContain('The 40 Thieves.');
-  expect(svg).toContain('Tools first.');
-  expect(svg).toContain('one measured claim');
-  expect(svg).toContain('codecalc · alexandria-mcp · audio-forge');
-  expect(svg).toContain('#fafaf7');
-  expect(svg).toContain('#111111');
+  expect(svg).toContain('The 40 Thieves');
+  expect(svg).toContain('3 repositories');
+  expect(svg).toContain('<g id="signature"/>');
+  expect(svg).toContain('#0c0f13');
   expect(svg).toContain('<title>');
+  expect(svgViolations(svg)).toEqual([]);
 });
 
 test('a project card carries name, tagline, claim with its date, release and the page URL', () => {
@@ -79,7 +81,7 @@ test('text is escaped, so a tagline with markup cannot inject elements', () => {
 });
 
 test('svgViolations flags scripts, external references, images, styles imports and foreignObject', () => {
-  expect(svgViolations(bannerSvg({ projects: [] }))).toEqual([]);
+  expect(svgViolations(bannerSvg({ projects: [], wordmark: '<g/>' }))).toEqual([]);
   expect(svgViolations(cardSvg(codecalc))).toEqual([]);
   const bad = [
     '<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>',

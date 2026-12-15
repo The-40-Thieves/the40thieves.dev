@@ -6,6 +6,8 @@ export {
   MAX_RELEASE_NOTES_BYTES,
   ORG,
   pagePath,
+  projectSummary,
+  readmeIntro,
   STATIC_PAGES,
   truncateBytes,
   twinPath,

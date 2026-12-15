@@ -43,7 +43,8 @@ test('the dial advances only on matches and the graph follows the last search', 
       violations.push(message.text());
     }
   });
-  await page.goto('/');
+  await page.goto('/reliquary-tc/');
+  await page.getByText('Recall', { exact: true }).click();
   const query = page.getByRole('combobox', { name: 'Sample search term' });
   const ticks = page.locator('.dial .ticks');
   await query.selectOption('pour over');
@@ -59,6 +60,53 @@ test('the dial advances only on matches and the graph follows the last search', 
   expect(violations).toEqual([]);
 });
 
+test('the ridge traces successful searches and respects reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/reliquary-tc/');
+  await page.getByText('Recall', { exact: true }).click();
+  const query = page.getByRole('combobox', { name: 'Sample search term' });
+  const route = page.locator('.horizon .route');
+  await query.selectOption('cold brew');
+  await expect(route).toHaveCSS('animation-name', 'none');
+  await query.selectOption('pour over');
+  await expect(route).not.toHaveCSS('animation-name', 'none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await query.selectOption('French press');
+  await expect(route).toHaveCSS('animation-name', 'none');
+});
+
+test('the dial responds to movement and opens the vault without changing the sample', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/reliquary-tc/');
+  const dial = page.getByRole('button', { name: /Open vault/ });
+  await dial.hover({ position: { x: 90, y: 100 } });
+  await expect(page.locator('.bearing')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.near')).not.toHaveCSS('transform', 'none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.bearing')).toHaveCSS('opacity', '0');
+  await expect(page.locator('.near')).toHaveCSS('transform', 'none');
+  await dial.press('Enter');
+  const viewer = page.getByRole('dialog', { name: 'Explore sample vault' });
+  await expect(viewer.getByText(/Connected to/)).toContainText('Pour over');
+  await page.keyboard.press('Escape');
+  await expect(dial).toBeFocused();
+  await expect(page.getByRole('radio', { name: 'Graph' })).toBeChecked();
+});
+
+test('the preview opens the selected topic and restores keyboard focus', async ({ page }) => {
+  await page.goto('/reliquary-tc/');
+  const tea = page.getByRole('button', { name: 'Explore Tea Brewing Methods' });
+  await tea.press('Space');
+  const viewer = page.getByRole('dialog', { name: 'Explore sample vault' });
+  await expect(viewer.getByText(/Connected to/)).toContainText('Green tea');
+  await viewer.getByRole('button', { name: 'Close' }).click();
+  await expect(tea).toBeFocused();
+  await page.getByRole('button', { name: 'Explore Pour over' }).click();
+  await expect(viewer.getByText(/Connected to/)).toContainText('Mentioned in Coffee');
+});
+
 test('file history tabs stay disabled until the preview is interactive', async ({ page }) => {
   let resume!: () => void;
   const paused = new Promise<void>((resolve) => {
@@ -68,8 +116,7 @@ test('file history tabs stay disabled until the preview is interactive', async (
     await paused;
     await route.continue();
   });
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByText('Preview file history').click();
+  await page.goto('/agent-graph/', { waitUntil: 'domcontentloaded' });
   const theme = page.getByRole('tab', { name: 'theme.css' });
   try {
     await expect(theme).toBeDisabled();
@@ -83,16 +130,74 @@ test('file history tabs stay disabled until the preview is interactive', async (
 
 test('keyboard handoffs keep focus on the moving card', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
-  await page.getByText('Preview the task board').press('Enter');
+  await page.goto('/caravanserai/#demo');
   const start = page.getByRole('button', { name: 'Start Add vault search' });
   await expect(start).toBeEnabled();
   await start.press('Enter');
   const complete = page.getByRole('button', { name: 'Complete Add vault search' });
   await expect(complete).toBeFocused();
   await complete.press('Enter');
-  await expect(page.locator('.board-preview :focus')).toContainText('Add vault search');
+  await expect(page.locator('#demo :focus')).toContainText('Add vault search');
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test('Reliquary keeps a recalled term across views and opens the right install instructions', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/reliquary-tc/');
+  const hero = page.locator('.hero');
+  await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Reliquary-TC');
+  await expect(hero.getByRole('link', { name: 'Documentation' })).toHaveAttribute(
+    'href',
+    'https://docs.the40thieves.dev/reliquary-tc',
+  );
+  await expect(hero.getByRole('radio', { name: 'Graph' })).toBeChecked();
+  await hero.getByText('Recall', { exact: true }).click();
+  const query = hero.getByRole('combobox', { name: 'Sample search term' });
+  await query.selectOption('cold brew');
+  await expect(hero.getByText('No match in this sample')).toBeVisible();
+  await query.selectOption('pour over');
+  await expect(hero.locator('[data-search]')).toHaveText('search_text("pour over")');
+  await hero.getByRole('button', { name: 'View saved note' }).click();
+  await expect(hero.locator('.note mark')).toHaveText('Pour over');
+  await page.keyboard.press('ArrowLeft');
+  await expect(hero.locator('.branch.matched')).toHaveAttribute('data-term', 'pour over');
+  await expect(hero.locator('.branch.matched')).toBeVisible();
+
+  await hero.getByRole('link', { name: 'Install Reliquary' }).click();
+  await expect(page.locator('#install')).toBeInViewport();
+  for (const name of ['Shell', 'Claude Code', 'Cursor', 'VS Code']) {
+    await page.getByRole('tab', { name, exact: true }).click();
+    const panel = page.getByRole('tabpanel', { name, exact: true });
+    await expect(panel.locator('code')).toContainText('reliquary-tc');
+    await expect(panel.getByRole('button', { name: 'Copy' })).toBeEnabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+  }
+});
+
+test('a direct Reliquary install link loads the client tabs', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/reliquary-tc/#install');
+  await expect(page.locator('#install')).toBeInViewport();
+  await expect(page.getByRole('tab', { name: 'Shell' })).toBeVisible();
+  await expect(page.locator('#install-shell')).toHaveText('npx reliquary-tc /path/to/vault');
+});
+
+test.describe('static Reliquary instructions', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('all four install commands are readable without client scripts', async ({ page }) => {
+    await page.goto('/reliquary-tc/#install');
+    for (const client of ['shell', 'claude-code', 'cursor', 'vscode']) {
+      const command = page.locator('#install-' + client);
+      await expect(command).toBeVisible();
+      await expect(command).toContainText('reliquary-tc');
+    }
+  });
 });
 
 test('interactive vault supports keyboard exploration and reopening', async ({ page }) => {
@@ -120,11 +225,136 @@ test('interactive vault supports keyboard exploration and reopening', async ({ p
   expect(errors).toEqual([]);
 });
 test('Caravanserai preview moves and resets a sample task', async ({ page }) => {
-  await page.goto('/');
-  await page.getByText('Preview the task board').click();
+  await page.goto('/caravanserai/#demo');
   await page.getByRole('button', { name: 'Start Add vault search' }).click();
   await page.getByRole('button', { name: 'Complete Add vault search' }).click();
   await expect(page.getByText(/Codex completed/)).toBeVisible();
   await page.getByRole('button', { name: 'Reset' }).click();
   await expect(page.getByRole('button', { name: 'Start Add vault search' })).toBeVisible();
+});
+
+test('task words find projects and preserve exact library names', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Search site' }).click();
+  const input = page.getByRole('combobox', { name: 'Search the site' });
+  await page.getByRole('button', { name: 'File history', exact: true }).click();
+  await expect(input).toBeFocused();
+  for (const [term, title] of [
+    ['file history', 'Agent Graph'],
+    ['share notes', 'Reliquary-TC'],
+    ['vault', 'Reliquary-TC'],
+    ['Vaul', 'Vaul'],
+    ['try', 'Alexandria playground'],
+    ['install reliquary', 'Install reliquary-tc'],
+  ]) {
+    await input.fill(term);
+    await expect(page.locator('[cmdk-item]').first()).toContainText(title);
+  }
+});
+
+test('the developer sample carries a decision into the graph', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#project-reliquary-tc a').click();
+  await page.getByRole('link', { name: 'Try the vault search example' }).click();
+  await expect(page.locator('.branch.matched')).toHaveAttribute('data-term', 'vault search');
+  await page.getByRole('button', { name: 'Explore graph' }).click();
+  await expect(page.locator('#topic-detail')).toContainText('Search design');
+});
+
+test('public filters survive reload and can be removed individually', async ({ page }) => {
+  await page.goto('/design/library/');
+  const input = page.getByRole('searchbox');
+  await input.fill('motion');
+  const cat = page.locator('details.category:not([hidden])').first();
+  const id = await cat.getAttribute('id');
+  const use = await cat.locator('li:not([hidden])').first().getAttribute('data-use');
+  if (!id || !use) throw Error('Missing library data');
+  await page.getByRole('combobox', { name: 'Category' }).selectOption(id);
+  await page.getByRole('combobox', { name: 'Usage' }).selectOption(use);
+  const count = await page.locator('output').innerText();
+  await page.reload();
+  await expect(input).toHaveValue('motion');
+  await expect(page.locator('output')).toHaveText(count);
+  await expect(page.getByRole('combobox', { name: 'Usage' })).toHaveValue(use);
+  await page.getByRole('button', { name: 'Remove filter motion', exact: true }).click();
+  await expect(input).toHaveValue('');
+  await expect(page.getByRole('combobox', { name: 'Category' })).toHaveValue(id);
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect(page).toHaveURL(/\/design\/library\/$/);
+});
+
+test('an Alexandria example fills the query without sending it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/alexandria/try/');
+  const query = page.getByLabel('Question or keywords');
+  await expect(query).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeInViewport();
+  await page.getByRole('button', { name: 'Dark matter' }).click();
+  await expect(query).toHaveValue('Dark matter');
+  await expect(query).toBeFocused();
+  await expect(page.locator('#results-heading')).toHaveCount(0);
+  await expect(page.getByLabel('Anthropic API key')).toBeHidden();
+});
+
+test('the saved decision links to the file history and the matching board task', async ({
+  page,
+}) => {
+  await page.goto('/projects/');
+  await page.locator('#project-reliquary-tc a').click();
+  await page.getByRole('link', { name: 'Try the vault search example' }).click();
+  await page.getByRole('link', { name: 'Trace search.ts →', exact: true }).click();
+  await expect(page).toHaveURL(/\/agent-graph\/#demo$/);
+  await expect(page.getByText('Added prefix matching to vault search.')).toBeVisible();
+  await page.getByRole('link', { name: /Finish the task in Caravanserai/ }).click();
+  await expect(page).toHaveURL(/\/caravanserai\/#demo$/);
+  await page.getByRole('button', { name: 'Start Add vault search' }).click();
+  await page.getByRole('button', { name: 'Complete Add vault search' }).click();
+  await page.getByRole('link', { name: /Return to the saved decision/ }).click();
+  await expect(page).toHaveURL(/\/reliquary-tc\/#sample-vault-search$/);
+});
+
+test('search presents a useful destination preview and only remembers public paths', async ({
+  page,
+}) => {
+  await page.goto('/agent-graph/?q=private#demo');
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  const input = page.getByRole('combobox', { name: 'Search the site' });
+  await expect(page.getByRole('option').first()).toContainText('Agent Graph');
+  await expect(page.getByRole('option').first()).toContainText('Recent');
+  await input.fill('reliquary');
+  const preview = page.getByRole('complementary', { name: 'Selected destination' });
+  await expect(preview).toContainText('Reliquary-TC');
+  await expect(preview.getByRole('link', { name: /Install/ })).toHaveAttribute(
+    'href',
+    '/reliquary-tc/#install',
+  );
+  await input.fill('not-a-real-item-80825');
+  await expect(preview).toHaveCount(0);
+  await input.fill('file history');
+  await preview.getByRole('link', { name: /Try the demo/ }).click();
+  await expect(page).toHaveURL(/\/agent-graph\/#demo$/);
+  expect(await page.evaluate(() => localStorage.getItem('the40thieves.recent'))).toBe(
+    '/agent-graph/',
+  );
+});
+
+test('the early search field retains text when the catalog arrives', async ({ page }) => {
+  let resume!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route('**/search.json', async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  try {
+    await page.locator('#early-search').fill('share notes');
+  } finally {
+    resume();
+  }
+  await expect(page.locator('[cmdk-input]')).toHaveValue('share notes');
+  await expect(page.getByRole('option').first()).toContainText('Reliquary-TC');
 });

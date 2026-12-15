@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 84" preserveAspectRatio="none" fill="none" stroke="black">
+  <defs>
+    <path id="wind" d="M0 83C127 83 209 13 348 37S526 102 735 55S950 7 1020 43S1141 83 1200 83"/>
+    <path id="lee" d="M0 83C213 83 181 12 456 54S647 91 818 32S1006 83 1200 83"/>
+  </defs>
+  <use href="#wind"/>
+  <use href="#wind" y="5"/>
+  <use href="#wind" y="10"/>
+  <use href="#wind" y="15"/>
+  <use href="#wind" y="20"/>
+  <use href="#wind" y="25"/>
+  <use href="#wind" y="30"/>
+  <use href="#wind" y="35"/>
+  <use href="#wind" y="40"/>
+  <use href="#wind" y="45"/>
+  <use href="#wind" y="50"/>
+  <use href="#wind" y="55"/>
+  <use href="#wind" y="60"/>
+  <use href="#lee"/>
+  <use href="#lee" y="7"/>
+  <use href="#lee" y="14"/>
+  <use href="#lee" y="21"/>
+  <use href="#lee" y="28"/>
+  <use href="#lee" y="35"/>
+  <use href="#lee" y="42"/>
+  <use href="#lee" y="49"/>
+  <use href="#lee" y="56"/>
+  <use href="#lee" y="63"/>
+  <use href="#lee" y="70"/>
+</svg>

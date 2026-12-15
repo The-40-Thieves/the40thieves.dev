@@ -8,10 +8,36 @@ import { notFoundLd } from '../lib/json-ld.ts';
   description="This page does not exist on the40thieves.dev."
   jsonLd={notFoundLd(__BUILD_INFO__)}
 >
+  <div class="page-plate">
+    <svg viewBox="0 0 260 190" aria-hidden="true" fill="none">
+      <g stroke="var(--sand-ink)" stroke-dasharray="2 6">
+        <path d="M14 64H246M14 126H246M70 8V182M190 8V182" />
+        <circle cx="130" cy="95" r="86" />
+      </g>
+      {Array.from({ length: 18 }, (_, i) => (
+        <path
+          stroke="var(--accent)"
+          stroke-width=".9"
+          opacity={0.92 - i * 0.036}
+          d={['M10', 124 + i * 2, 'Q62', 45 + i * 5, 122, 105 + i * 3, 'T250', 74 + i * 5].join(
+            ' ',
+          )}
+        />
+      ))}
+      <path d="M52 150Q40 35 132 77T212 43" stroke="var(--accent)" stroke-dasharray="4 4" />
+      <circle cx="52" cy="150" r="4" fill="var(--accent)" />
+      <path d="M205 36l14 14m-14 0 14-14" stroke-width="3" stroke="var(--red)" />
+    </svg>
+  </div>
+  <p class="page-label">Error 404</p>
   <h1 class="text-4xl font-semibold tracking-tight">Not found</h1>
-  <p class="mt-6 text-lg">
+  <p class="mt-4 text-lg text-muted-foreground">
+    This page may have moved or the link may be incomplete.
+  </p>
+  <p class="mt-6 flex flex-wrap gap-6 text-accent">
     <a class="underline underline-offset-4 hover:no-underline" href="/">
       Back to the hub
     </a>
+    <a href="/projects/">Explore projects →</a>
   </p>
 </Base>

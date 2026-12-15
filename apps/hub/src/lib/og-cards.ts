@@ -19,6 +19,7 @@ export interface CardProject {
 export interface BannerInput {
   /** Listed project names, in site order. */
   projects: string[];
+  wordmark: string;
 }
 
 const PAPER = '#fafaf7';
@@ -114,35 +115,41 @@ function open(width: number, height: number, title: string): string {
 
 export function bannerSvg(input: BannerInput): string {
   const { width, height } = BANNER_SIZE;
-  const x = MARGIN + 40;
-  const parts = [
-    open(width, height, 'The 40 Thieves. Tools first.'),
-    text('The 40 Thieves.', { x, y: 150, size: 72, weight: 600 }),
-    text('Tools first.', { x, y: 230, size: 72, weight: 600, opacity: 0.55 }),
-    text('Open-source developer tools, each with one measured claim and a one-line install.', {
-      x,
-      y: 282,
-      size: 26,
-      opacity: 0.8,
-    }),
-  ];
-  const names = input.projects.join(' · ');
-  if (names) parts.push(text(names, { x, y: 322, size: 22, opacity: 0.7 }));
-  parts.push(text(SITE, { x: width - MARGIN, y: 322, size: 22, opacity: 0.7, anchor: 'end' }));
-  parts.push('</svg>');
-  return parts.join('');
+  const lines = Array.from({ length: 24 }, (_, i) => {
+    const y = 220 + i * 7;
+    return `<path d="M0 ${String(y)} C440 ${String(y - 142)} 695 ${String(y + 214 - 5 * i)} 1200 ${String(y - 82)}" fill="none" stroke="#d7ad62" stroke-opacity="${(0.09 + i / 135).toFixed(3)}"/>`;
+  });
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}" viewBox="0 0 1200 360" role="img">`,
+    '<title>The 40 Thieves · Independent open source</title>',
+    '<rect width="1200" height="360" fill="#0c0f13"/>',
+    ...lines,
+    '<g transform="translate(192 56) scale(.68)">' + input.wordmark + '</g>',
+    '<circle cx="600" cy="213" r="4" fill="#ef4e46"/>',
+    '<g font-family="monospace" font-size="20" fill="#f3d29a">',
+    '<text x="48" y="320">' + String(input.projects.length) + ' repositories</text>',
+    '<text x="1152" y="320" text-anchor="end">' + SITE + '</text></g></svg>',
+  ].join('');
 }
 
 export function cardSvg(project: CardProject): string {
   const { width, height } = CARD_SIZE;
   const x = MARGIN + 40;
   const usable = width - x - MARGIN;
+  const nameWidth = project.release ? usable - 405 : usable;
   const parts = [open(width, height, `${project.name}: ${project.tagline}`)];
-  parts.push(text(project.name, { x, y: 104, size: 44, weight: 600 }));
+  parts.push(
+    text(project.name, {
+      x,
+      y: 104,
+      size: Math.min(44, Math.floor(nameWidth / Math.max(project.name.length * 0.8, 1))),
+      weight: 600,
+    }),
+  );
   if (project.release) {
     const release = `${project.release.tag} · ${project.release.published_at.slice(0, 10)}`;
     parts.push(
-      text(`Latest ${release}`, {
+      text(wrapLines(`Latest ${release}`, 34, 1)[0] ?? '', {
         x: width - MARGIN,
         y: 104,
         size: 20,

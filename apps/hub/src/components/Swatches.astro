@@ -1,0 +1,57 @@
+<div class="swatches" aria-hidden="true">
+  <svg viewBox="0 0 246 186" fill="none">
+    {['var(--graph-ink)', 'var(--positive)', 'var(--accent)', 'var(--board-ink)', 'var(--red)'].map(
+      (ink, i) => (
+        <g color={ink} transform={`rotate(${String(i * 23 - 46)})`}>
+          <rect
+            x="102"
+            y="14"
+            width="42"
+            height="156"
+            rx="6"
+            fill="var(--card)"
+            stroke="var(--control-line)"
+          />
+          {[1, 0.77, 0.52, 0.31, 0.13].map((opacity, k) => (
+            <rect
+              x="106"
+              y={19 + k * 24}
+              width="34"
+              height="22"
+              rx="2"
+              fill="currentColor"
+              fill-opacity={opacity}
+            />
+          ))}
+          <circle cx="123" cy="154" r="6" fill="var(--surface)" stroke="var(--intro)" />
+          <circle cx="123" cy="154" r="2" fill="var(--accent)" />
+        </g>
+      ),
+    )}
+  </svg>
+</div>
+<style>
+  .swatches svg {
+    overflow: visible;
+    width: 100%;
+  }
+  .swatches g {
+    transform-box: view-box;
+    transform-origin: 123px 154px;
+    transition: rotate var(--motion-illustration) cubic-bezier(0.2, 0.85, 0.2, 1);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .swatches:hover g:nth-child(1) {
+      rotate: -4deg;
+    }
+    .swatches:hover g:nth-child(2) {
+      rotate: -2deg;
+    }
+    .swatches:hover g:nth-child(4) {
+      rotate: 2deg;
+    }
+    .swatches:hover g:nth-child(5) {
+      rotate: 4deg;
+    }
+  }
+</style>

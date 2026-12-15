@@ -36,6 +36,11 @@ export const ORGANIZATION_QUERY = /* GraphQL */ `
           description
           url
           homepageUrl
+          primaryLanguage {
+            name
+          }
+          hasIssuesEnabled
+          hasDiscussionsEnabled
           stargazerCount
           licenseInfo {
             spdxId
@@ -63,6 +68,13 @@ export const ORGANIZATION_QUERY = /* GraphQL */ `
             description
             url
             isPrerelease
+            releaseAssets(first: 100) {
+              nodes {
+                name
+                downloadUrl
+                size
+              }
+            }
           }
           readme: object(expression: "HEAD:README.md") {
             ... on Blob {
@@ -98,6 +110,9 @@ const repositoryNodeSchema = z.object({
   description: z.string().nullable(),
   url: z.url(),
   homepageUrl: z.string().nullable(),
+  primaryLanguage: z.object({ name: z.string() }).nullable(),
+  hasIssuesEnabled: z.boolean(),
+  hasDiscussionsEnabled: z.boolean(),
   stargazerCount: z.number().int().nonnegative(),
   licenseInfo: z.object({ spdxId: z.string().nullable() }).nullable(),
   repositoryTopics: z.object({
@@ -117,6 +132,9 @@ const repositoryNodeSchema = z.object({
       description: z.string().nullable(),
       url: z.url(),
       isPrerelease: z.boolean(),
+      releaseAssets: z.object({
+        nodes: z.array(z.object({ name: z.string(), downloadUrl: z.string(), size: z.number() })),
+      }),
     })
     .nullable(),
   readme: blob,
@@ -223,6 +241,25 @@ function entryFor(node: RepositoryNode, overrides: HubOverrides, fetchedAt: stri
     description: node.description,
     url: node.url,
     homepage: node.homepageUrl ? node.homepageUrl : null,
+    language: node.primaryLanguage?.name ?? null,
+    issuesEnabled: node.hasIssuesEnabled,
+    discussionsEnabled: node.hasDiscussionsEnabled,
+    // GitHub can return signatures and source maps before the actual packages.
+    // Keep the direct list short and link to the complete release for verification files.
+    downloads:
+      node.latestRelease?.releaseAssets.nodes
+        .filter(
+          ({ name }) =>
+            !/(?:\.(?:sigstore\.json|sig|asc|map|sha256|sha512)|SHA(?:256|512)SUMS(?:\.txt)?)$/i.test(
+              name,
+            ),
+        )
+        .slice(0, 12)
+        .map(({ name, downloadUrl, size }) => ({
+          name,
+          url: downloadUrl,
+          size,
+        })) ?? [],
     stars: node.stargazerCount,
     topics,
     taxonomy: topics.filter((topic) => topic !== HUB_EXCLUDE_TOPIC),
@@ -247,7 +284,8 @@ function entryFor(node: RepositoryNode, overrides: HubOverrides, fetchedAt: stri
     hub_source: source,
     server,
     mcpb,
-    listed: hub?.listed ?? false,
+    // Public repositories without a hub file get a repository page. Respect explicit opt-outs.
+    listed: hub?.listed ?? true,
     fetched_at: fetchedAt,
   };
   const result = projectEntrySchema.safeParse(candidate);
@@ -272,6 +310,7 @@ export function toEntries(
   }
   return parsed.data.data.organization.repositories.nodes
     .filter((node) => !node.repositoryTopics.nodes.some((t) => t.topic.name === HUB_EXCLUDE_TOPIC))
+    .filter((node) => node.defaultBranchRef !== null)
     .map((node) => entryFor(node, overrides, fetchedAt))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

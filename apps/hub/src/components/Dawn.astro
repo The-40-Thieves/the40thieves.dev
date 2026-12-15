@@ -1,0 +1,303 @@
+---
+import LightField from './LightField.astro';
+import { buttonVariants } from './ui/button';
+import Dunes from './Dunes.astro';
+
+// Forty stars, fixed between builds. Keep the middle of the sky clear for the name.
+const stars = Array.from({ length: 40 }, (_, i) => {
+  const y = 23 + ((i * 237) % 527);
+  const inset = 12 + ((i * 149) % (y > 60 && y < 290 ? 86 : 396));
+  const x = i % 2 ? 1440 - inset : inset;
+  return { x, y, size: i % 5 === 0 ? 3.6 : 1 + (i % 3) * 0.4 };
+});
+---
+
+<section data-landscape class="dawn" aria-labelledby="site-name">
+  <div class="reflections" aria-hidden="true"></div>
+  <LightField cover />
+  <svg class="sky" aria-hidden="true" viewBox="0 0 1440 640" preserveAspectRatio="none">
+    {stars.map(({ x, y, size }) =>
+      size > 3 ? (
+        <path
+          transform={`translate(${String(x)} ${String(y)})`}
+          d="M0 -6L1 -1L5 0L1 1L0 6L-1 1L-5 0L-1 -1Z"
+        />
+      ) : (
+        <circle cx={x} cy={y} r={size / 2} />
+      ),
+    )}
+  </svg>
+  <Dunes />
+  <div class="welcome shell">
+    <h1 id="site-name">
+      <img
+        class="hero-logo"
+        src="/brand/Veil-Stacked-Ivory.svg"
+        alt="The 40 Thieves"
+        width="1200"
+        height="760"
+        fetchpriority="high"
+      />
+    </h1>
+    <p>I build open-source tools for coding agents.</p>
+    <div class="paths">
+      <a
+        class={buttonVariants({ size: 'lg', class: 'hero-action button-primary' })}
+        href="/projects/"
+      >
+        Explore projects <span aria-hidden="true">→</span>
+      </a>
+      <a
+        class={buttonVariants({
+          size: 'lg',
+          variant: 'outline',
+          class: 'hero-action button-secondary',
+        })}
+        href="https://github.com/The-40-Thieves"
+      >
+        GitHub <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .dawn {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    align-items: center;
+    text-align: center;
+    min-height: clamp(500px, 67svh, 790px);
+    background:
+      radial-gradient(ellipse 62% 70% at 50% 18%, var(--glass-wash), transparent),
+      radial-gradient(
+        ellipse 75% 58% at 50% 105%,
+        color-mix(in srgb, var(--sand-ink) 12%, transparent),
+        transparent
+      ),
+      var(--sky);
+    border-bottom: 1px solid var(--rule);
+  }
+  /* Move one reflection map with the landscape instead of drawing each ripple. */
+  .reflections {
+    position: absolute;
+    inset: -2%;
+    background: url('/brand/glass.webp') center / 100% 100% no-repeat;
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+  :global(html[data-theme='light']) .reflections {
+    mix-blend-mode: multiply;
+    filter: invert(1) hue-rotate(180deg) saturate(0.8);
+    opacity: 0.58;
+  }
+  @media (min-width: 651px) and (prefers-reduced-transparency: no-preference) {
+    .dawn.tracking .reflections::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: inherit;
+      opacity: 0.52;
+      mask-image: radial-gradient(
+        ellipse 25% 36% at calc(50% + var(--wind, 0) * 46%) calc(50% + var(--lift, 0) * 46%),
+        var(--mask-opaque) 12%,
+        transparent
+      );
+      transform: scale(1.08) skewY(calc(var(--wind, 0) * 2deg));
+      transition: transform var(--motion-illustration) var(--ease-glass);
+    }
+    .dawn.tracking .welcome h1::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      mask: url('/brand/Veil-Stacked-Ivory.svg') center / contain no-repeat;
+      background: linear-gradient(
+          117deg,
+          transparent 38%,
+          var(--accent) 44%,
+          var(--glass-light) 46%,
+          transparent 51%
+        )
+        calc(50% + var(--wind, 0) * 48%) calc(50% + var(--lift, 0) * 40%) / 210% 160%;
+      mix-blend-mode: overlay;
+      opacity: 0.8;
+      transition: background-position var(--motion-reflection) var(--ease-glass);
+    }
+    :global([data-theme='light']) .welcome h1::before {
+      mix-blend-mode: normal;
+      opacity: 0.18;
+    }
+  }
+  .dawn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('/brand/grain.webp');
+    opacity: var(--paper-grain);
+    pointer-events: none;
+  }
+  .sky {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 90%;
+    fill: var(--accent);
+    opacity: 0.62;
+  }
+  .welcome {
+    position: relative;
+    padding-block: var(--space-40) var(--space-horizon);
+  }
+  h1 {
+    position: relative;
+    width: min(100%, clamp(330px, 44svh, 468px));
+    margin-inline: auto;
+  }
+  .hero-logo {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  /* The original mark remains the accessible image and the fallback. */
+  @supports (mask-image: linear-gradient(transparent, transparent)) {
+    h1::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      mask: url('/brand/Veil-Stacked-Ivory.svg') center / contain no-repeat;
+      background: var(--glass-logo) 50% 50% / 135% 140%;
+    }
+  }
+  p {
+    max-width: 50ch;
+    margin: var(--space-24) auto 0;
+    color: var(--intro);
+    font-size: var(--type-welcome);
+    letter-spacing: -0.015em;
+    line-height: 1.55;
+    text-wrap: balance;
+  }
+  .paths {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-24);
+    margin-top: var(--space-28);
+  }
+  .paths a {
+    min-height: 48px;
+  }
+  .paths .button-primary::before {
+    opacity: 0.32;
+  }
+  .paths .button-secondary {
+    padding-inline: var(--space-12);
+  }
+  .paths a + a span {
+    color: var(--accent);
+  }
+  .paths span {
+    font-size: var(--type-20);
+  }
+  @media (forced-colors: active) {
+    .dawn.tracking .welcome h1::before {
+      display: none;
+    }
+    .reflections,
+    h1::after {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .reflections {
+      transition: transform var(--motion-reflection) ease-out;
+    }
+    .tracking .reflections {
+      transform: translateX(calc(var(--wind, 0) * 1%)) skewX(calc(var(--wind, 0) * -1deg));
+    }
+    h1::after {
+      background-position: calc(50% + var(--wind, 0) * 50%) 50%;
+      transition: background-position var(--motion-illustration) ease-out;
+    }
+    .welcome h1 {
+      transition: transform var(--motion-reflection) ease-out;
+    }
+    .tracking .welcome h1 {
+      transform: perspective(1200px) rotateY(calc(var(--wind, 0) * 4deg))
+        rotateX(calc(var(--lift, 0) * -4deg));
+    }
+    .tracking .paths a::before {
+      transform: translateX(calc(var(--wind, 0) * 8%));
+      transition: transform var(--motion-illustration) ease-out;
+    }
+    .paths a:active {
+      transform: scale(0.98);
+    }
+    .sky,
+    .paths span {
+      transition: transform var(--motion-illustration) ease-out;
+    }
+    .tracking .sky {
+      transform: translateX(calc(var(--wind, 0) * -9px));
+    }
+    .paths a:is(:hover, :focus-visible) span {
+      transform: translateX(4px);
+    }
+  }
+  @media (max-width: 650px) {
+    /* Bake the sky and reflections together on phones to avoid a full-screen blend. */
+    .dawn {
+      min-height: clamp(475px, 64svh, 660px);
+      background: var(--sky) url('/brand/glass-night.webp') center / 100% 100% no-repeat;
+    }
+    :global(html[data-theme='light']) .dawn {
+      background-image: url('/brand/glass-day.webp');
+    }
+    .welcome {
+      padding-block: var(--space-26) var(--space-96);
+    }
+    .reflections {
+      display: none;
+      background-image: none;
+    }
+    h1 {
+      width: min(81%, 320px);
+    }
+    h1::after {
+      content: none;
+    }
+    p {
+      max-width: 28ch;
+      margin-top: var(--space-20);
+    }
+    .paths {
+      flex-direction: column;
+      gap: var(--space-6);
+      margin-top: var(--space-24);
+    }
+    .paths a:first-child {
+      min-width: min(100%, 230px);
+      backdrop-filter: none;
+    }
+    .sky {
+      width: 160%;
+      max-width: none;
+      left: -30%;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .reflections,
+    h1::after {
+      display: none;
+    }
+    .dawn,
+    :global(html[data-theme='light']) .dawn {
+      background-image: none;
+    }
+  }
+</style>
