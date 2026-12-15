@@ -147,6 +147,27 @@ test('an unparsable body is refused', async () => {
   expect(await resolve('garbage.example.com')).toEqual({ ok: false });
 });
 
+test('a late public answer cannot replace a newer block, even in the same millisecond', async () => {
+  const slow = fakeDoh({ A: publicA, AAAA: publicAAAA });
+  const fast = fakeDoh({ A: body([{ type: 1, data: '10.0.0.5' }]), AAAA: publicAAAA });
+  const gate = Promise.withResolvers<boolean>();
+  const resolve = createDohResolver({
+    now: clock().now,
+    fetch: async (input, init) => {
+      if (slow.calls.length >= 2) return fast.fetchFn(input, init);
+      const response = slow.fetchFn(input, init);
+      await gate.promise;
+      return response;
+    },
+  });
+  const earlier = resolve('SLOW.example.com');
+  expect(await resolve('slow.example.com')).toEqual({ ok: false });
+  gate.resolve(true);
+  expect(await earlier).toEqual({ ok: false });
+  expect(await resolve('slow.example.com')).toEqual({ ok: false });
+  expect(fast.calls).toHaveLength(2);
+});
+
 test('time spent waiting for the DNS answers counts toward the cache lifetime', async () => {
   const { fetchFn, calls } = fakeDoh({ A: publicA, AAAA: publicAAAA });
   const time = clock();

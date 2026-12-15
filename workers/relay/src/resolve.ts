@@ -81,19 +81,25 @@ async function judge(fetchFn: typeof fetch, host: string): Promise<Verdict> {
  * for the shortest answer TTL bounded to 30–300 s. Unusable lookups are cached for 30 s.
  */
 export function createDohResolver(deps: { fetch: typeof fetch; now: () => number }): Resolver {
-  const cache = new Map<string, { result: { ok: true } | { ok: false }; expiresAt: number }>();
+  interface Entry {
+    result?: { ok: true } | { ok: false };
+    expiresAt: number;
+  }
+  const cache = new Map<string, Entry>();
   return async (host) => {
     const key = host.toLowerCase();
     const startedAt = deps.now();
     const hit = cache.get(key);
-    if (hit !== undefined) {
-      if (startedAt < hit.expiresAt) return hit.result;
-      cache.delete(key);
-    }
+    if (hit?.result && startedAt < hit.expiresAt) return hit.result;
+    // Each miss owns a distinct entry, even if two requests start in the same millisecond.
+    // A later miss replaces this entry before either request can publish a verdict.
+    const entry: Entry = { expiresAt: startedAt };
+    cache.set(key, entry);
     const verdict = await judge(deps.fetch, key);
-    const result = verdict.ok ? ({ ok: true } as const) : ({ ok: false } as const);
+    if (cache.get(key)?.result?.ok === false) return { ok: false };
+    entry.result = verdict.ok ? { ok: true } : { ok: false };
     // Time waiting for the slower family must not extend the first answer's lifetime.
-    cache.set(key, { result, expiresAt: startedAt + verdict.ttlMs });
-    return result;
+    entry.expiresAt = startedAt + verdict.ttlMs;
+    return entry.result;
   };
 }
