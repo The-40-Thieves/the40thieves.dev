@@ -193,6 +193,16 @@ test('a missing session is session_required and an expired one session_invalid',
   expect(h.calls).toHaveLength(0);
 });
 
+test('a session from another network is refused before forwarding', async () => {
+  const h = harness();
+  const moved = fetchRequest({
+    session: await session(),
+    headers: { 'cf-connecting-ip': '198.51.100.9' },
+  });
+  await expectError(await h.send(moved), 'session_invalid');
+  expect(h.calls).toHaveLength(0);
+});
+
 test('the 61st fetch from one IP in a window is rate_limited with Retry-After 60', async () => {
   const h = harness();
   const token = await session();

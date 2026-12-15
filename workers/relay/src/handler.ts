@@ -321,6 +321,7 @@ export function createHandler(
       deps.sessionSecret,
       request.headers.get('x-relay-session'),
       deps.now(),
+      clientKey(request),
     );
     if (verdict === 'missing') return refuse('session_required', host);
     if (verdict === 'invalid') return refuse('session_invalid', host);
@@ -404,6 +405,7 @@ export function createHandler(
       deps.sessionSecret,
       request.headers.get('x-relay-session'),
       deps.now(),
+      clientKey(request),
     );
     if (verdict === 'missing') return refuse('session_required', host);
     if (verdict === 'invalid') return refuse('session_invalid', host);
@@ -511,7 +513,7 @@ export function createHandler(
     if (!(await deps.verifyTurnstile(token, request.headers.get('cf-connecting-ip')))) {
       return refuse('turnstile_failed');
     }
-    const minted = await mintSession(deps.sessionSecret, deps.now());
+    const minted = await mintSession(deps.sessionSecret, deps.now(), clientKey(request));
     deps.log({ route: 'session', outcome: 'minted', status: 200, ms: deps.now() - started });
     return json(200, minted);
   }
