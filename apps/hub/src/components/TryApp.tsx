@@ -219,6 +219,7 @@ export default function TryApp() {
     source: TrySource,
     q: string,
     relay: string | null,
+    renew?: () => Promise<string>,
   ): Promise<TryResult[]> {
     const key = source.key === undefined ? undefined : store?.get(source.key.id);
     const { url, init } = routeRequest(source, source.request(q, tier.perSource, key), relay);
@@ -231,6 +232,15 @@ export default function TryApp() {
         if (typeof parsed.error === 'string') code = parsed.error;
       } catch {
         // Not a relay error body.
+      }
+      if (
+        renew &&
+        source.route !== 'browser-direct' &&
+        response.status === 401 &&
+        (code === 'session_invalid' || code === 'session_required')
+      ) {
+        // Retry once. A second refusal is surfaced to the visitor.
+        return searchOne(source, q, await renew());
       }
       throw new Error(failureText(response.status, response.headers.get('retry-after'), code));
     }
@@ -290,6 +300,16 @@ export default function TryApp() {
       }
     }
 
+    // All sources in this search share one challenge, even if refusals arrive late.
+    let renewal: Promise<string> | undefined;
+    function renew(): Promise<string> {
+      if (!renewal) {
+        session.current = null;
+        renewal = relaySession();
+      }
+      return renewal;
+    }
+
     const found: TryResult[] = [];
     const outcome = { failed: false };
     await Promise.all(
@@ -303,7 +323,7 @@ export default function TryApp() {
           return;
         }
         try {
-          const rows = await searchOne(source, q, relay);
+          const rows = await searchOne(source, q, relay, renew);
           found.push(...rows);
           setResults((current) => [...current, ...rows]);
           setStatuses((current) => ({

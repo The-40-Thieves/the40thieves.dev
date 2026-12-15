@@ -30,9 +30,9 @@ The machine-readable contract is `openapi.json` (the CI ZAP scan reads it).
 
 Body `{ "token": "<Turnstile widget response token>" }`, at most 4096 bytes, from the allowed
 origin. Answers `200 { "session": "<token>", "expires_at": <epoch seconds> }`. The session is a
-stateless signed token (`v1.<exp>.<HMAC-SHA-256>` keyed by `RELAY_SESSION_SECRET`). It is a bearer
-token: whoever holds it can use it, for 3600 s, from any client address, since it is not bound to
-the visitor's IP. Nothing records issued sessions, so one cannot be revoked by itself; the only way
+stateless signed token (`v1.<exp>.<HMAC-SHA-256>` keyed by `RELAY_SESSION_SECRET`). It lasts 3600 s.
+The signature covers the expiry and client network. The token contains no visible address.
+Nothing records issued sessions, so one cannot be revoked by itself. The only way
 to end live sessions early is to rotate `RELAY_SESSION_SECRET`, which ends all of them. Check order: origin, method (`POST` only), rate limit
 (5 per IP per 60 s), body cap, then the token with Cloudflare siteverify (which must report the
 hostname `the40thieves.dev`).
@@ -129,7 +129,7 @@ Every error body is `{ "error": "<code>" }`, with the policy headers. Codes and 
 | `bad_target`         | 400    | `X-Relay-Target` missing, too long, not absolute `https`, or with port/userinfo |
 | `host_not_allowed`   | 403    | The target's hostname is not on the allowlist                                   |
 | `session_required`   | 401    | No `X-Relay-Session`                                                            |
-| `session_invalid`    | 401    | A session that is malformed, forged or expired                                  |
+| `session_invalid`    | 401    | Malformed, forged, expired or issued for another network                        |
 | `rate_limited`       | 429    | Over 60 fetches or 5 sessions per IP per 60 s (with `Retry-After: 60`)          |
 | `quota_reached`      | 429    | The source's site or visitor budget for the UTC day is spent (`Retry-After`)    |
 | `body_too_large`     | 413    | A fetch body over 64 KiB, or a session body over 4096 bytes                     |
@@ -296,8 +296,10 @@ The deploy job skips its live refusal probes while the relay is paused and says 
    logged, but the relay does see it in transit.
 5. Quota budgets are counted per client network (an IPv4 address or an IPv6 /64), so visitors
    behind one address (an office, a carrier NAT) share one visitor budget, and one person with
-   several networks, or an IPv6 allocation larger than a /64, gets several. A session is not bound
-   to the network it was minted on. The site cap still bounds the total. A reserved request counts
+   several networks, or an IPv6 allocation larger than a /64, gets several. Each network needs
+   its own session. After a network change, the playground shares one fresh Turnstile check across
+   the search and retries each refused request once. Existing sessions issued before this change
+   also require renewal. The site cap still bounds the total. A reserved request counts
    even if the upstream then fails or times out.
 6. The guardian key travels in the upstream URL's query string, as the Guardian requires. The relay
    never logs that URL, the platform invocation log and tracing are off, and redirects are refused,

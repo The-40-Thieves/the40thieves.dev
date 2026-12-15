@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { expect } from 'vitest';
+import { clientNetwork } from '../src/address.ts';
 
 import { RELAY_HOSTS } from '../src/allowlist.ts';
 import { createHandler, type Limiter, type LogEntry, type RelayDeps } from '../src/handler.ts';
@@ -114,8 +115,8 @@ export function harness(options: { answer?: Answer } & Partial<RelayDeps> = {}) 
   };
 }
 
-export function session(now = NOW): Promise<string> {
-  return mintSession(SECRET, now).then((minted) => minted.session);
+export function session(now = NOW, ip = '203.0.113.7'): Promise<string> {
+  return mintSession(SECRET, now, clientNetwork(ip)).then((minted) => minted.session);
 }
 
 /** A `/v1/fetch` request from the site with the given target and session. */

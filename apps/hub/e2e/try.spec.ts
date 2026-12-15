@@ -27,14 +27,21 @@ const ARXIV_FEED = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Ato
 <author><name>R. Elay</name></author></entry></feed>`;
 
 interface Seen {
+  mints: number;
   relayTargets: string[];
   relaySessions: string[];
   cspReports: number;
   answerBodies: string[];
 }
 
-async function mockUpstreams(page: Page): Promise<Seen> {
-  const seen: Seen = { relayTargets: [], relaySessions: [], cspReports: 0, answerBodies: [] };
+async function mockUpstreams(page: Page, reject?: 'first' | 'always' | 'key'): Promise<Seen> {
+  const seen: Seen = {
+    mints: 0,
+    relayTargets: [],
+    relaySessions: [],
+    cspReports: 0,
+    answerBodies: [],
+  };
 
   await page.route('**/csp-report', (route) => {
     seen.cspReports += 1;
@@ -75,13 +82,25 @@ async function mockUpstreams(page: Page): Promise<Seen> {
     const url = new URL(request.url());
     if (url.pathname === '/v1/session') {
       expect(request.postDataJSON()).toEqual({ token: 'XXXX.DUMMY.TOKEN.XXXX' });
-      return json(route, { session: 'v1.e2e', expires_at: Math.floor(Date.now() / 1000) + 3600 });
+      seen.mints++;
+      const session = seen.mints === 1 ? 'v1.e2e' : 'v1.renewed';
+      return json(route, { session, expires_at: Math.floor(Date.now() / 1000) + 3600 });
     }
     const headers = request.headers();
     const target = headers['x-relay-target'] ?? '';
     seen.relayTargets.push(target);
     seen.relaySessions.push(headers['x-relay-session'] ?? '');
     const host = new URL(target).hostname;
+    if (host === 'export.arxiv.org' || host === 'content.guardianapis.com') {
+      if (reject === 'key') return json(route, { error: 'bad_key' }, 401);
+      if (reject === 'always' || (reject === 'first' && headers['x-relay-session'] === 'v1.e2e')) {
+        return json(
+          route,
+          { error: host === 'export.arxiv.org' ? 'session_invalid' : 'session_required' },
+          401,
+        );
+      }
+    }
     if (host === 'export.arxiv.org') {
       return route.fulfill({
         headers: { ...CORS, 'content-type': 'application/atom+xml' },
@@ -129,6 +148,29 @@ test('the page carries the enforcing, reporting policy from _headers', async ({ 
   expect(csp).not.toContain('posthog');
   expect(response.headers()['reporting-endpoints']).toBe('csp-endpoint="/csp-report"');
 });
+
+for (const reject of ['first', 'always', 'key'] as const) {
+  test(`parallel relay requests share one renewal only for session refusals (${reject})`, async ({
+    page,
+  }) => {
+    const seen = await mockUpstreams(page, reject);
+    await page.goto(PAGE);
+    await expect(page.locator('astro-island[ssr] .research')).toHaveCount(0);
+    await page.getByLabel('Question or keywords').fill('network change');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeEnabled();
+    if (reject === 'first') {
+      await expect(page.getByRole('link', { name: 'Relay result from arXiv' })).toBeVisible();
+      await expect(page.locator('[data-source="guardian"]')).toContainText('0 results');
+    } else {
+      await expect(page.locator('[data-source="guardian"]')).toContainText('Refused');
+    }
+    expect(seen.mints).toBe(reject === 'key' ? 1 : 2);
+    expect(seen.relaySessions.filter((s) => s === 'v1.renewed')).toHaveLength(
+      reject === 'key' ? 0 : 2,
+    );
+  });
+}
 
 test('a full session: search with a visitor key, results from a direct and a relay source, a cited answer, no CSP report', async ({
   page,
