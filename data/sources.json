@@ -4,7 +4,7 @@
   "origin": "https://the40thieves.dev",
   "upstream": {
     "repo": "The-40-Thieves/alexandria-mcp",
-    "commit": "0be8f2c3014380f61a7a102406fb61e4a5c61f5a",
+    "commit": "2d782ab0a2b932ab07d25782c7f5783b801cde52",
     "sources": 152
   },
   "routes": {
@@ -267,7 +267,7 @@
       "route": "visitor-key-relay",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 403"
       }
     },
     {
@@ -368,7 +368,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": "timeout"
+        "detail": "HTTP 403"
       }
     },
     {
@@ -855,7 +855,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 502"
       }
     },
     {
@@ -1205,7 +1205,7 @@
       "route": "visitor-key-relay",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "source unavailable"
       }
     },
     {
@@ -1479,7 +1479,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 403"
       }
     },
     {
@@ -1567,7 +1567,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": "source unavailable"
+        "detail": "HTTP 403"
       }
     },
     {
@@ -1859,7 +1859,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 403"
       }
     },
     {
@@ -2073,7 +2073,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 429"
       }
     },
     {
@@ -3113,7 +3113,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 403"
       }
     },
     {

@@ -57,17 +57,54 @@ test('an unavailable quota source retains its verified host and reports the fail
   expect(reconcileRoute(failed, { ...prior, key: null })).toBe(failed);
 });
 
-test.each([403, 429])('HTTP %i from the same host does not reroute a browser source', (status) => {
-  const prior = entryFor(rest(), [capture()], { status: 'ok', detail: null });
-  const blocked = entryFor(rest(), [capture({ acao: null, status })], {
+test('a 401 with open CORS does not move a quota source into the browser', () => {
+  const source = keyed({ pacing: { dailyCap: 125 } });
+  const prior = entryFor(source, [capture({ acao: null })], { status: 'ok', detail: null });
+  const rejected = entryFor(source, [capture({ status: 401 })], {
     status: 'ok',
-    detail: `HTTP ${String(status)}`,
+    detail: 'HTTP 401',
   });
-  expect(reconcileRoute(blocked, prior)).toEqual({ ...prior, probe: blocked.probe });
-  const changed = { ...blocked, hosts: ['new.example'] };
+  expect(rejected.route).toBe('browser-direct');
+  expect(reconcileRoute(rejected, prior)).toEqual({ ...prior, probe: rejected.probe });
+  expect(reconcileRoute(rejected)).toBe(rejected);
+  const changed = { ...rejected, key: null };
   expect(reconcileRoute(changed, prior)).toBe(changed);
-  const closed = entryFor(rest(), [capture({ acao: null })], { status: 'ok', detail: null });
-  expect(reconcileRoute(closed, prior)).toBe(closed);
+  const success = entryFor(source, [capture()], { status: 'ok', detail: null });
+  expect(reconcileRoute(success, prior)).toBe(success);
+});
+
+test.each([403, 429, 502, 503])(
+  'HTTP %i from the same host does not reroute a browser source',
+  (status) => {
+    const prior = entryFor(rest(), [capture()], { status: 'ok', detail: null });
+    const blocked = entryFor(rest(), [capture({ acao: null, status })], {
+      status: 'ok',
+      detail: `HTTP ${String(status)}`,
+    });
+    expect(reconcileRoute(blocked, prior)).toEqual({ ...prior, probe: blocked.probe });
+    const changed = { ...blocked, hosts: ['new.example'] };
+    expect(reconcileRoute(changed, prior)).toBe(changed);
+    const closed = entryFor(rest(), [capture({ acao: null })], { status: 'ok', detail: null });
+    expect(reconcileRoute(closed, prior)).toBe(closed);
+  },
+);
+
+test('a second upstream outage exposes loss of browser access for review', () => {
+  const prior = entryFor(rest(), [capture()], { status: 'ok', detail: null });
+  const error = (status: number) =>
+    entryFor(rest(), [capture({ acao: null, status })], {
+      status: 'ok',
+      detail: `HTTP ${String(status)}`,
+    });
+  const first = reconcileRoute(error(502), prior);
+  expect(first.route).toBe('browser-direct');
+  const again = error(503);
+  expect(reconcileRoute(again, first)).toBe(again);
+  expect(again.route).toBe('visitor-key-relay');
+  const good = entryFor(rest(), [capture()], { status: 'ok', detail: null });
+  expect(reconcileRoute(good, first)).toBe(good);
+  const unauthorized = error(401);
+  expect(reconcileRoute(unauthorized, prior)).toBe(unauthorized);
 });
 
 test('isSimpleRequestHeader: CORS-safelisted and browser-set headers need no preflight', () => {
