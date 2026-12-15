@@ -19,6 +19,29 @@ const fetchedAt = '2026-11-02T20:00:00.000Z';
 
 const clone = () => structuredClone(fixture);
 
+test('release packages remain visible when signatures occupy the first page of links', () => {
+  const raw = clone();
+  const node = raw.data.organization.repositories.nodes.find((n) => n.name === 'codecalc');
+  if (!node?.latestRelease) throw new Error('missing release fixture');
+  const names = [
+    ...Array.from({ length: 14 }, (_, i) => String(i) + '.sigstore.json'),
+    'bundle.map',
+    'SHA256SUMS',
+    'tool.zip',
+  ];
+  node.latestRelease.releaseAssets = {
+    nodes: names.map((name) => ({
+      name,
+      size: 1234,
+      downloadUrl: node.url + '/releases/download/v1/' + name,
+    })),
+  };
+  const entry = toEntries(raw, new Map(), fetchedAt).find((p) => p.slug === 'codecalc');
+  expect(entry?.downloads).toEqual([
+    { name: 'tool.zip', size: 1234, url: node.url + '/releases/download/v1/tool.zip' },
+  ]);
+});
+
 test('the public catalog combines repository files and hub overrides', () => {
   const entries = toEntries(clone(), readHubOverrides(overridesDir), fetchedAt);
   expect(entries).toHaveLength(13);

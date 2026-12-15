@@ -68,7 +68,7 @@ export const ORGANIZATION_QUERY = /* GraphQL */ `
             description
             url
             isPrerelease
-            releaseAssets(first: 12) {
+            releaseAssets(first: 100) {
               nodes {
                 name
                 downloadUrl
@@ -246,12 +246,22 @@ function entryFor(node: RepositoryNode, overrides: HubOverrides, fetchedAt: stri
     language: node.primaryLanguage?.name ?? null,
     issuesEnabled: node.hasIssuesEnabled,
     discussionsEnabled: node.hasDiscussionsEnabled,
+    // GitHub can return signatures and source maps before the actual packages.
+    // Keep the direct list short and link to the complete release for verification files.
     downloads:
-      node.latestRelease?.releaseAssets?.nodes.map(({ name, downloadUrl, size }) => ({
-        name,
-        url: downloadUrl,
-        size,
-      })) ?? [],
+      node.latestRelease?.releaseAssets?.nodes
+        .filter(
+          ({ name }) =>
+            !/(?:\.(?:sigstore\.json|sig|asc|map|sha256|sha512)|SHA(?:256|512)SUMS(?:\.txt)?)$/i.test(
+              name,
+            ),
+        )
+        .slice(0, 12)
+        .map(({ name, downloadUrl, size }) => ({
+          name,
+          url: downloadUrl,
+          size,
+        })) ?? [],
     stars: node.stargazerCount,
     topics,
     taxonomy: topics.filter((topic) => topic !== HUB_EXCLUDE_TOPIC),
