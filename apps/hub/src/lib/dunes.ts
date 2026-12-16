@@ -12,3 +12,7 @@ export function cut(fraction: number) {
   const coords = crest.map((v, i) => Math.round(v + (foot[i] - v) * fraction));
   return 'M' + coords.slice(0, 2).join(' ') + 'C' + coords.slice(2).join(' ');
 }
+
+export function engravedLines() {
+  return Array.from({ length: 40 }, (_, i) => cut((i / 40) ** 1.12)).join('');
+}

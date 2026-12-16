@@ -2,9 +2,9 @@
 // Render just the immutable engraved lines. The theme supplies the color at paint time.
 import { writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
-import { cut } from '../src/lib/dunes.ts';
+import { engravedLines } from '../src/lib/dunes.ts';
 
-const lines = Array.from({ length: 40 }, (_, i) => cut((i / 40) ** 1.12)).join('');
+const lines = engravedLines();
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();

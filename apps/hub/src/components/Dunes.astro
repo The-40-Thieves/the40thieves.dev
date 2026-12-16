@@ -1,22 +1,16 @@
 ---
-import { cut } from '../lib/dunes.ts';
+import { cut, engravedLines } from '../lib/dunes.ts';
 const ridge = cut(0);
 ---
 
 <div class="horizon" aria-hidden="true">
   <svg viewBox="0 0 1600 260" fill="none" preserveAspectRatio="none">
     <defs>
-      <mask
-        id="sand-ink"
-        mask-type="alpha"
-        maskUnits="userSpaceOnUse"
-        x="0"
-        y="0"
-        width="1600"
-        height="260"
-      >
-        <image href="/brand/dune-cuts.webp" width="1600" height="260" />
-      </mask>
+      <linearGradient id="sand-ink" x2=".12" y2="1">
+        <stop stop-color="currentColor" stop-opacity=".95" />
+        <stop offset=".48" stop-color="currentColor" stop-opacity=".52" />
+        <stop offset="1" stop-color="currentColor" stop-opacity=".08" />
+      </linearGradient>
       <pattern
         id="hatch"
         width="5"
@@ -52,7 +46,8 @@ const ridge = cut(0);
       d="M0 181Q135 141 338 192C579 257 679 93 1052 131S1353 115 1600 56V260H0Z"
     />
     <path d={ridge + 'V260H0Z'} fill="var(--horizon)" />
-    <rect width="1600" height="260" fill="currentColor" mask="url(#sand-ink)" />
+    <rect class="desktop-cuts" width="1600" height="260" fill="currentColor" />
+    <path class="mobile-cuts" d={engravedLines()} stroke="url(#sand-ink)" stroke-width=".95" />
     <path d={ridge} stroke="currentColor" stroke-width="1.6" />
     <path class="route" d={ridge} pathLength="1" stroke="var(--red)" stroke-width="3" />
     <g class="near">
@@ -94,6 +89,13 @@ const ridge = cut(0);
     width: 100%;
     height: 100%;
     overflow: hidden;
+  }
+  /* Keep the desktop texture out of the mobile dial's download path. */
+  .mobile-cuts {
+    display: none;
+  }
+  .desktop-cuts {
+    mask: url('/brand/dune-cuts.webp') center / 100% 100% no-repeat;
   }
   .route {
     stroke-dasharray: 0.08 1.1;
@@ -156,6 +158,13 @@ const ridge = cut(0);
     }
   }
   @media (max-width: 800px) {
+    .desktop-cuts {
+      display: none;
+      mask: none;
+    }
+    .mobile-cuts {
+      display: inline;
+    }
     .horizon {
       width: max(100%, 850px);
       left: 50%;
