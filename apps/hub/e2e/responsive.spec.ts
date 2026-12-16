@@ -160,17 +160,16 @@ for (const [route, title] of [
   });
 }
 
-test('the mobile vault loads its engraving without the desktop texture', async ({ page }) => {
+test('the vault draws its engraving without downloading a texture', async ({ page }) => {
   const requests = new Set<string>();
   page.on('request', (request) => requests.add(new URL(request.url()).pathname));
   await page.setViewportSize({ width: 800, height: 900 });
   await page.goto('/reliquary-tc/');
-  await expect(page.locator('.mobile-cuts')).toBeVisible();
-  expect(requests.has('/brand/dune-cuts.webp')).toBe(false);
-
+  const engraving = page.locator('.horizon path[stroke="url(#sand-ink)"]');
+  await expect(engraving).toBeVisible();
   await page.setViewportSize({ width: 801, height: 900 });
-  await expect(page.locator('.desktop-cuts')).toBeVisible();
-  await expect.poll(() => requests.has('/brand/dune-cuts.webp')).toBe(true);
+  await expect(engraving).toBeVisible();
+  expect(requests.has('/brand/dune-cuts.webp')).toBe(false);
 });
 
 test('the Reliquary title and vault labels fit without overlap', async ({ page }) => {
