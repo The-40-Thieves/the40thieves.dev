@@ -51,7 +51,7 @@ const { projects, compact = false, summaries } = Astro.props;
           <span class="summary">{summaries?.get(project.slug) ?? projectSummary(project)}</span>
         )}
         <span class="arrow" aria-hidden="true">
-          →
+          {compact ? '↗' : '→'}
         </span>
       </a>
     </li>
@@ -117,14 +117,17 @@ const { projects, compact = false, summaries } = Astro.props;
   }
   .compact a {
     grid-template-columns: 32px minmax(0, 1fr) auto;
-    gap: var(--space-12);
-    padding: var(--space-16) var(--space-6);
+    gap: var(--space-16);
+    padding: var(--space-12) 0;
+    min-height: 77px;
   }
   .compact .name {
-    font-size: var(--type-16);
+    font-size: var(--type-18);
+    font-weight: 500;
     letter-spacing: -0.01em;
   }
   .compact .arrow {
+    color: var(--muted);
     font-size: var(--type-18);
   }
   @media (max-width: 1050px) {
@@ -133,6 +136,13 @@ const { projects, compact = false, summaries } = Astro.props;
     }
   }
   @media (max-width: 760px) {
+    .compact a {
+      gap: var(--space-12);
+      min-height: 63px;
+    }
+    .compact .name {
+      font-size: var(--type-16);
+    }
     .compact {
       grid-template-columns: minmax(0, 1fr);
     }

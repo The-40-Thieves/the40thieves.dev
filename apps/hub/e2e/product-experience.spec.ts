@@ -1,5 +1,25 @@
 import { expect, test } from '@playwright/test';
 
+test('the homepage landscape follows the pointer and rests with reduced motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const landscape = page.locator('.dawn .horizon');
+  const emblem = page.locator('.dawn h1');
+  const intro = page.locator('.welcome p');
+  const initial = await intro.boundingBox();
+  await expect(landscape).toBeVisible();
+  await page.locator('.dawn').hover({ position: { x: 40, y: 160 } });
+  await expect(landscape).not.toHaveCSS('transform', 'none');
+  await expect(emblem).not.toHaveCSS('transform', 'none');
+  expect(await intro.boundingBox()).toEqual(initial);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(landscape).toHaveCSS('transform', 'none');
+  await expect(emblem).toHaveCSS('transform', 'none');
+  await expect(landscape).toBeVisible();
+});
+
 test('keyboard search opens on demand and navigates to a project', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', (request) => {
