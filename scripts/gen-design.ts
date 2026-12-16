@@ -25,7 +25,8 @@ export function designTokens(css: string) {
   postcss.parse(css).walkDecls(/^--/, (decl) => {
     const parent = decl.parent;
     if (parent?.type === 'atrule' && parent.name === 'theme') base.set(decl.prop, decl.value);
-    if (parent?.type !== 'rule') return;
+    // A rule inside a media or supports query is conditional, so it cannot set the base palette.
+    if (parent?.type !== 'rule' || parent.parent?.type !== 'root') return;
     if (parent.selector === ':root') base.set(decl.prop, decl.value);
     if (parent.selector === ":root[data-theme='light']") light.set(decl.prop, decl.value);
   });

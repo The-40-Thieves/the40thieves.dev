@@ -28,6 +28,15 @@ test('the light palette follows its overrides and inherits shared tokens', () =>
   expect(syncDesign(changed, brief)).not.toBe(brief);
 });
 
+test('conditional root rules do not replace the base palette', () => {
+  const nested = `${css}
+@media (prefers-color-scheme: dark) {
+  :root { --primary: #123456; }
+  :root[data-theme='light'] { --primary: #654321; }
+}`;
+  expect(designTokens(nested)).toEqual(designTokens(css));
+});
+
 test('component references resolve in the portable palette and use exportable names', () => {
   const tokens = designTokens(css);
   for (const name of Object.keys(tokens.colors)) expect(name).toMatch(/^[a-z0-9-]+$/);
