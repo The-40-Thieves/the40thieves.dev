@@ -107,8 +107,24 @@ const { lead, description } = heroCopy(introduction);
     mask-image: radial-gradient(ellipse 49% 59% at 80% 43%, var(--mask-opaque) 38%, transparent);
   }
   @media (max-width: 800px) {
-    .stage :global(.silk) {
+    /* On phones the dial and dunes already fill the stage. Paint the reflection
+       without loading a second full-height landscape behind them. */
+    .detail .stage :global(.silk) {
+      --glint: var(--obsidian-pane);
+      --cloth: radial-gradient(
+        ellipse 49% 59% at 48% 25%,
+        transparent 94%,
+        var(--rule) 95%,
+        var(--glass-wash) 95.5%,
+        transparent
+      );
       mask-image: radial-gradient(ellipse 75% 39% at 55% 69%, var(--mask-opaque), transparent);
+    }
+    .stage :global(.silk)::before {
+      background-size: 100% 100%;
+    }
+    .stage :global(.silk)::after {
+      content: none;
     }
   }
   .stage :global(.light-field) {
