@@ -1,0 +1,103 @@
+---
+/* The back, leaves and lip share a hinge. Only the front leaf follows the pointer. */
+---
+
+<svg viewBox="0 0 400 300" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="polished" x1=".08" y1=".04" x2=".92" y2=".95">
+      <stop stop-color="var(--dial-glint)" />
+      <stop offset=".24" stop-color="var(--dial-ink)" />
+      <stop offset=".43" stop-color="var(--glass-light)" />
+      <stop offset=".62" stop-color="var(--dial-ink)" />
+      <stop offset=".86" stop-color="var(--accent)" />
+      <stop offset="1" stop-color="var(--dial-glint)" />
+    </linearGradient>
+    <linearGradient id="smoke" x1=".03" y1=".05" x2=".95" y2=".38">
+      <stop stop-color="var(--surface)" />
+      <stop offset=".21" stop-color="var(--muted)" stop-opacity=".52" />
+      <stop offset=".44" stop-color="var(--surface)" stop-opacity=".91" />
+      <stop offset=".74" stop-color="var(--background)" />
+      <stop offset="1" stop-color="var(--surface)" />
+    </linearGradient>
+    <linearGradient id="edge" x2="1" y2=".36">
+      <stop stop-color="var(--accent)" />
+      <stop offset=".21" stop-color="var(--glass-light)" />
+      <stop offset=".35" stop-color="var(--control-line)" />
+      <stop offset=".69" stop-color="var(--dial-ink)" />
+      <stop offset=".84" stop-color="var(--dial-glint)" />
+      <stop offset="1" stop-color="var(--accent)" />
+    </linearGradient>
+    <linearGradient id="glaze" x2=".45" y2="1">
+      <stop stop-color="var(--glass-light)" stop-opacity=".28" />
+      <stop offset=".32" stop-color="var(--glass-light)" stop-opacity="0" />
+      <stop offset=".78" stop-color="var(--accent)" stop-opacity=".05" />
+      <stop offset="1" stop-color="var(--dial-ink)" stop-opacity=".32" />
+    </linearGradient>
+    <path
+      id="cover"
+      d="M78 245Q64 245 68 229L101 101Q104 89 118 89H226Q237 89 247 80L260 68Q266 63 275 63H358Q375 63 371 79L333 227Q329 245 313 245Z"
+    />
+    <path id="code" d="M191 130L156 156L181 180M246 130L272 156L237 180M229 119L201 192" />
+  </defs>
+  <g transform="translate(-10 13) rotate(-9 200 145)" stroke-linejoin="round">
+    <path
+      d="M76 245Q61 245 60 228L38 42Q36 28 51 28H126Q133 28 139 34L155 50Q162 56 172 56H296Q311 56 312 72L327 225Q328 245 310 245Z"
+      fill="url(#smoke)"
+      stroke="url(#edge)"
+      stroke-width="2.8"
+    />
+    <path
+      d="M46 48L68 222Q69 238 81 238H307L299 63H166Q157 63 147 54L131 40Q126 35 117 35H57Q45 35 46 48Z"
+      fill="var(--background)"
+      fill-opacity=".7"
+    />
+    {Array.from({ length: 3 }, (_, i) => (
+      <rect
+        x="64"
+        y="60"
+        width="250"
+        height="142"
+        rx="10"
+        transform={`translate(${String(i * 11)} ${String(i * 10)}) skewX(${String(4 - i * 5)})`}
+        fill="url(#smoke)"
+        stroke="url(#polished)"
+        stroke-width="1.5"
+      />
+    ))}
+    <g class="cover" stroke-linecap="round">
+      <use
+        href="#cover"
+        transform="translate(-3 4)"
+        fill="var(--surface)"
+        stroke="url(#edge)"
+        stroke-width="2.4"
+      />
+      <use href="#cover" fill="url(#smoke)" stroke="url(#edge)" stroke-width="3" />
+      <use href="#cover" fill="url(#glaze)" />
+      <use
+        href="#cover"
+        transform="translate(6 5) scale(.973 .966)"
+        stroke="url(#edge)"
+        opacity=".55"
+      />
+      <use href="#code" transform="translate(0 2)" stroke="var(--glass-shade)" stroke-width="8" />
+      <use href="#code" stroke="var(--dial-ink)" stroke-width="6" />
+      <use href="#code" stroke="url(#polished)" stroke-width="4.6" />
+      <path d="M275 79H341M89 229H138" stroke="url(#edge)" stroke-width="2" />
+      <circle cx="350" cy="79" r="3" fill="var(--red)" />
+    </g>
+  </g>
+</svg>
+<style>
+  .cover {
+    transform-origin: 50% 82%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cover {
+      transition: transform var(--motion-reflection) var(--ease-glass);
+    }
+    :global(.tracking) .cover {
+      transform: skewX(calc(var(--wind) * -3deg)) scaleY(calc(1 - var(--lift) * 0.035));
+    }
+  }
+</style>

@@ -1,4 +1,5 @@
 ---
+import PageIntro from '../components/PageIntro.astro';
 import VaultNote from '../components/VaultNote.astro';
 import { getCollection } from 'astro:content';
 
@@ -23,29 +24,31 @@ const day = (iso: string) => iso.slice(0, 10);
   description="What changed on the40thieves.dev and in its tools."
   jsonLd={jsonLd}
 >
-  <div class="page-plate">
-    <VaultNote />
-  </div>
-  <p class="page-label">Field notes</p>
-  <h1 class="text-4xl font-semibold tracking-tight">Changelog</h1>
-  <p class="mt-4 text-lg text-ink/80">
-    I write about changes to this site and the tools I build here.
-  </p>
-  <p class="mt-2 text-sm">
-    <a class="underline underline-offset-2" href="/releases.xml">
-      Releases feed
-    </a>
-  </p>
-
+  <PageIntro slot="intro" title="Changelog">
+    <div slot="art" class="page-plate">
+      <VaultNote />
+    </div>
+    <p slot="label" class="page-label">
+      Field notes
+    </p>
+    <p class="mt-4 text-lg text-ink/80">
+      I write about changes to this site and the tools I build here.
+    </p>
+    <p class="mt-2 text-sm">
+      <a class="underline underline-offset-2" href="/releases.xml">
+        Releases feed
+      </a>
+    </p>
+  </PageIntro>
   {posts.length === 0 ? (
-    <p class="mt-10 clear-both border-t border-(--rule) pt-8 text-muted-foreground">
+    <p class="mt-4 border-t border-(--rule) pt-8 text-muted-foreground">
       No entries yet.{' '}
       <a class="text-accent underline underline-offset-4" href="/#releases">
         Browse the latest releases →
       </a>
     </p>
   ) : (
-    <ol class="mt-10 clear-both space-y-10">
+    <ol class="mt-4 space-y-10">
       {posts.map((post) => (
         <li id={post.slug} class="border-t border-(--rule) pt-8">
           {post.category && <span class="panel-label">{post.category}</span>}

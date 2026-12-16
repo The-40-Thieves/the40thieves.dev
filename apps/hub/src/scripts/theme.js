@@ -3,16 +3,19 @@
   const key = 'the40thieves.theme';
   const root = document.documentElement;
   const tint = document.querySelector('meta[name="theme-color"]');
-  function apply(light) {
+  // Transitions paint asynchronously. Every click must toggle the latest choice.
+  let light = root.dataset.theme === 'light';
+  function apply() {
     root.dataset.theme = light ? 'light' : 'dark';
     tint.content = light ? '#fffefa' : '#080a0d';
   }
   function restore() {
     try {
-      apply(localStorage.getItem(key) === 'light');
+      light = localStorage.getItem(key) === 'light';
     } catch {
-      apply(root.dataset.theme === 'light');
+      // Keep the in-memory choice when storage is unavailable.
     }
+    apply();
   }
   restore();
   window.addEventListener('pageshow', (event) => {
@@ -21,22 +24,22 @@
   window.addEventListener('storage', (event) => {
     if (event.key === key || event.key === null) restore();
   });
-  document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('theme-toggle').addEventListener('click', () => {
-      const light = root.dataset.theme !== 'light';
-      if (
-        document.startViewTransition &&
-        matchMedia('(prefers-reduced-motion: no-preference)').matches
-      ) {
-        document.startViewTransition(() => apply(light));
-      } else {
-        apply(light);
-      }
-      try {
-        localStorage.setItem(key, light ? 'light' : 'dark');
-      } catch {
-        // The switch still works on this page if browser storage is disabled.
-      }
-    });
+  // The header can be interactive before deferred page scripts finish loading.
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element && event.target.closest('#theme-toggle'))) return;
+    light = !light;
+    if (
+      document.startViewTransition &&
+      matchMedia('(prefers-reduced-motion: no-preference)').matches
+    ) {
+      document.startViewTransition(apply);
+    } else {
+      apply();
+    }
+    try {
+      localStorage.setItem(key, light ? 'light' : 'dark');
+    } catch {
+      // The switch still works on this page if browser storage is disabled.
+    }
   });
 })();

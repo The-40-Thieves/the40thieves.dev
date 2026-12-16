@@ -238,6 +238,21 @@ test('one alphabetical directory links to every listed repo and its Markdown pag
     expect(await md.text()).toContain(p.repo);
   }
 });
+test('project ordering stays reversible while filtering', async ({ page }) => {
+  await page.goto('/projects/');
+  const rows = page.locator('[data-project]:visible .name');
+  const names = await rows.allTextContents();
+  const filter = page.getByRole('searchbox', { name: 'Filter repositories' });
+  const order = page.getByRole('button', { name: /A – Z/ });
+  await order.press('Enter');
+  await expect(rows).toHaveText([...names].reverse());
+  await filter.fill('agent graph');
+  await expect(page.locator('#project-agent-graph')).toBeVisible();
+  await page.getByRole('button', { name: /Z – A/ }).press('Space');
+  await filter.clear();
+  await expect(rows).toHaveText(names);
+});
+
 test('the filter matches names and descriptions and can recover from no matches', async ({
   page,
 }) => {
@@ -306,6 +321,36 @@ test('keyboard users can skip shared navigation', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
+});
+
+test('the theme switch responds while page modules are still loading', async ({ page }) => {
+  const scripts = Promise.withResolvers<undefined>();
+  await page.route('**/_astro/*.js', async (route) => {
+    await scripts.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto('/projects/', { waitUntil: 'commit' });
+    await page.getByRole('button', { name: 'Switch to light mode' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('#filter-label')).toBeHidden();
+  } finally {
+    scripts.resolve(undefined);
+  }
+  await expect(page.locator('#repo-filter')).toBeVisible();
+});
+
+test('two theme switches before the next paint preserve the original theme', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/projects/');
+  const saved = await page.locator('#theme-toggle').evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+    return localStorage.getItem('the40thieves.theme');
+  });
+  expect(saved).toBe('dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
 test('theme choice updates the artwork and survives navigation and reload', async ({ page }) => {

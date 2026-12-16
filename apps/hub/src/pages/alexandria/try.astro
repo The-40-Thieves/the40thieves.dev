@@ -1,4 +1,5 @@
 ---
+import PageIntro from '../../components/PageIntro.astro';
 import Folio from '../../components/Folio.astro';
 import TryApp from '../../components/TryApp.tsx';
 import Base from '../../layouts/Base.astro';
@@ -24,20 +25,19 @@ const jsonLd = tryLd(__BUILD_INFO__);
 >
   <link slot="head" rel="manifest" href="/alexandria/try/manifest.webmanifest" />
   <link slot="head" rel="icon" href="/alexandria/try/icon.svg" type="image/svg+xml" />
-  <div class="research-head">
-    <div>
-      <p class="page-label">Research playground</p>
-      <h1>Try Alexandria</h1>
-      <p>
-        Search papers, news and public records.
-        <br />
-        No API key needed to start.
-      </p>
-    </div>
-    <div class="book">
+  <PageIntro slot="intro" title="Try Alexandria">
+    <p slot="label" class="page-label">
+      Research playground
+    </p>
+    <p class="mt-4 text-lg">
+      Search papers, news and public records.
+      <br />
+      No API key needed to start.
+    </p>
+    <div slot="art" class="book">
       <Folio />
     </div>
-  </div>
+  </PageIntro>
   <TryApp client:load />
   <p class="mt-6 text-sm text-muted-foreground">
     This page sends no analytics. See the{' '}
@@ -60,45 +60,3 @@ const jsonLd = tryLd(__BUILD_INFO__);
     </p>
   </noscript>
 </Base>
-<style>
-  .research-head {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-16);
-    margin-bottom: var(--space-32);
-    color: var(--intro);
-    font-size: var(--type-18);
-    line-height: 1.55;
-  }
-  h1 {
-    font-style: oblique 7deg;
-    font-size: var(--type-page-title);
-    font-weight: 490;
-    line-height: 1.15;
-    font-family: var(--display);
-    margin: var(--space-18) 0;
-    color: var(--foreground);
-  }
-  .book {
-    width: 36%;
-    flex-shrink: 0;
-  }
-  @media (max-width: 740px) {
-    .research-head {
-      font-size: var(--type-16);
-      margin-bottom: var(--space-24);
-    }
-    .book {
-      position: absolute;
-      right: 0;
-      top: -16px;
-      width: 22%;
-      max-width: 90px;
-    }
-    h1 {
-      margin-top: var(--space-32);
-    }
-  }
-</style>

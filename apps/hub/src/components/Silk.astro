@@ -1,0 +1,74 @@
+<div class="silk" aria-hidden="true">
+  <div class="folds"></div>
+</div>
+<style>
+  .silk {
+    --cloth: url('/brand/silk-night.webp');
+    --glint: url('/brand/glass-night.webp');
+    position: absolute;
+    pointer-events: none;
+    inset: 0;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--obsidian-sky);
+    mask-image: linear-gradient(90deg, transparent 21%, var(--mask-opaque) 65%);
+  }
+  .silk::before,
+  .silk::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    mix-blend-mode: screen;
+    background: var(--glint) right center / 61% 170% no-repeat;
+    opacity: 0.54;
+  }
+  .silk::before {
+    mask-image: linear-gradient(90deg, transparent 40%, var(--mask-opaque) 66%);
+  }
+  .silk::after {
+    background: url('/brand/grain.webp');
+    opacity: var(--paper-grain);
+  }
+  .folds {
+    position: absolute;
+    inset: -44% -3% -8% -6%;
+    background: var(--cloth) center / 100% 100% no-repeat;
+  }
+  :global([data-theme='light']) .silk {
+    --cloth: url('/brand/silk-day.webp');
+    --glint: url('/brand/glass-day.webp');
+  }
+  :global([data-theme='light']) .silk::before,
+  :global([data-theme='light']) .silk::after {
+    mix-blend-mode: multiply;
+  }
+  @media (max-width: 700px) {
+    .silk {
+      --cloth: url('/brand/silk-night-mobile.webp');
+      mask-image: linear-gradient(90deg, transparent 22%, var(--mask-opaque) 82%);
+    }
+    :global([data-theme='light']) .silk {
+      --cloth: url('/brand/silk-day-mobile.webp');
+    }
+    .folds {
+      inset: -35% -32% -4% 5%;
+    }
+    .silk::before {
+      background-size: 82% 125%;
+      mask-image: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .folds {
+      transition: transform var(--motion-reflection) var(--ease-glass);
+    }
+    :global(.tracking) .folds {
+      transform: translate(calc(var(--wind) * -2%), calc(var(--lift) * -2%));
+    }
+  }
+  @media (forced-colors: active) {
+    .silk {
+      display: none;
+    }
+  }
+</style>

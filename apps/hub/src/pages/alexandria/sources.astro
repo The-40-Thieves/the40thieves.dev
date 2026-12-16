@@ -1,4 +1,5 @@
 ---
+import PageIntro from '../../components/PageIntro.astro';
 import Folio from '../../components/Folio.astro';
 import { SOURCE_ROUTES } from '@the40thieves/schemas';
 
@@ -24,14 +25,17 @@ const shortCommit = file.upstream.commit.slice(0, 7);
   description="Which of alexandria-mcp's sources a browser may call directly, which go through the relay, and which stay MCP-only."
   jsonLd={jsonLd}
 >
-  <div class="page-plate">
-    <Folio />
-  </div>
-  <p class="page-label">Source directory</p>
-  <h1 class="text-4xl font-semibold tracking-tight">Alexandria sources</h1>
-  <p class="mt-4 text-lg text-ink/80">
-    Some sources work directly in your browser. Others use the relay or require an MCP client.
-  </p>
+  <PageIntro slot="intro" title="Alexandria sources">
+    <div slot="art" class="page-plate">
+      <Folio />
+    </div>
+    <p slot="label" class="page-label">
+      Source directory
+    </p>
+    <p class="mt-4 text-lg text-ink/80">
+      Some sources work directly in your browser. Others use the relay or require an MCP client.
+    </p>
+  </PageIntro>
   <p class="mt-4 text-sm text-muted-foreground">
     A weekly check tests access from <code>{file.origin}</code> against{' '}
     <a class="underline underline-offset-2" href={upstreamTreeUrl(file)}>
@@ -53,7 +57,7 @@ const shortCommit = file.upstream.commit.slice(0, 7);
     </a>
   </p>
 
-  <p class="mt-8 clear-both border-t border-(--rule) pt-6 font-medium">{routeSummary(file)}</p>
+  <p class="mt-6 border-t border-(--rule) pt-6 font-medium">{routeSummary(file)}</p>
   <dl class="mt-4 space-y-2 text-sm text-ink/80">
     {SOURCE_ROUTES.map((route) => (
       <div>
