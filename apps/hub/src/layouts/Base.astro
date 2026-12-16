@@ -25,9 +25,10 @@ interface Props {
    */
   analytics?: boolean;
   wide?: boolean;
-  project?: boolean;
+  project?: string;
 }
 
+const hasIntro = Astro.slots.has('intro');
 const { seo, jsonLd, analytics = true, wide = false } = Astro.props;
 const title = seo?.title ?? Astro.props.title;
 const description = seo?.description ?? Astro.props.description;
@@ -44,7 +45,7 @@ const navigation = [
   {
     label: 'Projects',
     href: '/projects/',
-    active: pathname === '/projects/' || Astro.props.project,
+    active: pathname === '/projects/' || Boolean(Astro.props.project),
   },
   {
     label: 'Playground',
@@ -251,8 +252,22 @@ if (Astro.csp) {
       }
     </script>
     <script is:inline set:html={menuScript}></script>
-    <main id="main-content" tabindex="-1" class:list={wide ? 'page-wide' : 'shell page-content'}>
-      <slot />
+    <main
+      data-product={Astro.props.project}
+      id="main-content"
+      tabindex="-1"
+      class:list={wide || hasIntro ? 'page-wide' : 'shell page-content'}
+    >
+      {hasIntro ? (
+        <>
+          <slot name="intro" />
+          <div class="shell page-content">
+            <slot />
+          </div>
+        </>
+      ) : (
+        <slot />
+      )}
     </main>
     <footer class="site-footer shell">
       <div>

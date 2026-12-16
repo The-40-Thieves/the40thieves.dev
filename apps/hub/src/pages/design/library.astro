@@ -1,4 +1,5 @@
 ---
+import PageIntro from '../../components/PageIntro.astro';
 import Swatches from '../../components/Swatches.astro';
 import { badgeVariants } from '../../components/ui/badge';
 import Base from '../../layouts/Base.astro';
@@ -23,17 +24,18 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
   description="Design, motion and graphics resources the studio works from, each with whether it can ship in paid work, its licence and the terms page that was read."
   jsonLd={jsonLd}
 >
-  <div class="fan">
-    <Swatches />
-  </div>
-  <p class="library-count">
-    {file.items.length} resources <span aria-hidden="true">/</span> {groups.length} categories
-  </p>
-  <h1 class="text-4xl font-semibold tracking-tight">Design resource library</h1>
-  <p class="mt-4 text-ink/80">
-    Find tools and references for design, motion and video. Links and licence terms last checked on{' '}
-    <time datetime={file.verified}>{file.verified}</time>.
-  </p>
+  <PageIntro slot="intro" title="Design resource library">
+    <div slot="art" class="fan">
+      <Swatches />
+    </div>
+    <p slot="label" class="page-label">
+      {file.items.length} resources <span aria-hidden="true">/</span> {groups.length} categories
+    </p>
+    <p class="mt-4 text-ink/80">
+      Find tools and references for design, motion and video. Links and licence terms last checked
+      on <time datetime={file.verified}>{file.verified}</time>.
+    </p>
+  </PageIntro>
   <p class="mt-2 text-sm">
     <a class="underline underline-offset-2" href="/design/library.json">
       Data (JSON)
@@ -335,27 +337,10 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
   if (library) setupLibrary(library);
 </script>
 <style>
-  .library-count,
   .result-count,
   output {
     color: var(--accent);
     font: var(--type-13)/1.6 var(--code-family);
-  }
-  .fan {
-    float: right;
-    width: 23%;
-    margin-left: var(--space-12);
-    filter: drop-shadow(0 12px 14px var(--glass-shade));
-  }
-  @media (max-width: 900px) {
-    .fan {
-      display: none;
-    }
-  }
-  .library-count {
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    margin-bottom: var(--space-14);
   }
   .licences {
     margin-top: var(--space-24);

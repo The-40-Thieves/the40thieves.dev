@@ -1,4 +1,5 @@
 ---
+import PageIntro from '../components/PageIntro.astro';
 import VaultDial from '../components/VaultDial.astro';
 import VaultNote from '../components/VaultNote.astro';
 import {
@@ -91,7 +92,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
 ---
 
 <Base
-  project
+  project={project.slug}
   wide
   title={`${title} | The 40 Thieves`}
   description={summary}
@@ -115,18 +116,17 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
       </div>
     </ReliquaryHero>
   )}
-  <div data-product={project.slug} class:list={['shell', detail ? 'product' : 'page-content']}>
-    {!detail && (
-      <>
-        <ProjectPlate slug={project.slug} />
-        <p class="project-trail">
-          <a href="/projects/">← Projects</a>
-          {project.release && <a href="#release">{project.release.tag} ↓</a>}
-        </p>
-        <h1 class="mt-4 text-4xl font-semibold tracking-tight">{title}</h1>
-        <p class="mt-4 text-lg text-ink/80">{summary}</p>
-      </>
-    )}
+  {!detail && (
+    <PageIntro title={title}>
+      <ProjectPlate slot="art" slug={project.slug} />
+      <p slot="label" class="project-trail">
+        <a href="/projects/">← Projects</a>
+        {project.release && <a href="#release">{project.release.tag} ↓</a>}
+      </p>
+      <p class="mt-4 text-lg text-ink/80">{summary}</p>
+    </PageIntro>
+  )}
+  <div class:list={['shell', detail ? 'product' : 'page-content']}>
     <nav class="sections" aria-label="Project sections">
       {hasDemo && <a href="#demo">Demo</a>}
       {showcase?.body?.length || showcase?.gallery?.length ? (
@@ -428,7 +428,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     text-decoration-color: currentColor;
   }
   .page-content {
-    overflow-wrap: anywhere;
+    padding-top: 0;
   }
   .vault-sample {
     display: grid;
@@ -495,10 +495,10 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   .guides a:is(:hover, :focus-visible) {
     text-decoration: underline;
   }
-  [data-product='caravanserai'] {
+  :global([data-product='caravanserai']) {
     --project-ink: var(--board-ink);
   }
-  [data-product='agent-graph'] {
+  :global([data-product='agent-graph']) {
     --project-ink: var(--graph-ink);
   }
   .project-trail,
@@ -519,16 +519,12 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     text-decoration: underline;
   }
   .sections {
-    margin: var(--space-30) 0;
-    clear: both;
-    border-block: 1px solid var(--rule);
+    margin-bottom: var(--space-30);
+    border-bottom: 1px solid var(--rule);
     font-size: var(--type-14);
     gap: 0 var(--space-24);
   }
   @media (max-width: 380px) {
-    .page-content > h1 {
-      clear: both;
-    }
     .page-content .sections {
       column-gap: var(--space-14);
       font-size: var(--type-13);

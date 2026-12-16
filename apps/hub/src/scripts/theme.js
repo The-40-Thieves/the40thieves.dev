@@ -21,22 +21,22 @@
   window.addEventListener('storage', (event) => {
     if (event.key === key || event.key === null) restore();
   });
-  document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('theme-toggle').addEventListener('click', () => {
-      const light = root.dataset.theme !== 'light';
-      if (
-        document.startViewTransition &&
-        matchMedia('(prefers-reduced-motion: no-preference)').matches
-      ) {
-        document.startViewTransition(() => apply(light));
-      } else {
-        apply(light);
-      }
-      try {
-        localStorage.setItem(key, light ? 'light' : 'dark');
-      } catch {
-        // The switch still works on this page if browser storage is disabled.
-      }
-    });
+  // The header can be interactive before deferred page scripts finish loading.
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element && event.target.closest('#theme-toggle'))) return;
+    const light = root.dataset.theme !== 'light';
+    if (
+      document.startViewTransition &&
+      matchMedia('(prefers-reduced-motion: no-preference)').matches
+    ) {
+      document.startViewTransition(() => apply(light));
+    } else {
+      apply(light);
+    }
+    try {
+      localStorage.setItem(key, light ? 'light' : 'dark');
+    } catch {
+      // The switch still works on this page if browser storage is disabled.
+    }
   });
 })();

@@ -47,6 +47,7 @@
   --type-project-title: clamp(20px, 2vw, 28px);
   --type-hero-compact: min(13.35cqi, 68px);
   --type-project-title-compact: clamp(15px, 4.4vw, 24px);
+  --type-directory: clamp(2rem, 5.1vw, 4.5rem);
   --type-page-title: clamp(1.75rem, 4vw, 3.375rem);
   --type-mobile-link: clamp(11px, 3.3vw, 14px);
 

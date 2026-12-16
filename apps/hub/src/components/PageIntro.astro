@@ -1,0 +1,149 @@
+---
+import Silk from './Silk.astro';
+
+interface Props {
+  title: string;
+  directory?: boolean;
+}
+const { title, directory = false } = Astro.props;
+---
+
+<header class:list={['page-intro', { catalog: directory }]} data-landscape>
+  <Silk />
+  <div class="shell inner">
+    <div class="copy">
+      <slot name="label" />
+      <h1 id="page-title">{title}</h1>
+      <slot />
+    </div>
+    <div class="emblem" aria-hidden="true">
+      <slot name="art" />
+    </div>
+  </div>
+</header>
+<script>
+  import '../lib/landscape.ts';
+</script>
+<style>
+  .page-intro {
+    isolation: isolate;
+    position: relative;
+    overflow: clip;
+    border-bottom: 1px solid var(--rule);
+    background: var(--background);
+  }
+  .inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+    padding-block: var(--space-48);
+    max-width: 1040px;
+    min-height: 290px;
+  }
+  .catalog .inner {
+    max-width: 1200px;
+    min-height: clamp(290px, 24vw, 380px);
+  }
+  .copy {
+    overflow-wrap: anywhere;
+    color: var(--intro);
+  }
+  .page-intro:not(.catalog) :global(.silk) {
+    mask-image: linear-gradient(90deg, transparent 43%, var(--mask-opaque) 72%);
+  }
+  h1 {
+    font: 490 var(--type-page-title)/1.14 var(--display);
+    color: var(--foreground);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+    margin-top: var(--space-14);
+  }
+  .catalog h1 {
+    font-size: var(--type-directory);
+  }
+  .emblem {
+    width: min(81%, 300px);
+    justify-self: center;
+    filter: drop-shadow(var(--obsidian-drop));
+  }
+  .page-intro:not(.catalog) .emblem:not(:has(:global(.seal)))::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    width: 95%;
+    aspect-ratio: 1.16;
+    border-radius: 50%;
+    inset: 50% auto auto 50%;
+    translate: -50% -50%;
+    rotate: -26deg;
+    background: var(--glass-reflection), var(--obsidian-pane);
+    border: 1px solid var(--glass-rim);
+    box-shadow: var(--glass-lip), var(--glass-depth);
+    outline: 1px solid var(--rule);
+    outline-offset: 5px;
+  }
+  .catalog .emblem {
+    width: min(88%, 375px);
+    position: absolute;
+    left: 78%;
+    translate: -50%;
+    max-width: 29vw;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .emblem {
+      transition: transform var(--motion-reflection) var(--ease-glass);
+    }
+    .tracking .emblem {
+      transform: perspective(1000px) rotateY(calc(var(--wind) * 9deg))
+        rotateX(calc(var(--lift) * -7deg)) translate(calc(var(--wind) * 3%), calc(var(--lift) * 2%));
+    }
+  }
+  @media (max-width: 700px) {
+    .inner,
+    .catalog .inner {
+      display: block;
+      min-height: 0;
+      padding-block: var(--space-36);
+    }
+    .emblem,
+    .catalog .emblem {
+      position: absolute;
+      left: auto;
+      right: 0;
+      top: var(--space-16);
+      translate: 0;
+      width: min(29%, 112px);
+    }
+    .catalog .emblem {
+      width: 38%;
+      max-width: 155px;
+      right: -2%;
+    }
+    h1 {
+      width: 70%;
+      margin-bottom: var(--space-24);
+    }
+    .catalog h1 {
+      width: 60%;
+    }
+    .copy :global(.page-label) {
+      max-width: 68%;
+      font-size: var(--type-11);
+    }
+    .page-intro :global(.silk),
+    .page-intro:not(.catalog) :global(.silk) {
+      bottom: auto;
+      height: 148px;
+      mask-image: radial-gradient(ellipse 47% 82% at 93% 8%, var(--mask-opaque) 38%, transparent);
+    }
+    .catalog :global(.silk) {
+      height: 185px;
+    }
+  }
+  @media (forced-colors: active) {
+    .emblem {
+      display: none;
+    }
+  }
+</style>
