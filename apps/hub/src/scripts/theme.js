@@ -3,16 +3,19 @@
   const key = 'the40thieves.theme';
   const root = document.documentElement;
   const tint = document.querySelector('meta[name="theme-color"]');
-  function apply(light) {
+  // Transitions paint asynchronously. Every click must toggle the latest choice.
+  let light = root.dataset.theme === 'light';
+  function apply() {
     root.dataset.theme = light ? 'light' : 'dark';
     tint.content = light ? '#fffefa' : '#080a0d';
   }
   function restore() {
     try {
-      apply(localStorage.getItem(key) === 'light');
+      light = localStorage.getItem(key) === 'light';
     } catch {
-      apply(root.dataset.theme === 'light');
+      // Keep the in-memory choice when storage is unavailable.
     }
+    apply();
   }
   restore();
   window.addEventListener('pageshow', (event) => {
@@ -24,14 +27,14 @@
   // The header can be interactive before deferred page scripts finish loading.
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element && event.target.closest('#theme-toggle'))) return;
-    const light = root.dataset.theme !== 'light';
+    light = !light;
     if (
       document.startViewTransition &&
       matchMedia('(prefers-reduced-motion: no-preference)').matches
     ) {
-      document.startViewTransition(() => apply(light));
+      document.startViewTransition(apply);
     } else {
-      apply(light);
+      apply();
     }
     try {
       localStorage.setItem(key, light ? 'light' : 'dark');

@@ -340,6 +340,19 @@ test('the theme switch responds while page modules are still loading', async ({ 
   await expect(page.locator('#repo-filter')).toBeVisible();
 });
 
+test('two theme switches before the next paint preserve the original theme', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/projects/');
+  const saved = await page.locator('#theme-toggle').evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+    return localStorage.getItem('the40thieves.theme');
+  });
+  expect(saved).toBe('dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
 test('theme choice updates the artwork and survives navigation and reload', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
