@@ -1,34 +1,15 @@
 ---
-import LightField from './LightField.astro';
 import { buttonVariants } from './ui/button';
-import Dunes from './Dunes.astro';
-
-// Forty stars, fixed between builds. Keep the middle of the sky clear for the name.
-const stars = Array.from({ length: 40 }, (_, i) => {
-  const y = 23 + ((i * 237) % 527);
-  const inset = 12 + ((i * 149) % (y > 60 && y < 290 ? 86 : 396));
-  const x = i % 2 ? 1440 - inset : inset;
-  return { x, y, size: i % 5 === 0 ? 3.6 : 1 + (i % 3) * 0.4 };
-});
 ---
 
 <section data-landscape class="dawn" aria-labelledby="site-name">
-  <div class="reflections" aria-hidden="true"></div>
-  <LightField cover />
-  <svg class="sky" aria-hidden="true" viewBox="0 0 1440 640" preserveAspectRatio="none">
-    {stars.map(({ x, y, size }) =>
-      size > 3 ? (
-        <path
-          transform={`translate(${String(x)} ${String(y)})`}
-          d="M0 -6L1 -1L5 0L1 1L0 6L-1 1L-5 0L-1 -1Z"
-        />
-      ) : (
-        <circle cx={x} cy={y} r={size / 2} />
-      ),
-    )}
-  </svg>
-  <Dunes />
-  <div class="welcome shell">
+  <div class="art">
+    <div class="glass" aria-hidden="true">
+      {Array.from({ length: 5 }, () => (
+        <div class="pane"></div>
+      ))}
+    </div>
+    <div class="horizon" aria-hidden="true"></div>
     <h1 id="site-name">
       <img
         class="hero-logo"
@@ -39,7 +20,12 @@ const stars = Array.from({ length: 40 }, (_, i) => {
         fetchpriority="high"
       />
     </h1>
-    <p>I build open-source tools for coding agents.</p>
+  </div>
+  <div class="welcome">
+    <div class="label">Independent developer</div>
+    <p>
+      I build <span>open-source tools</span> for <strong>coding agents.</strong>
+    </p>
     <div class="paths">
       <a
         class={buttonVariants({ size: 'lg', class: 'hero-action button-primary' })}
@@ -61,6 +47,10 @@ const stars = Array.from({ length: 40 }, (_, i) => {
   </div>
 </section>
 
+<script>
+  import '../lib/landscape.ts';
+</script>
+
 <style>
   .dawn {
     position: relative;
@@ -68,236 +58,328 @@ const stars = Array.from({ length: 40 }, (_, i) => {
     overflow: hidden;
     display: grid;
     align-items: center;
-    text-align: center;
-    min-height: clamp(500px, 67svh, 790px);
-    background:
-      radial-gradient(ellipse 62% 70% at 50% 18%, var(--glass-wash), transparent),
-      radial-gradient(
-        ellipse 75% 58% at 50% 105%,
-        color-mix(in srgb, var(--sand-ink) 12%, transparent),
-        transparent
-      ),
-      var(--sky);
+    min-height: clamp(545px, 45vw, 800px);
+    background: var(--background);
     border-bottom: 1px solid var(--rule);
   }
-  /* Move one reflection map with the landscape instead of drawing each ripple. */
-  .reflections {
+  .art {
+    --silk: url('/brand/silk-night.webp');
+    --reflection: url('/brand/glass-night.webp');
+    --center-x: 74%;
+    --center-y: 46%;
     position: absolute;
-    inset: -2%;
-    background: url('/brand/glass.webp') center / 100% 100% no-repeat;
-    mix-blend-mode: screen;
+    inset: 0;
+    container-type: size;
+    isolation: isolate;
     pointer-events: none;
+    background: var(--obsidian-sky);
+    mask-image: linear-gradient(90deg, transparent 31%, var(--mask-opaque) 58%);
   }
-  :global(html[data-theme='light']) .reflections {
-    mix-blend-mode: multiply;
-    filter: invert(1) hue-rotate(180deg) saturate(0.8);
-    opacity: 0.58;
+  :global(html[data-theme='light']) .art {
+    --silk: url('/brand/silk-day.webp');
+    --reflection: url('/brand/glass-day.webp');
   }
-  @media (min-width: 651px) and (prefers-reduced-transparency: no-preference) {
-    .dawn.tracking .reflections::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: inherit;
-      opacity: 0.52;
-      mask-image: radial-gradient(
-        ellipse 25% 36% at calc(50% + var(--wind, 0) * 46%) calc(50% + var(--lift, 0) * 46%),
-        var(--mask-opaque) 12%,
-        transparent
-      );
-      transform: scale(1.08) skewY(calc(var(--wind, 0) * 2deg));
-      transition: transform var(--motion-illustration) var(--ease-glass);
-    }
-    .dawn.tracking .welcome h1::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      mask: url('/brand/Veil-Stacked-Ivory.svg') center / contain no-repeat;
-      background: linear-gradient(
-          117deg,
-          transparent 38%,
-          var(--accent) 44%,
-          var(--glass-light) 46%,
-          transparent 51%
-        )
-        calc(50% + var(--wind, 0) * 48%) calc(50% + var(--lift, 0) * 40%) / 210% 160%;
-      mix-blend-mode: overlay;
-      opacity: 0.8;
-      transition: background-position var(--motion-reflection) var(--ease-glass);
-    }
-    :global([data-theme='light']) .welcome h1::before {
-      mix-blend-mode: normal;
-      opacity: 0.18;
-    }
-  }
-  .dawn::after {
+  .art::before,
+  .art::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: url('/brand/grain.webp');
-    opacity: var(--paper-grain);
-    pointer-events: none;
   }
-  .sky {
+  .art::before {
+    background: var(--reflection) right center / 56% 125% no-repeat;
+    mask-image: linear-gradient(90deg, transparent 44%, var(--mask-opaque) 65%);
+    mix-blend-mode: screen;
+    opacity: 0.6;
+  }
+  .art::after {
+    background: url('/brand/grain.webp');
+    opacity: 0.087;
+    mix-blend-mode: soft-light;
+  }
+  :global(html[data-theme='light']) .art::before,
+  :global(html[data-theme='light']) .art::after {
+    mix-blend-mode: multiply;
+  }
+  :global(html[data-theme='light']) .art::after {
+    opacity: 0.068;
+  }
+  :global(html[data-theme='light']) .pane {
+    box-shadow:
+      inset 1px 1px 2px var(--glass-light),
+      inset -1px -2px 5px var(--obsidian-shadow),
+      0 3px 18px var(--obsidian-shadow);
+  }
+  .glass,
+  h1 {
+    position: absolute;
+    left: var(--center-x);
+    top: var(--center-y);
+    translate: -50% -50%;
+  }
+  .glass {
+    width: min(49.75cqw, 115cqh);
+    aspect-ratio: 1;
+  }
+  .glass::before {
+    content: '';
+    position: absolute;
+    inset: -14%;
+    background: var(--obsidian-glow);
+    mask-image: radial-gradient(closest-side, var(--mask-opaque) 40%, transparent 88%);
+  }
+  /* Each elliptical pane is tilted slightly further than the one below it. */
+  .pane {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(90.2% - var(--i) * 3.36%);
+    aspect-ratio: 1.1;
+    translate: -50% -50%;
+    rotate: calc(-0.63rad + var(--i) * 0.03rad);
+    border-radius: 50%;
+    background: var(--obsidian-pane);
+    box-shadow: 0 0 24px var(--obsidian-shadow);
+  }
+  .pane:first-child {
+    --i: 0;
+  }
+  .pane:nth-child(2) {
+    --i: 1;
+  }
+  .pane:nth-child(3) {
+    --i: 2;
+  }
+  .pane:nth-child(4) {
+    --i: 3;
+  }
+  .pane:last-child {
+    --i: 4;
+  }
+  .pane::after {
+    content: '';
     position: absolute;
     inset: 0;
+    border-radius: inherit;
+    padding: var(--obsidian-edge);
+    background: var(--obsidian-rim);
+    mask:
+      linear-gradient(var(--mask-opaque) 0 0) content-box,
+      linear-gradient(var(--mask-opaque) 0 0);
+    mask-composite: exclude;
+  }
+  .pane:last-child::after {
+    padding: var(--obsidian-lip);
+  }
+  .horizon {
+    position: absolute;
+    inset: 25% 0 0;
+    background: var(--silk) center / 100% 100% no-repeat;
+    transform-origin: var(--center-x) center;
+  }
+  h1 {
+    width: min(32cqw, 560px);
+    filter: drop-shadow(var(--obsidian-drop));
+  }
+  .hero-logo {
     width: 100%;
-    height: 90%;
-    fill: var(--accent);
-    opacity: 0.62;
+    height: auto;
+    display: block;
+  }
+  h1::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    mask: url('/brand/Veil-Stacked-Ivory.svg') center / contain no-repeat;
+    background: var(--glass-logo) 50% 50% / 125% 100%;
   }
   .welcome {
     position: relative;
-    padding-block: var(--space-40) var(--space-horizon);
-  }
-  h1 {
-    position: relative;
-    width: min(100%, clamp(330px, 44svh, 468px));
+    width: min(87.2%, 1740px);
     margin-inline: auto;
+    padding-block: var(--space-64);
   }
-  .hero-logo {
-    display: block;
-    width: 100%;
-    height: auto;
+  .label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    margin-bottom: var(--space-27);
+    font-size: var(--type-12);
+    line-height: 1.4;
+    font-weight: 550;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+    color: var(--accent);
   }
-  /* The original mark remains the accessible image and the fallback. */
-  @supports (mask-image: linear-gradient(transparent, transparent)) {
-    h1::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      mask: url('/brand/Veil-Stacked-Ivory.svg') center / contain no-repeat;
-      background: var(--glass-logo) 50% 50% / 135% 140%;
-    }
+  .label::before {
+    content: '';
+    width: 34px;
+    height: 1px;
+    background: currentColor;
   }
   p {
-    max-width: 50ch;
-    margin: var(--space-24) auto 0;
-    color: var(--intro);
-    font-size: var(--type-welcome);
-    letter-spacing: -0.015em;
-    line-height: 1.55;
-    text-wrap: balance;
+    width: fit-content;
+    font: 490 var(--type-welcome)/1.12 var(--display);
+    letter-spacing: -0.018em;
+    color: var(--foreground);
+  }
+  p span {
+    display: block;
+  }
+  p strong {
+    color: var(--accent);
+    font-weight: inherit;
   }
   .paths {
     display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: var(--space-24);
-    margin-top: var(--space-28);
+    flex-wrap: wrap;
+    gap: var(--space-14);
+    margin-top: var(--space-welcome-actions);
   }
   .paths a {
-    min-height: 48px;
+    min-height: 52px;
+    padding-inline: var(--space-23);
+    border-radius: var(--radius);
+    font-weight: 550;
+    gap: var(--space-10);
+  }
+  .paths .button-primary {
+    gap: var(--space-18);
+    background: var(--primary);
+    border-color: transparent;
+  }
+  .paths .button-primary:is(:hover, :focus-visible) {
+    background: var(--primary-hover);
   }
   .paths .button-primary::before {
-    opacity: 0.32;
+    opacity: 0.2;
   }
   .paths .button-secondary {
-    padding-inline: var(--space-12);
+    border-color: var(--glass-rim);
+    background: color-mix(in srgb, var(--background) 53%, transparent);
+    backdrop-filter: blur(14px);
   }
-  .paths a + a span {
-    color: var(--accent);
+  .paths .button-secondary:is(:hover, :focus-visible) {
+    background: var(--glass-reflection), var(--surface);
   }
   .paths span {
-    font-size: var(--type-20);
+    font-size: var(--type-18);
   }
-  @media (forced-colors: active) {
-    .dawn.tracking .welcome h1::before {
-      display: none;
-    }
-    .reflections,
-    h1::after {
-      display: none;
-    }
+  .paths a + a span {
+    font-size: var(--type-14);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .reflections {
-      transition: transform var(--motion-reflection) ease-out;
-    }
-    .tracking .reflections {
-      transform: translateX(calc(var(--wind, 0) * 1%)) skewX(calc(var(--wind, 0) * -1deg));
+    .horizon,
+    .glass,
+    h1,
+    .paths span {
+      transition: transform var(--motion-reflection) var(--ease-glass);
     }
     h1::after {
-      background-position: calc(50% + var(--wind, 0) * 50%) 50%;
       transition: background-position var(--motion-illustration) ease-out;
     }
-    .welcome h1 {
-      transition: transform var(--motion-reflection) ease-out;
-    }
-    .tracking .welcome h1 {
+    .tracking .glass {
       transform: perspective(1200px) rotateY(calc(var(--wind, 0) * 4deg))
-        rotateX(calc(var(--lift, 0) * -4deg));
+        rotateX(calc(var(--lift, 0) * -4deg)) rotate(calc(var(--wind, 0) * 2deg));
     }
-    .tracking .paths a::before {
-      transform: translateX(calc(var(--wind, 0) * 8%));
-      transition: transform var(--motion-illustration) ease-out;
+    .tracking h1 {
+      transform: translate(calc(var(--wind, 0) * 1.2%), calc(var(--lift, 0) * 1.4%));
     }
-    .paths a:active {
-      transform: scale(0.98);
+    .tracking h1::after {
+      background-position: calc(50% + var(--wind, 0) * 45%) center;
     }
-    .sky,
-    .paths span {
-      transition: transform var(--motion-illustration) ease-out;
-    }
-    .tracking .sky {
-      transform: translateX(calc(var(--wind, 0) * -9px));
+    .tracking .horizon {
+      transform: scale(1.055) translate(calc(var(--wind, 0) * -1%), calc(var(--lift, 0) * -1.2%));
     }
     .paths a:is(:hover, :focus-visible) span {
-      transform: translateX(4px);
+      transform: translateX(3px);
     }
   }
-  @media (max-width: 650px) {
-    /* Bake the sky and reflections together on phones to avoid a full-screen blend. */
-    .dawn {
-      min-height: clamp(475px, 64svh, 660px);
-      background: var(--sky) url('/brand/glass-night.webp') center / 100% 100% no-repeat;
-    }
-    :global(html[data-theme='light']) .dawn {
-      background-image: url('/brand/glass-day.webp');
-    }
+  @media (max-width: 1070px) {
     .welcome {
-      padding-block: var(--space-26) var(--space-96);
+      width: 92%;
     }
-    .reflections {
-      display: none;
-      background-image: none;
-    }
-    h1 {
-      width: min(81%, 320px);
-    }
-    h1::after {
-      content: none;
-    }
-    p {
-      max-width: 28ch;
-      margin-top: var(--space-20);
+  }
+  @media (max-width: 960px) {
+    .dawn {
+      min-height: 490px;
     }
     .paths {
-      flex-direction: column;
-      gap: var(--space-6);
-      margin-top: var(--space-24);
+      gap: var(--space-10);
     }
-    .paths a:first-child {
-      min-width: min(100%, 230px);
-      backdrop-filter: none;
+    .paths a {
+      padding-inline: var(--space-16);
+      font-size: var(--type-14);
+      min-height: 48px;
     }
-    .sky {
-      width: 160%;
-      max-width: none;
-      left: -30%;
+    .paths .button-primary {
+      gap: var(--space-12);
     }
   }
-  @media (prefers-reduced-transparency: reduce) {
-    .reflections,
+  @media (max-width: 740px) {
+    .dawn {
+      min-height: 0;
+      text-align: center;
+    }
+    .art {
+      --center-x: 50%;
+      --center-y: 39%;
+      --silk: url('/brand/silk-night-mobile.webp');
+      bottom: auto;
+      height: clamp(290px, 80vw, 430px);
+      mask-image: linear-gradient(var(--mask-opaque) 65%, transparent);
+    }
+    :global(html[data-theme='light']) .art {
+      --silk: url('/brand/silk-day-mobile.webp');
+    }
+    .art::before {
+      background-size: 100% 130%;
+      mask-image: none;
+    }
+    .glass {
+      width: min(94.75cqw, 115cqh);
+    }
+    .horizon {
+      top: 30%;
+    }
+    h1 {
+      width: clamp(210px, 62cqw, 315px);
+    }
+    .welcome {
+      padding-block: var(--space-horizon) var(--space-40);
+    }
+    .label {
+      display: none;
+    }
+    p {
+      margin-inline: auto;
+      font-size: var(--type-welcome-mobile);
+    }
+    .paths {
+      justify-content: center;
+      margin-top: var(--space-26);
+    }
+  }
+  @media (max-width: 375px) {
+    .paths a,
+    .paths .button-primary {
+      padding-inline: var(--space-10);
+      gap: var(--space-6);
+      font-size: var(--type-13);
+    }
+  }
+  @media (forced-colors: active) {
+    .glass,
+    .art::before,
+    .art::after,
+    .horizon,
     h1::after {
       display: none;
     }
-    .dawn,
-    :global(html[data-theme='light']) .dawn {
-      background-image: none;
+  }
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .paths .button-secondary {
+      background: var(--surface);
+      backdrop-filter: none;
     }
   }
 </style>

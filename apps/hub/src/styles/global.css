@@ -203,9 +203,6 @@ pre {
   .page-plate {
     view-transition-name: engraving;
   }
-  .dawn .horizon {
-    view-transition-name: horizon;
-  }
   [data-project='agent-graph'] .project-name,
   [data-product='agent-graph'] > h1 {
     view-transition-name: graph-heading;

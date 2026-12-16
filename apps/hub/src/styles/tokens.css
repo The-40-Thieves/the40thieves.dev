@@ -34,9 +34,12 @@
   --type-guide: 0.9375rem;
   --type-hero: min(13.45cqi, 88px);
   --type-principle: clamp(26px, 3.1vw, 48px);
-  --type-welcome: clamp(18px, 1.45vw, 22px);
-  --space-horizon: clamp(135px, 14vw, 215px);
-  --space-horizon-small: 135px;
+  --type-welcome: clamp(36px, 4vw, 82px);
+  --type-welcome-mobile: clamp(25px, 7.55vw, 50px);
+  --space-horizon: clamp(265px, 74vw, 385px);
+  --space-welcome-actions: 38px;
+  --obsidian-edge: 1px;
+  --obsidian-lip: 1.5px;
   --type-hero-lead: clamp(20px, 1.85vw, 28px);
   --type-project-name: clamp(24px, 2.2vw, 32px);
   --type-hero-description: clamp(16px, 1.25vw, 18px);
@@ -124,14 +127,25 @@
   --glass-reflection: linear-gradient(158deg, #ffffff17, transparent 32% 66%, #e0bf8b0a);
   --glass-lip: inset 0 1px 1px #ffffff38, inset 0 -1px 1px #f2ddbb18;
   --glass-logo: linear-gradient(
-    148deg,
-    #fff,
-    #a2adbf 31%,
-    #fffaea 46%,
-    #b8b1a8 53%,
-    #fff 68%,
-    #d8b786
+    135deg,
+    #c79455 4%,
+    #ffe6bb 27%,
+    #fdf6e5 42%,
+    #c79b63 57%,
+    #ffedc9 71%,
+    #c19b68
   );
+  --obsidian-sky: radial-gradient(
+    ellipse 47% 98% at 80% 49%,
+    #363e48,
+    #171d25 52%,
+    var(--background) 95%
+  );
+  --obsidian-glow: radial-gradient(circle at 38% 33%, #606a79, #222831 40%, transparent 70%);
+  --obsidian-pane: linear-gradient(90deg, #181f2d80, #383e475e, #080b127a, #41495255);
+  --obsidian-rim: linear-gradient(90deg, #f9e3bc, #fcf4de10, #c69b6b66, #fafafa40, #f7c881);
+  --obsidian-shadow: #0008;
+  --obsidian-drop: 0 15px 20px #0006;
   --paper-grain: 0.055;
   --motion-reflection: 760ms;
   --motion-branch: 420ms;
@@ -181,14 +195,44 @@
   --glass-reflection: linear-gradient(152deg, #ffffffda, transparent 38% 70%, #cfb79624);
   --glass-lip: inset 0 1px 2px #fff, inset 0 -1px 2px #99806736;
   --glass-logo: linear-gradient(
-    148deg,
-    #131415,
-    #4b535f 31%,
-    #131415 46%,
-    #554433 53%,
-    #151515 68%,
-    #392815
+    135deg,
+    #996128 4%,
+    #52412e 27%,
+    #111924 42%,
+    #9c6427 57%,
+    #161e2b 71%,
+    #905c22
   );
+  --obsidian-sky: radial-gradient(
+    ellipse 49% 98% at 80% 49%,
+    #fffcf5,
+    #c2c7cc 52%,
+    #e3ded5 74%,
+    var(--background)
+  );
+  --obsidian-glow: radial-gradient(circle at 38% 33%, #fff, #a6a9b1 42%, transparent 70%);
+  --obsidian-pane: linear-gradient(
+    90deg,
+    #89725d63,
+    #f9e8ca61 15%,
+    #ffffffad 35%,
+    #f8f8f84a 47%,
+    #a4aab447 63%,
+    #fff5e9aa 84%,
+    #e2c6a54f
+  );
+  --obsidian-rim: linear-gradient(
+    90deg,
+    #88501c,
+    #fbf5e7 14%,
+    #78532da8 29%,
+    #62697599 46%,
+    #fff 63%,
+    #b37b34 84%,
+    #6b431c
+  );
+  --obsidian-shadow: #2b303b38;
+  --obsidian-drop: 0 8px 12px #31261830;
   --paper-grain: 0.078;
   --dial-shadow: #242d3a40;
   --dial-glint: #fff;

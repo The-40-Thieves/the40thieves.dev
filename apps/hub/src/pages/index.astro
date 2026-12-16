@@ -49,7 +49,10 @@ const spotlightHref =
     <section class="directory" aria-labelledby="directory-title">
       <div class="section-heading">
         <h2 id="directory-title">Projects</h2>
-        <a href="/projects/">Browse all {listed.length} →</a>
+        <span class="project-count">[{listed.length}]</span>
+        <a href="/projects/">
+          Browse all <span aria-hidden="true">→</span>
+        </a>
       </div>
       <RepositoryList projects={listed} compact />
     </section>
@@ -224,13 +227,88 @@ const spotlightHref =
 </script>
 
 <style>
+  @media (min-width: 1071px) {
+    .collection,
+    :global(body:has(.dawn) .masthead:not(.compact) .site-header) {
+      width: min(87.2%, 1740px);
+    }
+    :global(body:has(.dawn) .masthead:not(.compact) .brand) {
+      width: min(16vw, 250px);
+    }
+  }
+  @media (min-width: 1280px) {
+    :global(body:has(.dawn) .masthead:not(.compact) .site-nav) {
+      margin-left: var(--space-96);
+    }
+  }
+  @media (min-width: 961px) {
+    :global(body:has(.dawn) .site-nav a[aria-current]) {
+      color: var(--accent);
+    }
+    :global(body:has(.dawn) .site-nav a[aria-current]::after) {
+      width: 17px;
+    }
+    :global(body:has(.dawn) .header-github span),
+    :global(body:has(.dawn) #search-toggle kbd) {
+      display: none;
+    }
+    :global(body:has(.dawn) .header-github),
+    :global(body:has(.dawn) #search-toggle:not([hidden])),
+    :global(body:has(.dawn) #theme-toggle) {
+      width: 44px;
+      padding: 0;
+      justify-content: center;
+      border: 1px solid var(--glass-rim);
+      border-radius: 50%;
+      box-shadow: none;
+      background: transparent;
+    }
+  }
   .directory {
-    padding-top: var(--space-40);
+    padding-top: var(--space-48);
+  }
+  .directory .section-heading {
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-16);
+    margin-bottom: var(--space-26);
+  }
+  .project-count {
+    color: var(--muted);
+    font: 500 var(--type-12)/1.4 var(--code-family);
+  }
+  .directory h2 {
+    margin-top: 0;
+    font-size: var(--type-principle);
+    font-style: normal;
   }
   .directory a {
+    margin-left: auto;
     color: var(--accent);
-    font-size: var(--type-15);
+    font: 500 var(--type-12)/1.4 var(--code-family);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
     padding-block: var(--space-10);
+  }
+  .directory a span {
+    margin-left: var(--space-6);
+    font-size: var(--type-16);
+  }
+  @media (max-width: 740px) {
+    .directory {
+      padding-top: var(--space-30);
+    }
+    .directory .section-heading {
+      gap: var(--space-9);
+      margin-bottom: var(--space-14);
+    }
+    .directory h2 {
+      font-size: var(--type-editorial);
+    }
+    .directory a {
+      font-size: var(--type-11);
+      letter-spacing: 0.02em;
+    }
   }
   .directory a:hover {
     text-decoration: underline;
