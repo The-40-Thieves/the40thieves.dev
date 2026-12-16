@@ -340,6 +340,30 @@ test('the theme switch responds while page modules are still loading', async ({ 
   await expect(page.locator('#repo-filter')).toBeVisible();
 });
 
+test.describe('touch theme switch', () => {
+  test.use({ hasTouch: true, isMobile: true, reducedMotion: 'no-preference' });
+
+  for (const width of [390, 1024]) {
+    test(`two taps reach the switch during the theme change at ${String(width)}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/projects/');
+      const toggle = page.getByRole('button', { name: 'Switch to light mode' });
+      const box = await toggle.boundingBox();
+      if (!box) throw new Error('Theme switch is missing');
+      // A locator would wait for the overlay to leave. Tap the same screen point twice.
+      const tap = () => page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await tap();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+      await tap();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+      await page.reload();
+      await expect(toggle).toBeVisible();
+    });
+  }
+});
+
 test('two theme switches before the next paint preserve the original theme', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/projects/');

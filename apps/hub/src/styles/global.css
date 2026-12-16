@@ -336,8 +336,19 @@ html[data-theme='light'] :is(.brand img, .footer-brand img, .hero-logo) {
   display: grid;
   place-items: center;
   width: 44px;
+  touch-action: manipulation;
   color: var(--accent);
   border-radius: 50%;
+}
+@media (max-width: 800px), (any-pointer: coarse) {
+  html[data-theme='light'] #theme-toggle svg {
+    rotate: 0.5turn;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #theme-toggle svg {
+      transition: rotate var(--motion-arrival) var(--ease-glass);
+    }
+  }
 }
 .header-github {
   color: var(--color-ink);
