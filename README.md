@@ -4,6 +4,9 @@ Monorepo for [the40thieves.dev](https://the40thieves.dev), the public hub for Th
 
 [Project page](https://the40thieves.dev/the40thieves-dev/) · [All projects](https://the40thieves.dev/projects/) · [Issues](https://github.com/The-40-Thieves/the40thieves.dev/issues)
 
+The [portable design brief](DESIGN.md) shares the hub's colors, type and spacing with design tools.
+See the [design system](docs/hub-design-system.md) for regeneration and visual checks.
+
 ## Layout
 
 | Path              | What lives there                                                                                                                                                                                                      |

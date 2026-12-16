@@ -1,5 +1,19 @@
 # Hub design system
 
+## Design handoff
+
+[DESIGN.md](../DESIGN.md) is the portable brief for Stitch, design agents and artwork. Its YAML
+comes from [tokens.css](../apps/hub/src/styles/tokens.css). Edit the Markdown guidance below the
+front matter directly. After a palette, type or spacing change run `pnpm gen:design`, review both
+palettes and commit the result. CI runs `pnpm check:design` without credentials or network access.
+
+With Google's DESIGN.md CLI installed, run `designmd lint DESIGN.md` and
+`designmd export --format css-tailwind DESIGN.md` to inspect the handoff. Import the file into
+Stitch alongside the original logo and reference artwork. Use the unprefixed colors for dark screens
+and the matching `light-` colors for light screens. Compare both at mobile and desktop widths.
+Keep generated CSS out of the hub build. Implement approved changes in the existing components
+and semantic variables so the theme switch, motion preferences and accessibility checks still apply.
+
 ## Brand and layout
 
 The homepage at `/` introduces The 40 Thieves as one developer’s open-source work. Use the Veil Stacked logo in the hero and write in the first person singular. The homepage lists repository names and the directory at `/projects/` adds descriptions and a filter. Both views use the same alphabetical [catalog](../apps/hub/src/lib/catalog.ts) and give every repository equal visual weight. Each eligible listed public repository has its own page for demos, documentation, available installs and releases. When hub metadata is absent, use repository facts and the README introduction. Honor explicit opt-outs and the hub-exclude topic.
