@@ -49,6 +49,17 @@ Keep CSS animation and transition times in `tokens.css`. Use `--ui-fast` for col
 - Use the local [shadcn components](../apps/hub/src/components/ui) for command results, tabs and playground cards. Use `buttonVariants` on hero links and `badgeVariants` on release tags so Astro can render them without client scripts. Every available install command remains in the initial HTML for visitors without JavaScript.
 - Label example data explicitly. The file timeline and task board run locally. Apply Motion transitions only after interaction and respect reduced motion.
 
+## Mobile font delivery
+
+At widths up to 800px, the shared layout preloads compact copies of Thieves Incised and Inter. These retain the variable axes, common punctuation, arrows and the é in Bézier. The browser can fetch the full fonts for other characters. Wider screens preload the full pair.
+
+After updating either source font, regenerate its subset from `apps/hub/public/fonts` with FontTools and Brotli. Keep the ranges in sync with the mobile faces in `global.css`. Check the full Inter face’s coverage if its symbols change.
+
+```sh
+pyftsubset ThievesIncised-Variable.woff2 --unicodes=U+0020-007E,U+00A0,U+00B7,U+00E9,U+2000-206F,U+2190-2193,U+2212 --layout-features='*' --flavor=woff2 --output-file=ThievesIncised-core.woff2
+pyftsubset inter-latin.woff2 --unicodes=U+0020-007E,U+00A0,U+00B7,U+00E9,U+2000-206F,U+2191,U+2193,U+2212 --layout-features='*' --flavor=woff2 --output-file=inter-core.woff2
+```
+
 ## Verification
 
 [Lighthouse CI](../lighthouserc.cjs) runs five desktop loads each for the homepage, Projects, Reliquary-TC, CodeCalc and the Alexandria playground. A separate run with `HUB_LIGHTHOUSE_MOBILE=1` measures five mobile loads each for the homepage, Projects and Reliquary-TC. CI saves the reports as `lighthouse` and `lighthouse-mobile`.
