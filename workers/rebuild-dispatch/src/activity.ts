@@ -45,12 +45,12 @@ interface Result {
   };
 }
 export async function refreshActivity(store: Store, token: string, request: typeof fetch = fetch) {
-  const init = { signal: AbortSignal.timeout(12000) };
+  // Workers supports manual redirects. Reject 3xx below without forwarding credentials.
+  const init = { signal: AbortSignal.timeout(12000), redirect: 'manual' as const };
   async function queryActivity(checks: boolean, after: string | null) {
     const response = await request('https://api.github.com/graphql', {
       ...init,
       method: 'POST',
-      redirect: 'error',
       headers: {
         authorization: 'Bearer ' + token,
         'content-type': 'application/json',

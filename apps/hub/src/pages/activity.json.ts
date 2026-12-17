@@ -3,7 +3,7 @@ export const prerender = false;
 export const GET: APIRoute = async () => {
   try {
     const res = await fetch('https://hooks.the40thieves.dev/activity.json', {
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(3500),
     });
     if (res.status === 200)
