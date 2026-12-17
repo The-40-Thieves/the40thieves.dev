@@ -10,15 +10,9 @@ interface Project {
   release: { url: string } | null;
 }
 interface Run {
-  conclusion: string;
+  conclusion: string | null;
   html_url: string;
-}
-export function deploymentError(runs: Run[]) {
-  const last = runs.find((r) => ['failure', 'success', 'timed_out'].includes(r.conclusion));
-  if (!last) return 'No completed deployment with a result in recent history';
-  return last.conclusion === 'success'
-    ? null
-    : 'Latest completed deployment failed ' + last.html_url;
+  created_at: string;
 }
 export function checkIntegration(
   projects: Project[],
@@ -47,6 +41,14 @@ export function checkIntegration(
   if (activity.rows.some((r) => !listed.some((p) => p.repo === r.repo)))
     errors.push('Unexpected repository in activity');
   return errors;
+}
+/** Skip runs without an outcome: queued, in progress, cancelled or skipped. */
+export function checkDeployment(runs: Run[]) {
+  const last = runs.find((r) => r.conclusion && !['cancelled', 'skipped'].includes(r.conclusion));
+  if (!last) return ['No completed deployment in the last ' + String(runs.length) + ' runs'];
+  return last.conclusion === 'success'
+    ? []
+    : ['Latest completed deployment failed ' + last.html_url];
 }
 async function get(url: string) {
   const headers: Record<string, string> = { 'user-agent': 'the40thieves.dev consistency monitor' };
@@ -89,14 +91,10 @@ async function main() {
   if (process.env['GH_TOKEN']) {
     const { workflow_runs: runs } = JSON.parse(
       await get(
-        api +
-          '/repos/' +
-          owner +
-          '/the40thieves.dev/actions/workflows/deploy.yml/runs?status=completed&per_page=20',
+        api + '/repos/' + owner + '/the40thieves.dev/actions/workflows/deploy.yml/runs?status=completed&per_page=20',
       ),
     ) as { workflow_runs: Run[] };
-    const problem = deploymentError(runs);
-    if (problem) errors.push(problem);
+    errors.push(...checkDeployment(runs));
   }
   if (errors.length) throw new Error(errors.join(' / '));
   console.log(

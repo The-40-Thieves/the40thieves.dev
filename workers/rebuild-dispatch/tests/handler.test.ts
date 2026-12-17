@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 
+import { ACTIVITY_KEY } from '../src/activity.ts';
 import type { Trigger } from '../src/dispatch.ts';
 import { handleRequest, type HandlerDeps, type HandlerEnv } from '../src/handler.ts';
 import { signGitHub, signSanity } from '../src/signatures.ts';
@@ -207,4 +208,17 @@ test('a push to the hub repository itself is a 204 when the dispatch target is c
   );
   expect(response.status).toBe(204);
   expect(h.sent).toHaveLength(0);
+});
+
+test('the activity feed is cached only when it has a snapshot', async () => {
+  const { store, deps } = harness();
+  const get = () =>
+    handleRequest(new Request('https://hooks.the40thieves.dev/activity.json'), env, deps);
+  const empty = await get();
+  expect(empty.status).toBe(204);
+  expect(empty.headers.get('cache-control')).toBe('no-store');
+  await store.put(ACTIVITY_KEY, '{}');
+  const full = await get();
+  expect(full.status).toBe(200);
+  expect(full.headers.get('cache-control')).toBe('public, max-age=60');
 });

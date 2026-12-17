@@ -107,3 +107,11 @@ test('follow the public catalog cursor and surface expired credentials separatel
   );
   expect(put).toHaveBeenCalledTimes(1);
 });
+
+test('a rejected token is reported by status so the caller can drop it', async () => {
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(catalog))
+    .mockResolvedValueOnce(new Response(null, { status: 401 }));
+  await expect(refreshActivity(store, 'test', request)).rejects.toThrow('HTTP 401');
+});

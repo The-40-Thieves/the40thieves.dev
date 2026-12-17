@@ -46,7 +46,7 @@ export async function updateActivity(section: HTMLElement) {
   const hasChecks = row.checks && Object.hasOwn(labels, row.checks);
   status.textContent =
     (row.checks && hasChecks ? labels[row.checks] : 'Latest commit') + ' · ' + row.sha.slice(0, 7);
-  status.hidden = false;
+  if (status.parentElement) status.parentElement.hidden = false;
   dates.textContent =
     (hasChecks ? ' · Checks and counts updated ' : ' · Counts updated ') +
     new Date(time).toISOString().slice(0, 16).replace('T', ' ') +

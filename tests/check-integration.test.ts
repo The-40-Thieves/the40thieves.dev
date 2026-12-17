@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { checkIntegration, deploymentError } from '../scripts/check-integration.ts';
+import { checkDeployment, checkIntegration } from '../scripts/check-integration.ts';
 const repo = 'https://github.com/The-40-Thieves/agent-graph';
 const project = {
   repo,
@@ -18,9 +18,12 @@ test('consistency monitor detects stale, missing and extra entries', () => {
   ).toHaveLength(5);
 });
 
-test('require a completed deployment and skip cancellations', () => {
-  const run = (conclusion: string) => ({ conclusion, html_url: 'link' });
-  expect(deploymentError([])).toContain('No completed');
-  expect(deploymentError([run('cancelled'), run('success')])).toBeNull();
-  expect(deploymentError([run('failure'), run('success')])).toContain('failed link');
+test('deployment check uses the newest outcome and never passes without one', () => {
+  const run = (conclusion: string | null) => ({ conclusion, html_url: 'run', created_at: '' });
+  expect(checkDeployment([run(null), run('cancelled'), run('success'), run('failure')])).toEqual(
+    [],
+  );
+  for (const failed of ['failure', 'timed_out', 'startup_failure'])
+    expect(checkDeployment([run(failed), run('success')])).toHaveLength(1);
+  expect(checkDeployment([run(null), run('cancelled'), run('skipped')])).toHaveLength(1);
 });

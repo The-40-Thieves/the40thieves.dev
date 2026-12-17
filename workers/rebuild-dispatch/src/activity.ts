@@ -58,8 +58,8 @@ export async function refreshActivity(store: Store, token: string, request: type
       },
       body: JSON.stringify({ query, variables: { checks, after } }),
     });
-    if (response.status === 401) throw new ActivityAuthError('Activity token expired');
-    if (!response.ok) throw new Error('Activity source unavailable');
+    if (response.status === 401) throw new ActivityAuthError('Activity source HTTP 401');
+    if (!response.ok) throw new Error('Activity source HTTP ' + String(response.status));
     return response.json<Result>();
   }
   async function readRepositories() {

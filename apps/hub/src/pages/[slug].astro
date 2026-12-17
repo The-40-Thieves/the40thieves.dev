@@ -93,7 +93,7 @@ const docsUrl =
   (project.slug === 'own-the-house'
     ? project.url + '#quickstart'
     : project.slug === 'github'
-      ? project.url + '/blob/main/CONTRIBUTING.md'
+      ? `${project.url}/blob/${project.default_branch}/CONTRIBUTING.md`
       : project.slug === 'the40thieves-dev'
         ? project.url + '#readme'
         : null);
@@ -334,15 +334,17 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
       <p class="mt-2 text-sm text-ink/70">
         {project.language && <>{project.language} · </>}
         {hub && project.license && <>{project.license} · </>}
-        <code>{project.default_branch}</code> ·{' '}
-        <a
-          data-checks
-          hidden={!activity?.checks}
-          class="underline underline-offset-2"
-          href={project.url + '/commit/' + project.head.sha}
-        >
-          {activity?.checks && checkLabels[activity.checks]}
-        </a>
+        <code>{project.default_branch}</code>
+        <span hidden={!activity?.checks}>
+          ·{' '}
+          <a
+            data-checks
+            class="underline underline-offset-2"
+            href={project.url + '/commit/' + project.head.sha}
+          >
+            {activity?.checks && checkLabels[activity.checks]}
+          </a>
+        </span>
         <span data-activity-date></span> · Snapshot{' '}
         <time datetime={project.fetched_at}>
           {project.fetched_at.slice(0, 16).replace('T', ' ')} UTC
