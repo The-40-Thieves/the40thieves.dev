@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 
 import { manifestSchema, type Manifest } from '@the40thieves/schemas';
 
+import { identity } from '../apps/hub/src/lib/identity.ts';
 import { repoRoot } from './lib/policy.ts';
 
 /**
@@ -52,20 +53,20 @@ export function renderOrgReadme(
     .sort((a, b) => a.slug.localeCompare(b.slug));
   const rows = listed.map((project) => {
     if (!hashes.cards[project.slug]) throw new Error('no card hash for ' + project.slug);
-    const summary = project.tagline.split(/(?<=\.)\s/).at(0) ?? project.tagline;
+    const { name, summary } = identity(project.slug, project.name, project.tagline);
     const about =
       summary.length > 135 ? summary.slice(0, 132).replace(/\s+\S*$/, '') + '…' : summary;
     return (
-      '| [' +
-      cell(project.name) +
+      '**[' +
+      cell(name) +
       '](' +
       site +
       (project.page ?? '/') +
-      ') | ' +
-      cell(about) +
-      ' | [Source](' +
+      ')** · [Source](' +
       project.repo +
-      ') |'
+      ')  \n' +
+      cell(about) +
+      '\n'
     );
   });
   const releases = listed
@@ -75,7 +76,7 @@ export function renderOrgReadme(
   const lines = [
     '[![The 40 Thieves](' + site + '/og/banner.svg?v=' + hashes.banner + ')](' + site + ')',
     '',
-    'I build open-source tools. Explore each project for examples, documentation and installation instructions.',
+    'I build and maintain these projects independently. Choose a project to learn how it works or open its source on GitHub.',
     '',
     '[Website](' +
       site +
@@ -87,8 +88,6 @@ export function renderOrgReadme(
     '',
     '## Projects',
     '',
-    '| Project | What it does | GitHub |',
-    '| --- | --- | --- |',
     ...rows,
     '',
     ...(releases.length

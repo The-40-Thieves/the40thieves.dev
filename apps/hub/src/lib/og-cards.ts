@@ -5,6 +5,7 @@
  * (the README links them by a content hash, which must only move when the content does).
  */
 
+import { projectGlyph } from './project-glyph.ts';
 export const BANNER_SIZE = { width: 1200, height: 360 } as const;
 export const CARD_SIZE = { width: 1200, height: 240 } as const;
 
@@ -22,10 +23,9 @@ export interface BannerInput {
   wordmark: string;
 }
 
-const PAPER = '#fafaf7';
-const INK = '#111111';
+const INK = '#faf4ea';
 const FONT = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
-const MARGIN = 64;
+
 const SITE = 'the40thieves.dev';
 
 export function escapeXml(text: string): string {
@@ -75,11 +75,6 @@ export function wrapLines(text: string, maxChars: number, maxLines: number): str
   return lines;
 }
 
-/** Characters that fit in `width` pixels of sans text at `size`, by average glyph width. */
-function charsFor(width: number, size: number): number {
-  return Math.floor(width / (size * 0.52));
-}
-
 interface TextOptions {
   x: number;
   y: number;
@@ -102,86 +97,110 @@ function text(content: string, options: TextOptions): string {
   return `<text ${attrs.join(' ')}>${escapeXml(content)}</text>`;
 }
 
-function open(width: number, height: number, title: string): string {
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}" ` +
-    `viewBox="0 0 ${String(width)} ${String(height)}" role="img" ` +
-    `font-family="${FONT}">` +
-    `<title>${escapeXml(title)}</title>` +
-    `<rect width="${String(width)}" height="${String(height)}" fill="${PAPER}"/>` +
-    `<rect x="${String(MARGIN)}" y="${String(MARGIN)}" width="6" height="${String(height - 2 * MARGIN)}" fill="${INK}"/>`
-  );
+// Layer translucent bands and ruled arcs without external SVG resources.
+function glass(height: number) {
+  const bands = Array.from({ length: 64 }, (_, i) => {
+    const x = i * 26 - 380;
+    const alpha = (
+      Math.pow(Math.sin(i * 0.071), 8) * 0.14 +
+      Math.pow(Math.sin(i * 0.16), 16) * 0.064
+    ).toFixed(4);
+    return (
+      '<path d="M' +
+      String(x) +
+      ' 0h27l205 ' +
+      String(height) +
+      'h-27Z" fill="#acc2db" opacity="' +
+      alpha +
+      '"/>'
+    );
+  });
+  const waves = Array.from({ length: 30 }, (_, i) => {
+    const y = height + 10 + i * 3;
+    return (
+      '<path d="M-10 ' +
+      String(y) +
+      ' C340 ' +
+      String(y - 90) +
+      ' 628 ' +
+      String(y + 123 - i * 3) +
+      ' 1210 ' +
+      String(y - 34) +
+      '" stroke="#eac488" stroke-opacity="' +
+      (i === 0 ? '0.74' : (0.11 + i * 0.009).toFixed(3)) +
+      '" fill="none"/>'
+    );
+  });
+  return [
+    '<rect width="1200" height="' + String(height) + '" fill="#0c0f13"/>',
+    ...bands,
+    ...waves,
+  ].join('');
 }
 
 export function bannerSvg(input: BannerInput): string {
   const { width, height } = BANNER_SIZE;
-  const lines = Array.from({ length: 24 }, (_, i) => {
-    const y = 220 + i * 7;
-    return `<path d="M0 ${String(y)} C440 ${String(y - 142)} 695 ${String(y + 214 - 5 * i)} 1200 ${String(y - 82)}" fill="none" stroke="#d7ad62" stroke-opacity="${(0.09 + i / 135).toFixed(3)}"/>`;
-  });
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}" viewBox="0 0 1200 360" role="img">`,
     '<title>The 40 Thieves · Independent open source</title>',
-    '<rect width="1200" height="360" fill="#0c0f13"/>',
-    ...lines,
+    glass(height),
     '<g transform="translate(192 56) scale(.68)">' + input.wordmark + '</g>',
     '<circle cx="600" cy="213" r="4" fill="#ef4e46"/>',
     '<g font-family="monospace" font-size="20" fill="#f3d29a">',
-    '<text x="48" y="320">' + String(input.projects.length) + ' repositories</text>',
-    '<text x="1152" y="320" text-anchor="end">' + SITE + '</text></g></svg>',
+    '<text x="48" y="270">' + String(input.projects.length) + ' repositories</text>',
+    '<text x="1152" y="270" text-anchor="end">' + SITE + '</text></g></svg>',
   ].join('');
 }
 
 export function cardSvg(project: CardProject): string {
   const { width, height } = CARD_SIZE;
-  const x = MARGIN + 40;
-  const usable = width - x - MARGIN;
-  const nameWidth = project.release ? usable - 405 : usable;
-  const parts = [open(width, height, `${project.name}: ${project.tagline}`)];
-  parts.push(
+  const parts = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}" viewBox="0 0 1200 240" role="img" font-family="${FONT}">`,
+    '<title>' + escapeXml(project.name + ': ' + project.tagline) + '</title>',
+    glass(height),
+    '<g transform="translate(1070 120)" fill="none" stroke="#edcb93">',
+    ...Array.from(
+      { length: 7 },
+      (_, i) =>
+        '<circle r="' + String(78 + i * 4) + '" opacity="' + (0.7 - i * 0.085).toFixed(2) + '"/>',
+    ),
+    '<circle r="77" fill="#10151c" stroke="none"/>',
+    '<path transform="translate(-72 -72) scale(3)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="' +
+      escapeXml(projectGlyph(project.slug)) +
+      '"/>',
+    '<circle cy="-78" r="5" fill="#f44a50" stroke="none"/></g>',
+    text(SITE + '/' + project.slug + '/', { x: 50, y: 43, size: 18 }),
     text(project.name, {
-      x,
-      y: 104,
-      size: Math.min(44, Math.floor(nameWidth / Math.max(project.name.length * 0.8, 1))),
+      x: 50,
+      y: 108,
+      size: Math.min(52, Math.floor(1060 / project.name.length)),
       weight: 600,
     }),
-  );
-  if (project.release) {
-    const release = `${project.release.tag} · ${project.release.published_at.slice(0, 10)}`;
+    ...wrapLines(project.tagline, 65, 2).map((line, i) =>
+      text(line, { x: 50, y: 149 + i * 28, size: 23 }),
+    ),
+  ];
+  parts.push('<rect x="0" y="190" width="945" height="50" fill="#0c0f13" opacity="0.74"/>');
+  if (project.claim)
     parts.push(
-      text(wrapLines(`Latest ${release}`, 34, 1)[0] ?? '', {
-        x: width - MARGIN,
-        y: 104,
-        size: 20,
-        opacity: 0.7,
-        anchor: 'end',
-      }),
+      text(
+        'Measured ' +
+          project.claim.measured_on +
+          ': ' +
+          (wrapLines(project.claim.text, 49, 1)[0] ?? ''),
+        { x: 50, y: 215, size: 15 },
+      ),
     );
-  }
-  const tagline = wrapLines(project.tagline, charsFor(usable, 24), 2);
-  tagline.forEach((line, index) => {
-    parts.push(text(line, { x, y: 146 + index * 32, size: 24, opacity: 0.85 }));
-  });
-  if (project.claim) {
-    const claim = wrapLines(project.claim.text, charsFor(usable - 260, 18), 1)[0] ?? '';
+  if (project.release)
     parts.push(
-      text(`Measured ${project.claim.measured_on}: ${claim}`, {
-        x,
-        y: 212,
-        size: 18,
-        opacity: 0.65,
-      }),
+      text(
+        'Latest ' +
+          (wrapLines(project.release.tag, 16, 1)[0] ?? '') +
+          ' · ' +
+          project.release.published_at.slice(0, 10),
+        { x: 921, y: 215, size: 16, anchor: 'end' },
+      ),
     );
-  }
-  parts.push(
-    text(`${SITE}/${project.slug}/`, {
-      x: width - MARGIN,
-      y: 212,
-      size: 18,
-      opacity: 0.65,
-      anchor: 'end',
-    }),
-  );
   parts.push('</svg>');
   return parts.join('');
 }

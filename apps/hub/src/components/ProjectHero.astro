@@ -23,7 +23,9 @@ const target = hasInstall ? '#install' : hasDemo ? '#demo' : project.url;
 const action = hasInstall
   ? vault
     ? 'Install Reliquary'
-    : 'Install'
+    : project.slug === 'caravanserai'
+      ? 'Set up locally'
+      : 'Install'
   : hasDemo
     ? 'Try the demo'
     : 'View on GitHub';

@@ -18,6 +18,13 @@
       "comment": "Mintlify custom hostname ownership check for docs.the40thieves.dev"
     },
     {
+      "type": "TXT",
+      "name": "_gh-the-40-thieves-o.the40thieves.dev",
+      "content": "\"7128f0fd9e\"",
+      "proxied": false,
+      "ttl": 1
+    },
+    {
       "type": "AAAA",
       "name": "*.the40thieves.dev",
       "content": "100::",

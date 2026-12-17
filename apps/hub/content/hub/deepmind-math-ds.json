@@ -1,0 +1,13 @@
+{
+  "tagline": "Connect an MCP client to tools for mathematics, graph analysis, formal verification and optimization.",
+  "claim": {
+    "text": "The requirements file lists NumPy, SciPy and SymPy alongside the solver packages.",
+    "source": "https://github.com/The-40-Thieves/deepmind-math-ds/blob/main/requirements.txt",
+    "measured_on": "2026-12-17"
+  },
+  "install": {
+    "shell": "git clone https://github.com/The-40-Thieves/deepmind-math-ds.git\ncd deepmind-math-ds\npython -m venv .venv\n. .venv/bin/activate\npython -m pip install -r requirements.txt"
+  },
+  "docs_url": "https://github.com/The-40-Thieves/deepmind-math-ds#installation",
+  "listed": true
+}

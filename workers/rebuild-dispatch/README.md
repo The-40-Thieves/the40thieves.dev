@@ -6,6 +6,12 @@ events it sends a `repository_dispatch` of type `rebuild` to the hub's
 
 The same Worker uses its one-minute timer to dispatch `site-uptime` at minutes 07, 22, 37 and 52 UTC. This triggers only the [uptime workflow](../../.github/workflows/uptime.yml). The timer uses the scheduled timestamp and never takes a rebuild lock for an uptime check. Both tasks finish before the Worker reports a failure. See [monitoring verification](../../docs/uptime.md).
 
+## Public project activity
+
+On five-minute boundaries the same timer refreshes open issue, pull request and milestone counts plus the default branch check result. The reader uses a separate read-only, hub-scoped installation token. It intersects public, non-fork, active GitHub repositories with listed entries from the production manifest and excludes the `hub-exclude` topic. Only counts, public repository URLs, check states and commit IDs are cached for 15 minutes. A failed query leaves the previous snapshot to expire.
+
+The hub proxies `GET /activity.json` from the hooks Worker on the same origin as the project pages. The browser requests it as the GitHub section approaches the viewport. Unavailable, stale or older data leaves the original build snapshot intact. The timer does not trigger a deploy to update counts.
+
 ## Routes
 
 | Route      | Sender         | Signature                                                                           | Replay key          |

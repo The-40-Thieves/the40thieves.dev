@@ -84,20 +84,16 @@ test('one alphabetical project directory, direct source links and recent release
     '[![The 40 Thieves](https://the40thieves.dev/og/banner.svg?v=aaaa1111)](https://the40thieves.dev)',
   );
   expect(md).not.toContain('/og/card/');
-  expect(md).toContain('[audio-forge](https://the40thieves.dev/audio-forge/)');
-  expect(md.indexOf('[audio-forge]')).toBeLessThan(md.indexOf('[codecalc]'));
+  expect(md).toContain('[Audio Forge](https://the40thieves.dev/audio-forge/)');
+  expect(md.indexOf('[Audio Forge]')).toBeLessThan(md.indexOf('[Codecalc]'));
   expect(md).toContain('[Source](https://github.com/The-40-Thieves/codecalc)');
   expect(md).toContain(
     '[codecalc v0.13.0](https://github.com/The-40-Thieves/codecalc/releases/tag/v0.13.0)',
   );
-  expect(md).toContain('51 tools \\| sandboxed.');
   expect(md).not.toContain('own-the-house');
-  expect(md).toContain(
-    '| [audio-forge](https://the40thieves.dev/audio-forge/) | An audio delivery pipeline AI agents can drive. | [Source](https://github.com/The-40-Thieves/audio-forge) |',
-  );
-  expect(md).toContain(
-    '| [codecalc](https://the40thieves.dev/codecalc/) | A calculator for agents: 51 tools \\| sandboxed. | [Source](https://github.com/The-40-Thieves/codecalc) |',
-  );
+  expect(md).not.toContain('| ---');
+  expect(md).toContain('**[Codecalc](https://the40thieves.dev/codecalc/)** · [Source]');
+  expect(md).toContain('Master a track and check it against delivery specs.');
   expect(md).toContain('/projects/');
   expect(md).toContain('/releases.xml');
   expect(md).toContain('[Security](../SECURITY.md)');
@@ -135,8 +131,16 @@ test('a hash is required for every listed project card', () => {
   ).toThrow(/audio-forge/);
 });
 test('repository descriptions cannot inject extra links or rows', () => {
-  const projects = manifest.projects.map((p) => ({ ...p, tagline: '[test](example)\n| <img>' }));
-  const md = renderOrgReadme({ ...manifest, projects }, hashes, '2026-11-04');
+  const projects = manifest.projects.map((p) => ({
+    ...p,
+    slug: 'unlisted-example',
+    tagline: '[test](example)\n| <img>',
+  }));
+  const md = renderOrgReadme(
+    { ...manifest, projects },
+    { ...hashes, cards: { 'unlisted-example': '1234' } },
+    '2026-11-04',
+  );
   expect(md).not.toContain('[test](');
   expect(md).not.toContain('\n\\| &lt;img&gt;');
   expect(md).toContain('\\| &lt;img&gt;');

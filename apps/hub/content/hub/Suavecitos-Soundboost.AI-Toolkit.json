@@ -1,0 +1,13 @@
+{
+  "tagline": "Master, split and tag audio from the command line, a coding agent or REAPER.",
+  "claim": {
+    "text": "The quick start offers two installation options, with or without the video renderer.",
+    "source": "https://github.com/The-40-Thieves/Suavecitos-Soundboost.AI-Toolkit#quick-start",
+    "measured_on": "2026-12-17"
+  },
+  "install": {
+    "shell": "git clone https://github.com/The-40-Thieves/Suavecitos-Soundboost.AI-Toolkit.git\ncd Suavecitos-Soundboost.AI-Toolkit\npython -m venv .venv\n. .venv/bin/activate\npython -m pip install -e \".[video]\""
+  },
+  "docs_url": "https://github.com/The-40-Thieves/Suavecitos-Soundboost.AI-Toolkit#quick-start",
+  "listed": true
+}

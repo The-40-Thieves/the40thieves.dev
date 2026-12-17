@@ -1,7 +1,7 @@
 ---
 import type { ProjectEntry } from '@the40thieves/schemas';
 import { projectGlyph } from '../lib/project-glyph.ts';
-import { projectSummary } from '../lib/catalog.ts';
+import { projectName, projectSummary } from '../lib/catalog.ts';
 
 interface Props {
   projects: ProjectEntry[];
@@ -26,7 +26,7 @@ const { projects, compact = false, summaries } = Astro.props;
           />
           <circle cx="24" cy="3" r="2.2" fill="var(--red)" stroke="none" />
         </svg>
-        <span class="name">{project.name}</span>
+        <span class="name">{projectName(project)}</span>
         {!compact && (
           <span class="summary">{summaries?.get(project.slug) ?? projectSummary(project)}</span>
         )}

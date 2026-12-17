@@ -1,5 +1,11 @@
 # Site uptime
 
+## GitHub integration
+
+The separate integration job on each normal uptime run checks the public catalog against the organization profile, the release feed, each project page, the cached GitHub activity and the latest completed deployment. Run `node scripts/check-integration.ts` locally for the public checks. The deployment check also needs a read-only Actions token in `GH_TOKEN`. The manual notification failure test skips the integration job.
+
+On an activity failure, check the hooks Worker timer and read-only App token. On a catalog mismatch, compare the last successful deployment with the current manifest and generated profile. Changes belong in `scripts/render-org-readme.ts` and the shared project copy in `apps/hub/src/lib/identity.ts`. A public repo can supply its own hub.json, which takes precedence over the website fallback.
+
 [Site uptime](../.github/workflows/uptime.yml) runs the same read-only checks as `node scripts/check-uptime.ts` using the Node version in `.nvmrc`. It requires no package installation or service credentials.
 
 | Public target                                                | What must be present in the HTTP 200 response       |

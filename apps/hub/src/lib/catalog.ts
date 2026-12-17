@@ -1,3 +1,4 @@
+import { identity } from './identity.ts';
 import type { ProjectEntry } from '@the40thieves/schemas';
 
 /** One alphabetical directory, independent of release and metadata availability. */
@@ -7,16 +8,7 @@ export function catalog(entries: ProjectEntry[]) {
 }
 
 export function projectName(project: ProjectEntry) {
-  switch (project.slug) {
-    case 'reliquary-tc':
-      return 'Reliquary-TC';
-    case 'agent-graph':
-      return 'Agent Graph';
-    case 'caravanserai':
-      return 'Caravanserai';
-    default:
-      return project.name;
-  }
+  return identity(project.slug, project.name, '').name;
 }
 
 export { projectSummary, readmeIntro } from '@the40thieves/manifest';

@@ -3,6 +3,7 @@ import {
   type InstallationTokenProvider,
 } from '@the40thieves/github';
 
+import { refreshActivity } from './activity.ts';
 import { createGitHubDispatcher, flushPending, type Dispatch } from './dispatch.ts';
 import { handleRequest, type HandlerEnv } from './handler.ts';
 import type { Store } from './store.ts';
@@ -87,6 +88,23 @@ export async function runScheduled(
   }
 }
 
+let reader: InstallationTokenProvider | undefined;
+async function refresh(env: Env) {
+  const { GH_APP_ID, GH_APP_INSTALLATION_ID, GH_APP_PRIVATE_KEY, DISPATCH_REPO } = env;
+  if (!GH_APP_ID || !GH_APP_INSTALLATION_ID || !GH_APP_PRIVATE_KEY || !DISPATCH_REPO)
+    throw new Error('Missing activity reader credentials');
+  const token = (reader ??= createInstallationTokenProvider({
+    credentials: { appId: GH_APP_ID, privateKey: GH_APP_PRIVATE_KEY },
+    installationId: Number(GH_APP_INSTALLATION_ID),
+    scope: { repositories: [DISPATCH_REPO], permissions: { contents: 'read', metadata: 'read' } },
+  }));
+  try {
+    await refreshActivity(env.REBUILD_KV, await token.get());
+  } catch (error) {
+    token.invalidate();
+    throw error;
+  }
+}
 export default {
   fetch(request, env): Promise<Response> {
     return handleRequest(request, env, {
@@ -96,7 +114,8 @@ export default {
       log,
     });
   },
-  scheduled(controller, env): Promise<void> {
+  scheduled(controller, env, ctx): Promise<void> {
+    if (new Date(controller.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(refresh(env));
     return runScheduled(controller.scheduledTime, env.REBUILD_KV, sender(env));
   },
 } satisfies ExportedHandler<Env>;

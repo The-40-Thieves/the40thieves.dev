@@ -48,14 +48,19 @@ test('the public catalog combines repository files and hub overrides', () => {
   const listed = entries.filter((entry) => entry.listed).map((entry) => entry.slug);
   expect(listed).toHaveLength(13);
   expect(entries.filter((p) => p.hub).map((p) => p.slug)).toEqual([
+    'aetheris-rs',
     'agent-graph',
     'alexandria-mcp',
     'audio-forge',
+    'caravanserai',
     'codecalc',
+    'deepmind-math-ds',
+    'homebrew-tap',
     'reliquary-tc',
+    'suavecitos-soundboost-ai-toolkit',
   ]);
   expect(entries.find((entry) => entry.slug === 'reliquary-tc')?.hub_source).toBe('hub');
-  expect(entries.find((entry) => entry.slug === 'caravanserai')?.hub).toBeNull();
+  expect(entries.find((entry) => entry.slug === 'caravanserai')?.hub_source).toBe('hub');
   const codecalc = entries.find((entry) => entry.slug === 'codecalc');
   expect(codecalc?.hub_source).toBe('repo');
   expect(codecalc?.release?.tag).toBe('v0.13.0');
