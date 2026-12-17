@@ -70,7 +70,9 @@ export function renderOrgReadme(
     );
   });
   const releases = listed
-    .flatMap((p) => (p.release ? [{ name: p.name, ...p.release }] : []))
+    .flatMap((p) =>
+      p.release ? [{ name: identity(p.slug, p.name, p.tagline).name, ...p.release }] : [],
+    )
     .sort((a, b) => b.published_at.localeCompare(a.published_at))
     .slice(0, 4);
   const lines = [

@@ -88,7 +88,7 @@ test('one alphabetical project directory, direct source links and recent release
   expect(md.indexOf('[Audio Forge]')).toBeLessThan(md.indexOf('[Codecalc]'));
   expect(md).toContain('[Source](https://github.com/The-40-Thieves/codecalc)');
   expect(md).toContain(
-    '[codecalc v0.13.0](https://github.com/The-40-Thieves/codecalc/releases/tag/v0.13.0)',
+    '[Codecalc v0.13.0](https://github.com/The-40-Thieves/codecalc/releases/tag/v0.13.0)',
   );
   expect(md).not.toContain('own-the-house');
   expect(md).not.toContain('| ---');
@@ -173,10 +173,10 @@ test('the four most recent releases are ordered by publication date', () => {
     },
   }));
   const output = renderOrgReadme({ ...manifest, projects }, hashes, '2026-11-05');
-  expect(output.match(/codecalc v\d/g)).toEqual([
-    'codecalc v5',
-    'codecalc v4',
-    'codecalc v3',
-    'codecalc v2',
+  expect(output.match(/Codecalc v\d/g)).toEqual([
+    'Codecalc v5',
+    'Codecalc v4',
+    'Codecalc v3',
+    'Codecalc v2',
   ]);
 });

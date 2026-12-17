@@ -3,7 +3,7 @@ import {
   type InstallationTokenProvider,
 } from '@the40thieves/github';
 
-import { refreshActivity } from './activity.ts';
+import { ActivityAuthError, refreshActivity } from './activity.ts';
 import { createGitHubDispatcher, flushPending, type Dispatch } from './dispatch.ts';
 import { handleRequest, type HandlerEnv } from './handler.ts';
 import type { Store } from './store.ts';
@@ -101,7 +101,7 @@ async function refresh(env: Env) {
   try {
     await refreshActivity(env.REBUILD_KV, await token.get());
   } catch (error) {
-    token.invalidate();
+    if (error instanceof ActivityAuthError) token.invalidate();
     throw error;
   }
 }

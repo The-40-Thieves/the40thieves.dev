@@ -6,7 +6,7 @@ import { getCollection } from 'astro:content';
 import Dawn from '../components/Dawn.astro';
 import '../styles/collection.css';
 import Base from '../layouts/Base.astro';
-import { catalog } from '../lib/catalog.ts';
+import { catalog, projectName } from '../lib/catalog.ts';
 import { imageUrl, imageSources, portraitUrl } from '../lib/cloudinary.ts';
 import { designLibrary } from '../lib/design-library.ts';
 import { siteLd } from '../lib/json-ld.ts';
@@ -70,7 +70,7 @@ const spotlightHref =
               <li>
                 <a href={release.url} rel="noopener">
                   <div>
-                    <span class="release-project">{project.name}</span>
+                    <span class="release-project">{projectName(project)}</span>
                     <span class="release-tag">{release.tag}</span>
                   </div>
                   <time datetime={release.published_at}>{day(release.published_at)}</time>

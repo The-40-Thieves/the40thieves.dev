@@ -2,10 +2,10 @@ import type { Store } from './store.ts';
 
 // No user-controlled query, commit messages, issue titles or private repository names.
 export const ACTIVITY_KEY = 'public-activity:v1';
-const query = `query($checks:Boolean!) {
+const query = `query($checks:Boolean!, $after:String) {
  organization(login:"The-40-Thieves") {
-  repositories(first:100,privacy:PUBLIC,isFork:false,isArchived:false) {
-   totalCount nodes {
+  repositories(first:100,after:$after,privacy:PUBLIC,isFork:false,isArchived:false) {
+   totalCount pageInfo { hasNextPage endCursor } nodes {
     url repositoryTopics(first:100){nodes{topic{name}}}
     defaultBranchRef{target{...on Commit{oid statusCheckRollup @include(if:$checks){state}}}}
     issues(states:OPEN){totalCount}
@@ -31,13 +31,22 @@ interface Node {
 interface Catalog {
   projects: { repo: string; listed: boolean; page: string | null }[];
 }
+export class ActivityAuthError extends Error {}
 interface Result {
   errors?: { type?: string; path?: (string | number)[] }[];
-  data: { organization: { repositories: { totalCount: number; nodes: Node[] } } };
+  data: {
+    organization: {
+      repositories: {
+        totalCount: number;
+        pageInfo: { hasNextPage: boolean; endCursor: string | null };
+        nodes: Node[];
+      };
+    };
+  };
 }
 export async function refreshActivity(store: Store, token: string, request: typeof fetch = fetch) {
   const init = { signal: AbortSignal.timeout(12000) };
-  async function queryActivity(checks: boolean) {
+  async function queryActivity(checks: boolean, after: string | null) {
     const response = await request('https://api.github.com/graphql', {
       ...init,
       method: 'POST',
@@ -47,29 +56,53 @@ export async function refreshActivity(store: Store, token: string, request: type
         'content-type': 'application/json',
         'user-agent': 'the40thieves.dev activity',
       },
-      body: JSON.stringify({ query, variables: { checks } }),
+      body: JSON.stringify({ query, variables: { checks, after } }),
     });
+    if (response.status === 401) throw new ActivityAuthError('Activity token expired');
     if (!response.ok) throw new Error('Activity source unavailable');
     return response.json<Result>();
   }
-  const [site, first] = await Promise.all([
+  async function readRepositories() {
+    const nodes: Node[] = [];
+    let after: string | null = null;
+    let checks = true;
+    for (;;) {
+      let result = await queryActivity(checks, after);
+      // Never cache a partial response. Retry without optional checks if access is restricted.
+      if (
+        checks &&
+        result.errors?.length &&
+        result.errors.every((e) => e.type === 'FORBIDDEN' && e.path?.includes('statusCheckRollup'))
+      ) {
+        checks = false;
+        result = await queryActivity(false, after);
+      }
+      if (result.errors?.length) throw new Error('Incomplete GitHub response');
+      const page = result.data.organization.repositories;
+      nodes.push(...page.nodes);
+      if (!page.pageInfo.hasNextPage) {
+        if (nodes.length !== page.totalCount) throw new Error('Incomplete public catalog');
+        return nodes;
+      }
+      if (
+        !page.pageInfo.endCursor ||
+        after === page.pageInfo.endCursor ||
+        !page.nodes.length ||
+        nodes.length >= page.totalCount
+      )
+        throw new Error('Invalid catalog cursor');
+      after = page.pageInfo.endCursor;
+    }
+  }
+  const [site, nodes] = await Promise.all([
     request('https://the40thieves.dev/manifest.json', init),
-    queryActivity(true),
+    readRepositories(),
   ]);
   if (!site.ok) throw new Error('Catalog unavailable');
   const catalog = await site.json<Catalog>();
-  // Discard partial results. The public counts can still be available when Checks is restricted.
-  const result =
-    first.errors?.length &&
-    first.errors.every((e) => e.type === 'FORBIDDEN' && e.path?.includes('statusCheckRollup'))
-      ? await queryActivity(false)
-      : first;
-  if (result.errors?.length) throw new Error('Incomplete GitHub response');
-  const repos = result.data.organization.repositories;
-  if (repos.nodes.length !== repos.totalCount) throw new Error('Incomplete public catalog');
   const listed = new Set(catalog.projects.filter((p) => p.listed && p.page).map((p) => p.repo));
   const rows = [];
-  for (const n of repos.nodes) {
+  for (const n of nodes) {
     if (
       !listed.has(n.url) ||
       !n.defaultBranchRef ||

@@ -12,7 +12,13 @@ interface Project {
 interface Run {
   conclusion: string;
   html_url: string;
-  created_at: string;
+}
+export function deploymentError(runs: Run[]) {
+  const last = runs.find((r) => ['failure', 'success', 'timed_out'].includes(r.conclusion));
+  if (!last) return 'No completed deployment with a result in recent history';
+  return last.conclusion === 'success'
+    ? null
+    : 'Latest completed deployment failed ' + last.html_url;
 }
 export function checkIntegration(
   projects: Project[],
@@ -83,12 +89,14 @@ async function main() {
   if (process.env['GH_TOKEN']) {
     const { workflow_runs: runs } = JSON.parse(
       await get(
-        api + '/repos/' + owner + '/the40thieves.dev/actions/workflows/deploy.yml/runs?per_page=20',
+        api +
+          '/repos/' +
+          owner +
+          '/the40thieves.dev/actions/workflows/deploy.yml/runs?status=completed&per_page=20',
       ),
     ) as { workflow_runs: Run[] };
-    const last = runs.find((r) => ['failure', 'success', 'timed_out'].includes(r.conclusion));
-    if (last && last.conclusion !== 'success')
-      errors.push('Latest completed deployment failed ' + last.html_url);
+    const problem = deploymentError(runs);
+    if (problem) errors.push(problem);
   }
   if (errors.length) throw new Error(errors.join(' / '));
   console.log(

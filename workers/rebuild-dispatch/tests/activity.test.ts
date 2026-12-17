@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { ACTIVITY_KEY, refreshActivity } from '../src/activity.ts';
+import { ActivityAuthError, ACTIVITY_KEY, refreshActivity } from '../src/activity.ts';
 const repo = 'https://github.com/The-40-Thieves/agent-graph';
 const make = (url: string, topic = '') => ({
   url,
@@ -15,6 +15,7 @@ const make = (url: string, topic = '') => ({
   pullRequests: { totalCount: 2 },
   milestones: { totalCount: 3 },
 });
+const pageInfo = { hasNextPage: false, endCursor: null };
 const nodes = [make(repo), make(repo + '-unknown'), make(repo + '-excluded', 'hub-exclude')];
 const catalog = {
   projects: [repo, repo + '-excluded'].map((r) => ({ repo: r, listed: true, page: '/a/' })),
@@ -25,7 +26,9 @@ test('publish only listed public activity and never replace the last snapshot on
     .fn()
     .mockResolvedValueOnce(Response.json(catalog))
     .mockResolvedValueOnce(
-      Response.json({ data: { organization: { repositories: { totalCount: 3, nodes } } } }),
+      Response.json({
+        data: { organization: { repositories: { totalCount: 3, pageInfo, nodes } } },
+      }),
     );
   await refreshActivity(store, 'test', request);
   expect(request.mock.calls[0]?.[1]).not.toHaveProperty('headers');
@@ -57,6 +60,7 @@ test('retry without check rollups only when GitHub denies that optional field', 
           organization: {
             repositories: {
               totalCount: 1,
+              pageInfo,
               nodes: [{ ...current, defaultBranchRef: { target: { oid: 'b'.repeat(40) } } }],
             },
           },
@@ -69,4 +73,37 @@ test('retry without check rollups only when GitHub denies that optional field', 
     body: expect.stringContaining('"checks":false') as unknown,
   });
   expect(put.mock.calls[0]?.[1]).toContain('"checks":null');
+});
+
+test('follow the public catalog cursor and surface expired credentials separately', async () => {
+  const page = (url: string, hasNextPage: boolean) =>
+    Response.json({
+      data: {
+        organization: {
+          repositories: {
+            totalCount: 2,
+            nodes: [make(url)],
+            pageInfo: { hasNextPage, endCursor: 'next' },
+          },
+        },
+      },
+    });
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(catalog))
+    .mockResolvedValueOnce(page(repo + '-unknown', true))
+    .mockResolvedValueOnce(page(repo, false));
+  const put = vi.fn();
+  await refreshActivity({ ...store, put }, 'test', request);
+  expect(request.mock.calls[2]?.[1]).toMatchObject({
+    body: expect.stringContaining('"after":"next"') as unknown,
+  });
+  expect(put.mock.calls[0]?.[1]).toContain(repo);
+  request
+    .mockResolvedValueOnce(Response.json(catalog))
+    .mockResolvedValueOnce(new Response(null, { status: 401 }));
+  await expect(refreshActivity({ ...store, put }, 'test', request)).rejects.toBeInstanceOf(
+    ActivityAuthError,
+  );
+  expect(put).toHaveBeenCalledTimes(1);
 });

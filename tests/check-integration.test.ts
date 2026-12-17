@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { checkIntegration } from '../scripts/check-integration.ts';
+import { checkIntegration, deploymentError } from '../scripts/check-integration.ts';
 const repo = 'https://github.com/The-40-Thieves/agent-graph';
 const project = {
   repo,
@@ -16,4 +16,11 @@ test('consistency monitor detects stale, missing and extra entries', () => {
   expect(
     checkIntegration([project], '', '', { ...activity, rows: [{ repo: 'unexpected' }] }, 950000),
   ).toHaveLength(5);
+});
+
+test('require a completed deployment and skip cancellations', () => {
+  const run = (conclusion: string) => ({ conclusion, html_url: 'link' });
+  expect(deploymentError([])).toContain('No completed');
+  expect(deploymentError([run('cancelled'), run('success')])).toBeNull();
+  expect(deploymentError([run('failure'), run('success')])).toContain('failed link');
 });
