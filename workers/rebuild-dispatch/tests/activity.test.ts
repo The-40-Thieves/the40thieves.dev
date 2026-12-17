@@ -70,3 +70,11 @@ test('retry without check rollups only when GitHub denies that optional field', 
   });
   expect(put.mock.calls[0]?.[1]).toContain('"checks":null');
 });
+
+test('a rejected token is reported by status so the caller can drop it', async () => {
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(catalog))
+    .mockResolvedValueOnce(new Response(null, { status: 401 }));
+  await expect(refreshActivity(store, 'test', request)).rejects.toThrow('HTTP 401');
+});

@@ -49,7 +49,7 @@ export async function refreshActivity(store: Store, token: string, request: type
       },
       body: JSON.stringify({ query, variables: { checks } }),
     });
-    if (!response.ok) throw new Error('Activity source unavailable');
+    if (!response.ok) throw new Error('Activity source HTTP ' + String(response.status));
     return response.json<Result>();
   }
   const [site, first] = await Promise.all([

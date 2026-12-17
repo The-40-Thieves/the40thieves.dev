@@ -10,7 +10,7 @@ interface Project {
   release: { url: string } | null;
 }
 interface Run {
-  conclusion: string;
+  conclusion: string | null;
   html_url: string;
   created_at: string;
 }
@@ -41,6 +41,14 @@ export function checkIntegration(
   if (activity.rows.some((r) => !listed.some((p) => p.repo === r.repo)))
     errors.push('Unexpected repository in activity');
   return errors;
+}
+/** Skip runs without an outcome: queued, in progress, cancelled or skipped. */
+export function checkDeployment(runs: Run[]) {
+  const last = runs.find((r) => r.conclusion && !['cancelled', 'skipped'].includes(r.conclusion));
+  if (!last) return ['No completed deployment in the last ' + String(runs.length) + ' runs'];
+  return last.conclusion === 'success'
+    ? []
+    : ['Latest completed deployment failed ' + last.html_url];
 }
 async function get(url: string) {
   const headers: Record<string, string> = { 'user-agent': 'the40thieves.dev consistency monitor' };
@@ -86,9 +94,7 @@ async function main() {
         api + '/repos/' + owner + '/the40thieves.dev/actions/workflows/deploy.yml/runs?per_page=20',
       ),
     ) as { workflow_runs: Run[] };
-    const last = runs.find((r) => ['failure', 'success', 'timed_out'].includes(r.conclusion));
-    if (last && last.conclusion !== 'success')
-      errors.push('Latest completed deployment failed ' + last.html_url);
+    errors.push(...checkDeployment(runs));
   }
   if (errors.length) throw new Error(errors.join(' / '));
   console.log(

@@ -36,5 +36,8 @@ for (const mode of ['recent', 'expired', 'without checks']) {
       await expect(pulls).not.toContainText('9876');
       await expect(page.locator('[data-activity-date]')).toBeEmpty();
     }
+    // A hidden check link takes its separator with it.
+    const line = page.locator('p', { has: page.locator('[data-checks]') });
+    expect(await line.innerText()).not.toMatch(/·\s*·/);
   });
 }

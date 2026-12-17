@@ -101,7 +101,8 @@ async function refresh(env: Env) {
   try {
     await refreshActivity(env.REBUILD_KV, await token.get());
   } catch (error) {
-    token.invalidate();
+    // Keep a valid token when storage or the catalog fails.
+    if (String(error).includes('HTTP 401')) token.invalidate();
     throw error;
   }
 }

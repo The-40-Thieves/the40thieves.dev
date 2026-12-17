@@ -53,7 +53,10 @@ export async function handleRequest(
     const body = await deps.store.get(ACTIVITY_KEY);
     return new Response(body, {
       status: body ? 200 : 204,
-      headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60' },
+      headers: {
+        'content-type': 'application/json',
+        'cache-control': body ? 'public, max-age=60' : 'no-store',
+      },
     });
   }
   if (!ROUTES.has(pathname)) return json(404, { error: 'not found' });
