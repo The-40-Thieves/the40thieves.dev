@@ -57,7 +57,7 @@ After updating either source font, regenerate its subset from `apps/hub/public/f
 
 ```sh
 pyftsubset ThievesIncised-Variable.woff2 --unicodes=U+0020-007E,U+00A0,U+00B7,U+00E9,U+2000-206F,U+2190-2193,U+2212 --layout-features='*' --flavor=woff2 --output-file=ThievesIncised-core.woff2
-pyftsubset inter-latin.woff2 --unicodes=U+0020-007E,U+00A0,U+00B7,U+00E9,U+2000-206F,U+2190-2193,U+2212 --layout-features='*' --flavor=woff2 --output-file=inter-core.woff2
+pyftsubset inter-latin.woff2 --unicodes=U+0020-007E,U+00A0,U+00B7,U+00E9,U+2000-206F,U+2191,U+2193,U+2212 --layout-features='*' --flavor=woff2 --output-file=inter-core.woff2
 ```
 
 ## Verification

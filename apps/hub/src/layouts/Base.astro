@@ -101,7 +101,7 @@ if (Astro.csp) {
     <link rel="apple-touch-icon" href="/brand/icon-180.png" />
     {[
       ['(max-width: 800px)', 'ThievesIncised-core', 'inter-core'],
-      ['(width > 800px)', 'ThievesIncised-Variable', 'inter-latin'],
+      ['not all and (max-width: 800px)', 'ThievesIncised-Variable', 'inter-latin'],
     ].map(([media, display, body]) =>
       [display, body].map((file) => (
         <link
