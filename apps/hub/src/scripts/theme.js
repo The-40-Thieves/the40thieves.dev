@@ -28,8 +28,11 @@
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element && event.target.closest('#theme-toggle'))) return;
     light = !light;
+    // The view-transition snapshot can intercept a second tap. On small screens
+    // and touch devices, update immediately and animate only the switch icon.
     if (
       document.startViewTransition &&
+      !matchMedia('(max-width: 800px), (any-pointer: coarse)').matches &&
       matchMedia('(prefers-reduced-motion: no-preference)').matches
     ) {
       document.startViewTransition(apply);

@@ -160,6 +160,18 @@ for (const [route, title] of [
   });
 }
 
+test('the vault draws its engraving without downloading a texture', async ({ page }) => {
+  const requests = new Set<string>();
+  page.on('request', (request) => requests.add(new URL(request.url()).pathname));
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.goto('/reliquary-tc/');
+  const engraving = page.locator('.horizon path[stroke="url(#sand-ink)"]');
+  await expect(engraving).toBeVisible();
+  await page.setViewportSize({ width: 801, height: 900 });
+  await expect(engraving).toBeVisible();
+  expect(requests.has('/brand/dune-cuts.webp')).toBe(false);
+});
+
 test('the Reliquary title and vault labels fit without overlap', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/reliquary-tc/');
@@ -338,6 +350,30 @@ test('the theme switch responds while page modules are still loading', async ({ 
     scripts.resolve(undefined);
   }
   await expect(page.locator('#repo-filter')).toBeVisible();
+});
+
+test.describe('touch theme switch', () => {
+  test.use({ hasTouch: true, isMobile: true, reducedMotion: 'no-preference' });
+
+  for (const width of [390, 1024]) {
+    test(`two taps reach the switch during the theme change at ${String(width)}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/projects/');
+      const toggle = page.getByRole('button', { name: 'Switch to light mode' });
+      const box = await toggle.boundingBox();
+      if (!box) throw new Error('Theme switch is missing');
+      // A locator would wait for the overlay to leave. Tap the same screen point twice.
+      const tap = () => page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await tap();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+      await tap();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+      await page.reload();
+      await expect(toggle).toBeVisible();
+    });
+  }
 });
 
 test('two theme switches before the next paint preserve the original theme', async ({ page }) => {
