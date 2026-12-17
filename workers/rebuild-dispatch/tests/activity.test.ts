@@ -115,3 +115,27 @@ test('a rejected token is reported by status so the caller can drop it', async (
     .mockResolvedValueOnce(new Response(null, { status: 401 }));
   await expect(refreshActivity(store, 'test', request)).rejects.toThrow('HTTP 401');
 });
+
+test('a redirect on either fetch never forwards credentials or replaces the last snapshot', async () => {
+  const put = vi.fn();
+  for (const source of ['catalog', 'github']) {
+    const redirect = Response.redirect('https://example.org/', 307);
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(source === 'catalog' ? redirect : Response.json(catalog))
+      .mockResolvedValueOnce(
+        source === 'github'
+          ? redirect
+          : Response.json({
+              data: { organization: { repositories: { totalCount: 3, pageInfo, nodes } } },
+            }),
+      );
+    await expect(refreshActivity({ ...store, put }, 'test', request)).rejects.toThrow(
+      source === 'github' ? 'HTTP 307' : 'Catalog unavailable',
+    );
+    expect(request).toHaveBeenCalledTimes(2);
+    for (const [, init] of request.mock.calls) expect(init).toMatchObject({ redirect: 'manual' });
+    expect(request.mock.calls[0]?.[1]).not.toHaveProperty('headers');
+  }
+  expect(put).not.toHaveBeenCalled();
+});
