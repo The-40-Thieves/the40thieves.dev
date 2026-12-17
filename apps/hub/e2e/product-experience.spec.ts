@@ -331,6 +331,7 @@ test('the saved decision links to the file history and the matching board task',
   await page.getByRole('button', { name: 'Complete Add vault search' }).click();
   await page.getByRole('link', { name: /Return to the saved decision/ }).click();
   await expect(page).toHaveURL(/\/reliquary-tc\/#sample-vault-search$/);
+  await expect(page.locator('#sample-vault .name')).toHaveText('Project notes');
 });
 
 test('search presents a useful destination preview and only remembers public paths', async ({

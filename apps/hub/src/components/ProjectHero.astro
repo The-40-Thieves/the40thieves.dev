@@ -1,0 +1,430 @@
+---
+import type { ProjectEntry } from '@the40thieves/schemas';
+import { heroCopy } from '../lib/hero-copy.ts';
+import { buttonVariants } from './ui/button';
+import Silk from './Silk.astro';
+import Dunes from './Dunes.astro';
+import VaultDial from './VaultDial.astro';
+import ProjectPlate from './ProjectPlate.astro';
+
+interface Props {
+  project: ProjectEntry;
+  title: string;
+  summary: string;
+  docsUrl?: string | null;
+  hasInstall: boolean;
+  hasDemo: boolean;
+}
+
+const { project, title, summary, docsUrl, hasInstall, hasDemo } = Astro.props;
+const vault = project.slug === 'reliquary-tc';
+const { lead, description } = heroCopy(summary);
+const target = hasInstall ? '#install' : hasDemo ? '#demo' : project.url;
+const action = hasInstall
+  ? vault
+    ? 'Install Reliquary'
+    : 'Install'
+  : hasDemo
+    ? 'Try the demo'
+    : 'View on GitHub';
+---
+
+<header class:list={['stage', { vault }]} data-landscape>
+  <Silk />
+  {vault && <Dunes />}
+  <div class="shell hero-copy">
+    <div class="intro">
+      <div class="project-trail">
+        <a href="/projects/">
+          <span aria-hidden="true">←</span> Projects
+        </a>
+        {project.release && (
+          <a href="#release">
+            {project.release.tag} <span aria-hidden="true">↓</span>
+          </a>
+        )}
+        {project.license && <span>{project.license}</span>}
+      </div>
+      <h1 id={vault ? 'hero-title' : 'page-title'}>
+        {vault ? (
+          <>
+            Reliquary<span>-TC</span>
+          </>
+        ) : (
+          title
+        )}
+      </h1>
+      {vault ? (
+        <>
+          <p class="hero-lead">{lead}</p>
+          {description && <p class="summary">{description}</p>}
+        </>
+      ) : (
+        <p class="summary">{summary}</p>
+      )}
+      <div class="actions">
+        <a
+          class={buttonVariants({ size: 'lg', class: 'hero-action button-primary' })}
+          href={target}
+        >
+          {action} <span aria-hidden="true">{target === project.url ? '↗' : '↓'}</span>
+        </a>
+        {docsUrl && (
+          <a
+            class={buttonVariants({
+              size: 'lg',
+              variant: 'outline',
+              class: 'hero-action button-secondary',
+            })}
+            href={docsUrl}
+          >
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <path d="M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1zM12 6v14" />
+            </svg>
+            Documentation
+          </a>
+        )}
+      </div>
+    </div>
+    <div class="object">
+      <div class="glass" aria-hidden="true">
+        <div class="pane"></div>
+        <div class="pane"></div>
+        <div class="pane"></div>
+      </div>
+      {vault ? (
+        <VaultDial />
+      ) : (
+        <div class="plate" aria-hidden="true">
+          <ProjectPlate slug={project.slug} />
+        </div>
+      )}
+    </div>
+  </div>
+</header>
+<script>
+  import '../lib/landscape.ts';
+</script>
+<style>
+  .stage {
+    position: relative;
+    overflow: clip;
+    isolation: isolate;
+    background: var(--background);
+    border-bottom: 1px solid var(--rule);
+  }
+  .stage :global(.silk) {
+    mask-image: linear-gradient(90deg, transparent 32%, var(--mask-opaque) 66%);
+  }
+  .stage :global(.folds) {
+    inset: 22% 0 -2%;
+  }
+  .hero-copy {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-32);
+    padding-block: var(--space-64);
+  }
+  .intro {
+    container-type: inline-size;
+    overflow-wrap: anywhere;
+    padding-block: var(--space-16);
+  }
+  .project-trail {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 var(--space-18);
+    color: var(--muted);
+    font: 500 var(--type-12)/1.5 var(--ui-mono);
+  }
+  .project-trail a {
+    display: inline-flex;
+    gap: var(--space-8);
+    align-items: center;
+    min-height: 44px;
+    color: var(--accent);
+  }
+  .project-trail a:first-child {
+    font: 600 var(--type-12)/1.5 var(--font-sans);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+  .project-trail a:first-child span {
+    font-size: var(--type-18);
+  }
+  .project-trail > :not(:first-child)::before {
+    content: '';
+    display: inline-block;
+    height: 1em;
+    width: 1px;
+    background: var(--control-line);
+    vertical-align: middle;
+    margin-right: var(--space-14);
+  }
+  .project-trail a:is(:focus-visible, :hover) {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  h1 {
+    font: 490 var(--type-page-title)/1.12 var(--display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+    margin-block: var(--space-14) var(--space-20);
+  }
+  .vault h1 {
+    font-size: var(--type-hero);
+    margin-bottom: var(--space-24);
+  }
+  h1 span {
+    color: var(--accent);
+  }
+  .hero-lead {
+    font-size: var(--type-hero-lead);
+    letter-spacing: -0.035em;
+    line-height: 1.3;
+    font-weight: 550;
+    text-wrap: balance;
+    margin-bottom: var(--space-10);
+  }
+  .summary {
+    max-width: 48ch;
+    color: var(--intro);
+    font-size: var(--type-hero-description);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-12);
+    margin-top: var(--space-32);
+  }
+  .actions a {
+    border-radius: var(--radius);
+    padding-inline: var(--space-20);
+    font-weight: 550;
+    gap: var(--space-10);
+  }
+  .actions .button-primary {
+    gap: var(--space-16);
+    background: var(--primary);
+    border-color: transparent;
+  }
+  .actions .button-primary::before {
+    opacity: 0.2;
+  }
+  .actions .button-primary:is(:focus-visible, :hover) {
+    background: var(--primary-hover);
+  }
+  .actions .button-secondary {
+    background: var(--glass-reflection), color-mix(in srgb, var(--background) 66%, transparent);
+    border-color: var(--glass-rim);
+    box-shadow: var(--glass-lip);
+  }
+  .actions .button-secondary:is(:focus-visible, :hover) {
+    background: var(--surface);
+  }
+  .actions span {
+    font: var(--type-20)/1 var(--font-sans);
+  }
+
+  /* A stack of thin glass discs frames each repository's own illustration. */
+  .object {
+    justify-self: center;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    width: min(75%, 336px);
+    aspect-ratio: 1;
+  }
+  .vault .object {
+    width: min(84%, 455px);
+  }
+  .glass {
+    pointer-events: none;
+    position: absolute;
+    z-index: -1;
+    inset: -11%;
+    background: var(--obsidian-glow);
+    border-radius: 50%;
+  }
+  .pane {
+    position: absolute;
+    inset: 0 0 6%;
+    border-radius: 50%;
+    rotate: -36deg;
+    background: var(--obsidian-pane);
+    box-shadow: var(--glass-lip), var(--glass-depth);
+  }
+  .pane:nth-child(2) {
+    inset: 3% 3% 8%;
+    rotate: -32deg;
+  }
+  .pane:last-child {
+    inset: 6% 6% 9%;
+    rotate: -28deg;
+  }
+  .pane::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: var(--obsidian-edge);
+    background: var(--obsidian-rim);
+    mask:
+      linear-gradient(var(--mask-opaque) 0 0) content-box,
+      linear-gradient(var(--mask-opaque) 0 0);
+    mask-composite: exclude;
+  }
+  .plate {
+    width: 100%;
+    filter: drop-shadow(var(--obsidian-drop));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .glass,
+    .plate {
+      transition: transform var(--motion-reflection) var(--ease-glass);
+    }
+    .tracking .glass {
+      transform: translate(calc(var(--wind) * -2%), calc(var(--lift) * -2%));
+    }
+    .tracking .plate {
+      transform: perspective(960px) rotateY(calc(var(--wind) * 10deg))
+        rotateX(calc(var(--lift) * -8deg));
+    }
+    .actions span {
+      transition: transform var(--motion-control);
+    }
+    .actions a:is(:hover, :focus-visible) span {
+      transform: translateY(2px);
+    }
+  }
+  @media (min-width: 801px) {
+    .vault .hero-copy {
+      padding-block: var(--space-80);
+    }
+    .vault :global(.horizon) {
+      opacity: 0.33;
+      height: 20%;
+      mask-image: linear-gradient(90deg, transparent 22%, var(--mask-opaque) 74%);
+    }
+    .vault :global(.near) {
+      display: none;
+    }
+  }
+  @media (min-width: 801px) and (prefers-reduced-motion: no-preference) {
+    .vault :global(.dial) {
+      view-transition-name: vault;
+    }
+    .vault h1 {
+      view-transition-name: reliquary;
+    }
+    .vault :global(.horizon) {
+      view-transition-name: horizon;
+    }
+  }
+  @media (max-width: 1000px) {
+    .hero-copy {
+      gap: var(--space-20);
+    }
+    .actions a {
+      padding-inline: var(--space-14);
+      font-size: var(--type-14);
+    }
+  }
+  @media (max-width: 800px) {
+    .hero-copy {
+      padding-block: var(--space-18) var(--space-32);
+      gap: var(--space-12);
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .intro {
+      padding-block: 0;
+    }
+    .project-trail {
+      gap: 0 var(--space-12);
+    }
+    .project-trail > :not(:first-child)::before {
+      margin-right: var(--space-8);
+    }
+    h1 {
+      margin-block: var(--space-10) var(--space-14);
+    }
+    .vault h1 {
+      font-size: var(--type-hero-compact);
+      margin-bottom: var(--space-16);
+    }
+    .actions {
+      gap: var(--space-10);
+      margin-top: var(--space-20);
+    }
+    .actions a {
+      min-height: 48px;
+      padding-inline: var(--space-12);
+      flex: 1 0 auto;
+      max-width: 220px;
+      font-size: var(--type-13);
+      gap: var(--space-8);
+    }
+    .object {
+      width: min(49%, 192px);
+      margin-block: var(--space-36) var(--space-12);
+    }
+    .vault .object {
+      width: min(73%, 290px);
+      margin-block: var(--space-48) var(--space-40);
+    }
+    .stage :global(.silk) {
+      top: auto;
+      height: 310px;
+      mask-image: linear-gradient(transparent, var(--mask-opaque) 57%);
+    }
+    .stage :global(.silk)::before {
+      background-size: 100% 125%;
+    }
+    .stage :global(.folds) {
+      inset: 8% -12% -10%;
+    }
+    /* The dial is the only hero bitmap needed on phones. */
+    .vault.stage :global(.silk) {
+      --glint: none;
+      --cloth: none;
+      background: radial-gradient(ellipse at center, var(--glass-tint), transparent 74%);
+    }
+    .vault :global(.silk)::before,
+    .vault :global(.silk)::after {
+      content: none;
+    }
+    .vault :global(.horizon) {
+      height: 27%;
+    }
+  }
+  @media (max-width: 380px) {
+    .actions a {
+      padding-inline: var(--space-8);
+      font-size: var(--type-12);
+      gap: var(--space-6);
+    }
+    .project-trail,
+    .project-trail a:first-child {
+      font-size: var(--type-11);
+    }
+  }
+  @media (forced-colors: active) {
+    .glass {
+      display: none;
+    }
+  }
+</style>

@@ -1,26 +1,9 @@
 <div class="dial">
   <div class="mechanism" aria-hidden="true">
-    <svg
-      class="engraving"
-      viewBox="-340 -340 680 680"
-      fill="none"
-      stroke="currentColor"
-      stroke-width=".8"
-    >
-      <circle r="257" stroke-dasharray="1 5.28" stroke-width="6" />
-      <circle r="266" />
-      <circle r="299" stroke-dasharray="2 5.34" />
-      <ellipse rx="337" ry="220" transform="rotate(-32)" />
-      <ellipse rx="337" ry="220" transform="rotate(32)" />
-      <path d="M-308 0H308M0-312V312M-195-195L195 195M-195 195L195-195" stroke-dasharray="1 4" />
-      <g fill="var(--sky)" stroke-width="1.5">
-        <circle cx="-266" r="4" />
-        <circle cx="266" r="4" />
-        <circle cy="-266" r="4" />
-        <circle cy="266" r="4" />
-        <circle cx="-222" cy="-158" r="6" />
-        <circle cx="222" cy="158" r="6" />
-      </g>
+    <svg class="engraving" viewBox="-260 -260 520 520" fill="none" stroke="currentColor">
+      <circle r="255" stroke-dasharray="1 5.28" stroke-width="5" />
+      <circle r="246" stroke-width=".75" />
+      <path d="M-246 0h-12M246 0h12M0-246v-12M0 246v12" stroke-width="2" />
     </svg>
     <svg class="bezel" viewBox="-250 -250 500 500" fill="none" stroke="currentColor">
       <circle r="244" opacity=".44" />
@@ -90,7 +73,7 @@
     --render: url('/brand/vault-900.webp');
     position: relative;
     isolation: isolate;
-    width: min(100%, clamp(320px, 35vw, 500px));
+    width: 100%;
     aspect-ratio: 1;
     place-self: center;
     color: var(--dial-ink);
@@ -106,7 +89,7 @@
   }
   .unlock span {
     position: absolute;
-    bottom: -3%;
+    bottom: -12%;
     left: 50%;
     translate: -50% 0;
     padding: var(--space-6) var(--space-12);
@@ -115,7 +98,8 @@
     color: var(--color-ink);
     background: var(--header);
     border: 1px solid var(--dial-ink);
-    border-radius: 2px;
+    border-radius: var(--radius);
+    box-shadow: var(--glass-lip), var(--glass-depth);
     opacity: 0;
     transition:
       opacity var(--motion-control),
@@ -138,7 +122,7 @@
     pointer-events: none;
   }
   .engraving {
-    transform: scale(1.36);
+    transform: scale(1.075);
     opacity: 0.52;
   }
   .bearing {
@@ -153,7 +137,7 @@
       transition: transform var(--motion-illustration) ease-out;
     }
     :global(.tracking) .engraving {
-      transform: scale(1.36) rotate(calc(var(--drift-x, 0) * -14deg));
+      transform: scale(1.075) rotate(calc(var(--drift-x, 0) * -14deg));
     }
     :global(.tracking) .bezel {
       transform: rotate(calc(var(--drift-x, 0) * 7deg));
@@ -171,7 +155,7 @@
       opacity: 1;
     }
     .dial:has(.unlock:focus-visible) .engraving {
-      transform: scale(1.38) rotate(12deg);
+      transform: scale(1.09) rotate(12deg);
     }
     .dial:has(.unlock:active) .metal {
       scale: 0.96;
@@ -266,7 +250,6 @@
     }
     .dial {
       --render: url('/brand/vault-420.webp');
-      width: min(75%, 300px);
     }
     :global(html[data-theme='light']) .dial {
       --render: url('/brand/vault-light-420.webp');
