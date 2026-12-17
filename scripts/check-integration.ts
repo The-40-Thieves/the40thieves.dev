@@ -63,6 +63,24 @@ async function get(url: string) {
     throw new Error(new URL(url).pathname + ' HTTP ' + String(response.status));
   return response.text();
 }
+/** Report a page that fails to load with the other errors instead of ending the run. */
+export async function checkPages(listed: Project[], load: (url: string) => Promise<string>) {
+  const errors: string[] = [];
+  for (const p of listed) {
+    if (
+      !/^\/[a-z0-9-]+\/$/.test(p.page ?? '') ||
+      !p.repo.startsWith('https://github.com/' + owner + '/')
+    )
+      throw new Error('Invalid public directory entry');
+    try {
+      const html = await load(site + String(p.page));
+      if (!html.includes('href="' + p.repo + '"')) errors.push('Missing source link on ' + p.slug);
+    } catch (error) {
+      errors.push('Page failed for ' + p.slug + ': ' + String(error));
+    }
+  }
+  return errors;
+}
 async function main() {
   const [catalog, profile, feed, stats] = await Promise.all([
     get(site + '/manifest.json'),
@@ -79,15 +97,7 @@ async function main() {
     Date.now(),
   );
   const listed = projects.filter((p) => p.listed && p.page);
-  for (const p of listed) {
-    if (
-      !/^\/[a-z0-9-]+\/$/.test(p.page ?? '') ||
-      !p.repo.startsWith('https://github.com/' + owner + '/')
-    )
-      throw new Error('Invalid public directory entry');
-    const html = await get(site + String(p.page));
-    if (!html.includes('href="' + p.repo + '"')) errors.push('Missing source link on ' + p.slug);
-  }
+  errors.push(...(await checkPages(listed, get)));
   if (process.env['GH_TOKEN']) {
     const { workflow_runs: runs } = JSON.parse(
       await get(

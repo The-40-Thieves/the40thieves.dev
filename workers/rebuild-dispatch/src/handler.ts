@@ -49,9 +49,9 @@ export async function handleRequest(
 ): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === '/healthz') return json(200, { ok: true });
-  if (pathname === '/activity.json' && request.method === 'GET') {
+  if (pathname === '/activity.json' && ['GET', 'HEAD'].includes(request.method)) {
     const body = await deps.store.get(ACTIVITY_KEY);
-    return new Response(body, {
+    return new Response(request.method === 'HEAD' ? null : body, {
       status: body ? 200 : 204,
       headers: {
         'content-type': 'application/json',

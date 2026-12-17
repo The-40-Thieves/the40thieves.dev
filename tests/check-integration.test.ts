@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { checkDeployment, checkIntegration } from '../scripts/check-integration.ts';
+import { checkDeployment, checkIntegration, checkPages } from '../scripts/check-integration.ts';
 const repo = 'https://github.com/The-40-Thieves/agent-graph';
 const project = {
   repo,
@@ -26,4 +26,20 @@ test('deployment check uses the newest outcome and never passes without one', ()
   for (const failed of ['failure', 'timed_out', 'startup_failure'])
     expect(checkDeployment([run(failed), run('success')])).toHaveLength(1);
   expect(checkDeployment([run(null), run('cancelled'), run('skipped')])).toHaveLength(1);
+});
+
+test('a page that fails to load is reported without hiding later pages', async () => {
+  const pages = ['broken', 'unlinked', 'good'].map((slug) => ({
+    ...project,
+    slug,
+    page: '/' + slug + '/',
+  }));
+  const load = (url: string) =>
+    url.endsWith('/broken/')
+      ? Promise.reject(new Error('/broken/ HTTP 500'))
+      : Promise.resolve(url.endsWith('/good/') ? 'href="' + repo + '"' : '');
+  expect(await checkPages(pages, load)).toEqual([
+    'Page failed for broken: Error: /broken/ HTTP 500',
+    'Missing source link on unlinked',
+  ]);
 });

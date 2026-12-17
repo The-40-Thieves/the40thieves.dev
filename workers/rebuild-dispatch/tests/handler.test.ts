@@ -221,4 +221,12 @@ test('the activity feed is cached only when it has a snapshot', async () => {
   const full = await get();
   expect(full.status).toBe(200);
   expect(full.headers.get('cache-control')).toBe('public, max-age=60');
+  const head = await handleRequest(
+    new Request('https://hooks.the40thieves.dev/activity.json', { method: 'HEAD' }),
+    env,
+    deps,
+  );
+  expect(head.status).toBe(200);
+  expect(head.headers.get('cache-control')).toBe('public, max-age=60');
+  expect(await head.text()).toBe('');
 });
