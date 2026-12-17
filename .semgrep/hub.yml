@@ -22,7 +22,7 @@ rules:
     severity: ERROR
     message: >-
       fetch() with a literal URL may only reach an allowlisted host (api.github.com, and
-      us.i.posthog.com for the anonymous page view, P2-12).
+      us.i.posthog.com for the anonymous page view, P2-12) or the exact HTTPS endpoint for the public activity snapshot.
       Add the host to this rule's regex with a reason before calling it.
     metadata:
       category: security
@@ -33,4 +33,5 @@ rules:
           - pattern: fetch(new URL("$URL", ...), ...)
       - metavariable-regex:
           metavariable: $URL
-          regex: '^https?://(?!(api\.github\.com|us\.i\.posthog\.com)/)'
+          # Only the fixed public JSON resource on the hooks Worker, never the webhook handlers.
+          regex: '^(?!https://hooks\.the40thieves\.dev/activity\.json$)https?://(?!(api\.github\.com|us\.i\.posthog\.com)/)'

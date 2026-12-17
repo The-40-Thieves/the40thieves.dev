@@ -31,7 +31,7 @@ export async function updateActivity(section: HTMLElement) {
   if (!row || !/^[0-9a-f]{40}$/.test(row.sha)) return;
   const dates = section.querySelector<HTMLElement>('[data-activity-date]');
   const status = section.querySelector<HTMLAnchorElement>('[data-checks]');
-  if (!dates || !status || !row.checks || !Object.hasOwn(labels, row.checks)) return;
+  if (!dates || !status) return;
   const counts = [
     ['pulls', row.pulls],
     ['issues', row.issues],
@@ -43,10 +43,12 @@ export async function updateActivity(section: HTMLElement) {
     if (a) a.textContent = a.textContent.replace(/\s*\(\d+\)$/, '') + ' (' + String(count) + ')';
   }
   status.href = repo + '/commit/' + row.sha;
-  status.textContent = labels[row.checks] + ' · ' + row.sha.slice(0, 7);
+  const hasChecks = row.checks && Object.hasOwn(labels, row.checks);
+  status.textContent =
+    (row.checks && hasChecks ? labels[row.checks] : 'Latest commit') + ' · ' + row.sha.slice(0, 7);
   status.hidden = false;
   dates.textContent =
-    ' · Checks and counts updated ' +
+    (hasChecks ? ' · Checks and counts updated ' : ' · Counts updated ') +
     new Date(time).toISOString().slice(0, 16).replace('T', ' ') +
     ' UTC';
 }

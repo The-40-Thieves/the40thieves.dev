@@ -40,3 +40,33 @@ test('publish only listed public activity and never replace the last snapshot on
   await expect(refreshActivity(store, 'test', request)).rejects.toThrow('Incomplete');
   expect(store.put).toHaveBeenCalledTimes(1);
 });
+
+test('retry without check rollups only when GitHub denies that optional field', async () => {
+  const current = make(repo);
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(catalog))
+    .mockResolvedValueOnce(
+      Response.json({
+        errors: [{ type: 'FORBIDDEN', path: ['defaultBranchRef', 'target', 'statusCheckRollup'] }],
+      }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        data: {
+          organization: {
+            repositories: {
+              totalCount: 1,
+              nodes: [{ ...current, defaultBranchRef: { target: { oid: 'b'.repeat(40) } } }],
+            },
+          },
+        },
+      }),
+    );
+  const put = vi.fn();
+  await refreshActivity({ ...store, put }, 'test', request);
+  expect(request.mock.calls[2]?.[1]).toMatchObject({
+    body: expect.stringContaining('"checks":false') as unknown,
+  });
+  expect(put.mock.calls[0]?.[1]).toContain('"checks":null');
+});

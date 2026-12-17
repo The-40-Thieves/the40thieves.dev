@@ -2,12 +2,12 @@ import type { Store } from './store.ts';
 
 // No user-controlled query, commit messages, issue titles or private repository names.
 export const ACTIVITY_KEY = 'public-activity:v1';
-const query = `query {
+const query = `query($checks:Boolean!) {
  organization(login:"The-40-Thieves") {
   repositories(first:100,privacy:PUBLIC,isFork:false,isArchived:false) {
    totalCount nodes {
     url repositoryTopics(first:100){nodes{topic{name}}}
-    defaultBranchRef{target{...on Commit{oid statusCheckRollup{state}}}}
+    defaultBranchRef{target{...on Commit{oid statusCheckRollup @include(if:$checks){state}}}}
     issues(states:OPEN){totalCount}
     pullRequests(states:OPEN){totalCount}
     milestones(states:OPEN){totalCount}
@@ -21,7 +21,9 @@ interface Count {
 interface Node {
   url: string;
   repositoryTopics: { nodes: { topic: { name: string } }[] };
-  defaultBranchRef: { target: { oid: string; statusCheckRollup: { state: string } | null } } | null;
+  defaultBranchRef: {
+    target: { oid: string; statusCheckRollup?: { state: string } | null };
+  } | null;
   issues: Count;
   pullRequests: Count;
   milestones: Count;
@@ -30,14 +32,13 @@ interface Catalog {
   projects: { repo: string; listed: boolean; page: string | null }[];
 }
 interface Result {
-  errors?: unknown[];
+  errors?: { type?: string; path?: (string | number)[] }[];
   data: { organization: { repositories: { totalCount: number; nodes: Node[] } } };
 }
 export async function refreshActivity(store: Store, token: string, request: typeof fetch = fetch) {
   const init = { signal: AbortSignal.timeout(12000) };
-  const [site, github] = await Promise.all([
-    request('https://the40thieves.dev/manifest.json', init),
-    request('https://api.github.com/graphql', {
+  async function queryActivity(checks: boolean) {
+    const response = await request('https://api.github.com/graphql', {
       ...init,
       method: 'POST',
       redirect: 'error',
@@ -46,12 +47,23 @@ export async function refreshActivity(store: Store, token: string, request: type
         'content-type': 'application/json',
         'user-agent': 'the40thieves.dev activity',
       },
-      body: JSON.stringify({ query }),
-    }),
+      body: JSON.stringify({ query, variables: { checks } }),
+    });
+    if (!response.ok) throw new Error('Activity source unavailable');
+    return response.json<Result>();
+  }
+  const [site, first] = await Promise.all([
+    request('https://the40thieves.dev/manifest.json', init),
+    queryActivity(true),
   ]);
-  if (!site.ok || !github.ok) throw new Error('Activity source unavailable');
+  if (!site.ok) throw new Error('Catalog unavailable');
   const catalog = await site.json<Catalog>();
-  const result = await github.json<Result>();
+  // Discard partial results. The public counts can still be available when Checks is restricted.
+  const result =
+    first.errors?.length &&
+    first.errors.every((e) => e.type === 'FORBIDDEN' && e.path?.includes('statusCheckRollup'))
+      ? await queryActivity(false)
+      : first;
   if (result.errors?.length) throw new Error('Incomplete GitHub response');
   const repos = result.data.organization.repositories;
   if (repos.nodes.length !== repos.totalCount) throw new Error('Incomplete public catalog');
