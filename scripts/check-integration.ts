@@ -91,7 +91,10 @@ async function main() {
   if (process.env['GH_TOKEN']) {
     const { workflow_runs: runs } = JSON.parse(
       await get(
-        api + '/repos/' + owner + '/the40thieves.dev/actions/workflows/deploy.yml/runs?status=completed&per_page=20',
+        api +
+          '/repos/' +
+          owner +
+          '/the40thieves.dev/actions/workflows/deploy.yml/runs?status=completed&per_page=20',
       ),
     ) as { workflow_runs: Run[] };
     errors.push(...checkDeployment(runs));
