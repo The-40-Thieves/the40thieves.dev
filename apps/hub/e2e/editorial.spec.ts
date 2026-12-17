@@ -5,6 +5,29 @@ test.skip(
   'These editorial examples are only in the offline dataset.',
 );
 
+test('Reliquary loads only the mobile fonts until the copy needs extended characters', async ({
+  page,
+}) => {
+  const fonts: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('.woff2')) fonts.push(path);
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/reliquary-tc/');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  expect(fonts.sort()).toEqual(['/fonts/ThievesIncised-core.woff2', '/fonts/inter-core.woff2']);
+
+  await page.evaluate(async () => {
+    await document.fonts.load('oblique 7deg 480 40px "Thieves Incised"', 'Å');
+    await document.fonts.load('400 16px Inter', 'ñ');
+  });
+  expect(fonts.slice(2).sort()).toEqual([
+    '/fonts/ThievesIncised-Variable.woff2',
+    '/fonts/inter-latin.woff2',
+  ]);
+});
+
 test('published team and article entries appear on the homepage and in the changelog', async ({
   page,
 }) => {
