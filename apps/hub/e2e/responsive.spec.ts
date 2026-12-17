@@ -167,6 +167,11 @@ test('the vault draws its engraving without downloading a texture', async ({ pag
   await page.goto('/reliquary-tc/');
   const engraving = page.locator('.horizon path[stroke="url(#sand-ink)"]');
   await expect(engraving).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  expect(requests.has('/brand/vault-420.webp')).toBe(true);
+  expect([...requests].filter((path) => /^\/brand\/(glass-|silk-|vault-900)/.test(path))).toEqual(
+    [],
+  );
   await page.setViewportSize({ width: 801, height: 900 });
   await expect(engraving).toBeVisible();
   expect(requests.has('/brand/dune-cuts.webp')).toBe(false);
@@ -244,6 +249,21 @@ test('one alphabetical directory links to every listed repo and its Markdown pag
     expect(response?.status()).toBe(200);
     await expect(page.locator('main h1')).toHaveCount(1);
     await expect(page.locator('#main-nav [aria-current]')).toHaveText('Projects');
+    const header = page.locator('.project-head');
+    await expect(header.getByRole('link', { name: 'Projects', exact: true })).toHaveAttribute(
+      'href',
+      '/projects/',
+    );
+    const broken = await header
+      .locator('.actions a, .sections a')
+      .evaluateAll((links) =>
+        links
+          .map((link) => link.getAttribute('href'))
+          .filter(
+            (href) => !href || (href.startsWith('#') && !document.getElementById(href.slice(1))),
+          ),
+      );
+    expect(broken, p.slug).toEqual([]);
     await expect(page.locator('main a[href="' + p.repo + '"]').first()).toBeVisible();
     const md = await page.request.get('/' + p.slug + '.md');
     expect(md.status()).toBe(200);

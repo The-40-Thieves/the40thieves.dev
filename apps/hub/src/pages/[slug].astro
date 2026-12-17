@@ -1,6 +1,5 @@
 ---
-import PageIntro from '../components/PageIntro.astro';
-import VaultDial from '../components/VaultDial.astro';
+import ProjectHero from '../components/ProjectHero.astro';
 import VaultNote from '../components/VaultNote.astro';
 import {
   externalHomepage,
@@ -10,13 +9,11 @@ import {
   readmeIntro,
 } from '../lib/catalog.ts';
 import DecisionTrail from '../components/DecisionTrail.astro';
-import ProjectPlate from '../components/ProjectPlate.astro';
 import { hubProvenance } from '@the40thieves/manifest';
 import { INSTALL_CLIENTS, type ProjectEntry } from '@the40thieves/schemas';
 import { getCollection } from 'astro:content';
 
 import InstallTabs from '../components/InstallTabs.tsx';
-import ReliquaryHero from '../components/ReliquaryHero.astro';
 import ProjectDemo from '../components/ProjectDemo.astro';
 import Showcase from '../components/Showcase.astro';
 import Provenance from '../components/Provenance.astro';
@@ -100,34 +97,13 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   fallbackImage={showcase?.gallery?.find((item) => item.kind === 'image')}
   jsonLd={projectLd(project, build)}
 >
-  {detail && (
-    <ReliquaryHero project={project} introduction={summary} docsUrl={docsUrl}>
-      <VaultDial />
-      <div slot="demo" class="shell vault-sample" id="demo">
-        <div class="sample-intro">
-          <div class="note-art">
-            <VaultNote />
-          </div>
-          <h2>Sample vault</h2>
-          <p>See the connections between notes, or choose Recall to search for a saved decision.</p>
-          <a href="#sample-vault-search">Try the vault search example →</a>
-        </div>
-        <ProjectDemo slug={project.slug} handoff={hasTrail} />
-      </div>
-    </ReliquaryHero>
-  )}
-  {!detail && (
-    <PageIntro title={title}>
-      <ProjectPlate slot="art" slug={project.slug} />
-      <p slot="label" class="project-trail">
-        <a href="/projects/">← Projects</a>
-        {project.release && <a href="#release">{project.release.tag} ↓</a>}
-      </p>
-      <p class="mt-4 text-lg text-ink/80">{summary}</p>
-    </PageIntro>
-  )}
-  <div class:list={['shell', detail ? 'product' : 'page-content']}>
-    <nav class="sections" aria-label="Project sections">
+  <section
+    class:list={['project-head', { hero: detail }]}
+    id={detail ? 'project-reliquary-tc' : undefined}
+    aria-labelledby={detail ? 'hero-title' : 'page-title'}
+  >
+    <ProjectHero {project} {title} {summary} {docsUrl} hasInstall={installs.length > 0} {hasDemo} />
+    <nav class="shell sections" aria-label="Project sections">
       {hasDemo && <a href="#demo">Demo</a>}
       {showcase?.body?.length || showcase?.gallery?.length ? (
         <a href="#showcase">{detail ? 'How it works' : 'Showcase'}</a>
@@ -138,7 +114,30 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
       <a href="#links">Links</a>
       {project.release && <a href="#release">Release</a>}
       {posts.length > 0 && <a href="#updates">Updates</a>}
+      {(hasDemo || installs.length > 0) && (
+        <a class="source" href={project.url} aria-label={`${title} on GitHub`}>
+          GitHub <span aria-hidden="true">↗</span>
+        </a>
+      )}
     </nav>
+    {detail && (
+      <div class="shell vault-sample" id="demo">
+        <div class="sample-intro">
+          <h2>Sample vault</h2>
+          <p>
+            Follow a link between notes, open a note, or use Recall to find a decision from an
+            earlier session.
+          </p>
+          <a href="#sample-vault-search">Try the vault search example →</a>
+          <div class="note-art">
+            <VaultNote />
+          </div>
+        </div>
+        <ProjectDemo slug={project.slug} handoff={hasTrail} />
+      </div>
+    )}
+  </section>
+  <div class="shell product">
     {hasDemo && !detail && (
       <div id="demo">
         <ProjectDemo slug={project.slug} handoff={hasTrail} />
@@ -427,24 +426,39 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   .repository-links a:is(:hover, :focus-visible) {
     text-decoration-color: currentColor;
   }
-  .page-content {
-    padding-top: 0;
+  .project-head {
+    border-bottom: 1px solid var(--rule);
+  }
+  .hero {
+    background: var(--background);
+  }
+  .hero .sections {
+    border-bottom: 1px solid var(--rule);
+  }
+  .product > #demo {
+    padding-block: var(--space-40);
   }
   .vault-sample {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
     gap: var(--space-40);
     padding-block: var(--space-editorial);
-    align-items: center;
+    align-items: start;
+  }
+  .sample-intro {
+    padding-top: var(--space-16);
   }
   .note-art {
-    max-width: 210px;
-    margin-bottom: var(--space-18);
+    max-width: 200px;
+    margin-top: var(--space-32);
   }
   .sample-intro p {
     margin-block: var(--space-14);
     max-width: 40ch;
     line-height: 1.6;
+  }
+  .sample-intro h2::before {
+    display: none;
   }
   .sample-intro h2 {
     font: 500 var(--type-editorial)/1.2 var(--display);
@@ -501,41 +515,32 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   :global([data-product='agent-graph']) {
     --project-ink: var(--graph-ink);
   }
-  .project-trail,
   .sections {
     display: flex;
     align-items: center;
-    gap: var(--space-12) var(--space-24);
     flex-wrap: wrap;
-  }
-  .project-trail {
-    color: var(--accent);
-    font: var(--type-13) var(--code-family);
-  }
-  .project-trail a:last-child:not(:first-child) {
-    color: var(--project-ink, var(--accent));
-  }
-  .project-trail a:hover {
-    text-decoration: underline;
-  }
-  .sections {
-    margin-bottom: var(--space-30);
-    border-bottom: 1px solid var(--rule);
+    gap: 0 var(--space-32);
     font-size: var(--type-14);
-    gap: 0 var(--space-24);
-  }
-  @media (max-width: 380px) {
-    .page-content .sections {
-      column-gap: var(--space-14);
-      font-size: var(--type-13);
-    }
+    font-weight: 550;
+    color: var(--nav-text);
   }
   .sections a {
-    padding: var(--space-14) 0;
+    display: inline-flex;
+    align-items: center;
+    min-height: 62px;
+    gap: var(--space-10);
     border-bottom: 2px solid transparent;
+    transition:
+      border-color var(--motion-control),
+      color var(--motion-control);
+  }
+  .sections .source {
+    margin-left: auto;
+    color: var(--accent);
   }
   .sections a:is(:hover, :focus-visible) {
     border-color: var(--red);
+    color: var(--accent);
   }
   h2 {
     display: flex;
@@ -563,20 +568,6 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     overflow-wrap: anywhere;
     padding-bottom: var(--space-64);
   }
-  .product .sections {
-    margin: 0;
-    gap: 0 var(--space-32);
-    border-top: 0;
-    color: var(--nav-text);
-    font-weight: 550;
-  }
-  .product .sections a {
-    padding-block: var(--space-20);
-    transition:
-      border-color var(--motion-control),
-      color var(--motion-control);
-  }
-  .product .sections a:is(:hover, :focus-visible),
   .product a:hover {
     color: var(--accent);
   }
@@ -589,7 +580,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   .product :global(#showcase) {
     font-family: var(--display);
     font-size: var(--type-section-title);
-    font-style: oblique 7deg;
+    font-style: normal;
     font-weight: 500;
     letter-spacing: -0.015em;
     line-height: 1.25;
@@ -706,12 +697,12 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     max-width: 88ch;
   }
   @media (max-width: 800px) {
-    .product .sections {
+    .sections {
       gap: 0 var(--space-18);
       font-size: var(--type-13);
     }
-    .product .sections a {
-      padding-block: var(--space-12);
+    .sections a {
+      min-height: 48px;
     }
     .product section[aria-labelledby='claim'] {
       grid-template-columns: 1fr;
@@ -725,15 +716,30 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     }
   }
   @media (max-width: 560px) {
-    .product .sections {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0 var(--space-6);
-      text-align: center;
+    .sections {
+      gap: 0;
+      justify-content: center;
+      padding-block: var(--space-6);
     }
-    .product .sections a {
+    .sections .source {
+      margin-left: 0;
+    }
+    .sections a {
+      flex: 0 0 33.33%;
+      justify-content: center;
       min-height: 44px;
       font-size: var(--type-12);
+    }
+    .sections:has(> :nth-child(7)) a {
+      flex-basis: 25%;
+    }
+    .sample-intro {
+      padding-top: 0;
+    }
+  }
+  @media (max-width: 345px) {
+    .sections:has(> :nth-child(7)) a {
+      font-size: var(--type-11);
     }
   }
 </style>

@@ -24,21 +24,6 @@ const ridge = cut(0);
         <path d="M0 1H1 M3 3H4" stroke="currentColor" stroke-width="1" />
       </pattern>
     </defs>
-    <!-- The distant rock faces are cut in opposite directions. -->
-    <g class="mountains" stroke="currentColor" stroke-width=".8" opacity=".46">
-      <g transform="translate(0 135) scale(1 .46)">
-        <path
-          fill="url(#hatch)"
-          d="M0 20L32 47L49 48L60 54L75 57L93 91L99 85L115 86L120 78L140 81L163 113L180 118L203 137L232 143L252 158L310 187L390 201L466 250H0Z"
-        />
-        <path d="M0 91L29 61L50 70L94 127L176 139L211 159M115 86L121 122L150 149M46 101L92 133L134 145" />
-      </g>
-      <path
-        fill="url(#hatch)"
-        d="M860 179L928 146L1015 132L1117 103L1183 120L1280 107L1346 73L1375 69L1399 41L1425 38L1434 50L1447 51L1456 68L1478 52L1490 54L1504 29L1514 25L1531 32L1552 9L1571 10L1600 0V240H860Z"
-      />
-      <path d="M1600 21L1558 59L1530 49L1484 93L1427 111M1425 38L1413 64L1374 102M1397 73L1353 104L1251 140" />
-    </g>
     <path
       stroke="currentColor"
       opacity=".38"
@@ -70,9 +55,6 @@ const ridge = cut(0);
     </g>
   </svg>
 </div>
-<script>
-  import '../lib/landscape.ts';
-</script>
 <style>
   .horizon {
     position: absolute;
@@ -94,13 +76,9 @@ const ridge = cut(0);
     stroke-dashoffset: 0.09;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .mountains,
     .near {
       transform-origin: 50% 100%;
       transition: transform var(--motion-illustration) ease-out;
-    }
-    :global(.tracking) .mountains {
-      transform: translate(calc(var(--wind, 0) * 12px), calc(var(--lift, 0) * 3px)) scale(1.035);
     }
     :global(.tracking) .near {
       transform: translate(calc(var(--wind, 0) * -25px), calc(var(--lift, 0) * -6px)) scale(1.065);
