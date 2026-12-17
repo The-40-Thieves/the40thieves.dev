@@ -1,3 +1,4 @@
+import { ACTIVITY_KEY } from './activity.ts';
 import { claimNonce, releaseNonce, requestRebuild, type Send } from './dispatch.ts';
 import { classifyGitHub, classifySanity } from './events.ts';
 import { verifyGitHubSignature, verifySanitySignature } from './signatures.ts';
@@ -48,6 +49,16 @@ export async function handleRequest(
 ): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === '/healthz') return json(200, { ok: true });
+  if (pathname === '/activity.json' && ['GET', 'HEAD'].includes(request.method)) {
+    const body = await deps.store.get(ACTIVITY_KEY);
+    return new Response(request.method === 'HEAD' ? null : body, {
+      status: body ? 200 : 204,
+      headers: {
+        'content-type': 'application/json',
+        'cache-control': body ? 'public, max-age=60' : 'no-store',
+      },
+    });
+  }
   if (!ROUTES.has(pathname)) return json(404, { error: 'not found' });
   if (request.method !== 'POST') {
     return json(405, { error: 'method not allowed' }, { allow: 'POST' });

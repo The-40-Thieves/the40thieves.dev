@@ -1,0 +1,13 @@
+{
+  "tagline": "Install Alexandria MCP and Reliquary-TC using Homebrew. Each formula tracks the corresponding public release.",
+  "claim": {
+    "text": "The tap includes two formulae, one for Alexandria MCP and one for Reliquary-TC.",
+    "source": "https://github.com/The-40-Thieves/homebrew-tap#install",
+    "measured_on": "2026-12-17"
+  },
+  "install": {
+    "shell": "brew install the-40-thieves/tap/alexandria-mcp\nbrew install the-40-thieves/tap/reliquary-tc"
+  },
+  "docs_url": "https://github.com/The-40-Thieves/homebrew-tap#install",
+  "listed": true
+}

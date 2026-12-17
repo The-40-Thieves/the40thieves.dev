@@ -10,11 +10,17 @@
     "directory": "./dist",
     "not_found_handling": "404-page",
     // Every route that reaches the Worker. An array here is the whole list: a path it leaves out
-    // is asset-only and never runs the Worker, not even when no file matches. So it names the two
-    // on-demand routes (src/pages/healthz.ts, src/pages/csp-report.ts) and, for the kill switch
+    // is asset-only and never runs the Worker, not even when no file matches. So it names the three
+    // on-demand routes (healthz, activity.json, csp-report) and, for the kill switch
     // (P4-S5), the one page the gate in sentry.server.config.ts can replace with the paused page.
     // A new on-demand route must be added here, or it answers the 404 page.
-    "run_worker_first": ["/healthz", "/csp-report", "/alexandria/try", "/alexandria/try/*"],
+    "run_worker_first": [
+      "/activity.json",
+      "/healthz",
+      "/csp-report",
+      "/alexandria/try",
+      "/alexandria/try/*",
+    ],
   },
   "observability": {
     "enabled": true,

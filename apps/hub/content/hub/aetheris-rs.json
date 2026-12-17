@@ -1,0 +1,13 @@
+{
+  "tagline": "Monitor machine health, disk endurance and local AI workloads with a Rust and Tauri desktop client.",
+  "claim": {
+    "text": "The project documents three steps for a local build, from installing dependencies to packaging the application.",
+    "source": "https://github.com/The-40-Thieves/aetheris-rs#getting-started",
+    "measured_on": "2026-12-17"
+  },
+  "install": {
+    "shell": "git clone https://github.com/The-40-Thieves/aetheris-rs.git\ncd aetheris-rs\nnpm install\nnpm run dev"
+  },
+  "docs_url": "https://github.com/The-40-Thieves/aetheris-rs#getting-started",
+  "listed": true
+}

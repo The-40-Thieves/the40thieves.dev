@@ -40,8 +40,24 @@ const posts = (await getCollection('changelog'))
   .filter((p) => p.project === project.slug)
   .sort((a, b) => b.published_at.localeCompare(a.published_at))
   .slice(0, 4);
+const related: Partial<Record<string, string[]>> = {
+  'aetheris-rs': ['own-the-house'],
+  'own-the-house': ['aetheris-rs', 'reliquary-tc'],
+  'agent-graph': ['caravanserai', 'reliquary-tc'],
+  caravanserai: ['agent-graph', 'reliquary-tc'],
+  'alexandria-mcp': ['reliquary-tc', 'homebrew-tap'],
+  'reliquary-tc': ['alexandria-mcp', 'agent-graph', 'homebrew-tap'],
+  'audio-forge': ['suavecitos-soundboost-ai-toolkit'],
+  'suavecitos-soundboost-ai-toolkit': ['audio-forge'],
+  'deepmind-math-ds': ['codecalc'],
+  codecalc: ['deepmind-math-ds'],
+  'homebrew-tap': ['alexandria-mcp', 'reliquary-tc'],
+  github: ['the40thieves-dev'],
+  'the40thieves-dev': ['github'],
+};
 const detail = project.slug === 'reliquary-tc';
 const workflow = (await getCollection('projects')).map((entry) => entry.data);
+const peers = workflow.filter((p) => p.listed && related[project.slug]?.includes(p.slug));
 const hasTrail = ['agent-graph', 'reliquary-tc', 'caravanserai'].every((slug) =>
   workflow.some((p) => p.slug === slug && p.listed),
 );
@@ -71,7 +87,16 @@ const guides = projectGuides(
 );
 const published =
   hub?.docs_url ?? guides.overview?.href ?? (hub?.docs_site ? `/${project.slug}/docs/` : null);
-const docsUrl = published ?? docsSource;
+const docsUrl =
+  published ??
+  docsSource ??
+  (project.slug === 'own-the-house'
+    ? project.url + '#quickstart'
+    : project.slug === 'github'
+      ? `${project.url}/blob/${project.default_branch}/CONTRIBUTING.md`
+      : project.slug === 'the40thieves-dev'
+        ? project.url + '#readme'
+        : null);
 const { activity } = project;
 const checkLabels = {
   SUCCESS: 'Checks passed',
@@ -205,7 +230,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     {installs.length > 0 && (
       <section aria-labelledby="install" class="mt-10">
         <h2 class="text-xl font-semibold" id="install">
-          Install
+          {project.slug === 'caravanserai' ? 'Set up the development workspace' : 'Install'}
         </h2>
         {detail ? (
           <InstallTabs
@@ -247,7 +272,12 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
         </ul>
       </section>
     )}
-    <section aria-labelledby="links" class="mt-10">
+    <section
+      aria-labelledby="links"
+      class="mt-10"
+      data-repo={project.url}
+      data-built={project.fetched_at}
+    >
       <h2 class="text-xl font-semibold" id="links">
         Links
       </h2>
@@ -286,24 +316,36 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
           </li>
         )}
       </ul>
+      {peers.length > 0 && (
+        <nav aria-label="Related projects" class="repository-links">
+          <strong>Related projects</strong>
+          {peers.map((p) => (
+            <a href={'/' + p.slug + '/'}>{projectName(p)} →</a>
+          ))}
+        </nav>
+      )}
       <h3 class="mt-6 font-semibold">Development on GitHub</h3>
+      <a
+        class="underline underline-offset-2"
+        href="https://github.com/The-40-Thieves/.github/blob/main/CONTRIBUTING.md"
+      >
+        Contribution guide ↗
+      </a>
       <p class="mt-2 text-sm text-ink/70">
         {project.language && <>{project.language} · </>}
         {hub && project.license && <>{project.license} · </>}
         <code>{project.default_branch}</code>
-        {activity?.checks && (
-          <>
-            {' '}
-            ·{' '}
-            <a
-              class="underline underline-offset-2"
-              href={project.url + '/commit/' + project.head.sha}
-            >
-              {checkLabels[activity.checks]}
-            </a>
-          </>
-        )}{' '}
-        · Snapshot{' '}
+        <span hidden={!activity?.checks}>
+          ·{' '}
+          <a
+            data-checks
+            class="underline underline-offset-2"
+            href={project.url + '/commit/' + project.head.sha}
+          >
+            {activity?.checks && checkLabels[activity.checks]}
+          </a>
+        </span>
+        <span data-activity-date></span> · Snapshot{' '}
         <time datetime={project.fetched_at}>
           {project.fetched_at.slice(0, 16).replace('T', ' ')} UTC
         </time>
@@ -372,6 +414,24 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     <Provenance source={source} head={project.head} repositoryOnly={!hub && !project.readme} />
   </div>
 </Base>
+<script>
+  import { updateActivity } from '../lib/activity.ts';
+  const activitySection = document.querySelector<HTMLElement>('section[data-repo]');
+  if (activitySection) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          observer.disconnect();
+          void updateActivity(activitySection).catch(() => {
+            /* The snapshot remains readable offline. */
+          });
+        }
+      },
+      { rootMargin: '400px' },
+    );
+    observer.observe(activitySection);
+  }
+</script>
 
 <style>
   .recent-commits {

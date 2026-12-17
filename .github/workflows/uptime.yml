@@ -39,3 +39,27 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: node scripts/check-uptime.ts
+
+  integration:
+    name: Check the GitHub directory and recent deployment
+    if: github.repository == 'The-40-Thieves/the40thieves.dev' && inputs.test_notification != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.nvmrc
+            /scripts/check-integration.ts
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: node scripts/check-integration.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
