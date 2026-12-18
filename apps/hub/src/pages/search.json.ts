@@ -1,4 +1,5 @@
 import { getCollection } from 'astro:content';
+import { projectTasks } from '@the40thieves/manifest/project-lookup';
 import { docsHome } from '../lib/mintlify.ts';
 import { catalog, projectName, projectSummary } from '../lib/catalog.ts';
 import { designLibrary } from '../lib/design-library.ts';
@@ -9,15 +10,9 @@ export interface Destination {
   href: string;
   text?: string;
   tasks?: string[];
+  slug?: string;
   actions?: { label: string; href: string }[];
 }
-
-// Keep task vocabulary out of editorial descriptions and external metadata.
-const tasks: Partial<Record<string, string[]>> = {
-  'reliquary-tc': ['Share notes', 'Vault', 'Obsidian', 'Agent memory', 'Recall a decision'],
-  'agent-graph': ['File history', 'Trace changes', 'Who edited a file'],
-  caravanserai: ['Task board', 'Kanban', 'Assign a task'],
-};
 
 export async function GET() {
   const summaries = new Map(
@@ -28,7 +23,8 @@ export async function GET() {
   const destinations: Destination[] = [
     ...projects.map((p) => ({
       title: projectName(p),
-      tasks: tasks[p.slug],
+      slug: p.slug,
+      tasks: projectTasks(p.slug),
       actions: [
         ...(p.slug === 'reliquary-tc'
           ? [{ label: 'Recall a decision', href: '/reliquary-tc/#sample-vault-search' }]

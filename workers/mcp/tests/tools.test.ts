@@ -53,6 +53,13 @@ test('search_projects ranks name hits over tagline hits and lists only listed pr
   expect(results[0]?.slug).toBe('codecalc');
   expect(results[0]?.score).toBeGreaterThan(0);
   expect(next_cursor).toBeNull();
+  const tasks = await call(client, 'search_projects', { query: 'literature search' });
+  expect(tasks.structuredContent).toHaveProperty('results.0.slug', 'alexandria-mcp');
+  const hidden = await call(client, 'search_projects', { query: 'hardware health' });
+  expect(hidden.structuredContent).toHaveProperty(
+    'results',
+    expect.not.arrayContaining([expect.objectContaining({ slug: 'aetheris-rs' })]),
+  );
   const byName = await call(client, 'search_projects', { query: 'CodeCalc alexandria' });
   const names = (byName.structuredContent as { results: { slug: string }[] }).results.map(
     (r) => r.slug,

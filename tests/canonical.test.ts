@@ -1,6 +1,16 @@
 import { expect, test } from 'vitest';
 
-import { canonicalHref } from '../scripts/lib/canonical.ts';
+import { blocksGoogle, canonicalHref } from '../scripts/lib/canonical.ts';
+
+test('only active Google and global directives block indexing', () => {
+  const block = '<meta name=robots content="noindex,follow">';
+  expect(blocksGoogle(block, null)).toBe(true);
+  expect(blocksGoogle('<!--' + block + '--><script>' + block + '</script>', 'bingbot: none')).toBe(
+    false,
+  );
+  expect(blocksGoogle('<meta name=robots content=nofollow>', 'max-snippet:0, noindex')).toBe(true);
+  expect(blocksGoogle('<meta name=googlebot-news content=none>', 'noindexifembedded')).toBe(false);
+});
 
 test('finds the complete canonical link in either attribute order', () => {
   expect(canonicalHref('<link rel="stylesheet" href="/a"><link rel="canonical" href="/b">')).toBe(

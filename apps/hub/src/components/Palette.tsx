@@ -161,7 +161,11 @@ function Palette({
           aria-label="Suggested searches"
         >
           {items
-            .filter((item) => item.kind !== 'Demo')
+            .filter(
+              (item) =>
+                item.kind !== 'Demo' &&
+                (!item.slug || ['agent-graph', 'caravanserai', 'reliquary-tc'].includes(item.slug)),
+            )
             .flatMap((item) => item.tasks?.slice(0, 1) ?? [])
             .map((task) => (
               <button
@@ -219,7 +223,7 @@ function Palette({
 }
 
 export function createPalette(dialog: HTMLDialogElement, host: HTMLElement, items: Destination[]) {
-  const index = new MiniSearch({ fields: ['title', 'kind', 'text', 'tasks'] });
+  const index = new MiniSearch({ fields: ['title', 'slug', 'kind', 'text', 'tasks'] });
   index.addAll(items.map((item, id) => ({ ...item, tasks: item.tasks?.join(' '), id })));
   const root = createRoot(host);
   let key = 0;

@@ -1,5 +1,12 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { askGuide, discoveryClient, readSelection, readyModel } from '../src/lib/guide.ts';
+import {
+  askGuide,
+  catalogSelection,
+  discoveryClient,
+  prepareGuide,
+  readSelection,
+  readyModel,
+} from '../src/lib/guide.ts';
 
 const projects = ['agent-graph', 'caravanserai'].map((slug) => ({
   slug,
@@ -39,7 +46,7 @@ test('strips trailing punctuation only, even outside the form length limit', () 
   expect(discoveryClient('List tools for Cursor' + punctuation + ' and shell')).toBeNull();
 });
 
-test('leaves named, ambiguous and qualified requests for the model', () => {
+test('never treats named, ambiguous or qualified requests as client lists', () => {
   for (const query of [
     'Show Reliquary-TC setup for Cursor',
     'Compare Agent Graph and Caravanserai for shell',
@@ -51,6 +58,96 @@ test('leaves named, ambiguous and qualified requests for the model', () => {
     'What is the weather in Cursor?',
   ])
     expect(discoveryClient(query)).toBeNull();
+});
+
+test('exact names skip the model while extra constraints and ambiguous aliases stay unresolved', async () => {
+  const availability = vi.fn();
+  vi.stubGlobal('window', { LanguageModel: { availability } });
+  const signal = new AbortController().signal;
+  const catalog = [{ ...projects[0], name: 'Agent Graph' }, projects[1]];
+  expect(await askGuide('Compare Agent Graph and caravanserai?', catalog, signal)).toEqual({
+    view: 'compare',
+    left: catalog[0],
+    right: catalog[1],
+  });
+  for (const q of ['Show agent-graph setup for VS Code', 'Set up Agent Graph for vscode!']) {
+    expect(await askGuide(q, catalog, signal)).toEqual({
+      view: 'setup',
+      project: catalog[0],
+      client: 'vscode',
+    });
+  }
+  expect(availability).not.toHaveBeenCalled();
+  for (const q of [
+    'Compare agent-graph with Agent Graph',
+    'Compare agent-graph and caravanserai for shell',
+    'Show private setup for Cursor',
+    'Set up Agent Graph for Cursor and shell',
+    'Compare Agent Graph and caravanserai and something',
+  ]) {
+    expect(catalogSelection(q, catalog)).toBeNull();
+  }
+  expect(catalogSelection('Set up Agent Graph for Cursor', [...catalog, catalog[0]])).toBeNull();
+});
+
+test('task matches narrow local context while an open question retains the whole catalog', async () => {
+  const prompt = vi
+    .fn()
+    .mockResolvedValue('{"view":"setup","slugs":["agent-graph"],"client":"shell"}');
+  vi.stubGlobal('window', {
+    LanguageModel: {
+      availability: () => Promise.resolve('available'),
+      create: () => Promise.resolve({ prompt, destroy: vi.fn() }),
+    },
+  });
+  const ask = (question: string) => askGuide(question, projects, new AbortController().signal);
+  await ask('I need a tool for file history');
+  expect(prompt.mock.calls[0][0]).toContain('agent-graph');
+  expect(prompt.mock.calls[0][0]).not.toContain('caravanserai');
+  await ask('What is a good place to start?');
+  expect(prompt.mock.calls[1][0]).toContain('caravanserai');
+  expect(prompt.mock.calls[1][0]).toContain('agent-graph');
+  await ask('I want to compare file history and the task board');
+  expect(prompt.mock.calls[2][0]).toContain('caravanserai');
+  expect(prompt.mock.calls[2][0]).toContain('agent-graph');
+});
+
+test('submission adopts a pending session without prompting early or sharing question history', async () => {
+  const prompt = vi.fn().mockResolvedValue('{"view":"discover","slugs":[],"client":"shell"}');
+  const destroy = vi.fn();
+  const create = vi.fn().mockResolvedValue({ prompt, destroy });
+  vi.stubGlobal('window', {
+    LanguageModel: { availability: () => Promise.resolve('available'), create },
+  });
+  const controller = new AbortController();
+  const warm = prepareGuide(projects, controller.signal);
+  expect(prompt).not.toHaveBeenCalled();
+  await askGuide('first', projects, controller.signal, warm);
+  expect(create).toHaveBeenCalledOnce();
+  expect(prompt).toHaveBeenCalledOnce();
+  controller.abort();
+  expect(destroy).toHaveBeenCalledOnce();
+  await askGuide('another', projects, new AbortController().signal);
+  expect(create).toHaveBeenCalledTimes(2);
+  expect(destroy).toHaveBeenCalledTimes(2);
+});
+
+test('a late session is released even if the browser ignores cancellation during creation', async () => {
+  const controller = new AbortController();
+  const destroy = vi.fn();
+  const prompt = vi.fn();
+  vi.stubGlobal('window', {
+    LanguageModel: {
+      availability: () => Promise.resolve('available'),
+      create: () => {
+        controller.abort();
+        return Promise.resolve({ prompt, destroy });
+      },
+    },
+  });
+  await expect(prepareGuide(projects, controller.signal)).resolves.toBeNull();
+  expect(destroy).toHaveBeenCalledOnce();
+  expect(prompt).not.toHaveBeenCalled();
 });
 
 test('only listed distinct projects and known clients can select a view', () => {
