@@ -43,8 +43,9 @@ export function filterPublication(projects: ProjectEntry[], pages: PublishedGuid
   const guides = listedGuides(pages, new Set(listed.map((p) => p.slug)));
   const published = new Set(guides.map((g) => g.href));
   const docs = new URL(docsHome);
-  function withdrawn(link: string | null | undefined) {
+  function unavailable(link: string | null | undefined) {
     if (!link) return false;
+    if (!URL.canParse(link)) return true;
     const url = new URL(link);
     if (url.hostname !== docs.hostname || url.pathname === '/') return false;
     const path = url.pathname.replace(/\/$/, '').replace(/\/index$/, '');
@@ -52,8 +53,8 @@ export function filterPublication(projects: ProjectEntry[], pages: PublishedGuid
   }
   const entries = listed.map((p) => {
     // The same guide can be both the GitHub homepage and the explicit hub docs link.
-    const homepage = withdrawn(p.homepage) ? null : p.homepage;
-    const hub = p.hub && withdrawn(p.hub.docs_url) ? { ...p.hub, docs_url: undefined } : p.hub;
+    const homepage = unavailable(p.homepage) ? null : p.homepage;
+    const hub = p.hub && unavailable(p.hub.docs_url) ? { ...p.hub, docs_url: undefined } : p.hub;
     return { ...p, homepage, hub };
   });
   return { entries, guides };

@@ -21,6 +21,26 @@ const catalog = {
   projects: [repo, repo + '-excluded'].map((r) => ({ repo: r, listed: true, page: '/a/' })),
 };
 const store = { get: vi.fn(), put: vi.fn(), delete: vi.fn() };
+test('a public empty repository has no activity but is not a withdrawal', async () => {
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ projects: catalog.projects.slice(0, 1) }))
+    .mockResolvedValueOnce(
+      Response.json({
+        data: {
+          organization: {
+            repositories: {
+              totalCount: 1,
+              pageInfo,
+              nodes: [{ ...make(repo), defaultBranchRef: null }],
+            },
+          },
+        },
+      }),
+    );
+  const result = await refreshActivity({ ...store, put: vi.fn() }, 'test', request);
+  expect(result.removed).toBe(false);
+});
 test('publish only listed public activity and never replace the last snapshot on API errors', async () => {
   const request = vi
     .fn()

@@ -128,6 +128,22 @@ test('a feed outage preserves the retry checkpoint after a dispatch', async () =
   expect(send).toHaveBeenCalledTimes(2);
 });
 
+test('alternating feed outages cannot reset retries for a pending repository change', async () => {
+  const { feed, catalog, check, send } = scenario();
+  catalog.repositories = digest('changed repository list');
+  expect((await check()).status).toBe('confirming');
+  feed.down = true;
+  expect(await check()).toMatchObject({ status: 'dispatched', attempts: 1 });
+  feed.down = false;
+  expect((await check()).status).toBe('backoff');
+  expect(await check()).toMatchObject({ status: 'dispatched', attempts: 2 });
+  feed.down = true;
+  expect((await check()).status).toBe('backoff');
+  feed.down = false;
+  expect((await check()).status).toBe('backoff');
+  expect(send).toHaveBeenCalledTimes(2);
+});
+
 test('an ordinary webhook deployment and transient feed changes do not trigger redundant builds', async () => {
   const { catalog, deployed, feed, check, send } = scenario();
   catalog.repositories = digest('next commit');

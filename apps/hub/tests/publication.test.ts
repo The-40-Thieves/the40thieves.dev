@@ -97,6 +97,7 @@ test('a withdrawn overview cannot resurface as a homepage in project HTML or Mar
     ).entries.find((p) => p.slug === project.slug)?.homepage;
   expect(filtered(project.homepage + '/?ref=hub#install')).toBeNull();
   expect(filtered(project.homepage + '/index')).toBeNull();
+  expect(filtered('example.org')).toBeNull();
   for (const url of [
     docsHome,
     'https://example.org/',
@@ -136,6 +137,15 @@ test('a fallback with a changed hash or external URL is rejected', async () => {
     pages: pages.map((p) => ({ ...p, href: 'https://example.com/' + p.id })),
   });
   await expect(loadSnapshot()).rejects.toThrow();
+});
+test.each(['\r', '\r\n'])('line endings %j do not change guide revisions', (newline) => {
+  expect(
+    publishedGuides(
+      list.replaceAll('\n', newline),
+      full.replaceAll('\n', newline),
+      sitemapIds(map(ids)),
+    ),
+  ).toEqual(pages);
 });
 test('body changes update a guide revision without changing titles or unrelated guides', () => {
   const next = publishedGuides(

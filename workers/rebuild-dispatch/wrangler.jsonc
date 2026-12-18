@@ -16,6 +16,11 @@
   "routes": [{ "pattern": "hooks.the40thieves.dev", "custom_domain": true }],
   // Every minute: dispatch a trigger that arrived while the debounce lock stood (src/dispatch.ts).
   "triggers": { "crons": ["* * * * *"] },
+  // One shared reservation per scheduled publication check. No public route.
+  "durable_objects": {
+    "bindings": [{ "name": "PUBLICATION_CLAIM", "class_name": "PublicationClaim" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PublicationClaim"] }],
   // Nonces, debounce state, public activity, and the publication reconciliation checkpoint.
   "kv_namespaces": [{ "binding": "REBUILD_KV", "id": "65536ca576f0402fa4146fa28bba4a5f" }],
   // Public configuration, not secrets. The secrets GITHUB_WEBHOOK_SECRET, SANITY_WEBHOOK_SECRET

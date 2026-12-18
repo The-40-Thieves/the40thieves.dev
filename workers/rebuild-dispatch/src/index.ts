@@ -6,8 +6,10 @@ import {
 import { ActivityAuthError, refreshActivity } from './activity.ts';
 import { createGitHubDispatcher, flushPending, type Dispatch } from './dispatch.ts';
 import { handleRequest, type HandlerEnv } from './handler.ts';
+import { claimPublication } from './publication-claim.ts';
 import { reconcile } from './reconcile.ts';
 import type { Store } from './store.ts';
+export { PublicationClaim } from './publication-claim.ts';
 
 /**
  * `rebuild-dispatch` (P2-09): the Worker behind hooks.the40thieves.dev.
@@ -19,6 +21,7 @@ import type { Store } from './store.ts';
  */
 export interface Env extends HandlerEnv {
   REBUILD_KV: KVNamespace;
+  PUBLICATION_CLAIM: DurableObjectNamespace;
   /** Public identifiers, set as vars. */
   GH_APP_ID?: string | undefined;
   GH_APP_INSTALLATION_ID?: string | undefined;
@@ -112,6 +115,10 @@ async function refresh(env: Env, scheduledTime: number) {
   log({ cron: 'github-activity', status: 'refreshed' });
   if (new Date(scheduledTime).getUTCMinutes() % 15 !== 5) return;
   try {
+    if (!(await claimPublication(env.PUBLICATION_CLAIM, scheduledTime))) {
+      log({ cron: 'publication', status: 'already-claimed' });
+      return;
+    }
     const status = await reconcile(env.REBUILD_KV, catalog, scheduledTime, sender(env));
     log({ cron: 'publication', ...status });
   } catch (error) {

@@ -117,6 +117,7 @@ export async function refreshActivity(store: Store, token: string, request: type
   const current = nodes.flatMap((n) => {
     if (!n.defaultBranchRef || n.repositoryTopics.nodes.some((t) => t.topic.name === 'hub-exclude'))
       return [];
+    // Mirror the hub's latestRelease fields exactly for the shared fingerprint.
     const release = n.latestRelease;
     return [
       {
@@ -137,6 +138,13 @@ export async function refreshActivity(store: Store, token: string, request: type
       },
     ];
   });
+  // A repository with no commits is still public. The hub omits it from its
+  // build, but its lack of activity should not force an urgent withdrawal.
+  const publicUrls = new Set(
+    nodes
+      .filter((n) => !n.repositoryTopics.nodes.some((t) => t.topic.name === 'hub-exclude'))
+      .map((n) => n.url),
+  );
   const rows = [];
   for (const n of nodes) {
     if (
@@ -161,6 +169,6 @@ export async function refreshActivity(store: Store, token: string, request: type
   return {
     repositories: repositoryRevision(current),
     slugs: new Set(published.map((p) => p.slug)),
-    removed: rows.length < listed.size,
+    removed: published.some((p) => !publicUrls.has(p.repo)),
   };
 }

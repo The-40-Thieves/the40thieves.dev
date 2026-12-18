@@ -66,7 +66,7 @@ export type PublishedGuide = Guide & { revision: string };
 
 export function parseGuides(source: string): Guide[] {
   const pages = new Map<string, Guide>();
-  for (const line of source.split(/\r?\n/)) {
+  for (const line of source.split(/\r\n?|\n/)) {
     const match = /^- \[(.+?)\]\(([^)]+)\)(?::\s*(.*))?$/.exec(line.trim());
     if (!match) continue;
     const [, label = '', link = '', summary = ''] = match;
@@ -114,7 +114,7 @@ export function publishedGuides(
 ): PublishedGuide[] {
   const pages = parseGuides(index);
   const bodies = new Map<string, string>();
-  const sections = full.replaceAll('\r\n', '\n').split(/^# [^\n]+\nSource: /m);
+  const sections = full.replace(/\r\n?/g, '\n').split(/^# [^\n]+\nSource: /m);
   for (const section of sections.slice(1)) {
     const end = section.indexOf('\n');
     const url = section.slice(0, end).trim();

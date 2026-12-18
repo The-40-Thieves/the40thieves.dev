@@ -117,7 +117,13 @@ async function checkPublication(
   }
 
   // The normal webhook build gets a full interval to finish. Withdrawals go first.
-  const target = digest(JSON.stringify([catalog.repositories, revision ?? null, urgent]));
+  // A repository change needs a build regardless of the docs feed. Keep its
+  // identity stable through feed failures and recovery. Once the repository
+  // deployment lands, any remaining guide change gets its own checkpoint.
+  const pendingRepo = catalog.repositories !== deployed.repositories;
+  const target = digest(
+    JSON.stringify([catalog.repositories, pendingRepo || urgent ? null : revision, urgent]),
+  );
   const state =
     old?.target === target ? old : { target, attempts: 0, next: urgent ? now : now + 15 * MINUTE };
   const persist = () => store.put(PUBLICATION_KEY, JSON.stringify(state), { expirationTtl: 86400 });

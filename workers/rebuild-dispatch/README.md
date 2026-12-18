@@ -22,6 +22,8 @@ An ordinary change must persist for two checks, giving the webhook build time to
 
 If feeds disagree or time out, the build validates the last production snapshot, preserves its verification time and sets `stale`. It intersects those pages with currently listed repositories and removes guides missing from a valid sitemap. When the sitemap is unavailable, both other feeds must agree to confirm a removal. If every feed is down, guide withdrawals cannot be detected until a source recovers. If the build has neither a verified snapshot nor complete feeds, it fails before publishing.
 
+The `PUBLICATION_CLAIM` Durable Object reserves each scheduled minute before reconciliation. Its one SQLite row holds the most recent claimed minute. A second instance or delayed delivery logs `already-claimed`. If the claim fails, the Worker skips dispatch and reports the failure. The next scheduled check can proceed. Webhooks, activity collection and uptime checks remain independent of this reservation.
+
 ### Verification
 
 Check Worker logs for `cron=publication`. The record includes the deployed revision, `ageSeconds` since verification, a stale flag and the reconciliation status. During the first parallel deployment, `awaiting-snapshot` means the site has yet to publish the artifact. A persistent 404 warrants checking the site's Deploy job. During an outage expect `deferred` for unchanged repositories. When the feeds recover, the Worker requests a refresh even if just the stale flag changed.

@@ -109,7 +109,9 @@ export async function GET() {
   destinations.push({ title: 'All documentation', kind: 'Docs', href: docsHome });
   const known = new Set(destinations.map(({ href }) => href.replace(/\/$/, '')));
   for (const data of guides) {
-    if (known.has(data.href)) continue;
+    const canonical = data.href.replace(/\/$/, '');
+    if (known.has(canonical)) continue;
+    known.add(canonical);
     const [slug] = data.id.split('/');
     const name =
       slug === 'agent-graph' ? 'Agent Graph' : slug === 'reliquary-tc' ? 'Reliquary-TC' : slug;
