@@ -19,6 +19,8 @@ import { expect, test } from 'vitest';
 
 import { readHubOverrides, toEntries, type OrganizationResponse } from '../src/loaders/github.ts';
 import { readFixture, toEntries as sanityEntries } from '../src/loaders/sanity.ts';
+import { parseGuides, projectGuides } from '../src/lib/mintlify.ts';
+import { projectTwin } from '../src/lib/twins.ts';
 
 const fixture = JSON.parse(
   readFileSync(resolve(import.meta.dirname, 'fixtures/github-org.json'), 'utf8'),
@@ -85,6 +87,70 @@ test('the manifest lists every repo, pages for the listed ones, and provenance e
     expect(tool.project).toBeTruthy();
   }
   expect(manifestSchema.parse(manifest)).toEqual(manifest);
+});
+
+test('published docs agree across manifest and twins, including a README-only project', () => {
+  const guides = parseGuides(
+    readFileSync(resolve(import.meta.dirname, 'fixtures/mintlify.txt'), 'utf8'),
+  );
+  const manifest = buildManifest(entries, build, [], guides);
+  for (const slug of ['agent-graph', 'own-the-house', 'caravanserai']) {
+    const project = entries.find((entry) => entry.slug === slug);
+    if (!project) throw new Error('Missing project fixture: ' + slug);
+    const docs = 'https://docs.the40thieves.dev/' + slug;
+    expect(manifest.projects.find((p) => p.slug === slug)?.docs).toBe(docs);
+    const twin = projectTwin(project, build, undefined, [], projectGuides(slug, guides));
+    expect(twin).toContain('- Documentation: ' + docs + '\n');
+    if (slug === 'caravanserai') expect(twin).toContain(docs + '/standalone');
+  }
+  // A nested guide does not prove the existence of a published project overview.
+  const nested = buildManifest(
+    entries,
+    build,
+    [],
+    [{ id: 'own-the-house/install', href: 'https://docs.the40thieves.dev/own-the-house/install' }],
+  );
+  expect(nested.projects.find((p) => p.slug === 'own-the-house')?.docs).toBeNull();
+});
+
+test('a repository measurement replaces the fallback and carries the exact source revision', () => {
+  const input = structuredClone(fixture);
+  const repo = input.data.organization.repositories.nodes.find(
+    (node) => node.name === 'agent-graph',
+  );
+  if (!repo?.defaultBranchRef) throw new Error('Missing Agent Graph fixture');
+  const overrides = readHubOverrides(resolve(import.meta.dirname, '../content/hub'));
+  const fallback = entries.find((entry) => entry.slug === repo.name)?.hub;
+  if (!fallback) throw new Error('Missing Agent Graph metadata');
+  const updated = {
+    ...fallback,
+    claim: { ...fallback.claim, text: 'A new verified measurement.' },
+  };
+  repo.hub = { text: JSON.stringify(updated) };
+  const project = toEntries(input, overrides, build.generatedAt).find(
+    (entry) => entry.slug === repo.name,
+  );
+  if (!project) throw new Error('Agent Graph was unexpectedly filtered');
+  const [result] = buildManifest(
+    [project],
+    build,
+    [],
+    [{ id: project.slug, href: 'https://example.org/alternative' }],
+  ).projects;
+  expect(result.docs).toBe(fallback.docs_url);
+  expect(result.source).toEqual({
+    repo: 'The-40-Thieves/agent-graph',
+    path: 'hub.json',
+    sha: repo.defaultBranchRef.target.oid,
+  });
+  const twin = projectTwin(project, build);
+  expect(twin).toContain(updated.claim.text);
+  expect(twin).not.toContain(fallback.claim.text);
+  repo.hub.text = JSON.stringify({
+    ...updated,
+    claim: { ...updated.claim, measured_on: 'invalid' },
+  });
+  expect(() => toEntries(input, overrides, build.generatedAt)).toThrow(/invalid hub.json/);
 });
 
 test('the manifest is deterministic for the same entries and build', () => {

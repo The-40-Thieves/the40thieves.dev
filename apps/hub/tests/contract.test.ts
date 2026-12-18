@@ -101,6 +101,40 @@ test('every page has a Markdown twin and JSON-LD, and the headers link each page
   expect(headers).toContain('/*.md\n  Content-Type: text/markdown; charset=utf-8');
 });
 
+test('project docs and measured claims agree across the built catalog, search and MCP documents', () => {
+  const manifest = readManifest();
+  const pages = readPages();
+  const search = JSON.parse(readFileSync(join(dist, 'search.json'), 'utf8')) as {
+    slug?: string;
+    claim?: string;
+    href: string;
+  }[];
+  const index = JSON.parse(readFileSync(join(dist, 'mcp/docs-index.json'), 'utf8')) as {
+    documents: { path: string; text: string }[];
+  };
+  for (const { slug, page, docs } of manifest.projects) {
+    if (!page) continue;
+    const path = twinPath(page);
+    const md = readFileSync(join(dist, path), 'utf8');
+    expect(index.documents.find((doc) => doc.path === path)?.text, slug).toBe(md);
+    const destination = search.find((item) => item.slug === slug);
+    expect(destination?.href, slug).toBe(page);
+    const claim = md.match(/^## Measured\n\n(.+?)\n\nSource:/ms)?.[1];
+    expect(destination?.claim, slug).toBe(claim);
+    if (search.some((item) => item.href === 'https://docs.the40thieves.dev/' + slug)) {
+      expect(docs, slug).toBeTruthy();
+    }
+    if (!docs) continue;
+    expect(
+      search.some((item) => item.href.replace(/\/$/, '') === docs.replace(/\/$/, '')),
+      slug,
+    ).toBe(true);
+    expect(md, slug).toContain('- Documentation: ' + docs + '\n');
+    const href = docs.startsWith(manifest.site + '/') ? docs.slice(manifest.site.length) : docs;
+    expect(pages.get(page), slug).toContain('href="' + href.replaceAll('&', '&amp;') + '"');
+  }
+});
+
 test('every page declares exactly the WebMCP tools its route offers, all in the manifest (P3-S4)', () => {
   // The names in a page's tools meta are what its script may
   // register, so the built HTML is the surface.

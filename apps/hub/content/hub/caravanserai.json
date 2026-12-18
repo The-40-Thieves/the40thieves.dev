@@ -8,6 +8,6 @@
   "install": {
     "shell": "git clone https://github.com/The-40-Thieves/caravanserai.git\ncd caravanserai\nbun install --frozen-lockfile --ignore-scripts\nbun run typecheck\nbun test"
   },
-  "docs_url": "https://github.com/The-40-Thieves/caravanserai/blob/main/docs/standalone.mdx",
+  "docs_url": "https://docs.the40thieves.dev/caravanserai",
   "listed": true
 }

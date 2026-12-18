@@ -123,7 +123,14 @@ export function readmeIntro(project: ProjectEntry, summary: string) {
     .slice(0, 2);
 }
 
-function projectFor(entry: ProjectEntry, build: BuildInfo): ManifestProject {
+/** Only link to published guides. Source-tree and README fallbacks are page links. */
+export function publishedDocs(entry: ProjectEntry, site: string, overview?: string): string | null {
+  return (
+    entry.hub?.docs_url ?? overview ?? (entry.hub?.docs_site ? `${site}/${entry.slug}/docs/` : null)
+  );
+}
+
+function projectFor(entry: ProjectEntry, build: BuildInfo, overview?: string): ManifestProject {
   return {
     slug: entry.slug,
     name: entry.name,
@@ -134,8 +141,7 @@ function projectFor(entry: ProjectEntry, build: BuildInfo): ManifestProject {
     page: pagePath(entry),
     release: entry.release ? releaseFor(entry.release) : null,
     install: installFor(entry),
-    docs:
-      entry.hub?.docs_url ?? (entry.hub?.docs_site ? `${build.site}/${entry.slug}/docs/` : null),
+    docs: publishedDocs(entry, build.site, overview),
     source: hubProvenance(entry, build),
   };
 }
@@ -185,7 +191,9 @@ export function buildManifest(
   entries: ProjectEntry[],
   build: BuildInfo,
   posts: ChangelogPost[] = [],
+  guides: readonly { id: string; href: string }[] = [],
 ): Manifest {
+  const overviews = new Map(guides.map(({ id, href }) => [id, href]));
   const sorted = [...entries].sort((a, b) => a.slug.localeCompare(b.slug));
   const pages = [...STATIC_PAGES, ...sorted.map(pagePath).filter((p): p is string => p !== null)];
   const manifest: Manifest = {
@@ -193,7 +201,7 @@ export function buildManifest(
     generated_at: build.generatedAt,
     commit: build.commit,
     site: build.site,
-    projects: sorted.map((entry) => projectFor(entry, build)),
+    projects: sorted.map((entry) => projectFor(entry, build, overviews.get(entry.slug))),
     pages: [...new Set(pages)].sort(),
     tools: sorted.flatMap(toolsFor),
     changelog: changelogFor(posts, build),

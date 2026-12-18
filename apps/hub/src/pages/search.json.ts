@@ -1,4 +1,5 @@
 import { getCollection } from 'astro:content';
+import { publishedDocs } from '@the40thieves/manifest';
 import { projectTasks } from '@the40thieves/manifest/project-lookup';
 import { docsHome } from '../lib/mintlify.ts';
 import { catalog, projectName, projectSummary } from '../lib/catalog.ts';
@@ -9,6 +10,7 @@ export interface Destination {
   kind: string;
   href: string;
   text?: string;
+  claim?: string;
   tasks?: string[];
   slug?: string;
   suggest?: boolean;
@@ -21,6 +23,8 @@ export async function GET() {
   );
   const posts = await getCollection('changelog');
   const projects = catalog((await getCollection('projects')).map((e) => e.data));
+  const guides = await getCollection('guides');
+  const guideUrls = new Set(guides.map(({ data }) => data.href));
   const destinations: Destination[] = [
     ...projects.map((p) => ({
       title: projectName(p),
@@ -46,6 +50,7 @@ export async function GET() {
       href: '/' + p.slug + '/',
       kind: 'Project',
       text: summaries.get(p.slug) ?? projectSummary(p),
+      ...(p.hub && { claim: p.hub.claim.text }),
     })),
     { title: 'The 40 Thieves', href: '/', kind: 'Home' },
     { title: 'All projects', href: '/projects/', kind: 'Catalog' },
@@ -70,16 +75,17 @@ export async function GET() {
       kind: data.category ?? 'Update',
       href: '/changelog/#' + data.slug,
     })),
-    ...projects.flatMap((p) =>
-      p.hub
-        ? [
-            { title: 'Install ' + p.name, href: '/' + p.slug + '/#install', kind: 'Setup' },
-            ...(p.hub.docs_url
-              ? [{ title: p.name + ' documentation', href: p.hub.docs_url, kind: 'Docs' }]
-              : []),
-          ]
-        : [],
-    ),
+    ...projects.flatMap((p) => {
+      if (!p.hub) return [];
+      const docs = publishedDocs(p, __BUILD_INFO__.site);
+      // Prefer the searchable guide summary below when the index has this URL.
+      return [
+        { title: 'Install ' + p.name, href: '/' + p.slug + '/#install', kind: 'Setup' },
+        ...(docs && !guideUrls.has(docs.replace(/\/$/, ''))
+          ? [{ title: p.name + ' documentation', href: docs, kind: 'Docs' }]
+          : []),
+      ];
+    }),
     ...designLibrary.items.map((item) => ({
       title: item.title,
       kind: 'Resource',
@@ -100,7 +106,7 @@ export async function GET() {
   }
   destinations.push({ title: 'All documentation', kind: 'Docs', href: docsHome });
   const known = new Set(destinations.map(({ href }) => href.replace(/\/$/, '')));
-  for (const { data } of await getCollection('guides')) {
+  for (const { data } of guides) {
     if (known.has(data.href)) continue;
     const [slug] = data.id.split('/');
     const name =

@@ -25,6 +25,12 @@ test('only canonical Mintlify pages from the docs host become destinations', () 
   expect(projectGuides('codecalc', pages).links).toEqual([]);
 });
 
+test('Caravanserai retains its policy reference when the docs feed is unavailable', () => {
+  expect(projectGuides('caravanserai', []).links.map((guide) => guide.href)).toEqual([
+    'https://github.com/The-40-Thieves/caravanserai/blob/main/docs/standalone.mdx',
+  ]);
+});
+
 test('CI rebuilds refresh the index while public guide links stay canonical', async () => {
   vi.stubEnv('HUB_DOCS_FIXTURE', undefined);
   vi.stubEnv('HUB_GITHUB_FIXTURE', undefined);

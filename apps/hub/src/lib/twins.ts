@@ -1,6 +1,7 @@
 import {
   HUB_REPO,
   hubProvenance,
+  publishedDocs,
   twinPath,
   WEBMCP_PATH,
   WEBMCP_TOOL_NAMES,
@@ -197,10 +198,7 @@ export function projectTwin(
   const docsSource = hub?.docs
     ? `${project.url}/tree/${project.default_branch}/${hub.docs.replace(/\/$/, '')}`
     : null;
-  const published =
-    hub?.docs_url ??
-    guides?.overview?.href ??
-    (hub?.docs_site ? `${build.site}/${project.slug}/docs/` : null);
+  const published = publishedDocs(project, build.site, guides?.overview?.href);
   const docsUrl = published ?? docsSource;
   const lines = [
     `# ${project.name}`,
