@@ -50,6 +50,8 @@ export function classifyGitHub(event: string, payload: unknown, self?: string): 
   const isSelf = self !== undefined && repository.fullName.toLowerCase() === self.toLowerCase();
   switch (event) {
     case 'release': {
+      // Community maintenance releases have no public catalog entry or download.
+      // Human edits to the community files still rebuild via the push branch.
       if (repository.fullName.toLowerCase().endsWith('/.github')) return null;
       const release = payload['release'];
       if (

@@ -19,6 +19,29 @@ const fetchedAt = '2026-11-02T20:00:00.000Z';
 
 const clone = () => structuredClone(fixture);
 
+test('community maintenance releases cannot populate software downloads', () => {
+  const raw = clone();
+  const repos = raw.data.organization.repositories.nodes;
+  const profile = repos.find((n) => n.name === '.github');
+  const release = repos.find((n) => n.name === 'codecalc')?.latestRelease;
+  if (!profile || !release) throw new Error('missing profile or release fixture');
+  profile.latestRelease = {
+    ...release,
+    releaseAssets: {
+      nodes: [
+        {
+          name: 'maintenance.zip',
+          size: 1234,
+          downloadUrl: profile.url + '/releases/download/v1/maintenance.zip',
+        },
+      ],
+    },
+  };
+  const entry = toEntries(raw, new Map(), fetchedAt).find((p) => p.slug === 'github');
+  expect(entry?.release).toBeNull();
+  expect(entry?.downloads).toEqual([]);
+});
+
 test('release packages remain visible when signatures occupy the first page of links', () => {
   const raw = clone();
   const node = raw.data.organization.repositories.nodes.find((n) => n.name === 'codecalc');

@@ -35,6 +35,7 @@ export function repositoryRevision(entries: Repository[]) {
       entries
         .map((p) => {
           const infrastructure = /\/(?:\.github|the40thieves\.dev)$/i.test(p.url);
+          // Only the community profile's administrative tags are excluded.
           // A website release is catalog content even though a push already deploys the site.
           const release = /\/\.github$/i.test(p.url) ? null : p.release;
           return [
