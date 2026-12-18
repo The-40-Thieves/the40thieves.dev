@@ -57,7 +57,51 @@ export async function readyModel(): Promise<LocalModel | null> {
   return null;
 }
 
-export async function askGuide(question: string, projects: GuideProject[], signal: AbortSignal) {
+// Match the entire request so a named project, comparison or extra constraint
+// never turns into an unfiltered client list.
+export function discoveryClient(question: string): InstallClient | null {
+  const normalized = question.trim().toLowerCase().replace(/\s+/g, ' ');
+  let end = normalized.length;
+  while (end > 0 && '?.!'.includes(normalized.charAt(end - 1))) end--;
+  const text = normalized.slice(0, end).trimEnd();
+  const rest = text.replace(
+    /^(?:please )?(?:which|what|show(?: me)?|list|find|give me)(?: all)?(?: the)? (?:projects|tools|repos|repositories) /,
+    '',
+  );
+  if (rest === text) return null;
+  const request = rest.replace(
+    /^(?:that )?(?:for|with|support|work with|run (?:in|on)|(?:are )?(?:available for|compatible with)|(?:have|offer|publish)(?: setup for)?|can i use (?:in|with)) (?:the )?/,
+    '',
+  );
+  if (request === rest) return null;
+  const client = request.replace(
+    / (?:setup|support|configuration|(?:setup|install|installation) instructions)$/,
+    '',
+  );
+  switch (client) {
+    case 'vs code':
+    case 'vscode':
+    case 'visual studio code':
+      return 'vscode';
+    case 'claude-code':
+    case 'claude code':
+      return 'claude-code';
+    case 'cursor':
+    case 'shell':
+      return client;
+    default:
+      return null;
+  }
+}
+
+export async function askGuide(
+  question: string,
+  projects: GuideProject[],
+  signal: AbortSignal,
+): Promise<Selection | null> {
+  signal.throwIfAborted();
+  const client = discoveryClient(question);
+  if (client) return { view: 'discover', client };
   const model = await readyModel();
   signal.throwIfAborted();
   if (!model) return null;

@@ -108,6 +108,61 @@ test('local model can request an approved view but cannot inject a command', asy
   await expect(dialog.getByText(/Try naming/)).toBeVisible();
   await expect(dialog).not.toContainText('bad-command');
   await expect(dialog.locator('code')).toContainText('servers');
+  // This model only returns invalid setup replies after its first result.
+  // A client list must instead come directly from the published catalog.
+  await dialog.getByLabel('Ask on this device').fill('Which tools have Cursor setup?');
+  await ask.click();
+  await expect(dialog.getByRole('button', { name: 'By client' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(dialog.getByRole('combobox', { name: 'Client' })).toHaveValue('cursor');
+  await expect(dialog.getByRole('button', { name: /View setup for reliquary/i })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /View setup for agent graph/i })).toHaveCount(0);
+});
+
+test('a slow local model leaves manual controls usable and stops on dismissal or timeout', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    let aborted = 0;
+    Object.defineProperty(window, 'LanguageModel', {
+      configurable: true,
+      value: {
+        availability: () => Promise.resolve('available'),
+        create: ({ signal }: { signal: AbortSignal }) =>
+          new Promise<never>((_, reject) => {
+            signal.addEventListener(
+              'abort',
+              () => {
+                document.documentElement.dataset.aborted = String(++aborted);
+                reject(new Error('cancelled'));
+              },
+              { once: true },
+            );
+          }),
+      },
+    });
+  });
+  await page.goto('/projects/#guide');
+  const dialog = page.getByRole('dialog', { name: 'Project guide' });
+  const ask = dialog.getByRole('button', { name: 'Ask', exact: true });
+  await dialog.getByLabel('Ask on this device').fill('Set up Reliquary-TC for Cursor');
+  await ask.click();
+  await page.clock.fastForward(15_000);
+  await expect(dialog.getByText('Thinking…')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Compare' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-aborted', '1');
+  await ask.click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('html')).toHaveAttribute('data-aborted', '2');
+  await page.locator('#guide-open').click();
+  await ask.click();
+  await page.clock.fastForward(31_000);
+  await expect(page.locator('html')).toHaveAttribute('data-aborted', '3');
+  await expect(dialog.getByText(/Local assistance timed out/)).toBeVisible();
+  await expect(ask).toBeEnabled();
 });
 
 test('a guide that fails to load says so and keeps the cause in the console', async ({ page }) => {

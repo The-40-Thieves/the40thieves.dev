@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { askGuide, readSelection, readyModel } from '../src/lib/guide.ts';
+import { askGuide, discoveryClient, readSelection, readyModel } from '../src/lib/guide.ts';
 
 const projects = ['agent-graph', 'caravanserai'].map((slug) => ({
   slug,
@@ -11,6 +11,46 @@ const projects = ['agent-graph', 'caravanserai'].map((slug) => ({
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+test.each([
+  ['Which projects have VS Code setup?', 'vscode'],
+  ['Which projects work with vscode setup instructions?', 'vscode'],
+  ['Which projects are available for the vscode?', 'vscode'],
+  ['Show me tools compatible with the Cursor installation instructions', 'cursor'],
+  ['List all projects for vscode', 'vscode'],
+  ['What tools work with Visual Studio Code?', 'vscode'],
+  ['Which tools have Cursor setup?', 'cursor'],
+  ['  SHOW  ME all the repos that support Cursor! ', 'cursor'],
+  ['Find repositories with Claude Code configuration', 'claude-code'],
+  ['Which tools can I use with claude-code?', 'claude-code'],
+  ['Please list tools for shell', 'shell'],
+])('answers %s directly without consulting the model', async (question, client) => {
+  const availability = vi.fn();
+  vi.stubGlobal('window', { LanguageModel: { availability } });
+  const signal = new AbortController().signal;
+  expect(await askGuide(question, projects, signal)).toEqual({ view: 'discover', client });
+  expect(availability).not.toHaveBeenCalled();
+});
+
+test('strips trailing punctuation only, even outside the form length limit', () => {
+  const punctuation = '?!'.repeat(10000);
+  expect(discoveryClient('List tools for Cursor' + punctuation)).toBe('cursor');
+  expect(discoveryClient('List tools for Cursor' + punctuation + ' and shell')).toBeNull();
+});
+
+test('leaves named, ambiguous and qualified requests for the model', () => {
+  for (const query of [
+    'Show Reliquary-TC setup for Cursor',
+    'Compare Agent Graph and Caravanserai for shell',
+    'Which projects have VS Code and Cursor setup?',
+    'Which projects are available for the VS Code setup with no dependencies?',
+    'List all tools for Cursor with an MIT license',
+    'Which projects do not support Cursor?',
+    'List projects for unknown',
+    'What is the weather in Cursor?',
+  ])
+    expect(discoveryClient(query)).toBeNull();
 });
 
 test('only listed distinct projects and known clients can select a view', () => {
