@@ -20,6 +20,8 @@ jobs:
     if: github.repository == 'The-40-Thieves/the40thieves.dev'
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    outputs:
+      probe: ${{ steps.probe.outcome }}
     steps:
       - name: Manual notification test
         if: github.event_name == 'workflow_dispatch' && inputs.test_notification
@@ -38,13 +40,16 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - run: node scripts/check-uptime.ts
+      - id: probe
+        run: node scripts/check-uptime.ts
 
   integration:
     name: Check the GitHub directory and recent deployment
     if: github.repository == 'The-40-Thieves/the40thieves.dev' && inputs.test_notification != true
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    outputs:
+      probe: ${{ steps.probe.outcome }}
     permissions:
       actions: read
       contents: read
@@ -63,6 +68,70 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - run: node scripts/check-integration.ts
+      - id: probe
+        run: node scripts/check-integration.ts
         env:
           GH_TOKEN: ${{ github.token }}
+
+  fallback:
+    name: Check public endpoints without checkout
+    needs: [uptime, integration]
+    if: >-
+      ${{ !cancelled() && github.repository == 'The-40-Thieves/the40thieves.dev' &&
+      inputs.test_notification != true &&
+      (needs.uptime.result == 'failure' || needs.integration.result == 'failure') }}
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # Use only runner tools. Downloading an action can fail before the first step.
+      - name: Report independent observations and preserve the original failure
+        env:
+          UPTIME_PROBE: ${{ needs.uptime.outputs.probe }}
+          INTEGRATION_PROBE: ${{ needs.integration.outputs.probe }}
+        shell: bash
+        run: |
+          echo "Primary probe steps (blank or skipped means no result)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Site $UPTIME_PROBE" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Integration $INTEGRATION_PROBE" >> "$GITHUB_STEP_SUMMARY"
+          node --input-type=module <<'JS' | tee -a "$GITHUB_STEP_SUMMARY"
+          import { setTimeout as sleep } from 'node:timers/promises';
+          const site = 'https://the40thieves.dev/';
+          const probes = [
+            [site, text => /<main[\s>]/i.test(text)],
+            ['https://docs.the40thieves.dev/reliquary-tc', text => /<html[\s>]/i.test(text)],
+            [site + 'healthz', text => JSON.parse(text)?.status === 'ok'],
+            [site + 'mcp/healthz', text => JSON.parse(text)?.ok === true],
+            ['https://hooks.the40thieves.dev/healthz', text => JSON.parse(text)?.ok === true],
+            ['https://relay.the40thieves.dev/v1/healthz', text => {
+              const relay = JSON.parse(text);
+              return relay.ok === true && relay.configured === true && relay.paused === false;
+            }],
+            [site + 'activity.json', text => {
+              const { rows, at } = JSON.parse(text);
+              const age = Date.now() - Date.parse(at);
+              return Array.isArray(rows) && rows.length > 0 && age >= -60000 && age < 900000;
+            }],
+          ];
+          async function check(url, valid) {
+            try {
+              const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(10000) });
+              if (res.status !== 200) {
+                await res.body?.cancel();
+                return 'HTTP ' + res.status;
+              }
+              return valid(await res.text()) ? null : 'unexpected response';
+            } catch {
+              return 'request or parsing failed';
+            }
+          }
+          await Promise.all(probes.map(async ([url, valid]) => {
+            let error = await check(url, valid);
+            if (error) {
+              await sleep(5000);
+              error = await check(url, valid);
+            }
+            console.log('- ' + url + ' — ' + (error ?? 'OK'));
+            if (error) process.exitCode = 1;
+          }));
+          JS

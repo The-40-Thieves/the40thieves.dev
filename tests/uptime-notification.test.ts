@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+
+import { prepareNotification } from '../scripts/uptime-notification.ts';
+
+const now = Date.parse('2026-12-18T20:30:00Z');
+const failure = {
+  id: 1,
+  event: 'repository_dispatch',
+  head_branch: 'main',
+  created_at: '2026-12-18T20:07:00Z',
+  conclusion: 'failure',
+};
+const success = { ...failure, id: 2, created_at: '2026-12-18T20:22:00Z', conclusion: 'success' };
+const pending = { ...success, conclusion: null };
+
+describe('offline uptime notifications', () => {
+  it('ignores manual tests and other branches, even when newer', () => {
+    const runs = [
+      failure,
+      { ...success, event: 'workflow_dispatch' },
+      { ...success, head_branch: 'other' },
+    ];
+    expect(prepareNotification(runs, now, null)?.url).toMatch(/actions\/runs\/1$/);
+    expect(prepareNotification([failure, pending], now, 'failed')).toBeNull();
+  });
+  it('deduplicates a continuing incident and prepares recovery only on success', () => {
+    expect(prepareNotification([failure], now, null)?.incident).toBe('failed');
+    expect(prepareNotification([pending], now, 'failed')).toBeNull();
+    expect(prepareNotification([failure, success], now, 'failed')?.incident).toBeNull();
+    expect(prepareNotification([success, failure], now, null)).toBeNull();
+  });
+  it('flags missing or stalled checks without treating them as site outages', () => {
+    const later = Date.parse(failure.created_at) + 45 * 60000;
+    expect(prepareNotification([], now, null)?.incident).toBe('overdue');
+    expect(prepareNotification([failure, pending], later, null)?.incident).toBe('overdue');
+    expect(prepareNotification([failure], later, 'overdue')).toBeNull();
+    expect(prepareNotification([pending], later + 900000, null)?.incident).toBe('overdue');
+    expect(prepareNotification([success], now, 'overdue')?.incident).toBeNull();
+  });
+  it('rejects malformed history', () => {
+    expect(() => prepareNotification([{ ...success, created_at: 'invalid' }], now, null)).toThrow();
+  });
+});
