@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { InstallClient } from '@the40thieves/schemas';
-import { askGuide, readyModel, type GuideProject, type Selection } from '../lib/guide.ts';
+import {
+  askGuide,
+  catalogSelection,
+  prepareGuide,
+  readyModel,
+  type GuideProject,
+  type Selection,
+} from '../lib/guide.ts';
 import { projectGlyph } from '../lib/project-glyph.ts';
 import { names, Snippet } from './InstallTabs.tsx';
 import '../styles/project-guide.css';
@@ -72,11 +79,39 @@ function ProjectGuideView({ projects, dialog }: Props) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const pending = useRef<AbortController | null>(null);
+  const warming = useRef<{
+    controller: AbortController;
+    prepared: ReturnType<typeof prepareGuide>;
+    timer: number;
+  } | null>(null);
   const results = useRef<HTMLDivElement>(null);
   const client = choice.view === 'compare' ? lastClient : choice.client;
   const available = projects.filter((p) => p.install[client]);
 
+  function discardWarmup() {
+    if (!warming.current) return;
+    window.clearTimeout(warming.current.timer);
+    warming.current.controller.abort();
+    warming.current = null;
+  }
+
+  function prepare(question: string) {
+    if (pending.current) return;
+    if (!question.trim() || catalogSelection(question, projects)) {
+      discardWarmup();
+      return;
+    }
+    if (warming.current) return;
+    const controller = new AbortController();
+    warming.current = {
+      controller,
+      prepared: prepareGuide(projects, controller.signal).catch(() => null),
+      timer: window.setTimeout(discardWarmup, 30_000),
+    };
+  }
+
   function cancel() {
+    discardWarmup();
     pending.current?.abort();
     pending.current = null;
     setBusy(false);
@@ -90,6 +125,7 @@ function ProjectGuideView({ projects, dialog }: Props) {
     dialog.addEventListener('close', cancel);
     return () => {
       dialog.removeEventListener('close', cancel);
+      discardWarmup();
       pending.current?.abort();
     };
   }, [dialog]);
@@ -103,8 +139,13 @@ function ProjectGuideView({ projects, dialog }: Props) {
   }
 
   async function ask(question: string) {
+    const warm = warming.current;
+    if (warm) {
+      window.clearTimeout(warm.timer);
+      warming.current = null;
+    }
     cancel();
-    const controller = new AbortController();
+    const controller = warm?.controller ?? new AbortController();
     pending.current = controller;
     setBusy(true);
     const timeout = window.setTimeout(() => {
@@ -113,7 +154,7 @@ function ProjectGuideView({ projects, dialog }: Props) {
       setMessage('Local assistance timed out. Use the controls below.');
     }, 30_000); // Loading a cold on-device model can take over 12 seconds.
     try {
-      const next = await askGuide(question, projects, controller.signal);
+      const next = await askGuide(question, projects, controller.signal, warm?.prepared);
       if (controller.signal.aborted) return;
       if (next) show(next, true);
       else setMessage('Try naming a project and client, or use the controls below.');
@@ -149,6 +190,9 @@ function ProjectGuideView({ projects, dialog }: Props) {
             Ask on this device
             <input
               name="question"
+              onChange={(event) => {
+                prepare(event.currentTarget.value);
+              }}
               type="text"
               maxLength={240}
               autoComplete="off"

@@ -121,6 +121,57 @@ test('local model can request an approved view but cannot inject a command', asy
   await expect(dialog.getByRole('button', { name: /View setup for agent graph/i })).toHaveCount(0);
 });
 
+test('only typing starts preparation, with one session and no inference before Ask', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    let created = 0;
+    let destroyed = 0;
+    Object.defineProperty(window, 'LanguageModel', {
+      configurable: true,
+      value: {
+        availability: () => Promise.resolve('available'),
+        create: () => {
+          const log = document.documentElement.dataset;
+          log.created = String(++created);
+          return Promise.resolve({
+            prompt: () => {
+              log.prompted = 'yes';
+              return Promise.resolve('{"view":"discover","slugs":[],"client":"cursor"}');
+            },
+            destroy: () => {
+              log.destroyed = String(++destroyed);
+            },
+          });
+        },
+      },
+    });
+  });
+  await page.goto('/projects/#guide');
+  const html = page.locator('html');
+  const input = page.getByLabel('Ask on this device');
+  await input.focus();
+  await expect(html).not.toHaveAttribute('data-created');
+  await input.pressSequentially('I need help');
+  await expect(html).toHaveAttribute('data-created', '1');
+  await expect(html).not.toHaveAttribute('data-prompted');
+  await page.clock.fastForward(31_000);
+  await expect(html).toHaveAttribute('data-destroyed', '1');
+  await input.fill('Which client is best?');
+  await expect(html).toHaveAttribute('data-created', '2');
+  await input.fill('Show Reliquary-TC setup for Cursor');
+  await expect(html).toHaveAttribute('data-destroyed', '2');
+  await input.press('Enter');
+  await expect(page.locator('#guide code')).toBeVisible();
+  await expect(html).not.toHaveAttribute('data-prompted');
+  await input.fill('I need a client');
+  await input.press('Enter');
+  await expect(html).toHaveAttribute('data-prompted', 'yes');
+  await expect(html).toHaveAttribute('data-destroyed', '3');
+  await expect(html).toHaveAttribute('data-created', '3');
+});
+
 test('a slow local model leaves manual controls usable and stops on dismissal or timeout', async ({
   page,
 }) => {
@@ -148,7 +199,9 @@ test('a slow local model leaves manual controls usable and stops on dismissal or
   await page.goto('/projects/#guide');
   const dialog = page.getByRole('dialog', { name: 'Project guide' });
   const ask = dialog.getByRole('button', { name: 'Ask', exact: true });
-  await dialog.getByLabel('Ask on this device').fill('Set up Reliquary-TC for Cursor');
+  await dialog
+    .getByLabel('Ask on this device')
+    .fill('I need help configuring Reliquary-TC in Cursor');
   await ask.click();
   await page.clock.fastForward(15_000);
   await expect(dialog.getByText('Thinking…')).toBeVisible();

@@ -1,6 +1,34 @@
 import { expect, test } from 'vitest';
 
-import { canonicalHref } from '../scripts/lib/canonical.ts';
+import { blocksGoogle, canonicalHref } from '../scripts/lib/canonical.ts';
+
+test('only active Google and global directives block indexing', () => {
+  const block = '<meta name=robots content="noindex,follow">';
+  expect(blocksGoogle("<div title='" + block + "'></div>", null)).toBe(false);
+  expect(blocksGoogle('<div title="<!-- <script>"></div>' + block, null)).toBe(true);
+  expect(blocksGoogle('<meta name="robots"content="otherbot: noindex">', null)).toBe(false);
+  expect(blocksGoogle('<meta name="robots"content="none">', null)).toBe(true);
+  expect(
+    canonicalHref(
+      '<div data-hint="<link rel=canonical href=/fake>"><link rel="canonical"href="/real">',
+    ),
+  ).toBe('/real');
+  expect(blocksGoogle('<template><template></template>' + block + '</template>', null)).toBe(false);
+  expect(blocksGoogle('<template>' + block + '</template>' + block, null)).toBe(true);
+  expect(blocksGoogle('<meta name=robots content=noindex "junk">', null)).toBe(true);
+  expect(canonicalHref('<link rel=canonical href=/correct "junk">')).toBe('/correct');
+  expect(blocksGoogle(block, null)).toBe(true);
+  expect(blocksGoogle('<!--' + block + '--><script>' + block + '</script>', 'bingbot: none')).toBe(
+    false,
+  );
+  expect(blocksGoogle('<meta name=robots content=nofollow>', 'max-snippet:0, noindex')).toBe(true);
+  expect(blocksGoogle('<meta name=googlebot-news content=none>', 'noindexifembedded')).toBe(false);
+  expect(blocksGoogle('', 'bingbot: nofollow, noindex')).toBe(false);
+  expect(blocksGoogle('', 'bingbot: nofollow, max-snippet:0, none, googlebot: index')).toBe(false);
+  expect(blocksGoogle('', 'bingbot: noindex, Googlebot: follow, noindex')).toBe(true);
+  expect(blocksGoogle('', 'max-image-preview: none, follow')).toBe(false);
+  expect(blocksGoogle('', 'bingbot: index, *: none')).toBe(true);
+});
 
 test('finds the complete canonical link in either attribute order', () => {
   expect(canonicalHref('<link rel="stylesheet" href="/a"><link rel="canonical" href="/b">')).toBe(

@@ -9,7 +9,7 @@ export const HUB_MCP_TOOLS: readonly ManifestMcpTool[] = [
   {
     name: 'search_projects',
     description:
-      'Search the listed projects of The 40 Thieves by name, tagline and description. Returns slugs to use with the other tools.',
+      'Search the listed projects of The 40 Thieves by name, slug, task, tagline and description. Returns slugs to use with the other tools.',
     read_only: true,
   },
   {

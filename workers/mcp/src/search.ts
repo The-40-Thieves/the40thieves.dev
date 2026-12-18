@@ -1,4 +1,5 @@
 import type { LoadedDocsIndex } from '@the40thieves/manifest';
+import { projectMatch } from '@the40thieves/manifest/project-lookup';
 import type { Manifest } from '@the40thieves/schemas';
 
 /** Lower-cased alphanumeric tokens of a query, de-duplicated, in query order. */
@@ -22,7 +23,7 @@ export interface ProjectHit {
   score: number;
 }
 
-/** Listed projects scored by token hits: name counts 3, tagline 2, description 1. */
+/** Boost whole names and task phrases above loose matches in the project copy. */
 export function searchProjects(manifest: Manifest, query: string): ProjectHit[] {
   const terms = tokens(query);
   const hits: ProjectHit[] = [];
@@ -31,7 +32,7 @@ export function searchProjects(manifest: Manifest, query: string): ProjectHit[] 
     const name = project.name.toLowerCase();
     const tagline = project.tagline.toLowerCase();
     const description = (project.description ?? '').toLowerCase();
-    let score = 0;
+    let score = projectMatch(query, project) * (6 * terms.length + 1);
     for (const term of terms) {
       if (name.includes(term)) score += 3;
       if (tagline.includes(term)) score += 2;

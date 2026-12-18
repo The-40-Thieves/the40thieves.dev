@@ -4,6 +4,7 @@ import {
   checkIntegration,
   checkPages,
   checkSitemaps,
+  loadActivity,
   trialWarnings,
 } from '../scripts/check-integration.ts';
 import { decodeTrialToken, TRIAL_ENTRIES } from '../apps/hub/src/lib/origin-trials.ts';
@@ -47,10 +48,12 @@ test('a page that fails to load is reported without hiding later pages', async (
   const load = async (url: string) => {
     if (url.endsWith('/broken/')) throw new Error('/broken/ HTTP 500');
     return Promise.resolve(
-      '<link rel="canonical" href="' +
-        url +
-        '">' +
-        (url.endsWith('/good/') ? 'href="' + repo + '"' : ''),
+      new Response(
+        '<link rel="canonical" href="' +
+          url +
+          '">' +
+          (url.endsWith('/good/') ? 'href="' + repo + '"' : ''),
+      ),
     );
   };
   expect(await checkPages(pages, load)).toEqual([
@@ -62,9 +65,61 @@ test('a page that fails to load is reported without hiding later pages', async (
 test('a source link cannot hide a canonical pointing to another project', async () => {
   const html =
     '<link rel="canonical" href="https://the40thieves.dev/other/"><a href="' + repo + '">';
-  expect(await checkPages([project], () => Promise.resolve(html))).toEqual([
-    'Incorrect canonical on agent-graph',
+  expect(
+    await checkPages([project], (url) =>
+      Promise.resolve(
+        new Response(
+          url.endsWith('/agent-graph/') ? html : '<link rel=canonical href="' + url + '">',
+        ),
+      ),
+    ),
+  ).toEqual(['Incorrect canonical on agent-graph']);
+});
+
+test('checks home, directory and project indexing across HTML and edge headers', async () => {
+  const errors = await checkPages([project], (url) =>
+    Promise.resolve(
+      new Response(
+        '<link rel=canonical href="' +
+          url +
+          '"><a href="' +
+          repo +
+          '">' +
+          (url.endsWith('/projects/') ? '<META content="nofollow, NOINDEX" name=Googlebot>' : ''),
+        {
+          headers: {
+            'X-Robots-Tag': url.endsWith('/agent-graph/') ? 'googlebot: none' : 'bingbot: noindex',
+          },
+        },
+      ),
+    ),
+  );
+  expect(errors).toEqual([
+    'Google indexing blocked on projects',
+    'Google indexing blocked on agent-graph',
   ]);
+});
+
+test('missing or malformed activity leaves the other checks running without one error per project', async () => {
+  const failure = await loadActivity(() => Promise.reject(new Error('/activity.json HTTP 204')));
+  expect(failure.errors[0]).toContain('HTTP 204');
+  expect(checkIntegration([project], '', '', failure.activity, 0)).toEqual([
+    'Profile missing agent-graph',
+    'Missing release for agent-graph',
+  ]);
+  for (const rows of [[], [null], [{}]]) {
+    const invalid = await loadActivity(() => Promise.resolve(Response.json({ ...activity, rows })));
+    expect(invalid.activity).toBeNull();
+    expect(invalid.errors[0]).toContain('Invalid activity snapshot');
+  }
+  for (const ttl of [0, 60, 61]) {
+    const stats = await loadActivity(() =>
+      Promise.resolve(
+        Response.json(activity, { headers: { 'cache-control': 'public, max-age=' + String(ttl) } }),
+      ),
+    );
+    expect(stats.errors).toHaveLength(ttl > 60 ? 1 : 0);
+  }
 });
 
 test('checks both submitted sitemaps against the public directory', async () => {

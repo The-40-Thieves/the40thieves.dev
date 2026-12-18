@@ -261,6 +261,9 @@ test('task words find projects and preserve exact library names', async ({ page 
   await expect(input).toBeFocused();
   for (const [term, title] of [
     ['file history', 'Agent Graph'],
+    ['literature search', 'Alexandria MCP'],
+    ['solve equations', 'Codecalc'],
+    ['agent-graph', 'Agent Graph'],
     ['share notes', 'Reliquary-TC'],
     ['vault', 'Reliquary-TC'],
     ['Vaul', 'Vaul'],

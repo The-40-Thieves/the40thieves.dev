@@ -246,7 +246,7 @@
     "tools": [
       {
         "name": "search_projects",
-        "description": "Search the listed projects of The 40 Thieves by name, tagline and description. Returns slugs to use with the other tools.",
+        "description": "Search the listed projects of The 40 Thieves by name, slug, task, tagline and description. Returns slugs to use with the other tools.",
         "read_only": true
       },
       {

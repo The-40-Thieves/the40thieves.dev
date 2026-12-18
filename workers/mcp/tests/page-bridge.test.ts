@@ -36,7 +36,7 @@ beforeEach(() => {
 test('a page tools/call answers one JSON body with the tool result', async () => {
   const response = await send('tools/call', {
     name: 'search_projects',
-    arguments: { query: 'codecalc' },
+    arguments: { query: 'solve equations' },
   });
   expect(response.status).toBe(200);
   expect(response.headers.get('content-type')).toContain('application/json');
@@ -44,7 +44,7 @@ test('a page tools/call answers one JSON body with the tool result', async () =>
   expect(reply.error).toBeUndefined();
   expect(reply.result?.isError).not.toBe(true);
   const text = reply.result?.content?.find((block) => block.type === 'text')?.text ?? '';
-  expect(JSON.parse(text)).toHaveProperty('results');
+  expect(JSON.parse(text)).toHaveProperty('results.0.slug', 'codecalc');
 });
 
 test('a page tools/call for an unknown slug is an isError result, not a transport error', async () => {

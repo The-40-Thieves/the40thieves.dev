@@ -2,7 +2,9 @@
 
 ## GitHub integration
 
-The Cloudflare timer also triggers the integration checks for the [hub sitemap index](https://the40thieves.dev/sitemap-index.xml), its generated sitemap and the [docs sitemap](https://docs.the40thieves.dev/sitemap.xml). The monitor checks the homepage, Projects directory, every listed project's sitemap URL and canonical link, and the Reliquary docs landing page. Search Console reports indexing separately.
+The Cloudflare timer also triggers the integration checks for the [hub sitemap index](https://the40thieves.dev/sitemap-index.xml), its generated sitemap and the [docs sitemap](https://docs.the40thieves.dev/sitemap.xml). The monitor verifies sitemap coverage for the homepage, Projects directory, each listed project and the Reliquary docs landing page. On the hub pages it checks canonical links and looks for Google indexing blocks in robots and Googlebot meta tags and X-Robots-Tag headers. Search Console reports actual indexing separately.
+
+The integration check also verifies that the public activity feed has repository rows and a browser cache lifetime of at most 60 seconds. A failed activity request, including HTTP 204, leaves the profile, release, page, sitemap and deployment checks running.
 
 The same job annotates runs starting seven days before a committed WebMCP token expires. Check the [Edge](https://developer.microsoft.com/microsoft-edge/origin-trials) and [Chrome](https://developer.chrome.com/origintrials/) registrations for `https://the40thieves.dev`. Replace only the affected public token in `security/origin-trials.json`, update the pinned expiry in `apps/hub/tests/origin-trials.test.ts` and verify the deployed meta tag after release. These warnings do not trigger an outage or send email.
 
