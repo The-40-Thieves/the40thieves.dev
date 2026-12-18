@@ -45,6 +45,21 @@ test('only listed distinct projects and known clients can select a view', () => 
   }
 });
 
+test('blank clients use the shell default without accepting omitted or unknown clients', () => {
+  const setup = { view: 'setup', slugs: ['agent-graph'] };
+  expect(readSelection({ ...setup, client: '' }, projects)).toEqual({
+    view: 'setup',
+    project: projects[0],
+    client: 'shell',
+  });
+  expect(readSelection({ view: 'discover', slugs: [], client: '' }, projects)).toEqual({
+    view: 'discover',
+    client: 'shell',
+  });
+  expect(readSelection(setup, projects)).toBeNull();
+  expect(readSelection({ ...setup, client: 'invalid' }, projects)).toBeNull();
+});
+
 test('an unavailable model never initiates a model download', async () => {
   const create = vi.fn();
   vi.stubGlobal('window', {

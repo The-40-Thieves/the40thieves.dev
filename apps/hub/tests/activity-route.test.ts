@@ -29,6 +29,8 @@ test.each([at(900000), at(-61000), 'invalid'])(
   },
 );
 test('empty snapshots and upstream failures keep build-time content', async () => {
+  expect((await proxy(null)).status).toBe(204);
+  expect((await proxy({ at: at(0), rows: 'invalid' })).status).toBe(204);
   expect((await proxy({ at: at(0), rows: [] })).status).toBe(204);
   expect((await proxy({}, 503)).status).toBe(204);
 });

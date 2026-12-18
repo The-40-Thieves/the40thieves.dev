@@ -18,7 +18,10 @@ export type Selection =
 export function readSelection(raw: unknown, projects: GuideProject[]): Selection | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const value = raw as Record<string, unknown>;
-  const { view, slugs, client } = value;
+  const { view, slugs } = value;
+  // The constrained response always includes a client. An empty string
+  // selects the same default as opening the guide manually.
+  const client = value.client === '' && view !== 'compare' ? 'shell' : value.client;
   if (Object.keys(value).length !== 3 || !Array.isArray(slugs)) return null;
   const find = (slug: unknown) => projects.find((p) => p.slug === slug);
   if (view === 'compare' && slugs.length === 2 && client === '') {
