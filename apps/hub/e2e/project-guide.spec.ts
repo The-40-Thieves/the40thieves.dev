@@ -90,3 +90,13 @@ test('local model can request an approved view but cannot inject a command', asy
   await expect(dialog).not.toContainText('bad-command');
   await expect(dialog.locator('code')).toContainText('servers');
 });
+
+test('a guide that fails to load says so and keeps the cause in the console', async ({ page }) => {
+  const logged: string[] = [];
+  page.on('console', (message) => logged.push(message.text()));
+  await page.route('**/_astro/ProjectGuideView*', (route) => route.abort());
+  await page.goto('/projects/');
+  await page.locator('#guide-open').click();
+  await expect(page.locator('#guide-body')).toContainText('Could not load the guide');
+  expect(logged.join('\n')).toMatch(/The project guide could not load\. .*ProjectGuideView/s);
+});

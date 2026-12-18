@@ -54,7 +54,9 @@ const catalog: GuideProject[] = Astro.props.projects.map((p) => ({
       const { mountGuide } = await import('./ProjectGuideView.tsx');
       mountGuide(guide, host, JSON.parse(host.dataset.catalog!));
       mounted = true;
-    } catch {
+    } catch (error) {
+      // The message below reads as a network failure. Keep the cause for a rendering fault.
+      console.debug('The project guide could not load.', error);
       host.textContent =
         'Could not load the guide. Close it to browse all repositories or open it again to retry.';
     } finally {
