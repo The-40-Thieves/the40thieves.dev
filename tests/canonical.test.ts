@@ -10,6 +10,11 @@ test('only active Google and global directives block indexing', () => {
   );
   expect(blocksGoogle('<meta name=robots content=nofollow>', 'max-snippet:0, noindex')).toBe(true);
   expect(blocksGoogle('<meta name=googlebot-news content=none>', 'noindexifembedded')).toBe(false);
+  expect(blocksGoogle('', 'bingbot: nofollow, noindex')).toBe(false);
+  expect(blocksGoogle('', 'bingbot: nofollow, max-snippet:0, none, googlebot: index')).toBe(false);
+  expect(blocksGoogle('', 'bingbot: noindex, Googlebot: follow, noindex')).toBe(true);
+  expect(blocksGoogle('', 'max-image-preview: none, follow')).toBe(false);
+  expect(blocksGoogle('', 'bingbot: index, *: none')).toBe(true);
 });
 
 test('finds the complete canonical link in either attribute order', () => {

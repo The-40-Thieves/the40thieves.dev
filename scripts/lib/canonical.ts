@@ -47,9 +47,20 @@ export function blocksGoogle(html: string, header: string | null) {
     )
       return true;
   }
+  let applies = true;
   for (const part of header?.split(',') ?? []) {
-    const directive = part.trim().replace(/^(?:googlebot|\*)\s*:\s*/i, '');
-    if (!/^[\w-]+\s*:/.test(directive) && blocked(directive)) return true;
+    let directive = part.trim();
+    const prefix = /^([\w*-]+)\s*:\s*/.exec(directive);
+    // A crawler scopes the following list. Value-bearing rules don't change that scope.
+    if (prefix?.[1]) {
+      if (
+        /^(?:max-snippet|max-image-preview|max-video-preview|unavailable_after)$/i.test(prefix[1])
+      )
+        continue;
+      applies = /^(?:googlebot|\*)$/i.test(prefix[1]);
+      directive = directive.slice(prefix[0].length);
+    }
+    if (applies && blocked(directive)) return true;
   }
   return false;
 }
