@@ -111,7 +111,7 @@ function ProjectGuideView({ projects, dialog }: Props) {
       if (pending.current !== controller) return;
       cancel();
       setMessage('Local assistance timed out. Use the controls below.');
-    }, 12000);
+    }, 30_000); // Loading a cold on-device model can take over 12 seconds.
     try {
       const next = await askGuide(question, projects, controller.signal);
       if (controller.signal.aborted) return;

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { askGuide, readSelection, readyModel } from '../src/lib/guide.ts';
+import { askGuide, discoveryClient, readSelection, readyModel } from '../src/lib/guide.ts';
 
 const projects = ['agent-graph', 'caravanserai'].map((slug) => ({
   slug,
@@ -11,6 +11,36 @@ const projects = ['agent-graph', 'caravanserai'].map((slug) => ({
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+test.each([
+  ['Which projects have VS Code setup?', 'vscode'],
+  ['List all projects for vscode', 'vscode'],
+  ['What tools work with Visual Studio Code?', 'vscode'],
+  ['Which tools have Cursor setup?', 'cursor'],
+  ['  SHOW  ME all the repos that support Cursor! ', 'cursor'],
+  ['Find repositories with Claude Code configuration', 'claude-code'],
+  ['Which tools can I use with claude-code?', 'claude-code'],
+  ['Please list tools for shell', 'shell'],
+])('answers %s directly without consulting the model', async (question, client) => {
+  const availability = vi.fn();
+  vi.stubGlobal('window', { LanguageModel: { availability } });
+  const signal = new AbortController().signal;
+  expect(await askGuide(question, projects, signal)).toEqual({ view: 'discover', client });
+  expect(availability).not.toHaveBeenCalled();
+});
+
+test('leaves named, ambiguous and qualified requests for the model', () => {
+  for (const query of [
+    'Show Reliquary-TC setup for Cursor',
+    'Compare Agent Graph and Caravanserai for shell',
+    'Which projects have VS Code and Cursor setup?',
+    'List all tools for Cursor with an MIT license',
+    'Which projects do not support Cursor?',
+    'List projects for unknown',
+    'What is the weather in Cursor?',
+  ])
+    expect(discoveryClient(query)).toBeNull();
 });
 
 test('only listed distinct projects and known clients can select a view', () => {
