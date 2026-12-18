@@ -31,7 +31,7 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
     (await getCollection('showcases')).map(({ data }) => [data.slug, data]),
   );
   const guides = (await getCollection('guides')).map((e) => e.data);
-  const manifest = buildManifest(entries, build, posts);
+  const manifest = buildManifest(entries, build, posts, guides);
   const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
   const listed = new Set(entries.filter((entry) => entry.listed).map((entry) => entry.slug));
   const spotlight =

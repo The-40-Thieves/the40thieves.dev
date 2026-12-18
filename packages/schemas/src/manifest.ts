@@ -49,7 +49,7 @@ export const manifestProjectSchema = z
       .nullable(),
     release: manifestReleaseSchema.nullable(),
     install: manifestInstallSchema,
-    /** The docs site on the hub (`https://the40thieves.dev/<slug>/docs/`), or null. */
+    /** Published documentation URL, or null when no overview is available. */
     docs: z.url().nullable(),
     source: provenanceSchema,
   })

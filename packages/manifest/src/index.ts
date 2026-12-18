@@ -7,6 +7,7 @@ export {
   ORG,
   pagePath,
   projectSummary,
+  publishedDocs,
   readmeIntro,
   STATIC_PAGES,
   truncateBytes,

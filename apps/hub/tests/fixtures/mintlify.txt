@@ -1,3 +1,7 @@
+- [Agent Graph](https://docs.the40thieves.dev/agent-graph/index.md)
+- [Own the House](https://docs.the40thieves.dev/own-the-house/index.md)
+- [Caravanserai](https://docs.the40thieves.dev/caravanserai/index.md)
+- [Standalone policy](https://docs.the40thieves.dev/caravanserai/standalone.md)
 - [reliquary-tc](https://docs.the40thieves.dev/reliquary-tc/index.md): A turbocharged Model Context Protocol server for Obsidian.
 - [Installation](https://docs.the40thieves.dev/reliquary-tc/getting-started/install.md): Install the reliquary-tc MCP server via npm, a standalone binary, a one-click .mcpb bundle, or Docker.
 - [Tool Catalog](https://docs.the40thieves.dev/reliquary-tc/tools/tool-catalog.md): The complete, generated list of every MCP tool reliquary-tc exposes — name, access, scopes, and description.

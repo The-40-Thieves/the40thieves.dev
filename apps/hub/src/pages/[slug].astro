@@ -9,7 +9,7 @@ import {
   readmeIntro,
 } from '../lib/catalog.ts';
 import DecisionTrail from '../components/DecisionTrail.astro';
-import { hubProvenance } from '@the40thieves/manifest';
+import { hubProvenance, publishedDocs } from '@the40thieves/manifest';
 import { INSTALL_CLIENTS, type ProjectEntry } from '@the40thieves/schemas';
 import { getCollection } from 'astro:content';
 
@@ -85,8 +85,7 @@ const guides = projectGuides(
   project.slug,
   (await getCollection('guides')).map((e) => e.data),
 );
-const published =
-  hub?.docs_url ?? guides.overview?.href ?? (hub?.docs_site ? `/${project.slug}/docs/` : null);
+const published = publishedDocs(project, '', guides.overview?.href);
 const docsUrl =
   published ??
   docsSource ??

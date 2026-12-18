@@ -34,6 +34,7 @@ const featured: Record<string, string[]> = {
     'configuration/config-reference',
   ],
   'agent-graph': ['getting-started', 'file-history'],
+  caravanserai: ['standalone'],
   codecalc: ['embedding', 'contract', 'deployment'],
   'alexandria-mcp': ['sources', 'cloudflare', 'answer-eval'],
   'audio-forge': ['architecture_and_engineering_guide'],
@@ -41,8 +42,19 @@ const featured: Record<string, string[]> = {
 
 export function projectGuides(slug: string, pages: Guide[]) {
   const guides = new Map(pages.map((p) => [p.id, p]));
+  const links: Pick<Guide, 'id' | 'title' | 'href'>[] = (featured[slug] ?? []).flatMap(
+    (path) => guides.get(slug + '/' + path) ?? [],
+  );
+  // Keep the existing policy reference available even when the docs feed is down.
+  if (slug === 'caravanserai' && !guides.has('caravanserai/standalone')) {
+    links.push({
+      id: 'caravanserai/standalone',
+      title: 'Standalone policy',
+      href: 'https://github.com/The-40-Thieves/caravanserai/blob/main/docs/standalone.mdx',
+    });
+  }
   return {
     overview: guides.get(slug),
-    links: (featured[slug] ?? []).flatMap((path) => guides.get(slug + '/' + path) ?? []),
+    links,
   };
 }
