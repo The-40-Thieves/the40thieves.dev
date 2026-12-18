@@ -96,15 +96,26 @@ test('a withdrawn overview cannot resurface as a homepage in project HTML or Mar
       pages,
     ).entries.find((p) => p.slug === project.slug)?.homepage;
   expect(filtered(project.homepage + '/?ref=hub#install')).toBeNull();
-  for (const url of [docsHome, 'https://example.org/', docsHome + 'agent-graph/#install'])
+  expect(filtered(project.homepage + '/index')).toBeNull();
+  for (const url of [
+    docsHome,
+    'https://example.org/',
+    docsHome + 'agent-graph/#install',
+    docsHome + 'agent-graph/index',
+  ])
     expect(filtered(url)).toBe(url);
 });
 test('two matching feeds can withdraw a guide during a sitemap outage without publishing edits', async () => {
   mockFeeds(previous, {
-    'llms.txt': list.split('\n').slice(1).join('\n'),
-    'llms-full.txt': full
-      .slice(full.indexOf('# agent-graph/file-history'))
-      .replace('Published text', 'Unconfirmed edit'),
+    'llms.txt':
+      list.split('\n').slice(1).join('\n') + '\n- [New](' + docsHome + 'agent-graph/new.md)',
+    'llms-full.txt':
+      full
+        .slice(full.indexOf('# agent-graph/file-history'))
+        .replace('Published text', 'Unconfirmed edit') +
+      '\n\n# New\nSource: ' +
+      docsHome +
+      'agent-graph/new\n\nUnconfirmed addition',
   });
   const snapshot = await loadSnapshot();
   expect(snapshot.stale).toBe(true);

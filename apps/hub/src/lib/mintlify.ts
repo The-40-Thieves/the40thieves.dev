@@ -47,7 +47,8 @@ export function filterPublication(projects: ProjectEntry[], pages: PublishedGuid
     if (!link) return false;
     const url = new URL(link);
     if (url.hostname !== docs.hostname || url.pathname === '/') return false;
-    return !published.has(docs.origin + url.pathname.replace(/\/$/, ''));
+    const path = url.pathname.replace(/\/$/, '').replace(/\/index$/, '');
+    return path !== '' && !published.has(docs.origin + path);
   }
   const entries = listed.map((p) => {
     // The same guide can be both the GitHub homepage and the explicit hub docs link.

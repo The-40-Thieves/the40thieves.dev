@@ -114,6 +114,20 @@ test('a delayed body-only edit requires stable live evidence, and an actual depl
   expect(send).toHaveBeenCalledTimes(1);
 });
 
+test('a feed outage preserves the retry checkpoint after a dispatch', async () => {
+  const { feed, check, store, send } = scenario();
+  feed.full = body('new content');
+  expect((await check()).status).toBe('confirming');
+  expect((await check()).status).toBe('dispatched');
+  const checkpoint = await store.get(PUBLICATION_KEY);
+  feed.down = true;
+  expect((await check()).status).toBe('deferred');
+  expect(await store.get(PUBLICATION_KEY)).toBe(checkpoint);
+  feed.down = false;
+  expect(await check()).toMatchObject({ status: 'dispatched', attempts: 2 });
+  expect(send).toHaveBeenCalledTimes(2);
+});
+
 test('an ordinary webhook deployment and transient feed changes do not trigger redundant builds', async () => {
   const { catalog, deployed, feed, check, send } = scenario();
   catalog.repositories = digest('next commit');

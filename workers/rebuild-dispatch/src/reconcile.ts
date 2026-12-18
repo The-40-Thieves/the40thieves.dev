@@ -104,18 +104,20 @@ async function checkPublication(
   const urgent = catalog.removed || Boolean(missing);
   const info = { ageSeconds, revision: deployed.revision, stale: deployed.stale || !revision };
   const previous = await store.get(PUBLICATION_KEY);
+  const old = previous ? (JSON.parse(previous) as Checkpoint) : null;
   if (
     !urgent &&
     catalog.repositories === deployed.repositories &&
     (!revision || (deployed.revision === revision && !deployed.stale))
   ) {
-    if (previous) await store.delete(PUBLICATION_KEY);
+    // An outage interrupts confirmation of a new change, but cannot acknowledge
+    // an attempted dispatch or reset its retry delay.
+    if (old && (revision || !old.attempts)) await store.delete(PUBLICATION_KEY);
     return { ...info, status: revision ? 'current' : 'deferred' };
   }
 
   // The normal webhook build gets a full interval to finish. Withdrawals go first.
   const target = digest(JSON.stringify([catalog.repositories, revision ?? null, urgent]));
-  const old = previous ? (JSON.parse(previous) as Checkpoint) : null;
   const state =
     old?.target === target ? old : { target, attempts: 0, next: urgent ? now : now + 15 * MINUTE };
   const persist = () => store.put(PUBLICATION_KEY, JSON.stringify(state), { expirationTtl: 86400 });
