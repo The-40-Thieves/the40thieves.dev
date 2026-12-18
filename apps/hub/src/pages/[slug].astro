@@ -45,12 +45,12 @@ const related: Partial<Record<string, string[]>> = {
   'own-the-house': ['aetheris-rs', 'reliquary-tc'],
   'agent-graph': ['caravanserai', 'reliquary-tc'],
   caravanserai: ['agent-graph', 'reliquary-tc'],
-  'alexandria-mcp': ['reliquary-tc', 'homebrew-tap'],
+  'alexandria-mcp': ['reliquary-tc', 'homebrew-tap', 'codecalc'],
   'reliquary-tc': ['alexandria-mcp', 'agent-graph', 'homebrew-tap'],
   'audio-forge': ['suavecitos-soundboost-ai-toolkit'],
   'suavecitos-soundboost-ai-toolkit': ['audio-forge'],
   'deepmind-math-ds': ['codecalc'],
-  codecalc: ['deepmind-math-ds'],
+  codecalc: ['deepmind-math-ds', 'alexandria-mcp'],
   'homebrew-tap': ['alexandria-mcp', 'reliquary-tc'],
   github: ['the40thieves-dev'],
   'the40thieves-dev': ['github'],
@@ -85,6 +85,7 @@ const guides = projectGuides(project.slug, pages);
 const published = publishedDocs(project, '', guides.overview?.href);
 const docsUrl = published ?? docsSource;
 const start = reading[project.slug];
+const next = start?.next ?? (docsUrl ? { label: title + ' guide', href: docsUrl } : null);
 const { activity } = project;
 const checkLabels = {
   SUCCESS: 'Checks passed',
@@ -104,11 +105,11 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
 <Base
   project={project.slug}
   wide
-  title={`${title} | The 40 Thieves`}
+  title={[title, start?.subject].filter(Boolean).join(' · ') + ' | The 40 Thieves'}
   description={summary}
   seo={showcase?.seo}
   fallbackImage={showcase?.gallery?.find((item) => item.kind === 'image')}
-  jsonLd={projectLd(project, build)}
+  jsonLd={{ ...projectLd(project, build), description: summary }}
 >
   <section
     class:list={['project-head', { hero: detail }]}
@@ -118,6 +119,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     <ProjectHero {project} {title} {summary} {docsUrl} hasInstall={installs.length > 0} {hasDemo} />
     <nav class="shell sections" aria-label="Project sections">
       {hasDemo && <a href="#demo">Demo</a>}
+      {start && <a href="#first-task">First task</a>}
       {showcase?.body?.length || showcase?.gallery?.length ? (
         <a href="#showcase">{detail ? 'How it works' : 'Showcase'}</a>
       ) : null}
@@ -203,6 +205,11 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
           {start.title}
         </h2>
         <p class="mt-2 max-w-prose">{start.task}</p>
+        {next && (
+          <a class="mt-2 inline-block underline underline-offset-4" href={next.href}>
+            {next.label} ↗
+          </a>
+        )}
       </section>
     )}
     {guides.links.length > 0 && (
@@ -316,7 +323,10 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
         <nav aria-label="Related projects" class="repository-links">
           <strong>Related projects</strong>
           {peers.map((p) => (
-            <a href={'/' + p.slug + '/'}>{projectName(p)} →</a>
+            <a href={'/' + p.slug + '/'}>
+              {projectName(p)}
+              {reading[p.slug] && <span> · {reading[p.slug]?.title}</span>} →
+            </a>
           ))}
         </nav>
       )}

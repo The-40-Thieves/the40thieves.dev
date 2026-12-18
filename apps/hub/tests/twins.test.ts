@@ -14,6 +14,7 @@ import {
   MAX_LLMS_FULL_BYTES,
   portableTextToMarkdown,
   projectTwin,
+  taskLink,
   untrustedMarkdown,
 } from '../src/lib/twins.ts';
 import { readHubOverrides, toEntries, type OrganizationResponse } from '../src/loaders/github.ts';
@@ -68,6 +69,12 @@ test('projectTwin renders the product page as Markdown: claim, installs, links, 
   expect(md).toContain(`- Built from The-40-Thieves/the40thieves.dev commit ${build.commit}`);
   // No raw HTML anywhere in a twin.
   expect(md).not.toMatch(/<[a-z][^>]*>/i);
+});
+
+test('first-task links keep brackets and Markdown punctuation in a single literal label', () => {
+  expect(taskLink('Read [MCP] \\ *setup*\nnow', new URL('/guide(v2)', build.site))).toBe(
+    '[Read \\[MCP\\] \\\\ \\*setup\\* now](https://the40thieves.dev/guide%28v2%29)',
+  );
 });
 
 test('projectTwin labels release notes as untrusted and strips any HTML they carry', () => {

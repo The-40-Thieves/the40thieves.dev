@@ -67,6 +67,11 @@ function Details({ project: p }: { project: GuideProject }) {
         </h3>
       </div>
       <p>{p.summary}</p>
+      {p.firstTask && (
+        <a className="underline underline-offset-4" href={'/' + p.slug + '/#first-task'}>
+          {p.firstTask} →
+        </a>
+      )}
     </>
   );
 }

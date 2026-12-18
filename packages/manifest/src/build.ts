@@ -140,11 +140,16 @@ export function publishedDocs(entry: ProjectEntry, site: string, overview?: stri
   }
 }
 
-function projectFor(entry: ProjectEntry, build: BuildInfo, overview?: string): ManifestProject {
+function projectFor(
+  entry: ProjectEntry,
+  build: BuildInfo,
+  overview?: string,
+  summary?: string,
+): ManifestProject {
   return {
     slug: entry.slug,
     name: entry.name,
-    tagline: projectSummary(entry),
+    tagline: summary ?? projectSummary(entry),
     description: entry.description,
     listed: entry.listed,
     repo: entry.url,
@@ -202,6 +207,7 @@ export function buildManifest(
   build: BuildInfo,
   posts: ChangelogPost[] = [],
   guides: readonly { id: string; href: string }[] = [],
+  summaries: ReadonlyMap<string, string | undefined> = new Map(),
 ): Manifest {
   const overviews = new Map(guides.map(({ id, href }) => [id, href]));
   const sorted = [...entries].sort((a, b) => a.slug.localeCompare(b.slug));
@@ -211,7 +217,9 @@ export function buildManifest(
     generated_at: build.generatedAt,
     commit: build.commit,
     site: build.site,
-    projects: sorted.map((entry) => projectFor(entry, build, overviews.get(entry.slug))),
+    projects: sorted.map((entry) =>
+      projectFor(entry, build, overviews.get(entry.slug), summaries.get(entry.slug)),
+    ),
     pages: [...new Set(pages)].sort(),
     tools: sorted.flatMap(toolsFor),
     changelog: changelogFor(posts, build),

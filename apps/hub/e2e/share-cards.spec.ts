@@ -2,17 +2,20 @@ import { expect, test } from '@playwright/test';
 
 import { shareCard } from '../src/lib/share-cards.ts';
 
-const editable = new Set(['alexandria-mcp', 'audio-forge', 'codecalc']);
-
-const routes = [
+const editable = new Set([
   'alexandria-mcp',
-  'alexandria/sources',
-  'alexandria/try',
   'audio-forge',
   'codecalc',
-  'changelog',
-  'design/library',
-];
+  'aetheris-rs',
+  'deepmind-math-ds',
+  'github',
+  'homebrew-tap',
+  'own-the-house',
+  'suavecitos-soundboost-ai-toolkit',
+  'the40thieves-dev',
+]);
+
+const routes = [...editable, 'alexandria/sources', 'alexandria/try', 'changelog', 'design/library'];
 
 for (const route of routes) {
   test(`/${route}/ shares one image across Open Graph, Twitter and JSON-LD`, async ({ page }) => {

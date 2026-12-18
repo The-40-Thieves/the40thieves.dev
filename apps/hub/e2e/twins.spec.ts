@@ -1,4 +1,31 @@
 import { expect, test } from '@playwright/test';
+import type { Manifest } from '@the40thieves/schemas';
+import { reading } from '../src/lib/reading.ts';
+
+test('the directory, first tasks and machine-readable summaries agree', async ({
+  page,
+  request,
+}) => {
+  const { projects } = (await (await request.get('/manifest.json')).json()) as Manifest;
+  const search = (await (await request.get('/search.json')).json()) as {
+    slug?: string;
+    kind: string;
+    text?: string;
+  }[];
+  const index = await (await request.get('/llms.txt')).text();
+  await page.goto('/projects/');
+  for (const p of projects.filter((p) => p.listed)) {
+    expect(search.find((row) => row.kind === 'Project' && row.slug === p.slug)?.text, p.slug).toBe(
+      p.tagline,
+    );
+    expect(index).toContain('/' + p.slug + '.md): ' + p.tagline);
+    await expect(page.locator('[data-project="' + p.slug + '"] .summary')).toHaveText(p.tagline);
+    const twin = await (await request.get('/' + p.slug + '.md')).text();
+    expect(twin).toContain('> ' + p.tagline);
+    const first = reading[p.slug];
+    if (first) expect(twin).toContain(first.task);
+  }
+});
 
 // P3-S2: wrangler dev serves `_headers` the way production does, so this is where the
 // placeholder rule (`/:page/` to `</:page.md>`) and the `.md` content type are proven.
