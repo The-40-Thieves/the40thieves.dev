@@ -1,11 +1,16 @@
 /** Read complete link or meta tags without joining adjacent or incomplete tags. */
 function* attributes(html: string, tag: 'link' | 'meta') {
-  const start = /<!--|<(script|style|title|textarea|link|meta)(?=[\s>])/gi;
+  const start = /<!--|<(script|style|title|textarea|\/?template|link|meta)(?=[\s>])/gi;
+  let templates = 0;
   // Sticky matching consumes one attribute or the closing bracket at the current position.
   // Quoted values may contain brackets. A bare value can contain an embedded apostrophe.
-  const token = /\s*\/?>|\s+([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>][^\s<>]*)))?/y;
+  const token = /\s*\/?>|\s+([^\s=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>][^\s<>]*)))?/y;
   for (let open = start.exec(html); open; open = start.exec(html)) {
     const name = open[1]?.toLowerCase();
+    if (name === 'template' || name === '/template') {
+      templates = Math.max(0, templates + (name === 'template' ? 1 : -1));
+      continue;
+    }
     if (!name || (name !== 'link' && name !== 'meta')) {
       // Skip raw text in one pass, even for incomplete or repeated openings.
       const end = name ? new RegExp('</' + name + '\\s*>', 'gi') : /-->/g;
@@ -20,7 +25,7 @@ function* attributes(html: string, tag: 'link' | 'meta') {
       start.lastIndex = token.lastIndex;
       const [, key, doubleQuoted, singleQuoted, bare] = match;
       if (!key) {
-        if (name === tag) yield attrs;
+        if (!templates && name === tag) yield attrs;
         break;
       }
       // HTML keeps the first occurrence, even when it is empty.

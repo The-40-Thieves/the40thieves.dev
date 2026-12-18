@@ -19,13 +19,14 @@ const topics = new Map<string, string[]>([
 ]);
 
 export function projectTasks(slug: string) {
-  return topics.get(slug) ?? [];
+  return [...(topics.get(slug) ?? [])];
 }
 
 function words(value: string) {
   return value
+    .normalize('NFC')
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')
     .trim();
 }
 

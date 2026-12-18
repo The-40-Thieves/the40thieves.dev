@@ -4,6 +4,10 @@ import { blocksGoogle, canonicalHref } from '../scripts/lib/canonical.ts';
 
 test('only active Google and global directives block indexing', () => {
   const block = '<meta name=robots content="noindex,follow">';
+  expect(blocksGoogle('<template><template></template>' + block + '</template>', null)).toBe(false);
+  expect(blocksGoogle('<template>' + block + '</template>' + block, null)).toBe(true);
+  expect(blocksGoogle('<meta name=robots content=noindex "junk">', null)).toBe(true);
+  expect(canonicalHref('<link rel=canonical href=/correct "junk">')).toBe('/correct');
   expect(blocksGoogle(block, null)).toBe(true);
   expect(blocksGoogle('<!--' + block + '--><script>' + block + '</script>', 'bingbot: none')).toBe(
     false,

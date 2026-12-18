@@ -161,11 +161,7 @@ function Palette({
           aria-label="Suggested searches"
         >
           {items
-            .filter(
-              (item) =>
-                item.kind !== 'Demo' &&
-                (!item.slug || ['agent-graph', 'caravanserai', 'reliquary-tc'].includes(item.slug)),
-            )
+            .filter((item) => item.kind !== 'Demo' && item.suggest !== false)
             .flatMap((item) => item.tasks?.slice(0, 1) ?? [])
             .map((task) => (
               <button

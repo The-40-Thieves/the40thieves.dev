@@ -11,6 +11,7 @@ export interface Destination {
   text?: string;
   tasks?: string[];
   slug?: string;
+  suggest?: boolean;
   actions?: { label: string; href: string }[];
 }
 
@@ -25,6 +26,8 @@ export async function GET() {
       title: projectName(p),
       slug: p.slug,
       tasks: projectTasks(p.slug),
+      // Keep the initial suggestion row compact as the searchable vocabulary grows.
+      suggest: ['agent-graph', 'caravanserai', 'reliquary-tc'].includes(p.slug),
       actions: [
         ...(p.slug === 'reliquary-tc'
           ? [{ label: 'Recall a decision', href: '/reliquary-tc/#sample-vault-search' }]

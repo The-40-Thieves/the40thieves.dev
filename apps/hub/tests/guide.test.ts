@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { projectMatch, projectTasks } from '@the40thieves/manifest/project-lookup';
 import {
   askGuide,
   catalogSelection,
@@ -110,6 +111,35 @@ test('task matches narrow local context while an open question retains the whole
   await ask('I want to compare file history and the task board');
   expect(prompt.mock.calls[2][0]).toContain('caravanserai');
   expect(prompt.mock.calls[2][0]).toContain('agent-graph');
+});
+
+test('project phrases preserve Unicode and cannot be mutated by callers', () => {
+  const cafe = { slug: 'test', name: 'Café' };
+  expect(projectMatch('Cafe\u0301', cafe)).toBe(2);
+  expect(projectMatch('vaulting', { slug: 'reliquary-tc', name: 'Reliquary-TC' })).toBe(0);
+  projectTasks('agent-graph').pop();
+  expect(projectTasks('agent-graph')).toContain('Who edited a file');
+});
+
+test('catalog and model answers release preparation once across distinct abort signals', async () => {
+  const prompt = vi.fn().mockResolvedValue('{"view":"discover","slugs":[],"client":"shell"}');
+  const destroy = vi.fn();
+  const availability = vi.fn().mockResolvedValue('available');
+  vi.stubGlobal('window', {
+    LanguageModel: { availability, create: () => Promise.resolve({ prompt, destroy }) },
+  });
+  for (const question of ['Show agent-graph setup for Cursor', 'I need a client']) {
+    const controller = new AbortController();
+    const ready = await prepareGuide(projects, controller.signal);
+    await askGuide(question, projects, new AbortController().signal, Promise.resolve(ready));
+    expect(destroy).toHaveBeenCalledOnce();
+    controller.abort();
+    expect(destroy).toHaveBeenCalledOnce();
+    destroy.mockClear();
+  }
+  expect(prompt).toHaveBeenCalledOnce();
+  await askGuide('help', projects, new AbortController().signal, Promise.resolve(null));
+  expect(availability).toHaveBeenCalledTimes(2);
 });
 
 test('submission adopts a pending session without prompting early or sharing question history', async () => {

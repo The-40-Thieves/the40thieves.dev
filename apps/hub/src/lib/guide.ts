@@ -59,7 +59,7 @@ export async function readyModel(): Promise<LocalModel | null> {
 }
 
 function normalize(question: string) {
-  const normalized = question.trim().toLowerCase().replace(/\s+/g, ' ');
+  const normalized = question.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
   let end = normalized.length;
   while (end > 0 && '?.!'.includes(normalized.charAt(end - 1))) end--;
   return normalized.slice(0, end).trimEnd();
@@ -108,7 +108,9 @@ export function catalogSelection(question: string, projects: GuideProject[]): Se
   const text = normalize(question);
   const find = (name?: string) => {
     if (!name) return undefined;
-    const matches = projects.filter((p) => p.slug === name || p.name.toLowerCase() === name);
+    const matches = projects.filter(
+      (p) => p.slug === name || p.name.normalize('NFC').toLowerCase() === name,
+    );
     return matches.length === 1 ? matches[0] : undefined;
   };
   if (text.startsWith('compare ')) {
@@ -140,7 +142,11 @@ export async function prepareGuide(projects: GuideProject[], signal: AbortSignal
     session.destroy();
     return null;
   }
+  let released = false;
   const release = () => {
+    if (released) return;
+    released = true;
+    signal.removeEventListener('abort', release);
     session.destroy();
   };
   signal.addEventListener('abort', release, { once: true });
@@ -153,14 +159,21 @@ export async function askGuide(
   signal: AbortSignal,
   prepared?: ReturnType<typeof prepareGuide>,
 ): Promise<Selection | null> {
-  signal.throwIfAborted();
   const direct = catalogSelection(question, projects);
-  if (direct) return direct;
-  const ready = (await prepared) ?? (await prepareGuide(projects, signal));
-  signal.throwIfAborted();
-  if (!ready) return null;
+  if (direct || signal.aborted) {
+    // Never wait on a cold model to present a catalog answer.
+    void prepared?.then((ready) => ready?.release()).catch(() => {});
+    signal.throwIfAborted();
+    return direct;
+  }
+  const ready = await (prepared ?? prepareGuide(projects, signal));
+  if (!ready) {
+    signal.throwIfAborted();
+    return null;
+  }
   const { session, release } = ready;
   try {
+    signal.throwIfAborted();
     // Keep every slug selectable for comparisons. Send detailed context only for
     // matching projects, falling back to the complete catalog for open questions.
     const hits = projects.filter((project) => projectMatch(question, project));
@@ -192,7 +205,6 @@ export async function askGuide(
     signal.throwIfAborted();
     return readSelection(JSON.parse(text), projects);
   } finally {
-    signal.removeEventListener('abort', release);
-    if (!signal.aborted) release();
+    release();
   }
 }
