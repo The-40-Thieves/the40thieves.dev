@@ -40,13 +40,32 @@ async function read(url: string, request: typeof fetch) {
   return response.text();
 }
 
-/** Only a matching deployed artifact acknowledges a dispatch. A 204 from GitHub does not. */
+// Only the scheduled handler calls reconcile. Suppress overlapping ticks in the
+// same isolate before any await. KV holds retry state across isolates, not a mutex.
+const active = new WeakSet<Store>();
 export async function reconcile(
   store: Store,
   catalog: Catalog,
   now: number,
   send: Send,
   request: typeof fetch = fetch,
+) {
+  if (active.has(store)) return { status: 'in-progress' };
+  active.add(store);
+  try {
+    return await checkPublication(store, catalog, now, send, request);
+  } finally {
+    active.delete(store);
+  }
+}
+
+/** Only a matching deployed artifact acknowledges a dispatch. A 204 from GitHub does not. */
+async function checkPublication(
+  store: Store,
+  catalog: Catalog,
+  now: number,
+  send: Send,
+  request: typeof fetch,
 ) {
   const suffix = '?check=' + String(now);
   const [snapshot, map, index, full] = await Promise.allSettled([
@@ -61,11 +80,18 @@ export async function reconcile(
       return { status: 'awaiting-snapshot', stale: true };
     throw snapshot.reason;
   }
-  const deployed = JSON.parse(snapshot.value) as Deployed;
+  let deployed: Deployed | null;
+  try {
+    deployed = JSON.parse(snapshot.value) as Deployed | null;
+  } catch (cause) {
+    throw new Error('Invalid deployed publication JSON', { cause });
+  }
   if (
+    !deployed ||
     deployed.version !== 1 ||
     typeof deployed.stale !== 'boolean' ||
     !Array.isArray(deployed.pages) ||
+    deployed.pages.some((page: { id?: unknown } | null) => typeof page?.id !== 'string') ||
     !/^[a-f0-9]{64}$/.test(deployed.revision) ||
     !/^[a-f0-9]{64}$/.test(deployed.repositories) ||
     !Number.isFinite(Date.parse(deployed.verifiedAt))

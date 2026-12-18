@@ -42,7 +42,8 @@ export async function loadSnapshot(now = new Date()): Promise<GuideSnapshot> {
   if (fixture) {
     const pages = parseGuides(await readFile(fixture, 'utf8')).map((p) => ({
       ...p,
-      revision: digest(p.id),
+      // Offline fixtures contain only index metadata, without the published body feed.
+      revision: digest(JSON.stringify(p)),
     }));
     return {
       version: 1,

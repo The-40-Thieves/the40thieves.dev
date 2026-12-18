@@ -75,6 +75,26 @@ test('the first Worker rollout waits for the site artifact without dispatching a
   expect(await store.get(PUBLICATION_KEY)).toBeNull();
 });
 
+test('overlapping ticks in a Worker isolate dispatch an urgent withdrawal once', async () => {
+  const { catalog, check, send } = scenario();
+  catalog.removed = true;
+  const results = await Promise.all([check(0), check(0)]);
+  expect(results.map((result) => result.status)).toEqual(['dispatched', 'in-progress']);
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+test('an invalid snapshot fails before dispatch and releases the local guard', async () => {
+  const { store, catalog, send, check } = scenario();
+  await expect(
+    reconcile(store, catalog, start, send, () =>
+      Promise.resolve(new Response('<html>Unavailable</html>')),
+    ),
+  ).rejects.toThrow('Invalid deployed publication JSON');
+  expect(await store.get(PUBLICATION_KEY)).toBeNull();
+  expect((await check()).status).toBe('current');
+  expect(send).not.toHaveBeenCalled();
+});
+
 test('a delayed body-only edit requires stable live evidence, and an actual deployment acknowledges it', async () => {
   const { feed, check, send, store, deployed } = scenario();
   expect((await check()).status).toBe('current');
