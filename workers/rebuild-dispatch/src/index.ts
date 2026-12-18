@@ -100,7 +100,9 @@ async function refresh(env: Env) {
   }));
   try {
     await refreshActivity(env.REBUILD_KV, await token.get());
+    log({ cron: 'github-activity', status: 'refreshed' });
   } catch (error) {
+    log({ cron: 'github-activity', status: 'failed' });
     if (error instanceof ActivityAuthError) token.invalidate();
     throw error;
   }

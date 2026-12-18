@@ -20,8 +20,9 @@ export interface PageToolRegistration {
   execute(input: unknown, options?: { signal?: AbortSignal }): Promise<unknown>;
 }
 
-/** The one method the hub uses. The draft returns a promise; earlier builds returned nothing. */
+/** Older builds lack the readiness signal and return nothing from registration. */
 export interface ModelContextLike {
+  waitForToolsUntil?(ready: Promise<unknown>): void;
   registerTool(tool: PageToolRegistration, options?: { signal?: AbortSignal }): unknown;
 }
 

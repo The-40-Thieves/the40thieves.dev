@@ -1,0 +1,73 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+for (const width of [375, 1280]) {
+  test('Project guide at ' + String(width) + 'px keeps setup client-specific', async ({ page }) => {
+    await page.setViewportSize({ width, height: 810 });
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'LanguageModel', { value: undefined, configurable: true });
+    });
+    await page.goto('/projects/');
+    if (width === 375) await page.getByRole('button', { name: 'Switch to light mode' }).click();
+    const open = page.getByRole('button', { name: 'Project guide' });
+    await open.click();
+    const dialog = page.getByRole('dialog', { name: 'Project guide' });
+    await expect(dialog.getByLabel('Ask on this device')).toHaveCount(0);
+    await dialog.getByRole('combobox', { name: 'Client' }).selectOption('cursor');
+    await dialog.getByRole('button', { name: /View setup for reliquary/i }).click();
+    await expect(dialog.locator('code')).toContainText('mcpServers');
+    await dialog.getByRole('combobox', { name: 'Project' }).selectOption('agent-graph');
+    await expect(dialog.getByText(/No Cursor setup/)).toBeVisible();
+    await expect(dialog.locator('code')).toHaveCount(0);
+    await dialog.getByRole('button', { name: /Show Shell instead/ }).click();
+    await expect(dialog.locator('code')).toContainText('cargo install');
+    await dialog.getByRole('button', { name: 'Compare' }).click();
+    await dialog.getByLabel('Second project').selectOption('caravanserai');
+    await expect(dialog.getByLabel('First project')).toHaveValue('agent-graph');
+    await expect(
+      dialog.getByLabel('First project').locator('option[value=caravanserai]'),
+    ).toHaveJSProperty('disabled', true);
+    expect(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    const results = await new AxeBuilder({ page }).include('#guide').analyze();
+    expect(
+      results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(open).toBeFocused();
+    await expect(page.locator('#repo-filter')).toBeVisible();
+  });
+}
+test('local model can request an approved view but cannot inject a command', async ({ page }) => {
+  await page.addInitScript(() => {
+    let count = 0;
+    Object.defineProperty(window, 'LanguageModel', {
+      configurable: true,
+      value: {
+        availability: () => Promise.resolve('available'),
+        create: () =>
+          Promise.resolve({
+            prompt: () =>
+              Promise.resolve(
+                JSON.stringify({
+                  view: 'setup',
+                  slugs: ['reliquary-tc'],
+                  client: 'vscode',
+                  ...(count++ ? { command: 'bad-command' } : {}),
+                }),
+              ),
+            destroy() {},
+          }),
+      },
+    });
+  });
+  await page.goto('/projects/#guide');
+  const dialog = page.getByRole('dialog', { name: 'Project guide' });
+  await dialog.getByLabel('Ask on this device').fill('Show Reliquary in VS Code');
+  const ask = dialog.getByRole('button', { name: 'Ask', exact: true });
+  await ask.click();
+  await expect(dialog.locator('code')).toContainText('servers');
+  await ask.click();
+  await expect(dialog.getByText(/Try naming/)).toBeVisible();
+  await expect(dialog).not.toContainText('bad-command');
+  await expect(dialog.locator('code')).toContainText('servers');
+});

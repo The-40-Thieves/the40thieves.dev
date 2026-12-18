@@ -1,0 +1,125 @@
+---
+import type { ProjectEntry } from '@the40thieves/schemas';
+import { projectName, projectSummary } from '../lib/catalog.ts';
+import type { GuideProject } from '../lib/guide.ts';
+
+interface Props {
+  projects: ProjectEntry[];
+}
+const catalog: GuideProject[] = Astro.props.projects.map((p) => ({
+  slug: p.slug,
+  name: projectName(p),
+  summary: projectSummary(p),
+  install: p.hub?.install ?? {},
+  repo: p.url,
+}));
+---
+
+<button hidden id="guide-open" type="button" aria-haspopup="dialog" aria-controls="guide">
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 20 20"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    aria-hidden="true"
+  >
+    <path d="M10 4v13m0-12C7 3 4 3 2 3v12c3 0 5 0 8 2 3-2 5-2 8-2V3c-2 0-5 0-8 2Z" />
+  </svg>
+  Project guide
+</button>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="guide-head">
+    <h2 id="guide-title">Project guide</h2>
+    <form method="dialog">
+      <button class="quiet-action" type="submit">
+        Close
+      </button>
+    </form>
+  </div>
+  <div id="guide-body" data-catalog={JSON.stringify(catalog)}>
+    <p role="status">Loading project guide…</p>
+  </div>
+</dialog>
+<script>
+  const open = document.querySelector<HTMLButtonElement>('#guide-open')!;
+  const guide = document.querySelector<HTMLDialogElement>('#guide')!;
+  const host = document.querySelector<HTMLElement>('#guide-body')!;
+  let mounted = false;
+  let pending = false;
+  async function show() {
+    if (!guide.open) guide.showModal();
+    if (pending || mounted) return;
+    pending = true;
+    try {
+      const { mountGuide } = await import('./ProjectGuideView.tsx');
+      mountGuide(guide, host, JSON.parse(host.dataset.catalog!));
+      mounted = true;
+    } catch {
+      host.textContent =
+        'Could not load the guide. Close it to browse all repositories or open it again to retry.';
+    } finally {
+      pending = false;
+    }
+  }
+  guide.addEventListener('close', () => {
+    if (location.hash === '#guide')
+      history.replaceState(history.state, '', location.pathname + location.search);
+    open.focus();
+  });
+  open.hidden = false;
+  open.addEventListener('click', () => void show());
+  function fromSearch() {
+    if (location.hash === '#guide') void show();
+  }
+  window.addEventListener('hashchange', fromSearch);
+  fromSearch();
+</script>
+<style>
+  #guide-open:not([hidden]) {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    color: var(--accent);
+    min-height: 44px;
+  }
+  #guide-open:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+  #guide {
+    width: min(850px, 94vw);
+    max-height: 89dvh;
+    margin: auto;
+    background: var(--glass-reflection), var(--panel-fill);
+    color: var(--foreground);
+    border: 1px solid var(--glass-rim);
+    border-radius: calc(2 * var(--radius));
+    padding: var(--ui-space);
+    box-shadow: var(--glass-lip), var(--glass-depth);
+    font: var(--type-16)/1.55 var(--font-sans);
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+  #guide::backdrop {
+    background: var(--glass-shade);
+    backdrop-filter: blur(8px);
+  }
+  .guide-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    margin-bottom: var(--space-16);
+  }
+  h2 {
+    font: 490 var(--type-24)/1.25 var(--display);
+  }
+  @media (max-width: 365px) {
+    #guide-open svg {
+      display: none;
+    }
+  }
+</style>

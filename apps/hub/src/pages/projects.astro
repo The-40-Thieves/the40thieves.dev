@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import PageIntro from '../components/PageIntro.astro';
 import ProjectFolder from '../components/ProjectFolder.astro';
+import ProjectGuide from '../components/ProjectGuide.astro';
 import RepositoryList from '../components/RepositoryList.astro';
 import Base from '../layouts/Base.astro';
 import { catalog } from '../lib/catalog.ts';
@@ -55,6 +56,7 @@ const summaries = new Map(
     <div class="shell listing">
       <div class="directory-meta">
         <output for="repo-filter">{projects.length} repositories</output>
+        {projects.length > 0 && <ProjectGuide {projects} />}
         <button id="order" type="button" hidden aria-label="A – Z, sort in reverse order">
           <svg
             width="16"
@@ -190,9 +192,12 @@ const summaries = new Map(
   }
   #order {
     min-height: 44px;
+    padding-left: var(--space-8);
+    border-left: 1px solid var(--rule);
     color: var(--accent);
     gap: var(--space-8);
     cursor: pointer;
+    white-space: nowrap;
   }
   #order.reverse svg {
     transform: scaleY(-1);
@@ -211,6 +216,9 @@ const summaries = new Map(
   @media (max-width: 700px) {
     .directory-meta {
       min-height: 64px;
+      flex-wrap: wrap;
+      gap: var(--space-8);
+      font-size: var(--type-12);
     }
     label {
       margin-top: var(--space-36);

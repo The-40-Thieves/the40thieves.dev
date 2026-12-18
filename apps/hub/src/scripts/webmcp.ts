@@ -11,7 +11,7 @@ const names = gatedToolNames(document);
 const modelContext = names.length > 0 ? findModelContext(document, navigator) : null;
 
 if (modelContext !== null) {
-  void import('../lib/webmcp/register.ts')
+  const ready = import('../lib/webmcp/register.ts')
     .then(({ registerPageTools }) =>
       registerPageTools({
         modelContext,
@@ -21,4 +21,11 @@ if (modelContext !== null) {
       }),
     )
     .catch(() => undefined);
+  // Signal before the import or the Worker request resolves. Registration can
+  // still succeed when an experimental browser rejects the readiness signal.
+  try {
+    modelContext.waitForToolsUntil?.(ready);
+  } catch {
+    // The browser may already have closed its registration window.
+  }
 }
