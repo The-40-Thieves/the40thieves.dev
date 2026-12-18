@@ -32,11 +32,9 @@ const catalog: GuideProject[] = Astro.props.projects.map((p) => ({
 <dialog id="guide" aria-labelledby="guide-title">
   <div class="guide-head">
     <h2 id="guide-title">Project guide</h2>
-    <form method="dialog">
-      <button class="quiet-action" type="submit">
-        Close
-      </button>
-    </form>
+    <button id="guide-close" class="quiet-action" type="button">
+      Close
+    </button>
   </div>
   <div id="guide-body" data-catalog={JSON.stringify(catalog)}>
     <p role="status">Loading project guide…</p>
@@ -63,6 +61,7 @@ const catalog: GuideProject[] = Astro.props.projects.map((p) => ({
       pending = false;
     }
   }
+  guide.querySelector('#guide-close')!.addEventListener('click', () => guide.close());
   guide.addEventListener('close', () => {
     if (location.hash === '#guide')
       history.replaceState(history.state, '', location.pathname + location.search);

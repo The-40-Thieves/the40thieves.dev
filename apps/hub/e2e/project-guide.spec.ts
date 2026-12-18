@@ -50,6 +50,10 @@ test('Back and Forward keep the guide in sync with its link', async ({ page }) =
   await expect(guide).toBeHidden();
   await page.goForward();
   await expect(guide).toBeVisible();
+  await guide.getByRole('button', { name: 'Close' }).click();
+  await expect(guide).toBeHidden();
+  await expect(page).toHaveURL(/\/projects\/$/);
+  await expect(page.locator('#guide-open')).toBeFocused();
 });
 
 test('local model can request an approved view but cannot inject a command', async ({ page }) => {
