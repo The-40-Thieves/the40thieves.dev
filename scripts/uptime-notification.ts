@@ -9,21 +9,19 @@ interface Run {
 }
 
 export function prepareNotification(runs: Run[], now: number, openIncident: string | null) {
+  if (!Number.isFinite(now)) throw new Error('Invalid uptime clock');
+  // A run can start during the history request. Allow small clock differences.
+  // A single unusable row must not hide a known failure in the same response.
   const automatic = runs
-    .filter((run) => run.event === 'repository_dispatch' && run.head_branch === 'main')
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id);
-  if (
-    !Number.isFinite(now) ||
-    automatic.some(
+    .filter(
       (run) =>
-        !Number.isSafeInteger(run.id) ||
-        run.id <= 0 ||
-        !Number.isFinite(Date.parse(run.created_at)) ||
-        // The caller may have sampled the clock just before fetching the history.
-        Date.parse(run.created_at) > now + 60_000,
+        run.event === 'repository_dispatch' &&
+        run.head_branch === 'main' &&
+        Number.isSafeInteger(run.id) &&
+        run.id > 0 &&
+        Date.parse(run.created_at) <= now + 60_000,
     )
-  )
-    throw new Error('Invalid uptime history');
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id);
 
   const latest = automatic[0];
   const completed = automatic.find((run) => run.conclusion !== null);

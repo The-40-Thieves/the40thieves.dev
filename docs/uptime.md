@@ -58,7 +58,8 @@ GitHub scheduling outage or the manual notification test will not run this fallb
 Site uptime history, the current time in milliseconds and the last delivered incident
 key. Supply at least 45 minutes of runs. It ignores manual checks, separates failed,
 incomplete and overdue checks, and prepares a recovery after a passing run.
-It allows 60 seconds of clock skew when loading recent runs.
+It allows 60 seconds of clock skew. Invalid IDs, invalid dates and runs farther in
+the future are ignored. With no usable rows the draft reports an overdue check.
 Use an independent timer to detect missing dispatches if delivery is enabled later.
 Never interpret a failed history query as empty history. The draft has no trigger,
 recipient, credentials, persistence or delivery connection. Exercise it with the

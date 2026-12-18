@@ -100,9 +100,17 @@ jobs:
           // Check the expected link on the two generated pages. The primary job parses full HTML.
           const docs = 'https://docs.the40thieves.dev/reliquary-tc';
           function canonical(text, url) {
-            return [...text.matchAll(/<link\s[^<>]*>/gi)].some(([tag]) =>
-              /\srel=["']canonical["']/i.test(tag) &&
-              (tag.includes(' href="' + url + '"') || tag.includes(" href='" + url + "'")));
+            for (const [tag] of text.matchAll(/<link\s[^<>]*>/gi)) {
+              const attrs = new Map();
+              for (const [, name, double, single, bare] of tag.matchAll(/\s([^\s=<>/]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+))/g)) {
+                const key = name.toLowerCase();
+                if (!attrs.has(key)) attrs.set(key, (double ?? single ?? bare).trim());
+              }
+              if (attrs.get('rel')?.toLowerCase().split(/\s+/).includes('canonical')) {
+                return attrs.get('href') === url;
+              }
+            }
+            return false;
           }
           const probes = [
             [site, text => /<main[\s>]/i.test(text) && canonical(text, site)],

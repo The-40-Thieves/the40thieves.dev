@@ -26,7 +26,7 @@ function simulate(fail: boolean, malformed = false) {
       }
       return new Response(url.endsWith('healthz') || url.endsWith('.json')
         ? JSON.stringify({ ok:true, commit:'abc', generated_at:new Date().toISOString(), status:'ok', configured:true, paused:false, at:new Date().toISOString(), rows:[{repo:'example'}] })
-        : '<html><link rel="canonical" href="' + url + '"><main></main></html>');
+        : '<html><link REL="canonical"\\n\\thref = "' + url + '"><main></main></html>');
     };
   `;
   const fast = script.replace(/await sleep\(5000\)/, 'await Promise.resolve()');
@@ -64,6 +64,11 @@ it('reports partial failures without leaking responses or dropping healthy probe
 it('rejects missing commit IDs, generation times and page canonicals', () => {
   const result = simulate(false, true);
   expect(result.status).toBe(1);
-  for (const { url } of checks.slice(0, 4))
+  for (const url of [
+    'https://the40thieves.dev/',
+    'https://docs.the40thieves.dev/reliquary-tc',
+    'https://the40thieves.dev/healthz',
+    'https://the40thieves.dev/mcp/healthz',
+  ])
     expect(result.stdout).toContain(url + ' — unexpected response');
 });
