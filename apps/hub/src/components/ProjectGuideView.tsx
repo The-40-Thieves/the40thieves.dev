@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { InstallClient } from '@the40thieves/schemas';
+import { scopeFor, type Citation } from '@the40thieves/manifest/evidence';
+import { searchGuides } from '../lib/guide-search.ts';
 import {
   askGuide,
   catalogSelection,
+  highlightEvidence,
   prepareGuide,
   readyModel,
   type GuideProject,
@@ -13,6 +16,7 @@ import { projectGlyph } from '../lib/project-glyph.ts';
 import { names, Snippet } from './InstallTabs.tsx';
 import '../styles/project-guide.css';
 
+const releaseQuestion = /\b(?:releases?|latest version|current version)\b/i;
 const clients = Object.keys(names) as InstallClient[];
 type Props = { projects: GuideProject[]; dialog: HTMLDialogElement };
 
@@ -67,6 +71,7 @@ function Details({ project: p }: { project: GuideProject }) {
         </h3>
       </div>
       <p>{p.summary}</p>
+      {p.release && <a href={p.release.url}>Release {p.release.tag} ↗</a>}
       {p.firstTask && (
         <a className="underline underline-offset-4" href={'/' + p.slug + '/#first-task'}>
           {p.firstTask} →
@@ -83,6 +88,12 @@ function ProjectGuideView({ projects, dialog }: Props) {
   const [canAsk, setCanAsk] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [answer, setAnswer] = useState<{
+    hits: Citation[];
+    links: GuideProject[];
+    release?: boolean;
+    quote?: { href: string; text: string };
+  }>();
   const pending = useRef<AbortController | null>(null);
   const warming = useRef<{
     controller: AbortController;
@@ -102,7 +113,12 @@ function ProjectGuideView({ projects, dialog }: Props) {
 
   function prepare(question: string) {
     if (pending.current) return;
-    if (!question.trim() || catalogSelection(question, projects)) {
+    if (
+      !canAsk ||
+      !question.trim() ||
+      releaseQuestion.test(question) ||
+      catalogSelection(question, projects)
+    ) {
       discardWarmup();
       return;
     }
@@ -120,6 +136,7 @@ function ProjectGuideView({ projects, dialog }: Props) {
     pending.current?.abort();
     pending.current = null;
     setBusy(false);
+    setAnswer(undefined);
     setMessage('');
   }
 
@@ -153,12 +170,45 @@ function ProjectGuideView({ projects, dialog }: Props) {
     const controller = warm?.controller ?? new AbortController();
     pending.current = controller;
     setBusy(true);
+    let cited = false;
     const timeout = window.setTimeout(() => {
       if (pending.current !== controller) return;
-      cancel();
-      setMessage('Local assistance timed out. Use the controls below.');
+      controller.abort();
+      pending.current = null;
+      setBusy(false);
+      if (!cited) setMessage('Local assistance timed out. Use the controls below.');
     }, 30_000); // Loading a cold on-device model can take over 12 seconds.
     try {
+      const { slugs } = scopeFor(question, projects);
+      const links = projects.filter((p) => slugs.includes(p.slug));
+      const release = releaseQuestion.test(question);
+      const catalog =
+        /\b(?:compare|versus|setup|configure|configuring|install|installation)\b|\bvs\.? (?!code\b)|^(?:show|list|find|i need)\b.*\b(?:clients?|cursor|vs code|vscode|claude code|shell)\b/i.test(
+          question,
+        );
+      if (!catalogSelection(question, projects) && (release || !catalog || !canAsk)) {
+        const hits = release ? [] : await searchGuides(question, projects, controller.signal);
+        if (controller.signal.aborted) return;
+        cited = hits.length > 0;
+        setAnswer({ hits, links, release });
+        requestAnimationFrame(() => results.current?.focus());
+        if (!hits.length || !canAsk) {
+          controller.abort();
+          return;
+        }
+        try {
+          const quote = await highlightEvidence(
+            question,
+            hits,
+            warm?.prepared ?? prepareGuide(projects, controller.signal),
+            controller.signal,
+          );
+          if (quote && pending.current === controller) setAnswer({ hits, links, quote });
+        } catch {
+          /* Keep the published excerpts if local inference fails. */
+        }
+        return;
+      }
       const next = await askGuide(question, projects, controller.signal, warm?.prepared);
       if (controller.signal.aborted) return;
       if (next) show(next, true);
@@ -182,38 +232,37 @@ function ProjectGuideView({ projects, dialog }: Props) {
   const other = projects.find((p) => p !== first);
   return (
     <>
-      {canAsk && (
-        <form
-          className="guide-question"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const query = new FormData(e.currentTarget).get('question');
-            if (typeof query === 'string' && query.trim()) void ask(query.trim());
-          }}
-        >
-          <label>
-            Ask on this device
-            <input
-              name="question"
-              onChange={(event) => {
-                prepare(event.currentTarget.value);
-              }}
-              type="text"
-              maxLength={240}
-              autoComplete="off"
-              required
-              placeholder="Which tools have Cursor setup?"
-            />
-          </label>
-          <button type="submit" className="quiet-action" disabled={busy}>
-            {busy ? 'Thinking…' : 'Ask'}
-          </button>
-        </form>
-      )}
+      <form
+        className="guide-question"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const query = new FormData(e.currentTarget).get('question');
+          if (typeof query === 'string' && query.trim()) void ask(query.trim());
+        }}
+      >
+        <label>
+          {canAsk ? 'Ask on this device' : 'Search published guides'}
+          <input
+            name="question"
+            onChange={(event) => {
+              if (pending.current) cancel();
+              prepare(event.currentTarget.value);
+            }}
+            type="text"
+            maxLength={240}
+            autoComplete="off"
+            required
+            placeholder="What does inferred mean in Agent Graph?"
+          />
+        </label>
+        <button type="submit" className="quiet-action" disabled={busy}>
+          {busy ? 'Thinking…' : 'Ask'}
+        </button>
+      </form>
       <div role="status">{message}</div>
       <div className="guide-modes" role="group" aria-label="Guide view">
         <button
-          aria-pressed={choice.view === 'discover'}
+          aria-pressed={!answer && choice.view === 'discover'}
           onClick={() => {
             show({ view: 'discover', client });
           }}
@@ -222,7 +271,7 @@ function ProjectGuideView({ projects, dialog }: Props) {
         </button>
         {other && (
           <button
-            aria-pressed={choice.view === 'compare'}
+            aria-pressed={!answer && choice.view === 'compare'}
             onClick={() => {
               show(comparison ?? { view: 'compare', left: first, right: other });
             }}
@@ -231,7 +280,7 @@ function ProjectGuideView({ projects, dialog }: Props) {
           </button>
         )}
         <button
-          aria-pressed={choice.view === 'setup'}
+          aria-pressed={!answer && choice.view === 'setup'}
           onClick={() => {
             show(
               choice.view === 'setup'
@@ -254,7 +303,47 @@ function ProjectGuideView({ projects, dialog }: Props) {
         role="region"
         aria-label="Guide results"
       >
-        {choice.view === 'compare' ? (
+        {answer ? (
+          <div className="guide-evidence">
+            <h3>{answer.release ? 'Published releases' : 'Published guides'}</h3>
+            {answer.hits.length === 0 && (
+              <>
+                {(!answer.release || !answer.links.length) && (
+                  <p>
+                    I couldn’t verify that from the published guides. Try a project name and a more
+                    specific term.
+                  </p>
+                )}
+                {answer.links.map((p) => (
+                  <p key={p.slug}>
+                    {answer.release && p.release ? (
+                      <a href={p.release.url}>
+                        {p.name} · {p.release.tag} ↗
+                      </a>
+                    ) : (
+                      <a href={'/' + p.slug + '/'}>
+                        {p.name}
+                        {answer.release ? ' · No release listed' : ''} →
+                      </a>
+                    )}
+                  </p>
+                ))}
+              </>
+            )}
+            {answer.hits.map((h) => (
+              <article key={h.href}>
+                <a href={h.href}>
+                  {h.title}
+                  {h.heading !== h.title ? ' · ' + h.heading : ''} ↗
+                </a>
+                <p>{answer.quote?.href === h.href ? <mark>{answer.quote.text}</mark> : h.text}</p>
+                <small>
+                  {h.id} · revision {h.revision.slice(0, 10)}
+                </small>
+              </article>
+            ))}
+          </div>
+        ) : choice.view === 'compare' ? (
           <div className="guide-pair">
             {(['left', 'right'] as const).map((side) => {
               const project = choice[side];

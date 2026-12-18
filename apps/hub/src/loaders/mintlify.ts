@@ -4,11 +4,14 @@ import {
   docsHome,
   guideRevision,
   parseGuides,
+  publishedGuides,
   publicationUrl,
   readPublication,
   sitemapIds,
 } from '@the40thieves/manifest/publication';
 import { snapshotSchema, type GuideSnapshot } from '../lib/mintlify.ts';
+import { verifiedExcerpts } from '../lib/excerpts.ts';
+import type { EvidencePage } from '@the40thieves/manifest/evidence';
 
 export async function readIndex(url: string) {
   const request = async (signal: AbortSignal) => {
@@ -33,14 +36,30 @@ export async function mintlifyLoader() {
   return [{ id: 'published', ...(await loadSnapshot()) }];
 }
 
-export async function loadSnapshot(now = new Date()): Promise<GuideSnapshot> {
+export async function loadSnapshot(
+  now = new Date(),
+): Promise<GuideSnapshot & { evidence?: EvidencePage[] }> {
   const fixture =
     process.env.HUB_DOCS_FIXTURE ??
     (process.env.HUB_GITHUB_FIXTURE
       ? new URL('../../tests/fixtures/mintlify.txt', import.meta.url)
       : undefined);
   if (fixture) {
-    const pages = parseGuides(await readFile(fixture, 'utf8')).map((p) => ({
+    const source = await readFile(fixture, 'utf8');
+    const file = process.env.HUB_DOCS_FULL_FIXTURE;
+    if (file) {
+      const full = await readFile(file, 'utf8');
+      const pages = publishedGuides(source, full, undefined);
+      return {
+        version: 1,
+        pages,
+        verifiedAt: now.toISOString(),
+        stale: false,
+        revision: guideRevision(pages),
+        evidence: verifiedExcerpts(pages, full),
+      };
+    }
+    const pages = parseGuides(source).map((p) => ({
       ...p,
       // Offline fixtures contain only index metadata, without the published body feed.
       revision: digest(JSON.stringify(p)),
@@ -62,8 +81,9 @@ export async function loadSnapshot(now = new Date()): Promise<GuideSnapshot> {
     readIndex(docsHome + 'llms-full.txt' + suffix),
   ]);
   const { pages, visible, error } = readPublication(map, index, full);
-  if (pages) {
+  if (pages && full.status === 'fulfilled') {
     return {
+      evidence: verifiedExcerpts(pages, full.value),
       version: 1,
       pages,
       verifiedAt: now.toISOString(),

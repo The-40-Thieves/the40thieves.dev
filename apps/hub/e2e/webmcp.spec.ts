@@ -27,6 +27,7 @@ const DEFINITIONS = [
   { name: 'search_projects', description: 'Search.', inputSchema: { type: 'object' } },
   { name: 'get_install', description: 'Install.', inputSchema: { type: 'object' } },
   { name: 'read_doc', description: 'Read.', inputSchema: { type: 'object' } },
+  { name: 'search_docs', description: 'Search docs.', inputSchema: { type: 'object' } },
 ];
 
 /** No WebMCP at all, whatever this Chromium build ships. */
@@ -90,7 +91,7 @@ test('signals asynchronous tool readiness through the optional browser hook', as
   await page.goto('/projects/');
   await expect(page.locator('html')).toHaveAttribute(
     'data-ready',
-    'search_projects,get_install,read_doc',
+    'search_projects,get_install,read_doc,search_docs',
   );
 });
 
@@ -126,7 +127,7 @@ test('with the API and a token each route registers its tools, read-only and unt
   await page.goto('/codecalc/');
   await expect
     .poll(async () => (await registered(page)).map((tool) => tool.name))
-    .toEqual(['search_projects', 'get_install', 'read_doc']);
+    .toEqual(['search_projects', 'get_install', 'read_doc', 'search_docs']);
 
   await page.goto('/this-page-does-not-exist/');
   await page.waitForLoadState('networkidle');

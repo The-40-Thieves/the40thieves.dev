@@ -11,6 +11,7 @@ interface Props {
 const catalog: GuideProject[] = Astro.props.projects.map((p) => ({
   slug: p.slug,
   name: projectName(p),
+  release: p.release ? { tag: p.release.tag, url: p.release.url } : undefined,
   firstTask: reading[p.slug]?.title,
   summary: Astro.props.summaries.get(p.slug) ?? projectSummary(p),
   install: p.hub?.install ?? {},

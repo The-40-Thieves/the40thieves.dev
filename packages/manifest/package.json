@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./publication": "./src/publication.ts",
     "./project-lookup": "./src/project-lookup.ts",
+    "./evidence": "./src/evidence.ts",
     "./webmcp": "./src/webmcp.ts"
   },
   "scripts": {

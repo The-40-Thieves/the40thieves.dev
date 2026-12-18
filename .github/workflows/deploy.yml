@@ -94,6 +94,7 @@ jobs:
         run: |
           pnpm --filter @the40thieves/mcp exec wrangler kv key put manifest.json --binding MCP_KV --remote --path ../../apps/hub/dist/client/manifest.json
           pnpm --filter @the40thieves/mcp exec wrangler kv key put docs-index.json --binding MCP_KV --remote --path ../../apps/hub/dist/client/mcp/docs-index.json
+          pnpm --filter @the40thieves/mcp exec wrangler kv key put guide-passages.json --binding MCP_KV --remote --path ../../apps/hub/dist/client/mcp/guide-passages.json
       - name: Deploy the hub Worker
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:

@@ -69,6 +69,7 @@ const HUB_CONFIG = join('dist', 'server', 'wrangler.json');
 const KV_DOCUMENTS: readonly (readonly [key: string, file: string])[] = [
   ['manifest.json', join(HUB_CLIENT, 'manifest.json')],
   ['docs-index.json', join(HUB_CLIENT, 'mcp', 'docs-index.json')],
+  ['guide-passages.json', join(HUB_CLIENT, 'mcp', 'guide-passages.json')],
 ];
 
 export const DEFAULT_STACK_PORT = 8790;
