@@ -3,6 +3,62 @@ import type { CloudinaryImage } from '@the40thieves/schemas';
 // Static pages and projects without editorial media still get a page-specific preview.
 const cards = new Map<string, Pick<CloudinaryImage, 'public_id' | 'version' | 'alt'>>([
   [
+    '/aetheris-rs/',
+    {
+      public_id: 'the40thieves/aetheris-rs/share',
+      version: 1797614622,
+      alt: 'Aetheris from The 40 Thieves. Track disk health and hardware activity while running local AI models.',
+    },
+  ],
+  [
+    '/deepmind-math-ds/',
+    {
+      public_id: 'the40thieves/deepmind-math-ds/share',
+      version: 1797614624,
+      alt: 'DeepMind Math DS from The 40 Thieves. Check a Lean proof or solve a graph problem from an MCP client.',
+    },
+  ],
+  [
+    '/github/',
+    {
+      public_id: 'the40thieves/github/share',
+      version: 1797614625,
+      alt: 'Contributing from The 40 Thieves. Find the right place to report bugs, disclose vulnerabilities and propose changes.',
+    },
+  ],
+  [
+    '/homebrew-tap/',
+    {
+      public_id: 'the40thieves/homebrew-tap/share',
+      version: 1797614627,
+      alt: 'Homebrew Tap from The 40 Thieves. Install and update Alexandria MCP and Reliquary-TC with Homebrew.',
+    },
+  ],
+  [
+    '/own-the-house/',
+    {
+      public_id: 'the40thieves/own-the-house/share',
+      version: 1797614628,
+      alt: 'Own the House from The 40 Thieves. Run a model gateway, agent and memory on one server you control.',
+    },
+  ],
+  [
+    '/suavecitos-soundboost-ai-toolkit/',
+    {
+      public_id: 'the40thieves/suavecitos-soundboost-ai-toolkit/share',
+      version: 1797614630,
+      alt: 'Unofficial SoundBoost.ai toolkit from The 40 Thieves. Audit a mix locally or master it from the terminal, an AI agent or REAPER.',
+    },
+  ],
+  [
+    '/the40thieves-dev/',
+    {
+      public_id: 'the40thieves/the40thieves-dev/share',
+      version: 1797614632,
+      alt: 'the40thieves.dev from The 40 Thieves. See how GitHub repositories become project pages, search results and MCP tools.',
+    },
+  ],
+  [
     '/alexandria-mcp/',
     {
       public_id: 'the40thieves/alexandria-mcp/share',

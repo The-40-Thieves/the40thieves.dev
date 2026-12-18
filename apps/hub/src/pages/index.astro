@@ -51,7 +51,8 @@ const spotlightHref =
         <h2 id="directory-title">Projects</h2>
         <span class="project-count">[{listed.length}]</span>
         <a href="/projects/">
-          Browse all <span aria-hidden="true">→</span>
+          Browse all<span class="sr-only"> projects and compare tools</span>{' '}
+          <span aria-hidden="true">→</span>
         </a>
       </div>
       <RepositoryList projects={listed} compact />

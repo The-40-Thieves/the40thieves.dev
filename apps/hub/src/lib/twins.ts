@@ -211,7 +211,15 @@ export function projectTwin(
     `Repository: ${project.url}`,
     '',
   ];
-  if (start) lines.push('## ' + start.title, '', start.task, '');
+  if (start) {
+    lines.push('## ' + start.title, '', start.task, '');
+    if (start.next)
+      lines.push(
+        '[' + start.next.label + '](' + new URL(start.next.href, build.site).href + ')',
+        '',
+      );
+    else if (docsUrl) lines.push('[Project guide](' + docsUrl + ')', '');
+  }
   const body = portableTextToMarkdown(showcase?.body ?? null);
   if (body || showcase?.gallery?.length) {
     lines.push('## Project showcase', '');

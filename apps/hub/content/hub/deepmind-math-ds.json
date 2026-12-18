@@ -1,5 +1,5 @@
 {
-  "tagline": "Connect an MCP client to tools for mathematics, graph analysis, formal verification and optimization.",
+  "tagline": "Solve graph and optimization problems or check a Lean 4 proof from your MCP client. Individual tools require their own solvers.",
   "claim": {
     "text": "The requirements file lists NumPy, SciPy and SymPy alongside the solver packages.",
     "source": "https://github.com/The-40-Thieves/deepmind-math-ds/blob/main/requirements.txt",

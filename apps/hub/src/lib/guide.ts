@@ -2,6 +2,7 @@ import type { InstallClient } from '@the40thieves/schemas';
 import { projectMatch, projectTasks } from '@the40thieves/manifest/project-lookup';
 
 export interface GuideProject {
+  firstTask?: string | undefined;
   name: string;
   slug: string;
   summary: string;

@@ -16,7 +16,7 @@ const identities = new Map<string, readonly [string, string]>([
   ['reliquary-tc', ['Reliquary-TC', 'Connect coding agents to your Obsidian vault.']],
   [
     'suavecitos-soundboost-ai-toolkit',
-    ['Soundboost AI Toolkit', 'Master, split, and tag tracks in a terminal or REAPER.'],
+    ['SoundBoost.ai Toolkit', 'Master, split, and tag tracks in a terminal or REAPER.'],
   ],
   [
     'the40thieves-dev',

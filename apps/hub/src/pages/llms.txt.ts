@@ -13,6 +13,9 @@ export async function GET(): Promise<Response> {
   const entries = (await getCollection('projects')).map((entry) => entry.data);
   const site = __BUILD_INFO__.site;
   const projects = catalog(entries);
+  const summaries = new Map(
+    (await getCollection('showcases')).map(({ data }) => [data.slug, data.summary]),
+  );
   const lines = [
     '# The 40 Thieves',
     '',
@@ -25,7 +28,13 @@ export async function GET(): Promise<Response> {
     '## Projects',
     `Catalog: ${site}/projects.md (HTML: ${site}/projects/)`,
     '',
-    ...projects.map((entry) => line(entry.name, `${site}/${entry.slug}.md`, projectSummary(entry))),
+    ...projects.map((entry) =>
+      line(
+        entry.name,
+        `${site}/${entry.slug}.md`,
+        summaries.get(entry.slug) ?? projectSummary(entry),
+      ),
+    ),
     '',
     `Releases feed: ${site}/releases.xml`,
     `Changelog: ${site}/changelog.md (HTML: ${site}/changelog/)`,

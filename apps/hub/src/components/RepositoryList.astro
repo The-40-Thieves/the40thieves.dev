@@ -1,5 +1,6 @@
 ---
 import type { ProjectEntry } from '@the40thieves/schemas';
+import { reading } from '../lib/reading.ts';
 import { projectGlyph } from '../lib/project-glyph.ts';
 import { projectName, projectSummary } from '../lib/catalog.ts';
 
@@ -26,7 +27,12 @@ const { projects, compact = false, summaries } = Astro.props;
           />
           <circle cx="24" cy="3" r="2.2" fill="var(--red)" stroke="none" />
         </svg>
-        <span class="name">{projectName(project)}</span>
+        <span class="name">
+          {projectName(project)}
+          {compact && reading[project.slug] && (
+            <span class="sr-only"> · {reading[project.slug]?.subject}</span>
+          )}
+        </span>
         {!compact && (
           <span class="summary">{summaries?.get(project.slug) ?? projectSummary(project)}</span>
         )}
