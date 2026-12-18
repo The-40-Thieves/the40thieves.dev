@@ -23,6 +23,7 @@ import {
 import { z } from 'zod';
 
 import { catalog, externalHomepage, githubLinks, projectSummary, readmeIntro } from './catalog.ts';
+import { reading } from './reading.ts';
 import { demoUrl, imageUrl } from './cloudinary.ts';
 import { byCategory, hostOf, USE_NOTES, useSummary } from './design-library.ts';
 import type { projectGuides } from './mintlify.ts';
@@ -200,6 +201,7 @@ export function projectTwin(
     : null;
   const published = publishedDocs(project, build.site, guides?.overview?.href);
   const docsUrl = published ?? docsSource;
+  const start = reading[project.slug];
   const lines = [
     `# ${project.name}`,
     '',
@@ -209,6 +211,7 @@ export function projectTwin(
     `Repository: ${project.url}`,
     '',
   ];
+  if (start) lines.push('## ' + start.title, '', start.task, '');
   const body = portableTextToMarkdown(showcase?.body ?? null);
   if (body || showcase?.gallery?.length) {
     lines.push('## Project showcase', '');

@@ -81,7 +81,7 @@ test('the manifest lists every repo, pages for the listed ones, and provenance e
   });
   const basic = manifest.projects.find((p) => p.slug === 'own-the-house');
   expect(basic?.page).toBe('/own-the-house/');
-  expect(basic?.docs).toBeNull();
+  expect(basic?.docs).toBe('https://github.com/The-40-Thieves/own-the-house#quickstart');
   expect(basic?.source.path).toBe('README.md');
   for (const tool of manifest.tools) {
     expect(tool.source.sha).toMatch(/^[0-9a-f]{40}$/);
@@ -111,7 +111,9 @@ test('published docs agree across manifest and twins, including a README-only pr
     [],
     [{ id: 'own-the-house/install', href: 'https://docs.the40thieves.dev/own-the-house/install' }],
   );
-  expect(nested.projects.find((p) => p.slug === 'own-the-house')?.docs).toBeNull();
+  expect(nested.projects.find((p) => p.slug === 'own-the-house')?.docs).toBe(
+    'https://github.com/The-40-Thieves/own-the-house#quickstart',
+  );
 });
 
 test('explicit documentation settings win over a discovered overview', () => {

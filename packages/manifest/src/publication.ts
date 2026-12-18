@@ -34,10 +34,13 @@ export function repositoryRevision(entries: Repository[]) {
     JSON.stringify(
       entries
         .map((p) => {
-          const release = p.release;
+          const infrastructure = /\/(?:\.github|the40thieves\.dev)$/i.test(p.url);
+          // Only the community profile's administrative tags are excluded.
+          // A website release is catalog content even though a push already deploys the site.
+          const release = /\/\.github$/i.test(p.url) ? null : p.release;
           return [
             p.url,
-            /\/(?:\.github|the40thieves\.dev)$/i.test(p.url) ? null : p.head.sha,
+            infrastructure ? null : p.head.sha,
             p.description,
             p.homepage || null,
             [...p.topics].sort(),

@@ -26,7 +26,7 @@ export async function GET() {
   const posts = await getCollection('changelog');
   const { entries, guides } = await publication();
   const projects = catalog(entries);
-  const guideUrls = new Set(guides.map((guide) => guide.href));
+  const guideUrls = new Set(guides.map((guide) => guide.href.replace(/\/$/, '')));
   const destinations: Destination[] = [
     ...projects.map((p) => ({
       title: projectName(p),
@@ -78,11 +78,12 @@ export async function GET() {
       href: '/changelog/#' + data.slug,
     })),
     ...projects.flatMap((p) => {
-      if (!p.hub) return [];
-      const docs = publishedDocs(p, __BUILD_INFO__.site);
+      const docs = publishedDocs(p, __BUILD_INFO__.site, guides.find((g) => g.id === p.slug)?.href);
       // Prefer the searchable guide summary below when the index has this URL.
       return [
-        { title: 'Install ' + p.name, href: '/' + p.slug + '/#install', kind: 'Setup' },
+        ...(p.hub
+          ? [{ title: 'Install ' + p.name, href: '/' + p.slug + '/#install', kind: 'Setup' }]
+          : []),
         ...(docs && !guideUrls.has(docs.replace(/\/$/, ''))
           ? [{ title: p.name + ' documentation', href: docs, kind: 'Docs' }]
           : []),

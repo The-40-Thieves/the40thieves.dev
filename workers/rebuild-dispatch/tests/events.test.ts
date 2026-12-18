@@ -4,6 +4,16 @@ import { classifyGitHub, classifySanity } from '../src/events.ts';
 
 const repository = { full_name: 'The-40-Thieves/codecalc', default_branch: 'main' };
 
+test.each(['.github'])('administrative releases from %s do not rebuild the catalog', (name) => {
+  expect(
+    classifyGitHub('release', {
+      action: 'published',
+      release: { tag_name: 'v1' },
+      repository: { ...repository, full_name: 'The-40-Thieves/' + name },
+    }),
+  ).toBeNull();
+});
+
 test('a published release, a push to the default branch and a repo going public rebuild', () => {
   expect(
     classifyGitHub('release', {

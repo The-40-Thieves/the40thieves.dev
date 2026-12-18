@@ -272,6 +272,9 @@ function entryFor(node: RepositoryNode, overrides: HubOverrides, fetchedAt: stri
     : null;
   const server = node.server ? parseJsonBlob(node.server.text, `${node.name}: server.json`) : null;
   const tip = node.defaultBranchRef.target;
+  // The organization profile uses tags for maintenance. Neither those tags
+  // nor their assets represent a software release.
+  const latest = node.name.toLowerCase() === '.github' ? null : node.latestRelease;
   const candidate = {
     name: node.name,
     slug: toSlug(node.name),
@@ -284,7 +287,7 @@ function entryFor(node: RepositoryNode, overrides: HubOverrides, fetchedAt: stri
     // GitHub can return signatures and source maps before the actual packages.
     // Keep the direct list short and link to the complete release for verification files.
     downloads:
-      node.latestRelease?.releaseAssets.nodes
+      latest?.releaseAssets.nodes
         .filter(
           ({ name }) =>
             !/(?:\.(?:sigstore\.json|sig|asc|map|sha256|sha512)|SHA(?:256|512)SUMS(?:\.txt)?)$/i.test(
@@ -317,14 +320,14 @@ function entryFor(node: RepositoryNode, overrides: HubOverrides, fetchedAt: stri
       sha: node.defaultBranchRef.target.oid,
       committed_at: node.defaultBranchRef.target.committedDate,
     },
-    release: node.latestRelease
+    release: latest
       ? {
-          tag: node.latestRelease.tagName,
-          name: node.latestRelease.name,
-          published_at: node.latestRelease.publishedAt,
-          body: node.latestRelease.description,
-          url: node.latestRelease.url,
-          prerelease: node.latestRelease.isPrerelease,
+          tag: latest.tagName,
+          name: latest.name,
+          published_at: latest.publishedAt,
+          body: latest.description,
+          url: latest.url,
+          prerelease: latest.isPrerelease,
         }
       : null,
     readme: node.readme?.text ?? null,

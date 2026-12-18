@@ -9,6 +9,22 @@ Monorepo for [the40thieves.dev](https://the40thieves.dev), the public hub for Th
 The [portable design brief](DESIGN.md) shares the hub's colors, type and spacing with design tools.
 See the [design system](docs/hub-design-system.md) for regeneration and visual checks.
 
+## Publishing
+
+Each [project page](https://the40thieves.dev/projects/) comes from its public GitHub repository.
+Edit the project's `hub.json` for reviewed claims and install examples. If a repository has
+no file yet, check [the local overrides](apps/hub/content/hub/) or the project README.
+See [project sources and Wiki decisions](docs/project-coverage.md) for the guide to edit.
+Mintlify combines the published guides automatically.
+
+After a merge, follow [Deploy](https://github.com/The-40-Thieves/the40thieves.dev/actions/workflows/deploy.yml).
+Check the project in [the manifest](https://the40thieves.dev/manifest.json) and its Markdown page
+at `https://the40thieves.dev/<slug>.md`. For paragraph edits, compare the matching guide's
+revision in [the guide index](https://the40thieves.dev/guide-index.json) and
+[search](https://the40thieves.dev/search.json). See [publication recovery](workers/rebuild-dispatch/README.md#published-guides-and-missed-updates)
+if they disagree. The read-only [MCP endpoint](https://the40thieves.dev/mcp) and WebMCP tools
+use the published catalog. They cannot edit a repository or trigger a deployment.
+
 ## Layout
 
 | Path              | What lives there                                                                                                                                                                                                      |

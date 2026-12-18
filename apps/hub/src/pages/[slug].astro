@@ -10,6 +10,7 @@ import {
 } from '../lib/catalog.ts';
 import DecisionTrail from '../components/DecisionTrail.astro';
 import { hubProvenance, publishedDocs } from '@the40thieves/manifest';
+import { reading } from '../lib/reading.ts';
 import { INSTALL_CLIENTS, type ProjectEntry } from '@the40thieves/schemas';
 import { getCollection } from 'astro:content';
 
@@ -82,16 +83,8 @@ const docsSource = hub?.docs
 // source tree until then. A project whose docs live elsewhere (the docs hub) names the URL.
 const guides = projectGuides(project.slug, pages);
 const published = publishedDocs(project, '', guides.overview?.href);
-const docsUrl =
-  published ??
-  docsSource ??
-  (project.slug === 'own-the-house'
-    ? project.url + '#quickstart'
-    : project.slug === 'github'
-      ? `${project.url}/blob/${project.default_branch}/CONTRIBUTING.md`
-      : project.slug === 'the40thieves-dev'
-        ? project.url + '#readme'
-        : null);
+const docsUrl = published ?? docsSource;
+const start = reading[project.slug];
 const { activity } = project;
 const checkLabels = {
   SUCCESS: 'Checks passed',
@@ -204,6 +197,23 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
       </section>
     )}
     {showcase && <Showcase data={showcase} split={detail} />}
+    {start && (
+      <section aria-labelledby="first-task" class="mt-10">
+        <h2 id="first-task" class="text-xl font-semibold">
+          {start.title}
+        </h2>
+        <p class="mt-2 max-w-prose">{start.task}</p>
+      </section>
+    )}
+    {guides.links.length > 0 && (
+      <nav class="guides" aria-label="Documentation">
+        {guides.links.map(({ href, title }) => (
+          <a href={href}>
+            {title} <span aria-hidden="true">↗</span>
+          </a>
+        ))}
+      </nav>
+    )}
     {hub && (
       <section aria-labelledby="claim" class="mt-10">
         <h2 class="text-xl font-semibold" id="claim">
@@ -235,15 +245,6 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
           />
         ) : (
           <InstallTabs client:load installs={installs} />
-        )}
-        {guides.links.length > 0 && (
-          <nav class="guides" aria-label="Documentation">
-            {guides.links.map(({ href, title }) => (
-              <a href={href}>
-                {title} <span aria-hidden="true">↗</span>
-              </a>
-            ))}
-          </nav>
         )}
       </section>
     )}
