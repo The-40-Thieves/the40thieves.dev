@@ -4,6 +4,15 @@ import { blocksGoogle, canonicalHref } from '../scripts/lib/canonical.ts';
 
 test('only active Google and global directives block indexing', () => {
   const block = '<meta name=robots content="noindex,follow">';
+  expect(blocksGoogle("<div title='" + block + "'></div>", null)).toBe(false);
+  expect(blocksGoogle('<div title="<!-- <script>"></div>' + block, null)).toBe(true);
+  expect(blocksGoogle('<meta name="robots"content="otherbot: noindex">', null)).toBe(false);
+  expect(blocksGoogle('<meta name="robots"content="none">', null)).toBe(true);
+  expect(
+    canonicalHref(
+      '<div data-hint="<link rel=canonical href=/fake>"><link rel="canonical"href="/real">',
+    ),
+  ).toBe('/real');
   expect(blocksGoogle('<template><template></template>' + block + '</template>', null)).toBe(false);
   expect(blocksGoogle('<template>' + block + '</template>' + block, null)).toBe(true);
   expect(blocksGoogle('<meta name=robots content=noindex "junk">', null)).toBe(true);

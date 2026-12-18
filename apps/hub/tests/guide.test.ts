@@ -111,6 +111,16 @@ test('task matches narrow local context while an open question retains the whole
   await ask('I want to compare file history and the task board');
   expect(prompt.mock.calls[2][0]).toContain('caravanserai');
   expect(prompt.mock.calls[2][0]).toContain('agent-graph');
+  prompt.mockResolvedValue('{"view":"compare","slugs":["agent-graph","caravanserai"],"client":""}');
+  expect(await ask('I need a tool for file history')).toBeNull();
+  expect(prompt.mock.calls[3][1]).toHaveProperty('responseConstraint.properties.slugs.items.enum', [
+    'agent-graph',
+  ]);
+  expect(await ask('Compare file history with a collaboration tool')).toHaveProperty(
+    'view',
+    'compare',
+  );
+  expect(prompt.mock.calls[4][0]).toContain('caravanserai');
 });
 
 test('project phrases preserve Unicode and cannot be mutated by callers', () => {
