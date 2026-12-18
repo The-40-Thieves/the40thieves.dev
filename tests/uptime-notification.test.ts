@@ -37,6 +37,16 @@ describe('offline uptime notifications', () => {
     expect(prepareNotification([pending], later + 900000, null)?.incident).toBe('overdue');
     expect(prepareNotification([success], now, 'overdue')?.incident).toBeNull();
   });
+  it('allows a run created during the history request and reports failures after a gap', () => {
+    const fetched = { ...failure, created_at: new Date(now + 2000).toISOString() };
+    expect(prepareNotification([fetched], now, 'overdue')?.incident).toBe('failed');
+    expect(() => prepareNotification([fetched], now - 60000, null)).toThrow();
+  });
+  it.each(['cancelled', 'skipped'])('separates %s checks from probe failures', (conclusion) => {
+    const runs = [{ ...success, conclusion }];
+    expect(prepareNotification(runs, now, null)?.incident).toBe('incomplete');
+    expect(prepareNotification(runs, now, 'incomplete')).toBeNull();
+  });
   it('rejects malformed history', () => {
     expect(() => prepareNotification([{ ...success, created_at: 'invalid' }], now, null)).toThrow();
   });

@@ -12,11 +12,12 @@ const workflow = parse(readFileSync('.github/workflows/uptime.yml', 'utf8')) as 
 const fallback = workflow.jobs.fallback;
 const script = fallback.steps[0]?.run.match(/<<'JS'[^\n]*\n([\s\S]+)\nJS\s*$/)?.[1];
 
-function simulate(fail: boolean) {
+function simulate(fail: boolean, malformed = false) {
   if (!script) throw new Error('Missing inline fallback');
   const mock = `
     globalThis.fetch = async (url, options) => {
       if (options.redirect !== 'manual' || !options.signal) throw Error('missing guard');
+      if (${String(malformed)}) return new Response('{"status":"ok","ok":true}');
       if (${String(fail)}) {
         if (url.endsWith('/activity.json')) return new Response(null, {status: 204});
         if (url.includes('relay.')) return new Response('{"ok":true,"paused":true,"configured":true}');
@@ -24,12 +25,14 @@ function simulate(fail: boolean) {
         if (url.includes('docs.')) return new Response('private body', {status: 301});
       }
       return new Response(url.endsWith('healthz') || url.endsWith('.json')
-        ? JSON.stringify({ ok:true, status:'ok', configured:true, paused:false, at:new Date().toISOString(), rows:[{}] })
-        : '<html><main></main></html>');
+        ? JSON.stringify({ ok:true, commit:'abc', generated_at:new Date().toISOString(), status:'ok', configured:true, paused:false, at:new Date().toISOString(), rows:[{repo:'example'}] })
+        : '<html><link rel="canonical" href="' + url + '"><main></main></html>');
     };
   `;
+  const fast = script.replace(/await sleep\(5000\)/, 'await Promise.resolve()');
+  expect(fast).not.toBe(script);
   return spawnSync(process.execPath, ['--input-type=module'], {
-    input: mock + script.replace('await sleep(5000)', 'await Promise.resolve()'),
+    input: mock + fast,
     encoding: 'utf8',
   });
 }
@@ -56,4 +59,11 @@ it('reports partial failures without leaking responses or dropping healthy probe
   expect(result.stdout).toContain('request or parsing failed');
   expect(result.stdout).toContain('/mcp/healthz — OK');
   expect(result.stdout + result.stderr).not.toContain('private');
+});
+
+it('rejects missing commit IDs, generation times and page canonicals', () => {
+  const result = simulate(false, true);
+  expect(result.status).toBe(1);
+  for (const { url } of checks.slice(0, 4))
+    expect(result.stdout).toContain(url + ' — unexpected response');
 });

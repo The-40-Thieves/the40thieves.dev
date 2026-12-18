@@ -19,7 +19,8 @@ export function prepareNotification(runs: Run[], now: number, openIncident: stri
         !Number.isSafeInteger(run.id) ||
         run.id <= 0 ||
         !Number.isFinite(Date.parse(run.created_at)) ||
-        Date.parse(run.created_at) > now,
+        // The caller may have sampled the clock just before fetching the history.
+        Date.parse(run.created_at) > now + 60_000,
     )
   )
     throw new Error('Invalid uptime history');
@@ -48,6 +49,15 @@ export function prepareNotification(runs: Run[], now: number, openIncident: stri
     return openIncident
       ? { incident: null, subject: 'Automatic site checks recovered', url }
       : null;
+  }
+  if (['skipped', 'cancelled', 'neutral', 'stale'].includes(completed.conclusion ?? '')) {
+    return openIncident === 'incomplete'
+      ? null
+      : {
+          incident: 'incomplete',
+          subject: 'Automatic site check ended without a verdict',
+          url,
+        };
   }
   if (openIncident === 'failed') return null;
   return { incident: 'failed', subject: 'Automatic site check did not pass', url };

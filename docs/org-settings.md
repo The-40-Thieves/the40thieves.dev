@@ -24,11 +24,14 @@ The December 13, 2026 review covered the public repositories in [The 40 Thieves]
   repository settings on onboarding. Configuration readback does not test a push.
 - The **Protect public default branch history** organization ruleset blocks deletion
   and force pushes on all 13 public default branches. It targets repository names.
-  Check the ruleset after additions or renames. Existing repository rules still apply.
-  Keep profile generation, docs sync and package updates working when reviewing
-  pull request and signature requirements.
-- Verify the organization two-factor requirement separately from the enrollment of
-  current members. Check pending invitations and outside collaborators before changes.
+  Check the ruleset after additions or renames.
+- Eleven public default branches require pull requests. The **Require pull requests
+  for public project changes** ruleset covers seven projects in addition to the
+  four already covered. It requires no second approver. The organization profile
+  and Homebrew tap retain direct updates for publishing. Repository-specific checks,
+  queues and signature requirements still apply.
+- Organization-wide two-factor enforcement and the secure-methods-only option
+  remain off. Review access impact before enabling either option.
 
 ## Contributor agreements
 

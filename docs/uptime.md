@@ -47,7 +47,8 @@ When either primary job fails, a fresh runner probes the same six public targets
 token permissions and retries a failed request once after five seconds. Read the job
 summary for the original probe outcomes and each fallback result. A blank or skipped
 probe can indicate a setup failure. The fallback checks basic page and service health.
-It cannot verify canonical links, the organization profile or deployment history.
+It checks expected canonical markup on the generated pages. Full HTML parsing,
+the organization profile and deployment history still require the primary jobs.
 A green fallback leaves the failed run red. Cancellation, a missing dispatch, a
 GitHub scheduling outage or the manual notification test will not run this fallback.
 
@@ -55,8 +56,9 @@ GitHub scheduling outage or the manual notification test will not run this fallb
 
 [prepareNotification](../scripts/uptime-notification.ts) takes a successful query of
 Site uptime history, the current time in milliseconds and the last delivered incident
-key. Supply at least 45 minutes of runs. It ignores manual checks, distinguishes failed
-checks from missing or stalled checks, and prepares a recovery after a passing run.
+key. Supply at least 45 minutes of runs. It ignores manual checks, separates failed,
+incomplete and overdue checks, and prepares a recovery after a passing run.
+It allows 60 seconds of clock skew when loading recent runs.
 Use an independent timer to detect missing dispatches if delivery is enabled later.
 Never interpret a failed history query as empty history. The draft has no trigger,
 recipient, credentials, persistence or delivery connection. Exercise it with the

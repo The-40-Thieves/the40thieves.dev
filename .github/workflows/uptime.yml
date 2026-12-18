@@ -97,11 +97,24 @@ jobs:
           node --input-type=module <<'JS' | tee -a "$GITHUB_STEP_SUMMARY"
           import { setTimeout as sleep } from 'node:timers/promises';
           const site = 'https://the40thieves.dev/';
+          // Check the expected link on the two generated pages. The primary job parses full HTML.
+          const docs = 'https://docs.the40thieves.dev/reliquary-tc';
+          function canonical(text, url) {
+            return [...text.matchAll(/<link\s[^<>]*>/gi)].some(([tag]) =>
+              /\srel=["']canonical["']/i.test(tag) &&
+              (tag.includes(' href="' + url + '"') || tag.includes(" href='" + url + "'")));
+          }
           const probes = [
-            [site, text => /<main[\s>]/i.test(text)],
-            ['https://docs.the40thieves.dev/reliquary-tc', text => /<html[\s>]/i.test(text)],
-            [site + 'healthz', text => JSON.parse(text)?.status === 'ok'],
-            [site + 'mcp/healthz', text => JSON.parse(text)?.ok === true],
+            [site, text => /<main[\s>]/i.test(text) && canonical(text, site)],
+            [docs, text => canonical(text, docs)],
+            [site + 'healthz', text => {
+              const hub = JSON.parse(text);
+              return hub.status === 'ok' && typeof hub.commit === 'string' && hub.commit.length > 0;
+            }],
+            [site + 'mcp/healthz', text => {
+              const mcp = JSON.parse(text);
+              return mcp.ok === true && typeof mcp.generated_at === 'string' && Number.isFinite(Date.parse(mcp.generated_at));
+            }],
             ['https://hooks.the40thieves.dev/healthz', text => JSON.parse(text)?.ok === true],
             ['https://relay.the40thieves.dev/v1/healthz', text => {
               const relay = JSON.parse(text);
@@ -110,7 +123,9 @@ jobs:
             [site + 'activity.json', text => {
               const { rows, at } = JSON.parse(text);
               const age = Date.now() - Date.parse(at);
-              return Array.isArray(rows) && rows.length > 0 && age >= -60000 && age < 900000;
+              return Array.isArray(rows) && rows.length > 0 &&
+                rows.every(row => typeof row?.repo === 'string' && row.repo.length > 0) &&
+                age >= -60000 && age < 900000;
             }],
           ];
           async function check(url, valid) {
