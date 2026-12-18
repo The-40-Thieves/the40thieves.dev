@@ -1,7 +1,16 @@
 import { readFile } from 'node:fs/promises';
-import { docsHome, parseGuides } from '../lib/mintlify.ts';
+import {
+  digest,
+  docsHome,
+  guideRevision,
+  parseGuides,
+  publicationUrl,
+  readPublication,
+  sitemapIds,
+} from '@the40thieves/manifest/publication';
+import { snapshotSchema, type GuideSnapshot } from '../lib/mintlify.ts';
 
-async function readIndex(url: string) {
+export async function readIndex(url: string) {
   const request = async (signal: AbortSignal) => {
     const response = await fetch(url, { signal, redirect: 'error' });
     if (!response.ok) throw new Error('HTTP ' + String(response.status));
@@ -21,25 +30,58 @@ async function readIndex(url: string) {
 }
 
 export async function mintlifyLoader() {
+  return [{ id: 'published', ...(await loadSnapshot()) }];
+}
+
+export async function loadSnapshot(now = new Date()): Promise<GuideSnapshot> {
   const fixture =
     process.env.HUB_DOCS_FIXTURE ??
     (process.env.HUB_GITHUB_FIXTURE
       ? new URL('../../tests/fixtures/mintlify.txt', import.meta.url)
       : undefined);
-  if (fixture) return parseGuides(await readFile(fixture, 'utf8'));
-
-  try {
-    // A docs deployment can leave different CDN regions serving different revisions.
-    // Share an index within each workflow run, including builds of the same commit.
-    const index = new URL('llms.txt', docsHome);
-    const run = process.env.GITHUB_RUN_ID;
-    if (run) index.searchParams.set('build', run + '-' + (process.env.GITHUB_RUN_ATTEMPT ?? '1'));
-    const pages = parseGuides(await readIndex(index.href));
-    if (!pages.length) throw new Error('Empty documentation index');
-    console.info('Mintlify guides loaded:', pages.length);
-    return pages;
-  } catch (error) {
-    console.warn('Mintlify index unavailable. Keeping project documentation links.', error);
-    return [];
+  if (fixture) {
+    const pages = parseGuides(await readFile(fixture, 'utf8')).map((p) => ({
+      ...p,
+      // Offline fixtures contain only index metadata, without the published body feed.
+      revision: digest(JSON.stringify(p)),
+    }));
+    return {
+      version: 1,
+      pages,
+      verifiedAt: now.toISOString(),
+      stale: false,
+      revision: guideRevision(pages),
+    };
+  }
+  const run = process.env.GITHUB_RUN_ID;
+  const suffix = run ? '?build=' + run + '-' + (process.env.GITHUB_RUN_ATTEMPT ?? '1') : '';
+  // The sitemap remains independent evidence of withdrawal during an index outage.
+  const [map, index, full] = await Promise.allSettled([
+    readIndex(docsHome + 'sitemap.xml' + suffix).then(sitemapIds),
+    readIndex(docsHome + 'llms.txt' + suffix),
+    readIndex(docsHome + 'llms-full.txt' + suffix),
+  ]);
+  const { pages, visible, error } = readPublication(map, index, full);
+  if (pages) {
+    return {
+      version: 1,
+      pages,
+      verifiedAt: now.toISOString(),
+      stale: false,
+      revision: guideRevision(pages),
+    };
+  } else {
+    console.warn(
+      'Mintlify feeds unavailable or not yet consistent. Using the last verified public index.',
+      error,
+    );
+    // Read only the production artifact, never a PR snapshot. If neither source is
+    // usable, refuse to overwrite a working deployment with an empty index.
+    const previous = snapshotSchema.parse(
+      JSON.parse(await readIndex(publicationUrl + suffix)) as unknown,
+    );
+    const retained = visible ? previous.pages.filter((p) => visible.has(p.id)) : previous.pages;
+    console.warn('Retained guides:', retained.length, 'last verified:', previous.verifiedAt);
+    return { ...previous, pages: retained, stale: true, revision: guideRevision(retained) };
   }
 }

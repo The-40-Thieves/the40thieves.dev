@@ -18,15 +18,14 @@ import ProjectDemo from '../components/ProjectDemo.astro';
 import Showcase from '../components/Showcase.astro';
 import Provenance from '../components/Provenance.astro';
 import Base from '../layouts/Base.astro';
+import { publication } from '../lib/publication.ts';
 import { projectGuides } from '../lib/mintlify.ts';
 import { projectLd } from '../lib/json-ld.ts';
 import { renderReleaseNotes } from '../lib/markdown.ts';
 
 export async function getStaticPaths() {
-  const entries = await getCollection('projects');
-  return entries
-    .filter((entry) => entry.data.listed)
-    .map((entry) => ({ params: { slug: entry.data.slug }, props: { project: entry.data } }));
+  const { entries } = await publication();
+  return entries.map((project) => ({ params: { slug: project.slug }, props: { project } }));
 }
 
 interface Props {
@@ -56,7 +55,7 @@ const related: Partial<Record<string, string[]>> = {
   'the40thieves-dev': ['github'],
 };
 const detail = project.slug === 'reliquary-tc';
-const workflow = (await getCollection('projects')).map((entry) => entry.data);
+const { entries: workflow, guides: pages } = await publication();
 const peers = workflow.filter((p) => p.listed && related[project.slug]?.includes(p.slug));
 const hasTrail = ['agent-graph', 'reliquary-tc', 'caravanserai'].every((slug) =>
   workflow.some((p) => p.slug === slug && p.listed),
@@ -81,10 +80,7 @@ const docsSource = hub?.docs
   : null;
 // The docs published on the hub (P2-07) once the repo's docs-deploy workflow runs; the
 // source tree until then. A project whose docs live elsewhere (the docs hub) names the URL.
-const guides = projectGuides(
-  project.slug,
-  (await getCollection('guides')).map((e) => e.data),
-);
+const guides = projectGuides(project.slug, pages);
 const published = publishedDocs(project, '', guides.overview?.href);
 const docsUrl =
   published ??

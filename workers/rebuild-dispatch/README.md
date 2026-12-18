@@ -12,6 +12,30 @@ On five-minute boundaries the same timer refreshes open issue, pull request and 
 
 The hub proxies `GET /activity.json` from the hooks Worker on the same origin as the project pages. The browser requests it as the GitHub section approaches the viewport. Unavailable, stale or older data leaves the original build snapshot intact. The timer does not trigger a deploy to update counts.
 
+## Published guides and missed updates
+
+The [Mintlify sync](https://github.com/suavecito585/docs/blob/main/.github/workflows/multirepo.yml) still owns the generated guides and navigation. It runs on the existing dispatch and hourly fallback. This Worker only reads public documentation. It uses the activity refresh at minutes 05, 20, 35 and 50 UTC to compare GitHub and Mintlify with the site's [deployed guide index](https://the40thieves.dev/guide-index.json).
+
+The site and Worker share [the revision calculation](../../packages/manifest/src/publication.ts). The sitemap, `llms.txt` and `llms-full.txt` must agree on guide paths. Each guide in `search.json` carries the SHA-256 of its published body. The overall revision also covers titles and summaries. Neither the snapshot nor KV stores guide bodies. The repository fingerprint covers public project heads, metadata, topics and the latest release. It ignores activity counts, CI state and head changes in the site and organization profile repositories.
+
+An ordinary change must persist for two checks, giving the webhook build time to finish. Expect a missed update to dispatch 15–30 minutes after it appears in the feeds, plus the deployment time. A missing public repository or confirmed guide withdrawal skips that wait. The existing debounce handles overlapping requests. KV key `publication:v1` holds only the pending fingerprint and retry state. A successful dispatch still needs a matching deployment. Retries wait 30, 60 and then 120 minutes.
+
+If feeds disagree or time out, the build validates the last production snapshot, preserves its verification time and sets `stale`. It intersects those pages with currently listed repositories and removes guides missing from a valid sitemap. When the sitemap is unavailable, both other feeds must agree to confirm a removal. If every feed is down, guide withdrawals cannot be detected until a source recovers. If the build has neither a verified snapshot nor complete feeds, it fails before publishing.
+
+The `PUBLICATION_CLAIM` Durable Object reserves each scheduled minute before reconciliation. Its one SQLite row holds the most recent claimed minute. A second instance or delayed delivery logs `already-claimed`. If the claim fails, the Worker skips dispatch and reports the failure. The next scheduled check can proceed. Webhooks, activity collection and uptime checks remain independent of this reservation.
+
+### Verification
+
+Check Worker logs for `cron=publication`. The record includes the deployed revision, `ageSeconds` since verification, a stale flag and the reconciliation status. During the first parallel deployment, `awaiting-snapshot` means the site has yet to publish the artifact. A persistent 404 warrants checking the site's Deploy job. During an outage expect `deferred` for unchanged repositories. When the feeds recover, the Worker requests a refresh even if just the stale flag changed.
+
+After publishing a paragraph edit, compare the guide's revision in both public files. The site indexes titles and summaries for search. The hash lets you verify body changes without copying full text into search.
+
+```sh
+curl -fsS https://the40thieves.dev/guide-index.json | jq '{verifiedAt, stale, revision, guides: (.pages | length)}'
+curl -fsS https://the40thieves.dev/guide-index.json | jq '.pages[] | select(.id == "agent-graph/file-history") | .revision'
+curl -fsS https://the40thieves.dev/search.json | jq '.[] | select(.href == "https://docs.the40thieves.dev/agent-graph/file-history") | .revision'
+```
+
 ## Routes
 
 | Route      | Sender         | Signature                                                                           | Replay key          |

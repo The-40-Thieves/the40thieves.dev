@@ -54,7 +54,7 @@ export const ORGANIZATION_QUERY = /* GraphQL */ `
           licenseInfo {
             spdxId
           }
-          repositoryTopics(first: 20) {
+          repositoryTopics(first: 100) {
             nodes {
               topic {
                 name

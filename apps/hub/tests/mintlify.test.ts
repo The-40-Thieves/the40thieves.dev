@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { docsHome, parseGuides, projectGuides } from '../src/lib/mintlify.ts';
-import { mintlifyLoader } from '../src/loaders/mintlify.ts';
+import { loadSnapshot, mintlifyLoader, readIndex } from '../src/loaders/mintlify.ts';
 
 test('only canonical Mintlify pages from the docs host become destinations', () => {
   const pages = parseGuides(
@@ -36,12 +36,17 @@ test('CI rebuilds refresh the index while public guide links stay canonical', as
   vi.stubEnv('HUB_GITHUB_FIXTURE', undefined);
   vi.stubEnv('GITHUB_RUN_ID', '123');
   vi.stubEnv('GITHUB_RUN_ATTEMPT', '1');
-  const request = vi.fn(() =>
-    Promise.resolve(new Response('- [Preview](' + docsHome + 'caravanserai/index.md)')),
-  );
+  const request = vi.fn((url: string) => {
+    const content = url.includes('sitemap.xml')
+      ? '<urlset><url><loc>' + docsHome + 'caravanserai</loc></url></urlset>'
+      : url.includes('llms-full.txt')
+        ? '# Preview\nSource: ' + docsHome + 'caravanserai/index\n\nBody'
+        : '- [Preview](' + docsHome + 'caravanserai/index.md)';
+    return Promise.resolve(new Response(content));
+  });
   vi.stubGlobal('fetch', request);
   try {
-    expect((await mintlifyLoader())[0].href).toBe(docsHome + 'caravanserai');
+    expect((await mintlifyLoader())[0].pages[0].href).toBe(docsHome + 'caravanserai');
     expect(request).toHaveBeenCalledWith(docsHome + 'llms.txt?build=123-1', expect.anything());
     vi.stubEnv('GITHUB_RUN_ATTEMPT', '2');
     await mintlifyLoader();
@@ -85,14 +90,14 @@ test.each([
   });
   vi.stubGlobal('fetch', request);
   try {
-    const pages = await mintlifyLoader();
-    expect(pages.map((page) => page.href)).toEqual(recovers ? [docsHome + 'reliquary-tc'] : []);
-    expect(request).toHaveBeenCalledTimes(2);
     const url = docsHome + 'llms.txt?build=123-2';
+    if (recovers) await expect(readIndex(url)).resolves.toContain('reliquary-tc');
+    else await expect(readIndex(url)).rejects.toThrow('Index timed out');
+    expect(request).toHaveBeenCalledTimes(2);
     expect(request.mock.calls[0][0]).toBe(url);
     expect(request.mock.calls[1][0]).toBe(url);
     expect(request.mock.calls[1][1].signal).toBe(second);
-    expect(warn).toHaveBeenCalledTimes(recovers ? 0 : 1);
+    expect(warn).not.toHaveBeenCalled();
   } finally {
     deadline.mockRestore();
     warn.mockRestore();
@@ -101,14 +106,14 @@ test.each([
   }
 });
 
-test('a docs outage does not fail a hub build', async () => {
+test('an outage without a verified snapshot cannot publish an empty index', async () => {
   vi.stubEnv('HUB_DOCS_FIXTURE', undefined);
   vi.stubEnv('HUB_GITHUB_FIXTURE', undefined);
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 503 })));
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   try {
-    expect(await mintlifyLoader()).toEqual([]);
-    expect(fetch).toHaveBeenCalledOnce();
+    await expect(loadSnapshot()).rejects.toThrow('HTTP 503');
+    expect(fetch).toHaveBeenCalledTimes(4);
     expect(warn).toHaveBeenCalledOnce();
   } finally {
     warn.mockRestore();

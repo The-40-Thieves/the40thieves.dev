@@ -6,6 +6,7 @@
   "description": "Builds manifest.json from the projects collection and checks every surface against it.",
   "exports": {
     ".": "./src/index.ts",
+    "./publication": "./src/publication.ts",
     "./project-lookup": "./src/project-lookup.ts",
     "./webmcp": "./src/webmcp.ts"
   },

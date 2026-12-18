@@ -4,6 +4,7 @@ import { getCollection } from 'astro:content';
 
 import { designLibrary } from './design-library.ts';
 import { projectGuides } from './mintlify.ts';
+import { publication } from './publication.ts';
 import { sourcesFile } from './sources.ts';
 import {
   changelogTwin,
@@ -24,13 +25,12 @@ import {
  */
 export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[] }> {
   const build = __BUILD_INFO__;
-  const entries = (await getCollection('projects')).map((entry) => entry.data);
+  const { entries, guides } = await publication();
   const posts = (await getCollection('changelog')).map((entry) => entry.data);
   const home = (await getCollection('home')).at(0)?.data;
   const showcases = new Map(
     (await getCollection('showcases')).map(({ data }) => [data.slug, data]),
   );
-  const guides = (await getCollection('guides')).map((e) => e.data);
   const manifest = buildManifest(entries, build, posts, guides);
   const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
   const listed = new Set(entries.filter((entry) => entry.listed).map((entry) => entry.slug));

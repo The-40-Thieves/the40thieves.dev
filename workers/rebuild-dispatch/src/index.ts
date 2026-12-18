@@ -6,7 +6,10 @@ import {
 import { ActivityAuthError, refreshActivity } from './activity.ts';
 import { createGitHubDispatcher, flushPending, type Dispatch } from './dispatch.ts';
 import { handleRequest, type HandlerEnv } from './handler.ts';
+import { claimPublication } from './publication-claim.ts';
+import { reconcile } from './reconcile.ts';
 import type { Store } from './store.ts';
+export { PublicationClaim } from './publication-claim.ts';
 
 /**
  * `rebuild-dispatch` (P2-09): the Worker behind hooks.the40thieves.dev.
@@ -18,6 +21,7 @@ import type { Store } from './store.ts';
  */
 export interface Env extends HandlerEnv {
   REBUILD_KV: KVNamespace;
+  PUBLICATION_CLAIM: DurableObjectNamespace;
   /** Public identifiers, set as vars. */
   GH_APP_ID?: string | undefined;
   GH_APP_INSTALLATION_ID?: string | undefined;
@@ -99,13 +103,26 @@ function activityReader(env: Env) {
     scope: { repositories: [DISPATCH_REPO], permissions: { contents: 'read', metadata: 'read' } },
   }));
 }
-async function refresh(env: Env) {
+async function refresh(env: Env, scheduledTime: number) {
+  let catalog;
   try {
-    await refreshActivity(env.REBUILD_KV, await activityReader(env).get());
-    log({ cron: 'github-activity', status: 'refreshed' });
+    catalog = await refreshActivity(env.REBUILD_KV, await activityReader(env).get());
   } catch (error) {
     log({ cron: 'github-activity', status: 'failed' });
     if (error instanceof ActivityAuthError) reader?.invalidate();
+    throw error;
+  }
+  log({ cron: 'github-activity', status: 'refreshed' });
+  if (new Date(scheduledTime).getUTCMinutes() % 15 !== 5) return;
+  try {
+    if (!(await claimPublication(env.PUBLICATION_CLAIM, scheduledTime))) {
+      log({ cron: 'publication', status: 'already-claimed' });
+      return;
+    }
+    const status = await reconcile(env.REBUILD_KV, catalog, scheduledTime, sender(env));
+    log({ cron: 'publication', ...status });
+  } catch (error) {
+    log({ cron: 'publication', status: 'failed' });
     throw error;
   }
 }
@@ -119,7 +136,8 @@ export default {
     });
   },
   scheduled(controller, env, ctx): Promise<void> {
-    if (new Date(controller.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(refresh(env));
+    if (new Date(controller.scheduledTime).getUTCMinutes() % 5 === 0)
+      ctx.waitUntil(refresh(env, controller.scheduledTime));
     return runScheduled(controller.scheduledTime, env.REBUILD_KV, sender(env));
   },
 } satisfies ExportedHandler<Env>;
