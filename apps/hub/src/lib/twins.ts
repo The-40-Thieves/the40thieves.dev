@@ -63,6 +63,16 @@ function fence(code: string, lang: string): string {
   return `${ticks}${lang}\n${code}\n${ticks}`;
 }
 
+/** Keep first-task labels literal, including references such as [MCP]. */
+export function taskLink(label: string, url: URL): string {
+  const text = label
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[\\[\]*_`~<>&]/g, '\\$&');
+  const href = url.href.replaceAll('(', '%28').replaceAll(')', '%29');
+  return '[' + text + '](' + href + ')';
+}
+
 /** A Markdown table cell: pipes escaped, newlines flattened. */
 function cell(text: string | null | undefined): string {
   return text ? text.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim() : 'none';
@@ -214,11 +224,8 @@ export function projectTwin(
   if (start) {
     lines.push('## ' + start.title, '', start.task, '');
     if (start.next)
-      lines.push(
-        '[' + start.next.label + '](' + new URL(start.next.href, build.site).href + ')',
-        '',
-      );
-    else if (docsUrl) lines.push('[Project guide](' + docsUrl + ')', '');
+      lines.push(taskLink(start.next.label, new URL(start.next.href, build.site)), '');
+    else if (docsUrl) lines.push(taskLink('Project guide', new URL(docsUrl, build.site)), '');
   }
   const body = portableTextToMarkdown(showcase?.body ?? null);
   if (body || showcase?.gallery?.length) {
