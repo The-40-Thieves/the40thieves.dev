@@ -1,5 +1,6 @@
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { HUB_MCP_TOOLS } from '@the40thieves/manifest';
+import { guideOrigin, passagesFor } from '@the40thieves/manifest/evidence';
 import {
   INSTALL_CLIENTS,
   manifestChangelogEntrySchema,
@@ -307,6 +308,8 @@ export function registerTools(server: McpServer, data: McpData): void {
             path: z.string(),
             title: z.string(),
             snippet: z.string(),
+            heading: z.string().optional(),
+            revision: z.string().optional(),
             score: z.number(),
           }),
         ),
@@ -314,37 +317,75 @@ export function registerTools(server: McpServer, data: McpData): void {
       }),
       annotations: READ_ONLY,
     },
-    ({ query, limit }) =>
-      ok({ results: searchDocs(docs, query, limit ?? 10), untrusted: true as const }),
+    async ({ query, limit = 10 }) => {
+      const guides = passagesFor(
+        query,
+        manifest.projects.filter((p) => p.listed && p.page),
+        (await data.evidence?.()) ?? [],
+        Math.min(limit, 3),
+      ).map((p, i) => ({
+        path: p.href,
+        title: p.title,
+        heading: p.heading,
+        revision: p.revision,
+        snippet: p.text,
+        score: 1 / (i + 1),
+      }));
+      const results = [...guides, ...searchDocs(docs, query, limit)].slice(0, limit);
+      while (results.length && jsonBytes({ results, untrusted: true }) > MAX_PAGE_BYTES)
+        results.pop();
+      return ok({ results, untrusted: true });
+    },
   );
 
   server.registerTool(
     'read_doc',
     {
       description: describe('read_doc'),
-      inputSchema: z.object({ path: z.string().min(1).max(200), cursor: cursorSchema }),
+      inputSchema: z.object({ path: z.string().min(1).max(512), cursor: cursorSchema }),
       outputSchema: z.object({
         path: z.string(),
         title: z.string(),
         text: z.string(),
+        revision: z.string().optional(),
         untrusted: z.literal(true),
         next_cursor: z.string().nullable(),
       }),
       annotations: READ_ONLY,
     },
-    ({ path, cursor }) => {
+    async ({ path, cursor }) => {
       // The index is a map keyed by the exact published path; nothing else is ever looked up.
-      const document = docs.documents.get(path);
+      const source = path.startsWith(guideOrigin)
+        ? (await data.evidence?.())?.find((p) => p.href === path)
+        : undefined;
+      const document = source
+        ? {
+            path,
+            title: source.title,
+            text: source.passages.map((p) => p.heading + '\n' + p.text).join('\n\n'),
+          }
+        : docs.documents.get(path);
       if (!document) return fail(`${path} is not in the index`);
       try {
         const { text, next_cursor } = sliceText(
           document.text,
           cursor,
-          MAX_PAGE_BYTES - READ_DOC_ENVELOPE,
+          MAX_PAGE_BYTES -
+            (source
+              ? jsonBytes({
+                  path,
+                  title: document.title,
+                  revision: source.revision,
+                  text: '',
+                  untrusted: true,
+                  next_cursor: 'x'.repeat(40),
+                })
+              : READ_DOC_ENVELOPE),
         );
         return ok({
           path: document.path,
           title: document.title,
+          ...(source && { revision: source.revision }),
           text,
           untrusted: true as const,
           next_cursor,

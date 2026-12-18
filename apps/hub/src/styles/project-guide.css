@@ -147,3 +147,24 @@
     font-size: var(--type-14);
   }
 }
+
+.guide-evidence article {
+  border-top: 1px solid var(--rule);
+  padding-block: var(--space-16);
+}
+.guide-evidence p {
+  margin-block: var(--space-8);
+}
+.guide-evidence a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.guide-evidence mark {
+  color: inherit;
+  background: var(--accent-soft);
+}
+.guide-evidence small {
+  overflow-wrap: anywhere;
+  color: var(--muted-foreground);
+}

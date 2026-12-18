@@ -22,10 +22,10 @@ const manifest = JSON.parse(
 
 const HUB = ['search_projects', 'get_install'];
 
-test('every hub page offers the hub pair and document pages add read_doc', () => {
+test('every hub page offers the hub pair and document pages add read_doc and search_docs', () => {
   expect(webmcpToolsFor('/')).toEqual(HUB);
-  expect(webmcpToolsFor('/codecalc/')).toEqual([...HUB, 'read_doc']);
-  expect(webmcpToolsFor('/changelog/')).toEqual([...HUB, 'read_doc']);
+  expect(webmcpToolsFor('/codecalc/')).toEqual([...HUB, 'read_doc', 'search_docs']);
+  expect(webmcpToolsFor('/changelog/')).toEqual([...HUB, 'read_doc', 'search_docs']);
 });
 
 test('the 404 page and anything that is not a hub page offer nothing', () => {
@@ -35,8 +35,8 @@ test('the 404 page and anything that is not a hub page offer nothing', () => {
   expect(webmcpToolsFor('')).toEqual([]);
 });
 
-test('the page tools are three of the /mcp tools, in a fixed order', () => {
-  expect(WEBMCP_TOOL_NAMES).toEqual(['search_projects', 'get_install', 'read_doc']);
+test('the page tools are four of the /mcp tools, in a fixed order', () => {
+  expect(WEBMCP_TOOL_NAMES).toEqual(['search_projects', 'get_install', 'read_doc', 'search_docs']);
   for (const name of WEBMCP_TOOL_NAMES) expect(MCP_TOOL_NAMES, name).toContain(name);
   expect(WEBMCP_PATH).toBe('/mcp/webmcp');
 });

@@ -246,7 +246,7 @@ test('agentsMd is generated from the manifest and names every surface and projec
   expect(md).toContain('https://the40thieves.dev/mcp/server-card:');
   // WebMCP page tools (P3-S4): the subset a page registers, and where a page reads it from.
   expect(md).toContain(
-    'https://the40thieves.dev/mcp/webmcp: the WebMCP page tools (`search_projects`, `get_install`, `read_doc`)',
+    'https://the40thieves.dev/mcp/webmcp: the WebMCP page tools (`search_projects`, `get_install`, `read_doc`, `search_docs`)',
   );
   expect(md).toContain('Link: </index.md>; rel="alternate"; type="text/markdown"');
   expect(md).toContain('text/markdown; charset=utf-8');

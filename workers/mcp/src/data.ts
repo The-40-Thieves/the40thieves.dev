@@ -1,4 +1,5 @@
 import { loadDocsIndex, type LoadedDocsIndex } from '@the40thieves/manifest';
+import { validPage, type EvidencePage } from '@the40thieves/manifest/evidence';
 import { manifestSchema, type Manifest } from '@the40thieves/schemas';
 import { z } from 'zod';
 
@@ -7,10 +8,38 @@ export interface KvReader {
   get(key: string): Promise<string | null>;
 }
 
-/** Everything the tools read: the two documents the hub build emits and the deploy uploads. */
+/** Everything the tools read: the catalog, Markdown twins and optional published excerpts. */
 export interface McpData {
   manifest: Manifest;
   docs: LoadedDocsIndex;
+  evidence?: () => Promise<EvidencePage[]>;
+}
+
+/** Optional during upgrades. Never serve another release's passages. */
+export async function readEvidence(
+  kv: KvReader,
+  manifest: Manifest,
+  docs: LoadedDocsIndex,
+): Promise<EvidencePage[]> {
+  if (manifest.generated_at !== docs.generated_at) return [];
+  try {
+    const text = await kv.get('guide-passages.json');
+    if (!text) return [];
+    const value: unknown = JSON.parse(text);
+    if (
+      !value ||
+      typeof value !== 'object' ||
+      !('generated_at' in value) ||
+      value.generated_at !== manifest.generated_at ||
+      !('pages' in value) ||
+      !Array.isArray(value.pages)
+    )
+      return [];
+    const listed = new Set(manifest.projects.filter((p) => p.listed && p.page).map((p) => p.slug));
+    return value.pages.filter(validPage).filter((p) => listed.has(p.id.split('/')[0] ?? ''));
+  } catch {
+    return [];
+  }
 }
 
 export const MANIFEST_KEY = 'manifest.json';
@@ -43,7 +72,12 @@ async function readData(kv: KvReader): Promise<McpData> {
   } catch (error) {
     throw new DataError(`${DOCS_INDEX_KEY} is not valid`, { cause: error });
   }
-  return { manifest: parsed.data, docs };
+  let excerpts: Promise<EvidencePage[]> | undefined;
+  return {
+    manifest: parsed.data,
+    docs,
+    evidence: () => (excerpts ??= readEvidence(kv, parsed.data, docs)),
+  };
 }
 
 /**

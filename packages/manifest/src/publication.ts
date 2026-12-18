@@ -110,12 +110,7 @@ export function sitemapIds(xml: string): Set<string> {
 }
 
 /** Compare the actual published pages, not just titles, deploy times or source branch tips. */
-export function publishedGuides(
-  index: string,
-  full: string,
-  sitemap: Set<string> | undefined,
-): PublishedGuide[] {
-  const pages = parseGuides(index);
+export function guideBodies(full: string) {
   const bodies = new Map<string, string>();
   const sections = full.replace(/\r\n?/g, '\n').split(/^# [^\n]+\nSource: /m);
   for (const section of sections.slice(1)) {
@@ -126,15 +121,25 @@ export function publishedGuides(
     if (id === 'index') continue;
     const body = section.slice(end).trim();
     if (!body || bodies.has(id)) throw new Error('Missing or repeated guide body');
-    bodies.set(id, digest(body));
+    bodies.set(id, body);
   }
+  return bodies;
+}
+
+export function publishedGuides(
+  index: string,
+  full: string,
+  sitemap: Set<string> | undefined,
+): PublishedGuide[] {
+  const pages = parseGuides(index);
+  const bodies = guideBodies(full);
   if (!pages.length || pages.length !== bodies.size || (sitemap && pages.length !== sitemap.size))
     throw new Error('Documentation feeds have different page counts');
   return pages.map((page) => {
-    const revision = bodies.get(page.id);
-    if (!revision || (sitemap && !sitemap.has(page.id)))
+    const body = bodies.get(page.id);
+    if (!body || (sitemap && !sitemap.has(page.id)))
       throw new Error('Documentation feeds disagree');
-    return { ...page, revision };
+    return { ...page, revision: digest(body) };
   });
 }
 

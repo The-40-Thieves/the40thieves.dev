@@ -9,7 +9,7 @@
 export const WEBMCP_HUB_TOOLS: readonly string[] = ['search_projects', 'get_install'];
 
 /** Added on the pages `read_doc` can read: project pages and the changelog. */
-export const WEBMCP_DOC_TOOLS: readonly string[] = ['read_doc'];
+export const WEBMCP_DOC_TOOLS: readonly string[] = ['read_doc', 'search_docs'];
 
 /** Every tool a page may register, in registration order. A subset of the manifest's tools. */
 export const WEBMCP_TOOL_NAMES: readonly string[] = [...WEBMCP_HUB_TOOLS, ...WEBMCP_DOC_TOOLS];

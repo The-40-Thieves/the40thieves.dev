@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url';
 
 import { defineCollection } from 'astro:content';
+import { z } from 'zod';
+import { validPage, type EvidencePage } from '@the40thieves/manifest/evidence';
 
 import { snapshotSchema } from './lib/mintlify.ts';
 import { mintlifyLoader } from './loaders/mintlify.ts';
@@ -37,5 +39,10 @@ const changelog = defineCollection({ loader: changelogLoader(sanity) });
 
 const home = defineCollection({ loader: homeLoader(sanity) });
 const showcases = defineCollection({ loader: showcaseLoader(sanity) });
-const guides = defineCollection({ loader: mintlifyLoader, schema: snapshotSchema });
+const guides = defineCollection({
+  loader: mintlifyLoader,
+  schema: snapshotSchema.safeExtend({
+    evidence: z.array(z.custom<EvidencePage>(validPage)).optional(),
+  }),
+});
 export const collections = { guides, projects, spotlights, changelog, home, showcases };

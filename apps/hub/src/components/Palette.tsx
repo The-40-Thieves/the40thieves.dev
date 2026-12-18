@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { searchGuides } from '../lib/guide-search.ts';
 import { createRoot } from 'react-dom/client';
 import MiniSearch from 'minisearch';
 import { ArrowUpRight, CornerDownLeft } from 'lucide-react';
@@ -116,7 +117,43 @@ function Palette({
   const [query, setQuery] = useState(initial);
   const [highlight, setHighlight] = useState('');
   const phrase = query.trim().toLowerCase().replace(/\s+/g, ' ');
-  const results = phrase
+  const [extra, setExtra] = useState<{ term: string; hits: Destination[] }>();
+  useEffect(() => {
+    if (phrase.length < 3 || phrase.length > 240) return;
+    const controller = new AbortController();
+    const stop = () => {
+      controller.abort();
+    };
+    dialog.addEventListener('close', stop);
+    const timer = window.setTimeout(() => {
+      const projects = items.flatMap((i) =>
+        i.slug && i.kind === 'Project' ? [{ slug: i.slug, name: i.title }] : [],
+      );
+      void searchGuides(phrase, projects, controller.signal)
+        .then((matches) => {
+          if (!controller.signal.aborted)
+            setExtra({
+              term: phrase,
+              hits: matches.map((m) => ({
+                title: m.heading === m.title ? m.title : m.title + ' · ' + m.heading,
+                kind: 'Guide',
+                href: m.href,
+                text: m.text,
+                revision: m.revision,
+              })),
+            });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setExtra({ term: phrase, hits: [] });
+        });
+    }, 220);
+    return () => {
+      stop();
+      dialog.removeEventListener('close', stop);
+      window.clearTimeout(timer);
+    };
+  }, [phrase, dialog, items]);
+  const base = phrase
     ? index
         .search(query.trim(), {
           prefix: true,
@@ -136,6 +173,9 @@ function Palette({
         .slice(0, 15)
         .map((hit) => items[Number(hit.id)])
     : [...recent, ...items.filter((item) => !recent.includes(item))].slice(0, 11);
+  const hits = extra?.term === phrase ? extra.hits : [];
+  const ordinary = base.filter((item) => !hits.some((m) => m.href === item.href));
+  const results = [...ordinary.slice(0, 3), ...hits, ...ordinary.slice(3)].slice(0, 15);
   const selected = results.find((item) => item.href === highlight) ?? results.at(0);
   return (
     <Command
@@ -183,7 +223,9 @@ function Palette({
         <CommandList>
           {results.length === 0 && (
             <p role="status" className="p-6 text-muted-foreground">
-              No results. Try “file history”, “share notes” or a project name.
+              {phrase.length >= 3 && phrase.length <= 240 && extra?.term !== phrase
+                ? 'Searching guides…'
+                : 'No results. Try “file history”, “share notes” or a project name.'}
             </p>
           )}
           {results.map((item) => (

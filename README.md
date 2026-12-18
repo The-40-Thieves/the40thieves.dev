@@ -25,6 +25,17 @@ revision in [the guide index](https://the40thieves.dev/guide-index.json) and
 if they disagree. The read-only [MCP endpoint](https://the40thieves.dev/mcp) and WebMCP tools
 use the published catalog. They cannot edit a repository or trigger a deployment.
 
+Site search and the Project Guide fetch short excerpts from `/guide-passages/<slug>.json`
+on demand. Questions stay in the browser. With no named project, a vocabulary file
+narrows the search. An installed Gemini Nano can highlight a sentence from a result.
+The catalog supplies install commands, client support, comparisons and releases.
+
+WebMCP and the read-only MCP server expose excerpts through `search_docs`. The server's
+`read_doc` accepts the returned source path. Deploy publishes the same excerpts to KV
+alongside the catalog. A missing or mismatched snapshot leaves ordinary document search
+available. For an offline build with excerpts, pair `HUB_DOCS_FIXTURE` (Mintlify's
+`llms.txt`) with `HUB_DOCS_FULL_FIXTURE` (the corresponding `llms-full.txt`).
+
 ## Layout
 
 | Path              | What lives there                                                                                                                                                                                                      |

@@ -7,11 +7,14 @@ export async function publication() {
   if (!source) throw new Error('Missing guide snapshot');
   const projects = (await getCollection('projects')).map((e) => e.data);
   const { entries, guides } = filterPublication(projects, source.data.pages);
+  const { evidence = [], ...metadata } = source.data;
+  const visible = new Map(guides.map((g) => [g.id, g.revision]));
   return {
+    evidence: metadata.stale ? [] : evidence.filter((p) => visible.get(p.id) === p.revision),
     entries,
     guides,
     snapshot: {
-      ...source.data,
+      ...metadata,
       pages: guides,
       revision: guideRevision(guides),
       repositories: repositoryRevision(projects),

@@ -145,8 +145,18 @@ test('every page declares exactly the WebMCP tools its route offers, all in the 
   expect(checkSurfaces(manifest, { pages, llmsTxt: null, webmcp })).toEqual([]);
   for (const [path, names] of webmcp) expect(names, path).toEqual([...webmcpToolsFor(path)]);
   expect(webmcp.get('/')).toEqual(['search_projects', 'get_install']);
-  expect(webmcp.get('/codecalc/')).toEqual(['search_projects', 'get_install', 'read_doc']);
-  expect(webmcp.get('/changelog/')).toEqual(['search_projects', 'get_install', 'read_doc']);
+  expect(webmcp.get('/codecalc/')).toEqual([
+    'search_projects',
+    'get_install',
+    'read_doc',
+    'search_docs',
+  ]);
+  expect(webmcp.get('/changelog/')).toEqual([
+    'search_projects',
+    'get_install',
+    'read_doc',
+    'search_docs',
+  ]);
   expect(webmcp.get('/404/')).toEqual([]);
 });
 
