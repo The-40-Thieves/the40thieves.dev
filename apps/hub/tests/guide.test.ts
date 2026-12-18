@@ -108,7 +108,18 @@ test('task matches narrow local context while an open question retains the whole
   await ask('What is a good place to start?');
   expect(prompt.mock.calls[1][0]).toContain('caravanserai');
   expect(prompt.mock.calls[1][0]).toContain('agent-graph');
-  await ask('I want to compare file history and the task board');
+  expect(await ask('I want to compare file history and the task board')).toEqual({
+    view: 'compare',
+    left: projects[0],
+    right: projects[1],
+  });
+  expect(await ask('Compare Kanban vs file history')).toEqual({
+    view: 'compare',
+    left: projects[1],
+    right: projects[0],
+  });
+  expect(prompt).toHaveBeenCalledTimes(2);
+  await ask('How does file history differ from the task board?');
   expect(prompt.mock.calls[2][0]).toContain('caravanserai');
   expect(prompt.mock.calls[2][0]).toContain('agent-graph');
   prompt.mockResolvedValue('{"view":"compare","slugs":["agent-graph","caravanserai"],"client":""}');

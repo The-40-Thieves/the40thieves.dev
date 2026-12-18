@@ -1,5 +1,5 @@
 import type { InstallClient } from '@the40thieves/schemas';
-import { projectMatch } from '@the40thieves/manifest/project-lookup';
+import { projectMatch, projectTasks } from '@the40thieves/manifest/project-lookup';
 
 export interface GuideProject {
   name: string;
@@ -106,18 +106,23 @@ export function catalogSelection(question: string, projects: GuideProject[]): Se
   const client = discoveryClient(question);
   if (client) return { view: 'discover', client };
   const text = normalize(question);
-  const find = (name?: string) => {
+  const find = (name?: string, allowTask = false) => {
     if (!name) return undefined;
+    const task = name.replace(/^the /, '');
     const matches = projects.filter(
-      (p) => p.slug === name || p.name.normalize('NFC').toLowerCase() === name,
+      (p) =>
+        p.slug === name ||
+        p.name.normalize('NFC').toLowerCase() === name ||
+        (allowTask && projectTasks(p.slug).some((phrase) => normalize(phrase) === task)),
     );
     return matches.length === 1 ? matches[0] : undefined;
   };
-  if (text.startsWith('compare ')) {
-    const names = text.slice(8).split(/ (?:and|with|vs\.?) /);
+  const comparison = text.replace(/^(?:please |i want to )?compare /, '');
+  if (comparison !== text) {
+    const names = comparison.split(/ (?:and|with|vs\.?) /);
     if (names.length !== 2) return null;
-    const left = find(names[0]);
-    const right = find(names[1]);
+    const left = find(names[0], true);
+    const right = find(names[1], true);
     if (left && right && left !== right) return { view: 'compare', left, right };
   }
   const setup =
