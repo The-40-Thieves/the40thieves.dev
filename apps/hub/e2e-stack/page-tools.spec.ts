@@ -24,7 +24,7 @@ test('a project page registers the tools /mcp/webmcp lists, and a call returns t
   await page.goto('/codecalc/');
   await expect
     .poll(async () => (await registered(page)).map((tool) => tool.name))
-    .toEqual(['search_projects', 'get_install', 'read_doc']);
+    .toEqual(['search_projects', 'get_install', 'read_doc', 'search_docs']);
 
   const output = await page.evaluate(() =>
     (window as unknown as PageWindow).__webmcp
@@ -36,6 +36,16 @@ test('a project page registers the tools /mcp/webmcp lists, and a call returns t
   // Which project ranks first depends on what the organisation has published; that it is found
   // does not.
   expect(results.map((result) => result.slug)).toContain('codecalc');
-  expect(mcpRequests).toEqual(['/mcp/webmcp', '/mcp']);
+  // The Markdown twin is searchable even when the build has no Mintlify body feed.
+  const docs = await page.evaluate(() =>
+    (window as unknown as PageWindow).__webmcp
+      .find(({ tool }) => tool.name === 'search_docs')
+      ?.tool.execute({ query: 'codecalc' }),
+  );
+  expect(docs).toMatchObject({
+    untrusted: true,
+    results: expect.arrayContaining([expect.objectContaining({ path: '/codecalc.md' })]),
+  });
+  expect(mcpRequests).toEqual(['/mcp/webmcp', '/mcp', '/mcp']);
   expect(problems).toEqual([]);
 });

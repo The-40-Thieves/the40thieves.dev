@@ -1,19 +1,19 @@
 # mcp
 
 The Worker on `the40thieves.dev/mcp` (P3-S1): the public read-only MCP server for the hub.
-No Access in front of it, no secrets inside it. Everything it serves is the manifest and the
-Markdown twins in another shape, read from two KV documents the deploy uploads after every hub
-build: `manifest.json` and `docs-index.json` (a MiniSearch index over the twins and `AGENTS.md`).
+The Worker reads the public catalog from `manifest.json` and searches Markdown twins and
+`AGENTS.md` through `docs-index.json`. It also reads published excerpts from
+`guide-passages.json` when a documentation request needs them.
 
 ## Routes
 
-| Route              | Method | Answer                                                                           |
-| ------------------ | ------ | -------------------------------------------------------------------------------- |
-| `/mcp`             | POST   | the MCP endpoint (Streamable HTTP, stateless, one `McpServer` per request)       |
-| `/mcp/healthz`     | GET    | `{ "ok": true, "generated_at" }` once KV holds both documents, `503` before that |
-| `/mcp/server-card` | GET    | the MCP Server Card (`application/mcp-server-card+json`), see below              |
-| `/mcp/webmcp`      | GET    | the WebMCP page tool subset, `{ "enabled", "tools" }`, see below                 |
-| `/mcp*` else       | any    | `404 { "error": "not found" }`                                                   |
+| Route              | Method | Answer                                                                         |
+| ------------------ | ------ | ------------------------------------------------------------------------------ |
+| `/mcp`             | POST   | the MCP endpoint (Streamable HTTP, stateless, one `McpServer` per request)     |
+| `/mcp/healthz`     | GET    | `{ "ok": true, "generated_at" }` with manifest and docs index, `503` otherwise |
+| `/mcp/server-card` | GET    | the MCP Server Card (`application/mcp-server-card+json`), see below            |
+| `/mcp/webmcp`      | GET    | the WebMCP page tool subset, `{ "enabled", "tools" }`, see below               |
+| `/mcp*` else       | any    | `404 { "error": "not found" }`                                                 |
 
 Every response carries the `mcp` class of `security/headers.policy.json`, bundled at build time;
 the deploy audits the live endpoint against the same file (`audit:headers --class mcp`).
@@ -44,8 +44,9 @@ answers while the data is loading. It carries `$schema`, `name`
 
 `/mcp/webmcp` (P3-S4) is what a hub page reads before it registers WebMCP tools with the
 browser. `src/webmcp.ts` runs the Worker's own `tools/list` in-process and keeps the names in
-`WEBMCP_TOOL_NAMES` (`packages/manifest/src/webmcp.ts`): `search_projects`, `get_install` and
-`read_doc`, each with the description and input schema the endpoint serves. A page tool is
+`WEBMCP_TOOL_NAMES` (`packages/manifest/src/webmcp.ts`). The homepage offers `search_projects`
+and `get_install`. Project pages, the directory and changelog add `read_doc` and `search_docs`.
+Each uses the description and input schema the endpoint serves. A page tool is
 therefore never defined twice; the page's `execute` is one same-origin `POST /mcp` built by
 `pageRpcRequest`, the 2026-07-28 request that answers one JSON body. It resolves to the result's
 `structuredContent`, and to `{ "isError": true, "message" }` for a failure the Worker explained,
@@ -99,8 +100,8 @@ JSON text in `content` for clients that read only text.
 | `get_install`      | `slug`, `client`                            | the published snippet and its format (`shell` or `json`)                |
 | `latest_release`   | `slug`                                      | tag, date, URL and the notes as untrusted text                          |
 | `changelog_since`  | `slug?`, `version?`, `since?`               | releases newer by semver, posts since the date, `history: latest-only`  |
-| `search_docs`      | `query`, `limit?`                           | twin paths with a snippet and a score, `untrusted: true`                |
-| `read_doc`         | `path`, `cursor?`                           | one indexed twin, 20 kB a page, `untrusted: true`                       |
+| `search_docs`      | `query`, `limit?`                           | guide URLs and twin paths with snippets and scores, `untrusted: true`   |
+| `read_doc`         | `path`, `cursor?`                           | indexed twin or guide excerpts, 20 kB per page, `untrusted: true`       |
 | `validate_config`  | `slug`, `client` (cursor, vscode), `config` | `valid`, every difference from the published snippet, `expected`        |
 
 Arguments outside the input schema come back as an `isError` result naming the field; an
@@ -122,14 +123,18 @@ not semver are `isError` with a message. Nothing throws through to the transport
 
 ## Data
 
-`src/data.ts` parses both documents once per isolate and re-reads KV after 60 seconds. A document
+`src/data.ts` parses the manifest and docs index once per isolate and re-reads KV after 60 seconds. Either one
 missing from KV or failing validation is a `DataError`: `/mcp/healthz` answers `503` and the deploy
 loop keeps waiting; `/mcp` answers `503 { "error": "data not loaded" }`.
 
+Guide results include their heading and revision. Pass the exact returned URL to `read_doc`.
+The Worker only looks up indexed text. If the excerpt snapshot is missing or its generation
+differs from the manifest or docs index, Markdown search remains available.
+
 ## Deploy
 
-`deploy.yml`: the `deploy` job uploads `apps/hub/dist/client/manifest.json` and
-`apps/hub/dist/client/mcp/docs-index.json` to KV `the40thieves-mcp` (`wrangler kv key put`), then
+The `deploy` job in `deploy.yml` uploads `manifest.json`, `mcp/docs-index.json` and
+`mcp/guide-passages.json` from `apps/hub/dist/client` to KV `the40thieves-mcp`. Then
 `deploy-mcp` deploys this Worker, waits for `/mcp/healthz`, audits the headers (the server card's
 and the page tools' included) and runs `pnpm mcp:smoke --url https://the40thieves.dev`, which also
 follows the AI Catalog to the card and reads and calls the page tool subset. The route `the40thieves.dev/mcp*` lives in
@@ -147,7 +152,7 @@ pnpm --filter @the40thieves/mcp typecheck
 
 `wrangler dev` needs the KV documents. The stack script takes care of that: after a hub build,
 `pnpm agent-stack` (from the repository root) seeds a throwaway local KV from
-`apps/hub/dist/client/manifest.json` and `dist/client/mcp/docs-index.json`, starts this Worker and
+the same three build outputs, starts this Worker and
 the hub in local workerd, and serves both on `http://127.0.0.1:8790` with `/mcp*` routed here, as
 the production route does. Nothing remote is read or written.
 
