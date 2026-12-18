@@ -67,22 +67,34 @@ test('a source link cannot hide a canonical pointing to another project', async 
   ]);
 });
 
-test('checks both submitted sitemaps against the public directory', () => {
+test('checks both submitted sitemaps against the public directory', async () => {
   const loc = (path: string) => '<loc>https://the40thieves.dev/' + path + '</loc>';
   const index = loc('sitemap-0.xml');
   const hub = loc('') + loc('projects/') + loc('agent-graph/');
   const docs = '<loc>https://docs.the40thieves.dev/reliquary-tc</loc>';
-  expect(checkSitemaps([project], index, hub, docs)).toEqual([]);
+  const load = (url: string) =>
+    Promise.resolve(
+      url.endsWith('/sitemap-index.xml') ? index : url.endsWith('/sitemap-0.xml') ? hub : docs,
+    );
+  expect(await checkSitemaps([project], load)).toEqual([]);
   expect(
-    checkSitemaps(
-      [project],
-      '',
-      loc('') + loc('projects/') + '<!--' + loc('agent-graph/') + '-->',
-      '',
+    await checkSitemaps([project], () =>
+      Promise.resolve(loc('') + loc('projects/') + '<!--' + loc('agent-graph/') + '-->'),
     ),
   ).toEqual([
     'Missing hub sitemap in index',
     'Missing from hub sitemap /agent-graph/',
+    'Missing Reliquary landing page in docs sitemap',
+  ]);
+});
+
+test('a sitemap timeout preserves the other results without inventing missing URLs', async () => {
+  const errors = await checkSitemaps([project], (url) =>
+    url.endsWith('/sitemap-0.xml') ? Promise.reject(new Error('timeout')) : Promise.resolve(''),
+  );
+  expect(errors).toEqual([
+    'Sitemap failed for https://the40thieves.dev/sitemap-0.xml: Error: timeout',
+    'Missing hub sitemap in index',
     'Missing Reliquary landing page in docs sitemap',
   ]);
 });

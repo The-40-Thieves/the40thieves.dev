@@ -93,20 +93,33 @@ export async function checkPages(listed: Project[], load: (url: string) => Promi
 }
 
 /** Check the two submitted sitemaps without following URLs supplied by remote XML. */
-export function checkSitemaps(listed: Project[], index: string, hub: string, docs: string) {
+export async function checkSitemaps(listed: Project[], load: (url: string) => Promise<string>) {
   const errors: string[] = [];
-  const locations = (xml: string) =>
-    new Set(
-      Array.from(xml.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<loc>([^<]+)<\/loc>/g), (m) =>
-        m[1]?.trim(),
-      ),
-    );
-  if (!locations(index).has(site + '/sitemap-0.xml')) errors.push('Missing hub sitemap in index');
-  const urls = locations(hub);
-  for (const path of ['/', '/projects/', ...listed.map((p) => String(p.page))]) {
-    if (!urls.has(site + path)) errors.push('Missing from hub sitemap ' + path);
+  async function locations(url: string) {
+    try {
+      const xml = await load(url);
+      return new Set(
+        Array.from(xml.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<loc>([^<]+)<\/loc>/g), (m) =>
+          m[1]?.trim(),
+        ),
+      );
+    } catch (error) {
+      errors.push('Sitemap failed for ' + url + ': ' + String(error));
+      return null;
+    }
   }
-  if (!locations(docs).has('https://docs.the40thieves.dev/reliquary-tc'))
+  const [index, hub, docs] = await Promise.all([
+    locations(site + '/sitemap-index.xml'),
+    locations(site + '/sitemap-0.xml'),
+    locations('https://docs.the40thieves.dev/sitemap.xml'),
+  ]);
+  if (index && !index.has(site + '/sitemap-0.xml')) errors.push('Missing hub sitemap in index');
+  if (hub) {
+    for (const path of ['/', '/projects/', ...listed.map((p) => String(p.page))]) {
+      if (!hub.has(site + path)) errors.push('Missing from hub sitemap ' + path);
+    }
+  }
+  if (docs && !docs.has('https://docs.the40thieves.dev/reliquary-tc'))
     errors.push('Missing Reliquary landing page in docs sitemap');
   return errors;
 }
@@ -137,14 +150,11 @@ async function main() {
   for (const warning of trialWarnings(TRIAL_ENTRIES, Date.now())) {
     console.warn(process.env['GITHUB_ACTIONS'] ? '::warning::' + warning : warning);
   }
-  const [catalog, profile, feed, stats, index, hub, docs] = await Promise.all([
+  const [catalog, profile, feed, stats] = await Promise.all([
     get(site + '/manifest.json'),
     get('https://raw.githubusercontent.com/' + owner + '/.github/main/profile/README.md'),
     get(site + '/releases.xml'),
     get(site + '/activity.json'),
-    get(site + '/sitemap-index.xml'),
-    get(site + '/sitemap-0.xml'),
-    get('https://docs.the40thieves.dev/sitemap.xml'),
   ]);
   const { projects } = JSON.parse(catalog) as { projects: Project[] };
   const errors = checkIntegration(
@@ -155,8 +165,11 @@ async function main() {
     Date.now(),
   );
   const listed = projects.filter((p) => p.listed && p.page);
-  errors.push(...checkSitemaps(listed, index, hub, docs));
-  errors.push(...(await checkPages(listed, get)));
+  const [sitemaps, pages] = await Promise.all([
+    checkSitemaps(listed, get),
+    checkPages(listed, get),
+  ]);
+  errors.push(...sitemaps, ...pages);
   if (process.env['GH_TOKEN']) {
     const { workflow_runs: runs } = JSON.parse(
       await get(
