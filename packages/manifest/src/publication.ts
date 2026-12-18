@@ -34,7 +34,7 @@ export function repositoryRevision(entries: Repository[]) {
     JSON.stringify(
       entries
         .map((p) => {
-          const release = p.release;
+          const release = /\/\.github$/i.test(p.url) ? null : p.release;
           return [
             p.url,
             /\/(?:\.github|the40thieves\.dev)$/i.test(p.url) ? null : p.head.sha,

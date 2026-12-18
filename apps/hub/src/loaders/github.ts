@@ -317,16 +317,18 @@ function entryFor(node: RepositoryNode, overrides: HubOverrides, fetchedAt: stri
       sha: node.defaultBranchRef.target.oid,
       committed_at: node.defaultBranchRef.target.committedDate,
     },
-    release: node.latestRelease
-      ? {
-          tag: node.latestRelease.tagName,
-          name: node.latestRelease.name,
-          published_at: node.latestRelease.publishedAt,
-          body: node.latestRelease.description,
-          url: node.latestRelease.url,
-          prerelease: node.latestRelease.isPrerelease,
-        }
-      : null,
+    // Organization maintenance tags are not downloadable software releases.
+    release:
+      node.name !== '.github' && node.latestRelease
+        ? {
+            tag: node.latestRelease.tagName,
+            name: node.latestRelease.name,
+            published_at: node.latestRelease.publishedAt,
+            body: node.latestRelease.description,
+            url: node.latestRelease.url,
+            prerelease: node.latestRelease.isPrerelease,
+          }
+        : null,
     readme: node.readme?.text ?? null,
     hub,
     hub_source: source,

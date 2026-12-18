@@ -127,7 +127,17 @@ export function readmeIntro(project: ProjectEntry, summary: string) {
 export function publishedDocs(entry: ProjectEntry, site: string, overview?: string): string | null {
   if (entry.hub?.docs_url) return entry.hub.docs_url;
   if (entry.hub?.docs_site) return `${site}/${entry.slug}/docs/`;
-  return overview ?? null;
+  if (overview) return overview;
+  switch (entry.name) {
+    case '.github':
+      return entry.url + '/blob/' + entry.default_branch + '/CONTRIBUTING.md';
+    case 'the40thieves.dev':
+      return entry.url + '#publishing';
+    case 'own-the-house':
+      return entry.url + '#quickstart';
+    default:
+      return null;
+  }
 }
 
 function projectFor(entry: ProjectEntry, build: BuildInfo, overview?: string): ManifestProject {
