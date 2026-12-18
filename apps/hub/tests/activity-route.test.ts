@@ -6,7 +6,7 @@ const at = (age: number) => new Date(now - age).toISOString();
 async function proxy(data: unknown, status = 200) {
   vi.spyOn(Date, 'now').mockReturnValue(now);
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(data, { status })));
-  return GET({} as Parameters<typeof GET>[0]);
+  return GET();
 }
 afterEach(() => {
   vi.restoreAllMocks();

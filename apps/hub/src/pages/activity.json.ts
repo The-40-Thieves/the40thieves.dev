@@ -1,6 +1,5 @@
-import type { APIRoute } from 'astro';
 export const prerender = false;
-export const GET: APIRoute = async () => {
+export async function GET(): Promise<Response> {
   try {
     const res = await fetch('https://hooks.the40thieves.dev/activity.json', {
       redirect: 'manual',
@@ -22,4 +21,4 @@ export const GET: APIRoute = async () => {
     // Leave the build snapshot in place during an outage.
   }
   return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
-};
+}
