@@ -63,11 +63,19 @@ const catalog: GuideProject[] = Astro.props.projects.map((p) => ({
       pending = false;
     }
   }
-  guide.querySelector('#guide-close')!.addEventListener('click', () => guide.close());
-  guide.addEventListener('close', () => {
+  // Only an explicit dismissal should remove the link. A queued close event
+  // from Back can arrive after Forward has restored the hash.
+  function clearGuideLink() {
     if (location.hash === '#guide')
       history.replaceState(history.state, '', location.pathname + location.search);
-    open.focus();
+  }
+  guide.querySelector('#guide-close')!.addEventListener('click', () => {
+    clearGuideLink();
+    guide.close();
+  });
+  guide.addEventListener('cancel', clearGuideLink);
+  guide.addEventListener('close', () => {
+    if (!guide.open) open.focus();
   });
   open.hidden = false;
   open.addEventListener('click', () => void show());

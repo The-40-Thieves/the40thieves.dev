@@ -56,6 +56,25 @@ test('Back and Forward keep the guide in sync with its link', async ({ page }) =
   await expect(page.locator('#guide-open')).toBeFocused();
 });
 
+test('a queued close cannot clear the link of a reopened guide', async ({ page }) => {
+  await page.goto('/projects/#guide');
+  const guide = page.locator('#guide');
+  await expect(guide).toBeVisible();
+  // Reproduce rapid Back and Forward before the browser delivers the close event.
+  await guide.evaluate(async (dialog) => {
+    if (!(dialog instanceof HTMLDialogElement)) throw new Error('Expected a guide dialog');
+    const closed = new Promise<Event>((resolve) => {
+      dialog.addEventListener('close', resolve, { once: true });
+    });
+    dialog.close();
+    dialog.showModal();
+    await closed;
+  });
+  await expect(page).toHaveURL(/#guide$/);
+  await page.reload();
+  await expect(guide).toBeVisible();
+});
+
 test('local model can request an approved view but cannot inject a command', async ({ page }) => {
   await page.addInitScript(() => {
     let count = 0;
