@@ -40,6 +40,31 @@ The [hooks Worker](../workers/rebuild-dispatch/src/index.ts) uses its existing o
 
 If no automatic run appears, check the Worker timer and logs for `site-uptime` and its UTC `scheduledAt` value. A successful dispatch means GitHub accepted the event. Check the run result separately. An outage that prevents the Worker from dispatching or GitHub from running the job cannot generate a workflow failure alert.
 
+## Independent fallback
+
+When either primary job fails, a fresh runner probes the same six public targets and
+`/activity.json` using its bundled Node runtime. It downloads no actions, requests no
+token permissions and retries a failed request once after five seconds. Read the job
+summary for the original probe outcomes and each fallback result. A blank or skipped
+probe can indicate a setup failure. The fallback checks basic page and service health.
+It checks expected canonical markup on the generated pages. Full HTML parsing,
+the organization profile and deployment history still require the primary jobs.
+A green fallback leaves the failed run red. Cancellation, a missing dispatch, a
+GitHub scheduling outage or the manual notification test will not run this fallback.
+
+## Offline notification draft
+
+[prepareNotification](../scripts/uptime-notification.ts) takes a successful query of
+Site uptime history, the current time in milliseconds and the last delivered incident
+key. Supply at least 45 minutes of runs. It ignores manual checks, separates failed,
+incomplete and overdue checks, and prepares a recovery after a passing run.
+It allows 60 seconds of clock skew. Invalid IDs, invalid dates and runs farther in
+the future are ignored. With no usable rows the draft reports an overdue check.
+Use an independent timer to detect missing dispatches if delivery is enabled later.
+Never interpret a failed history query as empty history. The draft has no trigger,
+recipient, credentials, persistence or delivery connection. Exercise it with the
+[offline tests](../tests/uptime-notification.test.ts).
+
 ## Responding to failures
 
 Check the failed step first. Separate a manual notification test or runner setup error from a failed site probe. For a site failure, rerun the script locally and compare the affected endpoint with the most recent production deployment. For a relay pause, verify the operator's intent before taking action. Confirm recovery with a passing run. Each failing run can generate a new notification.

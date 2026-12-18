@@ -11,16 +11,27 @@ The December 13, 2026 review covered the public repositories in [The 40 Thieves]
 | Hub workflows      | External actions use full Git commit IDs.                                                                 | Run `pnpm check:actions` at the repository root.                                      |
 | Public site        | The edge configuration check covers `the40thieves.dev`.                                                   | [Site check](../scripts/edge-config.ts) and [Reliquary handoff](reliquary-handoff.md) |
 
-## Organization review
+## Organization controls verified December 18, 2026
 
-Record the effective date and verification result here when each organization change takes effect. The December 13 review did not change enforcement.
-
-| Control                             | Verification                                                                                                                                                |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Two-factor authentication           | Have an owner check member, collaborator and automation access before confirming enforcement.                                                               |
-| Secret scanning and push protection | Check new-repository defaults separately from existing repositories. Use a designated test repository and synthetic test data for validation.               |
-| GitHub Actions                      | Review publisher eligibility and full commit pins separately. Verify scheduled jobs and release jobs as well as pull request workflows.                     |
-| Default branch rules                | Confirm effective rules on each public default branch, including required reviews, signed commits, force push protection and access for release automation. |
+- The GitHub Actions organization policy requires full commit SHA pins. The preflight
+  covered all 73 workflow and action files on the 13 public default branches, excluding
+  test fixtures. Keep the hub's narrower publisher list in place. Before restricting
+  the organization to verified publishers, check every required external action,
+  including nested actions and release jobs.
+- All 13 public repositories have secret scanning and push protection enabled.
+  The **Public repository secret protection** configuration defaults both on for new
+  public repositories. It leaves unrelated features unset. Check the effective
+  repository settings on onboarding. Configuration readback does not test a push.
+- The **Protect public default branch history** organization ruleset blocks deletion
+  and force pushes on all 13 public default branches. It targets repository names.
+  Check the ruleset after additions or renames.
+- Eleven public default branches require pull requests. The **Require pull requests
+  for public project changes** ruleset covers seven projects in addition to the
+  four already covered. It requires no second approver. The organization profile
+  and Homebrew tap retain direct updates for publishing. Repository-specific checks,
+  queues and signature requirements still apply.
+- Organization-wide two-factor enforcement and the secure-methods-only option
+  remain off. Review access impact before enabling either option.
 
 ## Contributor agreements
 
