@@ -1,30 +1,54 @@
+import type { ProjectEntry } from '@the40thieves/schemas';
+import {
+  docsHome,
+  guideRevision,
+  listedGuides,
+  type Guide,
+  type PublishedGuide,
+} from '@the40thieves/manifest/publication';
 import { z } from 'zod';
 
-export const docsHome = 'https://docs.the40thieves.dev/';
+export { docsHome, parseGuides } from '@the40thieves/manifest/publication';
 
-export const guideSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  summary: z.string(),
-  href: z.string().startsWith(docsHome),
-});
-type Guide = z.infer<typeof guideSchema>;
+const sha = z.string().regex(/^[a-f0-9]{64}$/);
+export const snapshotSchema = z
+  .object({
+    version: z.literal(1),
+    revision: sha,
+    verifiedAt: z.iso.datetime(),
+    stale: z.boolean(),
+    pages: z.array(
+      z
+        .object({
+          id: z.string().regex(/^[\w-]+(?:\/[\w-]+)*$/),
+          title: z.string().min(1),
+          href: z.string(),
+          summary: z.string(),
+          revision: sha,
+        })
+        .refine((p) => p.href === docsHome + p.id),
+    ),
+  })
+  .refine(
+    (snapshot) =>
+      snapshot.revision === guideRevision(snapshot.pages) &&
+      new Set(snapshot.pages.map((p) => p.id)).size === snapshot.pages.length,
+    'Inconsistent documentation snapshot',
+  );
+export type GuideSnapshot = z.infer<typeof snapshotSchema>;
 
-export function parseGuides(source: string): Guide[] {
-  const pages = new Map<string, Guide>();
-  for (const line of source.split(/\r?\n/)) {
-    const match = /^- \[(.+?)\]\(([^)]+)\)(?::\s*(.*))?$/.exec(line.trim());
-    if (!match) continue;
-    const [, label, link, summary = ''] = match;
-    if (!link.startsWith(docsHome) || !label.trim()) continue;
-    const path = link.slice(docsHome.length);
-    // Only accept Mintlify Markdown pages on our own host. Link to their HTML versions.
-    if (!/^[\w-]+(?:\/[\w-]+)*\.md$/.test(path)) continue;
-    const id = path.slice(0, -3).replace(/\/index$/, '');
-    if (id === 'index' || pages.has(id)) continue;
-    pages.set(id, { id, title: label.trim(), href: docsHome + id, summary });
-  }
-  return [...pages.values()];
+/** Apply the current public catalog even when recovering an older snapshot. */
+export function filterPublication(projects: ProjectEntry[], pages: PublishedGuide[]) {
+  const listed = projects.filter((p) => p.listed);
+  const guides = listedGuides(pages, new Set(listed.map((p) => p.slug)));
+  const published = new Set(guides.map((g) => g.href));
+  const entries = listed.map((p) => {
+    const url = p.hub?.docs_url;
+    if (!p.hub || !url?.startsWith(docsHome) || published.has(url.replace(/\/$/, ''))) return p;
+    // A withdrawn Mintlify page must not survive via an explicit link in hub.json.
+    return { ...p, hub: { ...p.hub, docs_url: undefined } };
+  });
+  return { entries, guides };
 }
 
 const featured: Record<string, string[]> = {

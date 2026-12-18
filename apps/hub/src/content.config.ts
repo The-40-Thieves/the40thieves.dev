@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 
 import { defineCollection } from 'astro:content';
 
-import { guideSchema } from './lib/mintlify.ts';
+import { snapshotSchema } from './lib/mintlify.ts';
 import { mintlifyLoader } from './loaders/mintlify.ts';
 import { githubLoader } from './loaders/github.ts';
 import { changelogLoader, spotlightLoader, homeLoader, showcaseLoader } from './loaders/sanity.ts';
@@ -37,5 +37,5 @@ const changelog = defineCollection({ loader: changelogLoader(sanity) });
 
 const home = defineCollection({ loader: homeLoader(sanity) });
 const showcases = defineCollection({ loader: showcaseLoader(sanity) });
-const guides = defineCollection({ loader: mintlifyLoader, schema: guideSchema });
+const guides = defineCollection({ loader: mintlifyLoader, schema: snapshotSchema });
 export const collections = { guides, projects, spotlights, changelog, home, showcases };

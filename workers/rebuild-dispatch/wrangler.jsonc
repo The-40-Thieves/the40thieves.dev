@@ -4,7 +4,7 @@
   "main": "./src/index.ts",
   "compatibility_date": "2026-10-26",
   // nodejs_compat: the App helper signs its JWT with node:crypto. global_fetch_strictly_public:
-  // the only outbound call is api.github.com.
+  // outbound requests go to GitHub and the public .dev site and documentation.
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "observability": {
     "enabled": true,
@@ -16,7 +16,7 @@
   "routes": [{ "pattern": "hooks.the40thieves.dev", "custom_domain": true }],
   // Every minute: dispatch a trigger that arrived while the debounce lock stood (src/dispatch.ts).
   "triggers": { "crons": ["* * * * *"] },
-  // Nonces (24 h), the debounce lock (60 s) and the pending trigger (10 min).
+  // Nonces, debounce state, public activity, and the publication reconciliation checkpoint.
   "kv_namespaces": [{ "binding": "REBUILD_KV", "id": "65536ca576f0402fa4146fa28bba4a5f" }],
   // Public configuration, not secrets. The secrets GITHUB_WEBHOOK_SECRET, SANITY_WEBHOOK_SECRET
   // and GH_APP_PRIVATE_KEY are pushed by the deploy job from the repository's secrets.

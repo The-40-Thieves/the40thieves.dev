@@ -1,6 +1,7 @@
 import { getCollection } from 'astro:content';
 import { publishedDocs } from '@the40thieves/manifest';
 import { projectTasks } from '@the40thieves/manifest/project-lookup';
+import { publication } from '../lib/publication.ts';
 import { docsHome } from '../lib/mintlify.ts';
 import { catalog, projectName, projectSummary } from '../lib/catalog.ts';
 import { designLibrary } from '../lib/design-library.ts';
@@ -10,6 +11,7 @@ export interface Destination {
   kind: string;
   href: string;
   text?: string;
+  revision?: string;
   claim?: string;
   tasks?: string[];
   slug?: string;
@@ -22,9 +24,9 @@ export async function GET() {
     (await getCollection('showcases')).map(({ data }) => [data.slug, data.summary]),
   );
   const posts = await getCollection('changelog');
-  const projects = catalog((await getCollection('projects')).map((e) => e.data));
-  const guides = await getCollection('guides');
-  const guideUrls = new Set(guides.map(({ data }) => data.href));
+  const { entries, guides } = await publication();
+  const projects = catalog(entries);
+  const guideUrls = new Set(guides.map((guide) => guide.href));
   const destinations: Destination[] = [
     ...projects.map((p) => ({
       title: projectName(p),
@@ -106,7 +108,7 @@ export async function GET() {
   }
   destinations.push({ title: 'All documentation', kind: 'Docs', href: docsHome });
   const known = new Set(destinations.map(({ href }) => href.replace(/\/$/, '')));
-  for (const { data } of guides) {
+  for (const data of guides) {
     if (known.has(data.href)) continue;
     const [slug] = data.id.split('/');
     const name =
@@ -115,6 +117,7 @@ export async function GET() {
       title: data.id === slug ? name + ' documentation' : data.title,
       kind: 'Docs · ' + name,
       href: data.href,
+      revision: data.revision,
       text: data.id.replace(/[/_-]/g, ' ') + ' ' + data.summary,
     });
   }

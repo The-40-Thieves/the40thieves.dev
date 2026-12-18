@@ -1,3 +1,4 @@
+import { repositoryRevision } from '../../../packages/manifest/src/publication.ts';
 import type { Store } from './store.ts';
 
 // No user-controlled query, commit messages, issue titles or private repository names.
@@ -6,7 +7,9 @@ const query = `query($checks:Boolean!, $after:String) {
  organization(login:"The-40-Thieves") {
   repositories(first:100,after:$after,privacy:PUBLIC,isFork:false,isArchived:false) {
    totalCount pageInfo { hasNextPage endCursor } nodes {
-    url repositoryTopics(first:100){nodes{topic{name}}}
+    url description homepageUrl
+    latestRelease{tagName name publishedAt description isPrerelease}
+    repositoryTopics(first:100){nodes{topic{name}}}
     defaultBranchRef{target{...on Commit{oid statusCheckRollup @include(if:$checks){state}}}}
     issues(states:OPEN){totalCount}
     pullRequests(states:OPEN){totalCount}
@@ -20,6 +23,15 @@ interface Count {
 }
 interface Node {
   url: string;
+  description: string | null;
+  homepageUrl: string | null;
+  latestRelease: {
+    tagName: string;
+    name: string | null;
+    publishedAt: string;
+    description: string | null;
+    isPrerelease: boolean;
+  } | null;
   repositoryTopics: { nodes: { topic: { name: string } }[] };
   defaultBranchRef: {
     target: { oid: string; statusCheckRollup?: { state: string } | null };
@@ -29,7 +41,7 @@ interface Node {
   milestones: Count;
 }
 interface Catalog {
-  projects: { repo: string; listed: boolean; page: string | null }[];
+  projects: { repo: string; slug: string; listed: boolean; page: string | null }[];
 }
 export class ActivityAuthError extends Error {}
 interface Result {
@@ -100,7 +112,31 @@ export async function refreshActivity(store: Store, token: string, request: type
   ]);
   if (!site.ok) throw new Error('Catalog unavailable');
   const catalog = await site.json<Catalog>();
-  const listed = new Set(catalog.projects.filter((p) => p.listed && p.page).map((p) => p.repo));
+  const published = catalog.projects.filter((p) => p.listed && p.page);
+  const listed = new Set(published.map((p) => p.repo));
+  const current = nodes.flatMap((n) => {
+    if (!n.defaultBranchRef || n.repositoryTopics.nodes.some((t) => t.topic.name === 'hub-exclude'))
+      return [];
+    const release = n.latestRelease;
+    return [
+      {
+        url: n.url,
+        head: { sha: n.defaultBranchRef.target.oid },
+        topics: n.repositoryTopics.nodes.map((t) => t.topic.name),
+        description: n.description,
+        homepage: n.homepageUrl,
+        release: release
+          ? {
+              tag: release.tagName,
+              name: release.name,
+              published_at: release.publishedAt,
+              body: release.description,
+              prerelease: release.isPrerelease,
+            }
+          : null,
+      },
+    ];
+  });
   const rows = [];
   for (const n of nodes) {
     if (
@@ -122,4 +158,9 @@ export async function refreshActivity(store: Store, token: string, request: type
   await store.put(ACTIVITY_KEY, JSON.stringify({ at: new Date().toISOString(), rows }), {
     expirationTtl: 900,
   });
+  return {
+    repositories: repositoryRevision(current),
+    slugs: new Set(published.map((p) => p.slug)),
+    removed: rows.length < listed.size,
+  };
 }
