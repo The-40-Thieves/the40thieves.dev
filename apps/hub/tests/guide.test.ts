@@ -1,0 +1,92 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { askGuide, readSelection, readyModel } from '../src/lib/guide.ts';
+
+const projects = ['agent-graph', 'caravanserai'].map((slug) => ({
+  slug,
+  name: slug,
+  summary: slug,
+  repo: 'https://github.com/The-40-Thieves/' + slug,
+  install: { shell: 'published' },
+}));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+test('only listed distinct projects and known clients can select a view', () => {
+  const compare = { view: 'compare', slugs: projects.map((p) => p.slug), client: '' };
+  expect(readSelection(compare, projects)).toEqual({
+    view: 'compare',
+    left: projects[0],
+    right: projects[1],
+  });
+  const setup = { view: 'setup', slugs: ['agent-graph'], client: 'cursor' };
+  expect(readSelection(setup, projects)).toEqual({
+    view: 'setup',
+    project: projects[0],
+    client: 'cursor',
+  });
+  expect(readSelection({ view: 'discover', slugs: [], client: 'vscode' }, projects)).toEqual({
+    view: 'discover',
+    client: 'vscode',
+  });
+  for (const bad of [
+    null,
+    [],
+    {},
+    { ...compare, slugs: ['agent-graph', 'agent-graph'] },
+    { ...compare, client: 'shell' },
+    { ...setup, slugs: ['private'] },
+    { ...setup, client: 'constructor' },
+    { ...setup, command: 'untrusted' },
+    { ...setup, html: 'untrusted' },
+  ]) {
+    expect(readSelection(bad, projects)).toBeNull();
+  }
+});
+
+test('blank clients use the shell default without accepting omitted or unknown clients', () => {
+  const setup = { view: 'setup', slugs: ['agent-graph'] };
+  expect(readSelection({ ...setup, client: '' }, projects)).toEqual({
+    view: 'setup',
+    project: projects[0],
+    client: 'shell',
+  });
+  expect(readSelection({ view: 'discover', slugs: [], client: '' }, projects)).toEqual({
+    view: 'discover',
+    client: 'shell',
+  });
+  expect(readSelection(setup, projects)).toBeNull();
+  expect(readSelection({ ...setup, client: 'invalid' }, projects)).toBeNull();
+});
+
+test('a rejected readiness check leaves manual controls available without throwing', async () => {
+  vi.stubGlobal('window', {
+    LanguageModel: { availability: () => Promise.reject(new Error('blocked by policy')) },
+  });
+  expect(await readyModel()).toBeNull();
+});
+
+test('an unavailable model never initiates a model download', async () => {
+  const create = vi.fn();
+  vi.stubGlobal('window', {
+    LanguageModel: { availability: () => Promise.resolve('downloadable'), create },
+  });
+  expect(await readyModel()).toBeNull();
+  expect(await askGuide('question', projects, new AbortController().signal)).toBeNull();
+  expect(create).not.toHaveBeenCalled();
+});
+
+test('a malformed response releases the session without sending setup text to the model', async () => {
+  const destroy = vi.fn();
+  const prompt = vi.fn().mockResolvedValue('invalid');
+  vi.stubGlobal('window', {
+    LanguageModel: {
+      availability: () => Promise.resolve('available'),
+      create: () => Promise.resolve({ prompt, destroy }),
+    },
+  });
+  await expect(askGuide('question', projects, new AbortController().signal)).rejects.toThrow();
+  expect(prompt.mock.calls[0][0]).not.toContain('published');
+  expect(destroy).toHaveBeenCalledOnce();
+});

@@ -42,6 +42,12 @@ The design library keeps public filters in `q`, `category` and `use`. The Alexan
 
 ## Interactions
 
+Open **Project guide** on `/projects/` or search for it with Ctrl+K or ⌘K. The link `/projects/#guide` opens the same dialog. The React controls load on demand. The ordinary repository list and project pages remain available without the guide.
+
+**By client** lists only projects that publish setup for that client. **Compare** shows two distinct projects and the setup each publishes. **Setup** displays the selected project's exact snippet, or offers published alternatives. Mentioning a client in a description does not establish setup support.
+
+Browsers reporting an available local LanguageModel can choose a view from a question submitted with **Ask**. The guide sends the question, public slugs and summaries to that on-device API. It does not request a model download or send questions to a remote inference endpoint. Only a validated view, listed IDs and client can change the display. The catalog supplies all links, snippets and descriptions. Closing the dialog or choosing a control cancels an outstanding question.
+
 Keep CSS animation and transition times in `tokens.css`. Use `--ui-fast` for color feedback and `--motion-control` for small movements. The design library's category summaries also use `--motion-control` to preserve their 200 ms color transition. The other durations are named for their effects. Stylelint checks shorthand, duration and delay declarations in CSS and Astro. The reduced-motion rule disables transitions and animations, including on pseudo-elements.
 
 - Open search with the header button, Ctrl+K or ⌘K. Arrow keys change selection, Enter follows the destination and Escape closes the dialog. The first keystrokes are retained while the results load. The palette only remembers the last four eligible public page paths on this device. It omits fragments, queries and search contents.

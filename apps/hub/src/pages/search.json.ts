@@ -51,6 +51,12 @@ export async function GET() {
     { title: 'The 40 Thieves', href: '/', kind: 'Home' },
     { title: 'All projects', href: '/projects/', kind: 'Catalog' },
     {
+      title: 'Project guide',
+      href: '/projects/#guide',
+      kind: 'Catalog',
+      tasks: ['Compare projects', 'Find setup', 'Install by client'],
+    },
+    {
       title: 'Alexandria playground',
       href: '/alexandria/try/',
       kind: 'Search',

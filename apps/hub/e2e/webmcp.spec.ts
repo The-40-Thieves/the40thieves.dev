@@ -64,6 +64,36 @@ test('without the browser API a page with a trial token requests nothing and log
   }
 });
 
+test('signals asynchronous tool readiness through the optional browser hook', async ({ page }) => {
+  await trialToken(page, true);
+  await page.addInitScript(() => {
+    const names: string[] = [];
+    Object.defineProperty(document, 'modelContext', {
+      configurable: true,
+      value: {
+        registerTool(tool: { name: string }) {
+          names.push(tool.name);
+        },
+        waitForToolsUntil(ready: Promise<unknown>) {
+          document.documentElement.dataset.waiting = 'yes';
+          void ready.then(() => {
+            document.documentElement.dataset.ready = names.join(',');
+          });
+        },
+      },
+    });
+  });
+  await page.route('**/mcp/webmcp', async (route) => {
+    await expect(page.locator('html')).toHaveAttribute('data-waiting', 'yes');
+    await route.fulfill({ json: { enabled: true, tools: DEFINITIONS } });
+  });
+  await page.goto('/projects/');
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-ready',
+    'search_projects,get_install,read_doc',
+  );
+});
+
 test('with the API but no trial token a page requests nothing', async ({ page }) => {
   await trialToken(page, false);
   await fakeModelContext(page);

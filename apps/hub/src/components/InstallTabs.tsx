@@ -3,14 +3,14 @@ import type { InstallClient } from '@the40thieves/schemas';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs';
 
 type Install = { client: InstallClient; snippet: string };
-const names: Record<InstallClient, string> = {
+export const names: Record<InstallClient, string> = {
   shell: 'Shell',
   'claude-code': 'Claude Code',
   cursor: 'Cursor',
   vscode: 'VS Code',
 };
 
-function Snippet({
+export function Snippet({
   client,
   snippet,
   ready = true,

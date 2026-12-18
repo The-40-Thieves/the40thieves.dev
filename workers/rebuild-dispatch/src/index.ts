@@ -89,19 +89,23 @@ export async function runScheduled(
 }
 
 let reader: InstallationTokenProvider | undefined;
-async function refresh(env: Env) {
+function activityReader(env: Env) {
   const { GH_APP_ID, GH_APP_INSTALLATION_ID, GH_APP_PRIVATE_KEY, DISPATCH_REPO } = env;
   if (!GH_APP_ID || !GH_APP_INSTALLATION_ID || !GH_APP_PRIVATE_KEY || !DISPATCH_REPO)
     throw new Error('Missing activity reader credentials');
-  const token = (reader ??= createInstallationTokenProvider({
+  return (reader ??= createInstallationTokenProvider({
     credentials: { appId: GH_APP_ID, privateKey: GH_APP_PRIVATE_KEY },
     installationId: Number(GH_APP_INSTALLATION_ID),
     scope: { repositories: [DISPATCH_REPO], permissions: { contents: 'read', metadata: 'read' } },
   }));
+}
+async function refresh(env: Env) {
   try {
-    await refreshActivity(env.REBUILD_KV, await token.get());
+    await refreshActivity(env.REBUILD_KV, await activityReader(env).get());
+    log({ cron: 'github-activity', status: 'refreshed' });
   } catch (error) {
-    if (error instanceof ActivityAuthError) token.invalidate();
+    log({ cron: 'github-activity', status: 'failed' });
+    if (error instanceof ActivityAuthError) reader?.invalidate();
     throw error;
   }
 }

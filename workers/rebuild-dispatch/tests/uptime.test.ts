@@ -3,11 +3,33 @@ import { URL } from 'node:url';
 import { expect, test, vi } from 'vitest';
 
 import { createGitHubDispatcher, requestRebuild, type Dispatch } from '../src/dispatch.ts';
-import { runScheduled } from '../src/index.ts';
+import worker, { runScheduled, type Env } from '../src/index.ts';
 import { FakeClock, FakeStore } from './fake-store.ts';
 
 const at = Date.UTC(2026, 11, 13, 23, 7);
 const rebuild = { source: 'github', event: 'push', subject: 'repo' } as const;
+
+test('a failed activity credential check emits a failure event and still rejects the refresh', async () => {
+  const scheduledTime = Date.UTC(2026, 11, 13, 23, 5);
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+  const waitUntil = vi.fn<(work: Promise<unknown>) => void>();
+  try {
+    const flush = worker.scheduled(
+      { scheduledTime } as ScheduledController,
+      { REBUILD_KV: new FakeStore(new FakeClock(scheduledTime)) } as unknown as Env,
+      { waitUntil } as unknown as ExecutionContext,
+    );
+    await expect(waitUntil.mock.calls[0]?.[0]).rejects.toThrow(
+      'Missing activity reader credentials',
+    );
+    await flush;
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining('"cron":"github-activity","status":"failed"'),
+    );
+  } finally {
+    log.mockRestore();
+  }
+});
 
 test('only minutes 07, 22, 37 and 52 send uptime events across the UTC day boundary', async () => {
   const store = new FakeStore(new FakeClock(at));

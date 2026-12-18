@@ -2,6 +2,10 @@
 
 ## GitHub integration
 
+The hooks Worker refreshes GitHub activity every five minutes. Filter its logs for `cron=github-activity`. A `refreshed` entry follows a completed KV write. A `failed` entry records a failed refresh attempt. If both disappear, inspect the timer and Worker exceptions. The separate `site-uptime` event confirms a dispatch, and the Actions run records its outcome.
+
+An independent HTTP probe can check [hub health](https://the40thieves.dev/healthz) for HTTP 200 and `status=ok`, and [GitHub activity](https://the40thieves.dev/activity.json) for **exactly HTTP 200**. A 204 means the site intentionally retains its build snapshot. The hub rejects empty feeds, invalid timestamps, snapshots at least 15 minutes old and timestamps over a minute in the future. It limits browser caching to the remaining freshness window. A healthy feed does not confirm that GitHub checks ran or that an email reached the owner.
+
 The separate integration job on each normal uptime run checks the public catalog against the organization profile, the release feed, each project page, the cached GitHub activity and the latest completed deployment. Run `node scripts/check-integration.ts` locally for the public checks. The deployment check also needs a read-only Actions token in `GH_TOKEN`. The manual notification failure test skips the integration job.
 
 On an activity failure, check the hooks Worker timer and read-only App token. On a catalog mismatch, compare the last successful deployment with the current manifest and generated profile. Changes belong in `scripts/render-org-readme.ts` and the shared project copy in `apps/hub/src/lib/identity.ts`. A public repo can supply its own hub.json, which takes precedence over the website fallback.
