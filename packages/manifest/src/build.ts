@@ -123,11 +123,11 @@ export function readmeIntro(project: ProjectEntry, summary: string) {
     .slice(0, 2);
 }
 
-/** Only link to published guides. Source-tree and README fallbacks are page links. */
+/** Explicit publication settings win over auto-discovery. Source-tree links stay on the page. */
 export function publishedDocs(entry: ProjectEntry, site: string, overview?: string): string | null {
-  return (
-    entry.hub?.docs_url ?? overview ?? (entry.hub?.docs_site ? `${site}/${entry.slug}/docs/` : null)
-  );
+  if (entry.hub?.docs_url) return entry.hub.docs_url;
+  if (entry.hub?.docs_site) return `${site}/${entry.slug}/docs/`;
+  return overview ?? null;
 }
 
 function projectFor(entry: ProjectEntry, build: BuildInfo, overview?: string): ManifestProject {

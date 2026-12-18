@@ -12,6 +12,7 @@ import {
   MAX_RELEASE_NOTES_BYTES,
   MCP_TOOL_NAMES,
   projectLinks,
+  publishedDocs,
   twinPath,
   type BuildInfo,
 } from '@the40thieves/manifest';
@@ -111,6 +112,21 @@ test('published docs agree across manifest and twins, including a README-only pr
     [{ id: 'own-the-house/install', href: 'https://docs.the40thieves.dev/own-the-house/install' }],
   );
   expect(nested.projects.find((p) => p.slug === 'own-the-house')?.docs).toBeNull();
+});
+
+test('explicit documentation settings win over a discovered overview', () => {
+  const project = entries.find((entry) => entry.slug === 'agent-graph');
+  if (!project?.hub) throw new Error('Missing Agent Graph metadata');
+  const overview = 'https://docs.the40thieves.dev/agent-graph';
+  const hub = { ...project.hub, docs_site: true, docs_url: undefined };
+  expect(publishedDocs({ ...project, hub }, build.site, overview)).toBe(
+    build.site + '/agent-graph/docs/',
+  );
+  expect(publishedDocs({ ...project, hub }, '', overview)).toBe('/agent-graph/docs/');
+  const external = { ...hub, docs_url: 'https://example.org/manual' };
+  expect(publishedDocs({ ...project, hub: external }, build.site, overview)).toBe(
+    external.docs_url,
+  );
 });
 
 test('a repository measurement replaces the fallback and carries the exact source revision', () => {

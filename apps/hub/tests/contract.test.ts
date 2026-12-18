@@ -11,6 +11,7 @@ import {
 } from '@the40thieves/manifest';
 import { expect, test } from 'vitest';
 
+import { docsHome } from '../src/lib/mintlify.ts';
 import { MAX_LLMS_FULL_BYTES } from '../src/lib/twins.ts';
 import { expectedValue, loadPolicy, ruleApplies } from '../../../scripts/lib/policy.ts';
 
@@ -121,7 +122,7 @@ test('project docs and measured claims agree across the built catalog, search an
     expect(destination?.href, slug).toBe(page);
     const claim = md.match(/^## Measured\n\n(.+?)\n\nSource:/ms)?.[1];
     expect(destination?.claim, slug).toBe(claim);
-    if (search.some((item) => item.href === 'https://docs.the40thieves.dev/' + slug)) {
+    if (search.some((item) => item.href === docsHome + slug)) {
       expect(docs, slug).toBeTruthy();
     }
     if (!docs) continue;
