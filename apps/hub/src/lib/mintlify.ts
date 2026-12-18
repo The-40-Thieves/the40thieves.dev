@@ -42,11 +42,18 @@ export function filterPublication(projects: ProjectEntry[], pages: PublishedGuid
   const listed = projects.filter((p) => p.listed);
   const guides = listedGuides(pages, new Set(listed.map((p) => p.slug)));
   const published = new Set(guides.map((g) => g.href));
+  const docs = new URL(docsHome);
+  function withdrawn(link: string | null | undefined) {
+    if (!link) return false;
+    const url = new URL(link);
+    if (url.hostname !== docs.hostname || url.pathname === '/') return false;
+    return !published.has(docs.origin + url.pathname.replace(/\/$/, ''));
+  }
   const entries = listed.map((p) => {
-    const url = p.hub?.docs_url;
-    if (!p.hub || !url?.startsWith(docsHome) || published.has(url.replace(/\/$/, ''))) return p;
-    // A withdrawn Mintlify page must not survive via an explicit link in hub.json.
-    return { ...p, hub: { ...p.hub, docs_url: undefined } };
+    // The same guide can be both the GitHub homepage and the explicit hub docs link.
+    const homepage = withdrawn(p.homepage) ? null : p.homepage;
+    const hub = p.hub && withdrawn(p.hub.docs_url) ? { ...p.hub, docs_url: undefined } : p.hub;
+    return { ...p, homepage, hub };
   });
   return { entries, guides };
 }

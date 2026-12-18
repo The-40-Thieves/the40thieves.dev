@@ -83,6 +83,22 @@ test('an outage cannot republish a withdrawn guide, a delisted repository or a p
   ).toEqual([]);
   expect(snapshotSchema.parse(snapshot).revision).not.toBe(previous.revision);
 });
+test('a withdrawn overview cannot resurface as a homepage in project HTML or Markdown', () => {
+  const project = projects.find((p) => p.slug === 'reliquary-tc');
+  if (!project?.homepage) throw new Error('Expected Reliquary homepage fixture');
+  expect(project.homepage).toBe(docsHome + 'reliquary-tc');
+  const { entries } = filterPublication([project], pages);
+  expect(entries[0].homepage).toBeNull();
+  expect(entries[0].hub?.docs_url).toBeUndefined();
+  const filtered = (homepage: string) =>
+    filterPublication(
+      projects.map((p) => (p === project ? { ...p, homepage } : p)),
+      pages,
+    ).entries.find((p) => p.slug === project.slug)?.homepage;
+  expect(filtered(project.homepage + '/?ref=hub#install')).toBeNull();
+  for (const url of [docsHome, 'https://example.org/', docsHome + 'agent-graph/#install'])
+    expect(filtered(url)).toBe(url);
+});
 test('two matching feeds can withdraw a guide during a sitemap outage without publishing edits', async () => {
   mockFeeds(previous, {
     'llms.txt': list.split('\n').slice(1).join('\n'),
