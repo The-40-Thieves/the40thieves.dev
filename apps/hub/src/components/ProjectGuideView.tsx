@@ -107,9 +107,13 @@ function ProjectGuideView({ projects, dialog }: Props) {
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
+    const timeout = window.setTimeout(() => {
+      if (pending.current !== controller) return;
+      cancel();
+      setMessage('Local assistance timed out. Use the controls below.');
+    }, 12000);
     try {
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
-      const next = await askGuide(question, projects, signal);
+      const next = await askGuide(question, projects, controller.signal);
       if (controller.signal.aborted) return;
       if (next) show(next, true);
       else setMessage('Try naming a project and client, or use the controls below.');
@@ -117,6 +121,7 @@ function ProjectGuideView({ projects, dialog }: Props) {
       if (!controller.signal.aborted)
         setMessage('Local assistance is unavailable. Use the controls below.');
     } finally {
+      window.clearTimeout(timeout);
       if (pending.current === controller) {
         pending.current = null;
         setBusy(false);

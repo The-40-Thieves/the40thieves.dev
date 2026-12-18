@@ -20,7 +20,9 @@ if (modelContext !== null) {
         fetch: (input, init) => fetch(input, init),
       }),
     )
-    .catch(() => undefined);
+    .catch(() => {
+      console.debug('WebMCP page tool registration could not complete.');
+    });
   // Signal before the import or the Worker request resolves. Registration can
   // still succeed when an experimental browser rejects the readiness signal.
   try {

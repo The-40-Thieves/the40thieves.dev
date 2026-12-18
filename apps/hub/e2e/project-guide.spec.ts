@@ -37,6 +37,21 @@ for (const width of [375, 1280]) {
     await expect(page.locator('#repo-filter')).toBeVisible();
   });
 }
+
+test('Back and Forward keep the guide in sync with its link', async ({ page }) => {
+  await page.goto('/projects/');
+  await expect(page.locator('#guide-open')).toBeVisible();
+  await page.evaluate(() => {
+    location.hash = 'guide';
+  });
+  const guide = page.getByRole('dialog', { name: 'Project guide' });
+  await expect(guide).toBeVisible();
+  await page.goBack();
+  await expect(guide).toBeHidden();
+  await page.goForward();
+  await expect(guide).toBeVisible();
+});
+
 test('local model can request an approved view but cannot inject a command', async ({ page }) => {
   await page.addInitScript(() => {
     let count = 0;

@@ -60,6 +60,13 @@ test('blank clients use the shell default without accepting omitted or unknown c
   expect(readSelection({ ...setup, client: 'invalid' }, projects)).toBeNull();
 });
 
+test('a rejected readiness check leaves manual controls available without throwing', async () => {
+  vi.stubGlobal('window', {
+    LanguageModel: { availability: () => Promise.reject(new Error('blocked by policy')) },
+  });
+  expect(await readyModel()).toBeNull();
+});
+
 test('an unavailable model never initiates a model download', async () => {
   const create = vi.fn();
   vi.stubGlobal('window', {
