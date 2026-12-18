@@ -60,12 +60,10 @@ export async function readyModel(): Promise<LocalModel | null> {
 // Match the entire request so a named project, comparison or extra constraint
 // never turns into an unfiltered client list.
 export function discoveryClient(question: string): InstallClient | null {
-  const text = question
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .replace(/[?.!]+$/, '')
-    .trim();
+  const normalized = question.trim().toLowerCase().replace(/\s+/g, ' ');
+  let end = normalized.length;
+  while (end > 0 && '?.!'.includes(normalized.charAt(end - 1))) end--;
+  const text = normalized.slice(0, end).trimEnd();
   const rest = text.replace(
     /^(?:please )?(?:which|what|show(?: me)?|list|find|give me)(?: all)?(?: the)? (?:projects|tools|repos|repositories) /,
     '',

@@ -30,6 +30,12 @@ test.each([
   expect(availability).not.toHaveBeenCalled();
 });
 
+test('strips trailing punctuation only, even outside the form length limit', () => {
+  const punctuation = '?!'.repeat(10000);
+  expect(discoveryClient('List tools for Cursor' + punctuation)).toBe('cursor');
+  expect(discoveryClient('List tools for Cursor' + punctuation + ' and shell')).toBeNull();
+});
+
 test('leaves named, ambiguous and qualified requests for the model', () => {
   for (const query of [
     'Show Reliquary-TC setup for Cursor',
