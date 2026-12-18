@@ -15,6 +15,9 @@ afterEach(() => {
 
 test.each([
   ['Which projects have VS Code setup?', 'vscode'],
+  ['Which projects work with vscode setup instructions?', 'vscode'],
+  ['Which projects are available for the vscode?', 'vscode'],
+  ['Show me tools compatible with the Cursor installation instructions', 'cursor'],
   ['List all projects for vscode', 'vscode'],
   ['What tools work with Visual Studio Code?', 'vscode'],
   ['Which tools have Cursor setup?', 'cursor'],
@@ -41,6 +44,7 @@ test('leaves named, ambiguous and qualified requests for the model', () => {
     'Show Reliquary-TC setup for Cursor',
     'Compare Agent Graph and Caravanserai for shell',
     'Which projects have VS Code and Cursor setup?',
+    'Which projects are available for the VS Code setup with no dependencies?',
     'List all tools for Cursor with an MIT license',
     'Which projects do not support Cursor?',
     'List projects for unknown',

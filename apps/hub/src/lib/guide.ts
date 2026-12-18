@@ -70,11 +70,14 @@ export function discoveryClient(question: string): InstallClient | null {
   );
   if (rest === text) return null;
   const request = rest.replace(
-    /^(?:that )?(?:for|with|support|work with|run (?:in|on)|(?:have|offer|publish)(?: setup for)?|can i use (?:in|with)) /,
+    /^(?:that )?(?:for|with|support|work with|run (?:in|on)|(?:are )?(?:available for|compatible with)|(?:have|offer|publish)(?: setup for)?|can i use (?:in|with)) (?:the )?/,
     '',
   );
   if (request === rest) return null;
-  const client = request.replace(/ (?:setup|support|configuration|install instructions)$/, '');
+  const client = request.replace(
+    / (?:setup|support|configuration|(?:setup|install|installation) instructions)$/,
+    '',
+  );
   switch (client) {
     case 'vs code':
     case 'vscode':
