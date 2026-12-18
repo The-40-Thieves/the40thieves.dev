@@ -214,6 +214,8 @@ test('the revision ignores generated profile churn and captures release edits an
   );
   const release = { tag: 'v1', name: null, published_at: 'date', body: 'first', prerelease: false };
   expect(repositoryRevision([{ ...profile, release }])).toBe(repositoryRevision([profile]));
+  const website = { ...repo, url: 'https://github.com/The-40-Thieves/the40thieves.dev' };
+  expect(repositoryRevision([{ ...website, release }])).not.toBe(repositoryRevision([website]));
   const released = repositoryRevision([{ ...repo, release }]);
   expect(released).not.toBe(
     repositoryRevision([{ ...repo, release: { ...release, body: 'updated' } }]),

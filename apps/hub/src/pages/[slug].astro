@@ -203,16 +203,16 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
           {start.title}
         </h2>
         <p class="mt-2 max-w-prose">{start.task}</p>
-        {guides.links.length > 0 && (
-          <nav class="guides" aria-label="Documentation">
-            {guides.links.map(({ href, title }) => (
-              <a href={href}>
-                {title} <span aria-hidden="true">↗</span>
-              </a>
-            ))}
-          </nav>
-        )}
       </section>
+    )}
+    {guides.links.length > 0 && (
+      <nav class="guides" aria-label="Documentation">
+        {guides.links.map(({ href, title }) => (
+          <a href={href}>
+            {title} <span aria-hidden="true">↗</span>
+          </a>
+        ))}
+      </nav>
     )}
     {hub && (
       <section aria-labelledby="claim" class="mt-10">

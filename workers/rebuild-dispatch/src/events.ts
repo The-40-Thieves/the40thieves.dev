@@ -50,6 +50,7 @@ export function classifyGitHub(event: string, payload: unknown, self?: string): 
   const isSelf = self !== undefined && repository.fullName.toLowerCase() === self.toLowerCase();
   switch (event) {
     case 'release': {
+      if (repository.fullName.toLowerCase().endsWith('/.github')) return null;
       const release = payload['release'];
       if (
         typeof action !== 'string' ||
