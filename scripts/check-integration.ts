@@ -1,4 +1,12 @@
 // Runs in its own job so content drift never masks an availability incident.
+import { canonicalHref } from './lib/canonical.ts';
+import {
+  decodeTrialToken,
+  SITE_TRIAL_ORIGIN,
+  TRIAL_ENTRIES,
+  type TrialEntry,
+} from '../apps/hub/src/lib/origin-trials.ts';
+
 const site = 'https://the40thieves.dev';
 const owner = 'The-40-Thieves';
 const api = 'https://api.github.com';
@@ -25,7 +33,7 @@ export function checkIntegration(
   const listed = projects.filter((p) => p.listed && p.page);
   if (!listed.length) errors.push('No public projects');
   const age = now - Date.parse(activity.at);
-  if (!Number.isFinite(age) || age < -60000 || age > 900000)
+  if (!Number.isFinite(age) || age < -60000 || age >= 900000)
     errors.push('GitHub activity is stale');
   for (const p of listed) {
     if (
@@ -73,7 +81,9 @@ export async function checkPages(listed: Project[], load: (url: string) => Promi
     )
       throw new Error('Invalid public directory entry');
     try {
-      const html = await load(site + String(p.page));
+      const url = site + String(p.page);
+      const html = await load(url);
+      if (canonicalHref(html) !== url) errors.push('Incorrect canonical on ' + p.slug);
       if (!html.includes('href="' + p.repo + '"')) errors.push('Missing source link on ' + p.slug);
     } catch (error) {
       errors.push('Page failed for ' + p.slug + ': ' + String(error));
@@ -81,12 +91,60 @@ export async function checkPages(listed: Project[], load: (url: string) => Promi
   }
   return errors;
 }
+
+/** Check the two submitted sitemaps without following URLs supplied by remote XML. */
+export function checkSitemaps(listed: Project[], index: string, hub: string, docs: string) {
+  const errors: string[] = [];
+  const locations = (xml: string) =>
+    new Set(
+      Array.from(xml.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<loc>([^<]+)<\/loc>/g), (m) =>
+        m[1]?.trim(),
+      ),
+    );
+  if (!locations(index).has(site + '/sitemap-0.xml')) errors.push('Missing hub sitemap in index');
+  const urls = locations(hub);
+  for (const path of ['/', '/projects/', ...listed.map((p) => String(p.page))]) {
+    if (!urls.has(site + path)) errors.push('Missing from hub sitemap ' + path);
+  }
+  if (!locations(docs).has('https://docs.the40thieves.dev/reliquary-tc'))
+    errors.push('Missing Reliquary landing page in docs sitemap');
+  return errors;
+}
+
+/** Expiring optional browser trials do not constitute a site outage. */
+export function trialWarnings(entries: readonly TrialEntry[], now: number) {
+  const warnings: string[] = [];
+  for (const { browser, token } of entries) {
+    try {
+      const data = decodeTrialToken(token);
+      if (data.origin !== SITE_TRIAL_ORIGIN || data.feature !== 'WebMCP') {
+        warnings.push(browser + ' trial is not for WebMCP on the40thieves.dev');
+        continue;
+      }
+      const end = data.expiry * 1000;
+      if (end - now <= 7 * 86400000) {
+        const verb = end <= now ? ' expired ' : ' expires ';
+        warnings.push(browser + ' WebMCP trial' + verb + new Date(end).toISOString());
+      }
+    } catch {
+      warnings.push(browser + ' WebMCP trial token could not be decoded');
+    }
+  }
+  return warnings;
+}
+
 async function main() {
-  const [catalog, profile, feed, stats] = await Promise.all([
+  for (const warning of trialWarnings(TRIAL_ENTRIES, Date.now())) {
+    console.warn(process.env['GITHUB_ACTIONS'] ? '::warning::' + warning : warning);
+  }
+  const [catalog, profile, feed, stats, index, hub, docs] = await Promise.all([
     get(site + '/manifest.json'),
     get('https://raw.githubusercontent.com/' + owner + '/.github/main/profile/README.md'),
     get(site + '/releases.xml'),
     get(site + '/activity.json'),
+    get(site + '/sitemap-index.xml'),
+    get(site + '/sitemap-0.xml'),
+    get('https://docs.the40thieves.dev/sitemap.xml'),
   ]);
   const { projects } = JSON.parse(catalog) as { projects: Project[] };
   const errors = checkIntegration(
@@ -97,6 +155,7 @@ async function main() {
     Date.now(),
   );
   const listed = projects.filter((p) => p.listed && p.page);
+  errors.push(...checkSitemaps(listed, index, hub, docs));
   errors.push(...(await checkPages(listed, get)));
   if (process.env['GH_TOKEN']) {
     const { workflow_runs: runs } = JSON.parse(
