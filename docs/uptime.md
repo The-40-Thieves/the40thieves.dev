@@ -2,6 +2,10 @@
 
 ## GitHub integration
 
+The Cloudflare timer also triggers the integration checks for the [hub sitemap index](https://the40thieves.dev/sitemap-index.xml), its generated sitemap and the [docs sitemap](https://docs.the40thieves.dev/sitemap.xml). The monitor checks the homepage, Projects directory, every listed project's sitemap URL and canonical link, and the Reliquary docs landing page. Search Console reports indexing separately.
+
+The same job annotates runs starting seven days before a committed WebMCP token expires. Check the [Edge](https://developer.microsoft.com/microsoft-edge/origin-trials) and [Chrome](https://developer.chrome.com/origintrials/) registrations for `https://the40thieves.dev`. Replace only the affected public token in `security/origin-trials.json`, update the pinned expiry in `apps/hub/tests/origin-trials.test.ts` and verify the deployed meta tag after release. These warnings do not trigger an outage or send email.
+
 The hooks Worker refreshes GitHub activity every five minutes. Filter its logs for `cron=github-activity`. A `refreshed` entry follows a completed KV write. A `failed` entry records a failed refresh attempt. If both disappear, inspect the timer and Worker exceptions. The separate `site-uptime` event confirms a dispatch, and the Actions run records its outcome.
 
 An independent HTTP probe can check [hub health](https://the40thieves.dev/healthz) for HTTP 200 and `status=ok`, and [GitHub activity](https://the40thieves.dev/activity.json) for **exactly HTTP 200**. A 204 means the site intentionally retains its build snapshot. The hub rejects empty feeds, invalid timestamps, snapshots at least 15 minutes old and timestamps over a minute in the future. It limits browser caching to the remaining freshness window. A healthy feed does not confirm that GitHub checks ran or that an email reached the owner.
