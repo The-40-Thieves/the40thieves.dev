@@ -21,14 +21,24 @@ it('skips a busy port, releases the chosen one and fails when all are busy', asy
   }
 });
 
+interface Gate {
+  'continue-on-error'?: boolean | string;
+  if?: string;
+}
+
+interface Step extends Gate {
+  id?: string;
+  run?: string;
+  uses?: string;
+  with?: Record<string, string>;
+}
+
 it('passes the selected port to the local relay check and preserves its failure gates', () => {
   const workflow = parse(readFileSync('.github/workflows/ci.yml', 'utf8')) as {
-    jobs: Record<
-      string,
-      { steps: { id?: string; run?: string; uses?: string; with?: Record<string, string> }[] }
-    >;
+    jobs: { 'relay-zap': Gate & { steps: Step[] } };
   };
-  const steps = workflow.jobs['relay-zap']?.steps ?? [];
+  const job = workflow.jobs['relay-zap'];
+  const { steps } = job;
   const probe = steps.findIndex((s) => s.id === 'proxy');
   const scan = steps.findIndex((s) => s.uses?.startsWith('zaproxy/action-api-scan@'));
   expect(probe).toBeGreaterThanOrEqual(0);
@@ -38,11 +48,19 @@ it('passes the selected port to the local relay check and preserves its failure 
   expect(steps[scan]?.with?.cmd_options).toContain(
     '-P ${{ steps.proxy.outputs.port }} -O http://127.0.0.1:8795',
   );
-  const gates = steps
-    .slice(scan + 1)
-    .map((s) => s.run)
-    .join('\n');
-  expect(gates).toContain('test -s report_json.json');
-  expect(gates).toContain('riskcode|tostring');
-  expect(gates).toContain('if [ "$count" -lt 20 ]');
+  const report = steps[scan + 1];
+  const upstream = steps[scan + 2];
+  // A late bind error, a failed scan or either failed gate must still block deployment.
+  for (const gate of [job, steps[probe], steps[scan], report, upstream]) {
+    expect(gate).toBeDefined();
+    expect(gate?.['continue-on-error'] ?? false).toBe(false);
+    expect(gate?.if).toBeUndefined();
+  }
+  expect(report?.run?.split('\n')[0]).toBe('test -s report_json.json');
+  expect(report?.run?.trim().split('\n').at(-1)).toBe(
+    `jq -e '[.site[]?.alerts[]? | select((.riskcode|tostring) == "3")] | length == 0' report_json.json`,
+  );
+  expect(upstream?.run?.trim()).toMatch(
+    /if \[ "\$count" -lt 20 \]; then\n +echo [^\n]+\n +exit 1\nfi$/,
+  );
 });
