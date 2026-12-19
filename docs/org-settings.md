@@ -30,6 +30,29 @@ The December 13, 2026 review covered the public repositories in [The 40 Thieves]
 - Organization-wide two-factor enforcement and the secure-methods-only option
   remain off. Review access impact before enabling either option.
 
+## Signed commits verified December 19, 2026
+
+GitHub requires verified commits on 11 public default branches. The hub uses
+its own rule. The organization rule covers the profile, Aetheris, Agent Graph,
+Alexandria MCP, Audio Forge, Caravanserai, DeepMind Math DS, Own the House,
+Reliquary-TC and SoundBoost. Aetheris uses `master`. The others use `main`.
+
+Before extending the rule, inspect the commits on open pull requests, active
+review branches and any workflow that creates commits. Older unsigned history
+can stay intact. A DCO sign-off records a certification and does not sign
+a commit. Check GitHub's verification result for the actual commit.
+
+- Homebrew creates a local bot commit on a formula review branch.
+- Codecalc's executor image workflow commits a digest back to the dispatch branch.
+
+Keep both workflows behind PR and CLA checks. Verify each automation path
+can produce a signed review commit before adding its repository to the signing
+rule. See [GitHub's signing rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-signed-commits).
+
+The organization still requires full commit pins for actions. The proposed
+organization publisher list remains a draft. The hub retains its separate
+publisher restrictions.
+
 ## Contributor agreement enforcement
 
 On December 18, 2026 (Eastern time), all 13 public default branches required a

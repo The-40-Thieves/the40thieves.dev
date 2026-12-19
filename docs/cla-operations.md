@@ -44,6 +44,19 @@ For each active public repository, record the default branch and a recent PR tar
 
 Inspect both the active rulesets for the default branch and its classic branch protection. Look for `license/cla` among the required status checks and confirm which app can provide it. A successful sample shows the app ran. It does not prove GitHub requires the check before merging. If a rule cannot be read, mark enforcement unverified. Keep the dated evidence private and escalate unexpected gaps to the owner before changing branch rules.
 
+### Verify first-time signing
+
+Use a consenting contributor's first PR under the linked agreement. Record
+the PR number, head commit and initial CLA Assistant result in the private
+maintainer record. Confirm the check blocks merging while acceptance is missing.
+The contributor reads and accepts the agreement themselves.
+
+Without pushing another commit, verify the same App reports success on the
+same head. Record whether a manual recheck was needed. If the head changed,
+an exemption was added or the initial result was already green, the PR does
+not demonstrate the transition. Keep this check separate from DCO sign-off
+and GitHub commit verification.
+
 ## Corporate contributions
 
 Use sections 4 and 6 and Schedule A of the corporate agreement. Receive the signed agreement and employee list privately from the authorized representative. Match each designated employee's GitHub username to their commits. Keep the signed copy, version, names, addresses and written roster changes in restricted storage. Record when each change was received and preserve the earlier roster for historical contributions. Refer uncertain cases to the owner for review.
@@ -53,6 +66,13 @@ Use sections 4 and 6 and Schedule A of the corporate agreement. Receive the sign
 1. In CLA Assistant, open the organization's linked agreement and export the signee list as CSV. Record the export date, agreement revision and count.
 2. Save the file in the owner's restricted private archive under a dated name. Keep CSVs, signature records and Schedule A out of Git, CI artifacts and public tickets.
 3. Verify the archived file opens and the row count matches the dashboard. Compare with the preceding export and investigate unexpected changes. Record the result privately.
+4. Retrieve the archived copy in a separate restricted location. Compare its
+   SHA-256 digest with the original export and parse it as CSV, counting data
+   records rather than lines. Confirm the expected columns, agreement revision
+   and record count. Do not import it back into the live agreement.
+5. Record the restore date and result privately. If verification fails, preserve
+   the last good backup and repeat the export. Keep filenames, hashes, counts
+   and contributor details out of public logs and tickets.
 
 ## Changing the agreement
 
