@@ -522,6 +522,13 @@ jobs:
           echo "session=${session}" >> "$GITHUB_OUTPUT"
           curl -fsS -H "Origin: ${origin}" -H "X-Relay-Session: ${session}" \
             -H 'X-Relay-Target: https://upstream.test/ok' "${origin}/v1/fetch" | jq -e '.upstream == "mock"'
+      # The container shares the runner network. Keep the proxy out of the
+      # ephemeral range used by connections opened during scanner startup.
+      - name: Check a local port for the relay test proxy
+        id: proxy
+        run: |
+          port="$(node scripts/relay-proxy-port.ts)"
+          echo "port=$port" >> "$GITHUB_OUTPUT"
       - name: ZAP API scan of the relay stack
         uses: zaproxy/action-api-scan@5158fe4d9d8fcc75ea204db81317cce7f9e5453d # v0.10.0
         with:
@@ -534,7 +541,7 @@ jobs:
           # Replacer rules put the allowed Origin and the session on every request the scan sends;
           # the active scan is capped so a slow rule cannot hold the deploy.
           cmd_options: >-
-            -O http://127.0.0.1:8795 -I
+            -P ${{ steps.proxy.outputs.port }} -O http://127.0.0.1:8795 -I
             -z "-config replacer.full_list(0).description=origin
             -config replacer.full_list(0).enabled=true
             -config replacer.full_list(0).matchtype=REQ_HEADER
