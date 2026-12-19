@@ -25,15 +25,23 @@ The December 13, 2026 review covered the public repositories in [The 40 Thieves]
 - The **Protect public default branch history** organization ruleset blocks deletion
   and force pushes on all 13 public default branches. It targets repository names.
   Check the ruleset after additions or renames.
-- Eleven public default branches require pull requests. The **Require pull requests
-  for public project changes** ruleset covers seven projects in addition to the
-  four already covered. It requires no second approver. The organization profile
-  and Homebrew tap retain direct updates for publishing. Repository-specific checks,
-  queues and signature requirements still apply.
+- Keep the project approval counts, signing requirements, checks and merge
+  queues when changing the organization rules. See the publishing paths below.
 - Organization-wide two-factor enforcement and the secure-methods-only option
   remain off. Review access impact before enabling either option.
 
-## Contributor agreements
+## Contributor agreement enforcement
+
+On December 18, 2026 (Eastern time), all 13 public default branches required a
+pull request and the `license/cla` status from the CLA Assistant GitHub App.
+The profile publisher has the scoped exception below. The new rules do not
+require a second reviewer.
+
+| Scope                       | Required check and publishing behavior                                                                                                                                                                                                                                      |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Eleven project repositories | The project CLA rule has no bypass actors. Existing approval counts and merge queues still apply.                                                                                                                                                                           |
+| Organization profile        | Only the organization App can bypass the profile PR and CLA requirements. It publishes the generated README. The docs publishing branch is outside the default-branch rule.                                                                                                 |
+| Homebrew tap                | The tap CLA rule has no bypass actors. [The update workflow](https://github.com/The-40-Thieves/homebrew-tap/blob/main/.github/workflows/bump-reliquary-tc.yml) prepares a versioned branch. A maintainer opens the PR from the run summary and reviews the formula changes. |
 
 See [Contributor agreement operations](cla-operations.md) for pending checks, bot exemptions, corporate rosters, signature exports and agreement updates.
 

@@ -2,6 +2,28 @@
 
 The 40 Thieves uses [CLA Assistant](https://cla-assistant.io/) for the `license/cla` check. The organization publishes the [individual agreement](https://github.com/The-40-Thieves/.github/blob/main/CLA.md), [corporate agreement](https://github.com/The-40-Thieves/.github/blob/main/CLA-CORPORATE.md) and [contributor instructions](https://github.com/The-40-Thieves/.github/blob/main/CONTRIBUTING.md). Use the linked agreement in the dashboard to identify the version being checked.
 
+## Required check on public default branches
+
+GitHub requires the `license/cla` status from [CLA Assistant](https://github.com/apps/cla-assistant)
+on all 13 public default branches. The required integration ID is `128106`. The
+`cla-assistant[bot]` account ID is a different identifier. Keep the integration ID
+on the check when editing a rule. A status from another publisher cannot satisfy it.
+
+The three CLA rulesets target repository IDs and the default branch.
+When adding a repository, check its visibility, active publishers and default branch,
+then verify the applied rule in that repository. Renaming a repository does not
+change its ID. Verify the separate name-based history rules after a rename.
+
+For a PR created before installation, a missing result may persist until a new
+event. Confirm the latest head commit, then use the CLA Assistant recheck link
+with maintainer authorization. If no comment exists, replace the placeholders in
+`https://cla-assistant.io/check/The-40-Thieves/REPO?pullRequest=NUMBER` and open
+the URL once. Rechecking can post a public prompt. Verify the new status against
+the same commit on GitHub. A redirect alone does not confirm success.
+
+On a queued merge, inspect the merge group commit as well as the PR head. Keep existing DCO,
+queue and review requirements in place.
+
 ## Investigate a pending check
 
 1. Open the PR's **Checks** tab. Confirm the check belongs to the latest commit. Follow the CLA Assistant comment to recheck an existing signature.
