@@ -6,6 +6,8 @@ The Cloudflare timer also triggers the integration checks for the [hub sitemap i
 
 The monitor compares the guide URLs and content revisions in Mintlify’s sitemap, `llms.txt` and `llms-full.txt` with the [website guide index](https://the40thieves.dev/guide-index.json). It opens each overview and checks its canonical URL. It also checks the [directory](https://docs.the40thieves.dev/) for links to the overviews, contributing and security policies, Homebrew installation and site publishing instructions, including both GitHub heading anchors.
 
+Each comparison uses one fresh query key for the three Mintlify feeds and the website index. This avoids reusing an older Markdown feed from a regional cache. A mismatch reports the first 12 characters of the website and Mintlify index revisions.
+
 If a guide revision differs, compare the latest scheduled Combine docs run with the latest website deployment. Mintlify can publish before the site rebuild finishes. Check the next scheduled probe before intervening. A fallback index marked stale also fails this check.
 
 The integration check also verifies that the public activity feed has repository rows and a browser cache lifetime of at most 60 seconds. A failed activity request, including HTTP 204, leaves the profile, release, page, sitemap and deployment checks running.
