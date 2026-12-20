@@ -2,7 +2,11 @@
 
 ## GitHub integration
 
-The Cloudflare timer also triggers the integration checks for the [hub sitemap index](https://the40thieves.dev/sitemap-index.xml), its generated sitemap and the [docs sitemap](https://docs.the40thieves.dev/sitemap.xml). The monitor verifies sitemap coverage for the homepage, Projects directory, each listed project and the Reliquary docs landing page. On the hub pages it checks canonical links and looks for Google indexing blocks in robots and Googlebot meta tags and X-Robots-Tag headers. Search Console reports actual indexing separately.
+The Cloudflare timer also triggers the integration checks for the [hub sitemap index](https://the40thieves.dev/sitemap-index.xml), its generated sitemap and the [docs sitemap](https://docs.the40thieves.dev/sitemap.xml). The monitor verifies sitemap coverage for the homepage, Projects directory, each listed project and every listed Mintlify overview. On the hub pages it checks canonical links and looks for Google indexing blocks in robots and Googlebot meta tags and X-Robots-Tag headers. Search Console reports actual indexing separately.
+
+The monitor compares the guide URLs and content revisions in Mintlify’s sitemap, `llms.txt` and `llms-full.txt` with the [website guide index](https://the40thieves.dev/guide-index.json). It opens each overview and checks its canonical URL. It also checks the [directory](https://docs.the40thieves.dev/) for links to the overviews, contributing and security policies, Homebrew installation and site publishing instructions, including both GitHub heading anchors.
+
+If a guide revision differs, compare the latest scheduled Combine docs run with the latest website deployment. Mintlify can publish before the site rebuild finishes. Check the next scheduled probe before intervening. A fallback index marked stale also fails this check.
 
 The integration check also verifies that the public activity feed has repository rows and a browser cache lifetime of at most 60 seconds. A failed activity request, including HTTP 204, leaves the profile, release, page, sitemap and deployment checks running.
 
