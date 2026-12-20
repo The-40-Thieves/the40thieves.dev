@@ -41,6 +41,18 @@ const posts = sanityEntries(
   readFixture(resolve(import.meta.dirname, 'fixtures/sanity.json'), 'changelogPost'),
 );
 
+test.each([
+  ['aetheris-rs', 'aetheris-rs#getting-started'],
+  ['deepmind-math-ds', 'deepmind-math-ds/blob/main/requirements.txt'],
+  ['suavecitos-soundboost-ai-toolkit', 'Suavecitos-Soundboost.AI-Toolkit#quick-start'],
+])('the %s documentation link preserves the original claim evidence', (slug, evidence) => {
+  const project = buildManifest(entries, build).projects.find((p) => p.slug === slug);
+  expect(project?.docs).toBe('https://docs.the40thieves.dev/' + slug);
+  expect(entries.find((p) => p.slug === slug)?.hub?.claim.source).toBe(
+    'https://github.com/The-40-Thieves/' + evidence,
+  );
+});
+
 test('the manifest lists every repo, pages for the listed ones, and provenance everywhere', () => {
   const manifest = buildManifest(entries, build);
   expect(manifest.projects).toHaveLength(13);
