@@ -2,7 +2,7 @@
   "tagline": "Audit a mix locally or use this unofficial SoundBoost.ai toolkit to master, split and tag audio from the terminal, a coding agent or REAPER.",
   "claim": {
     "text": "The quick start offers two installation options, with or without the video renderer.",
-    "source": "https://github.com/The-40-Thieves/Suavecitos-Soundboost.AI-Toolkit#quick-start",
+    "source": "https://docs.the40thieves.dev/suavecitos-soundboost-ai-toolkit",
     "measured_on": "2026-12-17"
   },
   "install": {

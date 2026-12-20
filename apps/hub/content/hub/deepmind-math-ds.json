@@ -8,6 +8,6 @@
   "install": {
     "shell": "git clone https://github.com/The-40-Thieves/deepmind-math-ds.git\ncd deepmind-math-ds\npython -m venv .venv\n. .venv/bin/activate\npython -m pip install -r requirements.txt"
   },
-  "docs_url": "https://github.com/The-40-Thieves/deepmind-math-ds#installation",
+  "docs_url": "https://docs.the40thieves.dev/deepmind-math-ds",
   "listed": true
 }

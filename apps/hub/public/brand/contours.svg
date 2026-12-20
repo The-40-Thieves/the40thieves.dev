@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="600" viewBox="0 0 540 600" fill="none" stroke="#000">
+  <defs>
+    <path id="cut" vector-effect="non-scaling-stroke" d="M-38-249C21-243 94-272 163-252S248-183 279-177C324-170 365-182 391-139S376-75 350-58C325-42 302-50 285-15S263 32 232 47C187 69 198 108 166 120S98 139 91 174C85 213 122 227 109 254S47 289 17 274S-68 250-108 298L-409 312V-330Z"/>
+  </defs>
+  <g transform="translate(40 224)">
+    <use href="#cut" transform="translate(0.0 0.0) rotate(0.00) scale(0.150 0.120)" stroke-width="1.25" />
+    <use href="#cut" transform="translate(2.3 -2.8) rotate(-0.35) scale(0.179 0.156)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(4.6 -5.6) rotate(-0.71) scale(0.208 0.192)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(6.9 -8.5) rotate(-1.06) scale(0.236 0.228)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(9.2 -11.3) rotate(-1.41) scale(0.265 0.264)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(11.5 -14.1) rotate(-1.76) scale(0.294 0.299)" stroke-width="1.25" />
+    <use href="#cut" transform="translate(13.8 -16.9) rotate(-2.12) scale(0.323 0.335)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(16.1 -19.8) rotate(-2.47) scale(0.352 0.371)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(18.4 -22.6) rotate(-2.82) scale(0.381 0.407)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(20.6 -25.4) rotate(-3.18) scale(0.409 0.443)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(22.9 -28.2) rotate(-3.53) scale(0.438 0.479)" stroke-width="1.25" />
+    <use href="#cut" transform="translate(25.2 -31.1) rotate(-3.88) scale(0.467 0.515)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(27.5 -33.9) rotate(-4.24) scale(0.496 0.551)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(29.8 -36.7) rotate(-4.59) scale(0.525 0.586)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(32.1 -39.5) rotate(-4.94) scale(0.554 0.622)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(34.4 -42.4) rotate(-5.29) scale(0.582 0.658)" stroke-width="1.25" />
+    <use href="#cut" transform="translate(36.7 -45.2) rotate(-5.65) scale(0.611 0.694)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(39.0 -48.0) rotate(-6.00) scale(0.640 0.730)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(41.3 -50.8) rotate(-6.35) scale(0.669 0.766)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(43.6 -53.6) rotate(-6.71) scale(0.698 0.802)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(45.9 -56.5) rotate(-7.06) scale(0.726 0.838)" stroke-width="1.25" />
+    <use href="#cut" transform="translate(48.2 -59.3) rotate(-7.41) scale(0.755 0.874)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(50.5 -62.1) rotate(-7.76) scale(0.784 0.909)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(52.8 -64.9) rotate(-8.12) scale(0.813 0.945)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(55.1 -67.8) rotate(-8.47) scale(0.842 0.981)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(57.4 -70.6) rotate(-8.82) scale(0.871 1.017)" stroke-width="1.25" />
+    <use href="#cut" transform="translate(59.6 -73.4) rotate(-9.18) scale(0.899 1.053)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(61.9 -76.2) rotate(-9.53) scale(0.928 1.089)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(64.2 -79.1) rotate(-9.88) scale(0.957 1.125)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(66.5 -81.9) rotate(-10.24) scale(0.986 1.161)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(68.8 -84.7) rotate(-10.59) scale(1.015 1.196)" stroke-width="1.25" />
+    <use href="#cut" transform="translate(71.1 -87.5) rotate(-10.94) scale(1.044 1.232)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(73.4 -90.4) rotate(-11.29) scale(1.072 1.268)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(75.7 -93.2) rotate(-11.65) scale(1.101 1.304)" stroke-width=".65" opacity=".72" />
+    <use href="#cut" transform="translate(78.0 -96.0) rotate(-12.00) scale(1.130 1.340)" stroke-width=".65" opacity=".72" />
+  </g>
+</svg>

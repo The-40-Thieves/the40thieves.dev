@@ -277,7 +277,7 @@ test('task words find projects and preserve exact library names', async ({ page 
 
 test('the developer sample carries a decision into the graph', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#project-reliquary-tc a').click();
+  await page.locator('#project-reliquary-tc > a').click();
   await page.getByRole('link', { name: 'Try the vault search example' }).click();
   await expect(page.locator('.branch.matched')).toHaveAttribute('data-term', 'vault search');
   await page.getByRole('button', { name: 'Explore graph' }).click();
@@ -323,7 +323,7 @@ test('the saved decision links to the file history and the matching board task',
   page,
 }) => {
   await page.goto('/projects/');
-  await page.locator('#project-reliquary-tc a').click();
+  await page.locator('#project-reliquary-tc > a').click();
   await page.getByRole('link', { name: 'Try the vault search example' }).click();
   await page.getByRole('link', { name: 'Trace search.ts →', exact: true }).click();
   await expect(page).toHaveURL(/\/agent-graph\/#demo$/);

@@ -1,164 +1,274 @@
 ---
 import type { ProjectEntry } from '@the40thieves/schemas';
-import { reading } from '../lib/reading.ts';
-import { projectGlyph } from '../lib/project-glyph.ts';
-import { projectName, projectSummary } from '../lib/catalog.ts';
+import type { Guide } from '@the40thieves/manifest/publication';
+import { publishedDocs } from '@the40thieves/manifest';
+import { projectGlyph } from '../lib/project-glyph';
+import { projectName, projectSummary } from '../lib/catalog';
+import { notes } from '../lib/atlas';
+import { projectGuides } from '../lib/mintlify';
+import AgentTrace from './AgentTrace.astro';
 
 interface Props {
   projects: ProjectEntry[];
-  compact?: boolean;
+  guides: Guide[];
   summaries?: ReadonlyMap<string, string | undefined>;
 }
 
-const { projects, compact = false, summaries } = Astro.props;
+const { projects, guides, summaries } = Astro.props;
 ---
 
-<ul class:list={['repositories', { compact }]} role="list">
-  {projects.map((project) => (
-    <li data-project={project.slug} id={'project-' + project.slug}>
-      <a href={'/' + project.slug + '/'}>
-        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" aria-hidden="true">
-          <circle cx="24" cy="24" r="22" stroke-dasharray="1 3" opacity=".64" />
-          <path
-            d={projectGlyph(project.slug)}
-            stroke-width="1.8"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          />
-          <circle cx="24" cy="3" r="2.2" fill="var(--red)" stroke="none" />
-        </svg>
-        <span class="name">
-          {projectName(project)}
-          {compact && reading[project.slug] && (
-            <span class="sr-only"> · {reading[project.slug]?.subject}</span>
-          )}
-        </span>
-        {!compact && (
-          <span class="summary">{summaries?.get(project.slug) ?? projectSummary(project)}</span>
-        )}
-        <span class="arrow" aria-hidden="true">
-          {compact ? '↗' : '→'}
-        </span>
-      </a>
-    </li>
-  ))}
+<ul class="repositories" role="list">
+  {projects.map((project, i) => {
+    const { slug, head, url } = project;
+    const name = projectName(project);
+    const entry = notes[slug];
+    const published = projectGuides(slug, guides);
+    const guide = published.links.find((g) => g.id === slug + '/' + (entry?.guide ?? ''));
+    const docs = guide?.href ?? publishedDocs(project, '', published.overview?.href);
+    return (
+      <li data-project={slug} id={'project-' + slug}>
+        <a class="project-link" href={'/' + slug + '/'}>
+          <span class="number" aria-hidden="true">
+            {String(i + 1).padStart(2, '0')}
+          </span>
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" aria-hidden="true">
+            <path
+              d={projectGlyph(project.slug)}
+              stroke-width="2.6"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span class="name">{name}</span>
+          <span class="summary">
+            {(summaries ? summaries.get(slug) : entry?.task) ?? projectSummary(project)}
+          </span>
+        </a>
+        <details id={'note-' + slug}>
+          <summary>
+            <span aria-hidden="true">Field note</span>
+            <span class="sr-only">Field note for {name}</span>
+          </summary>
+          <div class="note">
+            <div>
+              {summaries && <h3>{entry?.task ?? name}</h3>}
+              <p>{entry?.note ?? projectSummary(project)}</p>
+              <div class="links">
+                <a href={'/' + slug + '/'}>Open project →</a>
+                <a href={docs ?? url + '#readme'}>
+                  {guide?.title ?? (docs ? 'Documentation' : 'README')} ↗
+                </a>
+                <a href={url + '/commit/' + head.sha}>Commit {head.sha.slice(0, 7)} ↗</a>
+              </div>
+            </div>
+            {slug === 'agent-graph' && <AgentTrace />}
+          </div>
+        </details>
+      </li>
+    );
+  })}
 </ul>
 <style>
   .repositories {
-    display: grid;
-    border-bottom: 1px solid var(--rule);
+    position: relative;
+    isolation: isolate;
     list-style: none;
     padding: 0;
+    border-bottom: 1px solid var(--rule);
   }
   li {
-    min-width: 0;
+    position: relative;
     border-top: 1px solid var(--rule);
   }
-  a {
+  .repositories::before,
+  .repositories::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    inset: -125px 0 auto;
+    aspect-ratio: 0.9;
+    z-index: -1;
+    background: linear-gradient(90deg, var(--plate-ink), transparent 75%);
+    mask:
+      var(--contours) 0 0 / 100% auto no-repeat,
+      linear-gradient(
+          180deg,
+          transparent,
+          var(--mask-opaque) 12%,
+          var(--mask-opaque) 68%,
+          transparent
+        )
+        0 0 / 100% 100% no-repeat;
+    mask-composite: intersect;
+    width: min(460px, 47vw);
+    opacity: calc(var(--plate-strength) * 0.56);
+  }
+  .repositories::before {
+    left: calc((100% - 100vw) / 2);
+  }
+  .repositories::after {
+    right: calc((100% - 100vw) / 2 + 10px);
+    left: auto;
+    transform: scaleX(-1);
+    top: 18%;
+    background: linear-gradient(90deg, transparent, var(--plate-ink) 14%, transparent 73%);
+  }
+  @media (max-width: 700px) {
+    .repositories::after {
+      display: none;
+    }
+    .repositories::before {
+      opacity: calc(var(--plate-strength) * 0.35);
+    }
+  }
+  li:has(details[open])::before,
+  li:focus-within::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--engraving);
+    mask: linear-gradient(
+      90deg,
+      var(--mask-opaque),
+      transparent 26%,
+      transparent 78%,
+      var(--mask-opaque)
+    );
+  }
+  @media (hover: hover) {
+    li:hover {
+      background: linear-gradient(90deg, var(--hatch-ink), transparent 49%);
+    }
+  }
+  .project-link {
     display: grid;
-    grid-template-columns: 48px minmax(0, 0.85fr) minmax(0, 1.6fr) auto;
     align-items: center;
-    gap: var(--space-24);
-    padding: var(--space-26) var(--space-10);
-    transition:
-      background-color var(--motion-control),
-      color var(--motion-control);
+    grid-template-columns: 28px 24px minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--space-16);
+    min-height: 78px;
+    padding-block: var(--space-18);
+    margin-right: calc(var(--space-96) + var(--space-24));
   }
-  .name {
-    font: 550 var(--type-20)/1.28 var(--font-sans);
-    letter-spacing: -0.025em;
-    overflow-wrap: anywhere;
-  }
-  .summary {
+  .number {
+    font: var(--type-11) var(--code-family);
     color: var(--intro);
-    font-size: var(--type-15);
-    line-height: 1.6;
-    text-wrap: pretty;
-    overflow-wrap: anywhere;
-  }
-  svg,
-  .arrow {
-    color: var(--accent);
-    transition: transform var(--motion-control);
   }
   svg {
     width: 100%;
-  }
-  .arrow {
-    font-size: var(--type-24);
-  }
-  a:is(:hover, :focus-visible) {
     color: var(--accent);
-    background: var(--accent-soft);
   }
-  a:is(:hover, :focus-visible) .arrow {
-    transform: translateX(4px);
+  .name {
+    font: 550 var(--type-18)/1.28 var(--font-sans);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
   }
-  a:is(:hover, :focus-visible) svg {
-    transform: translateY(-2px);
+  .summary,
+  .note p {
+    color: var(--intro);
+    font-size: var(--type-15);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
   }
-  .repositories:not(.compact) svg {
-    border-radius: 50%;
-    background: var(--glass-reflection), var(--panel-fill);
-    box-shadow:
-      var(--glass-lip),
-      0 3px 9px var(--glass-shade);
+  summary {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 78px;
+    min-width: 44px;
+    display: flex;
+    gap: var(--space-12);
+    align-items: center;
+    justify-content: flex-end;
+    list-style: none;
+    font-size: var(--type-14);
+    cursor: pointer;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .repositories:not(.compact) a:is(:hover, :focus-visible) svg {
-      transform: translateY(-2px) rotate(-5deg);
-    }
+  summary::-webkit-details-marker {
+    display: none;
   }
-  .compact {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: var(--space-32);
+  summary::after {
+    content: '+';
+    color: var(--accent);
+    font-size: var(--type-22);
   }
-  .compact a {
-    grid-template-columns: 32px minmax(0, 1fr) auto;
-    gap: var(--space-16);
-    padding: var(--space-12) 0;
-    min-height: 77px;
+  details[open] summary::after {
+    content: '−';
   }
-  .compact .name {
-    font-size: var(--type-18);
-    font-weight: 500;
-    letter-spacing: -0.01em;
+  a:is(:hover, :focus-visible),
+  summary:is(:hover, :focus-visible),
+  li:has(details[open]) .name {
+    color: var(--accent);
   }
-  .compact .arrow {
-    color: var(--muted);
-    font-size: var(--type-18);
+  .note {
+    display: flex;
+    gap: var(--space-40);
+    padding: var(--space-12) var(--space-24) var(--space-32) var(--space-80);
   }
-  @media (max-width: 1050px) {
-    .compact {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  .note > div,
+  .note > :global(.trace) {
+    flex: 1;
   }
-  @media (max-width: 760px) {
-    .compact a {
-      gap: var(--space-12);
-      min-height: 63px;
-    }
-    .compact .name {
-      font-size: var(--type-16);
-    }
-    .compact {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    a {
-      grid-template-columns: 34px minmax(0, 1fr) auto;
-      gap: var(--space-8) var(--space-12);
-      padding: var(--space-18) 0;
+  .note h3 {
+    font-size: var(--type-20);
+    margin-bottom: var(--space-12);
+  }
+  .note p {
+    max-width: 65ch;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-20);
+    margin-top: var(--space-16);
+    font-size: var(--type-14);
+  }
+  .links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--accent);
+    overflow-wrap: anywhere;
+  }
+  .links a:hover {
+    text-decoration: underline;
+  }
+  .links a:last-child {
+    font: var(--type-12) var(--code-family);
+    color: var(--intro);
+  }
+  @media (max-width: 850px) {
+    .project-link {
+      grid-template-columns: 20px 1fr;
+      gap: var(--space-4) var(--space-8);
+      margin-right: var(--space-48);
+      padding-block: var(--space-14);
     }
     .name {
-      font-size: var(--type-18);
+      font-size: var(--type-16);
+    }
+    .number {
+      grid-row: 1/3;
     }
     .summary {
-      grid-column: 2/-1;
+      grid-column: 2;
       font-size: var(--type-14);
+      line-height: 1.4;
     }
-    .arrow {
-      grid-row: 1;
-      grid-column: 3;
+    svg,
+    summary span:first-child {
+      display: none;
+    }
+    summary {
+      justify-content: center;
+    }
+    .note {
+      display: block;
+      padding: var(--space-12) 0 var(--space-24);
+    }
+    .note :global(.trace) {
+      margin-top: var(--space-16);
     }
   }
 </style>

@@ -7,9 +7,12 @@ for (const theme of ['dark', 'light']) {
     if (theme === 'light') await page.locator('#theme-toggle').click();
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('.dawn')).toHaveScreenshot('landing-' + theme + '.png');
-    await expect(page.locator('.compact.repositories')).toHaveScreenshot(
+    // Fit the complete index so the sticky header cannot obscure a row during capture.
+    await page.setViewportSize({ width: 1200, height: 2000 });
+    await expect(page.locator('#projects .repositories')).toHaveScreenshot(
       'directory-' + theme + '.png',
     );
+    await page.setViewportSize({ width: 1200, height: 780 });
     await page.goto('/agent-graph/');
     await page.locator('.trail').scrollIntoViewIfNeeded();
     await expect(page.locator('.trail')).toHaveScreenshot('workflow-' + theme + '.png');

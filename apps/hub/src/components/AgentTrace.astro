@@ -1,0 +1,102 @@
+---
+const steps = [
+  {
+    event: 'Read',
+    change: 'README.md    npm install',
+    result: 'Session A read the instructions. The file stayed the same.',
+  },
+  {
+    event: 'Edit',
+    change: '− npm install\n+ pnpm install',
+    result: 'Session B changed the install command. This is the edit to inspect.',
+  },
+  {
+    event: 'Read',
+    change: 'README.md    pnpm install',
+    result: 'Session C read the revised instructions. Session B made the change.',
+  },
+];
+---
+
+<div class="trace">
+  <p>Sample history · README.md</p>
+  <h3>Which session changed the install command?</h3>
+  <div class="steps" hidden>
+    {steps.map(({ event, change, result }, i) => (
+      <button type="button" data-change={change} data-result={result}>
+        0{i + 1} / {event}
+      </button>
+    ))}
+  </div>
+  <input hidden type="range" min="1" max="3" value="1" aria-label="Sample session" />
+  <pre>{steps[1].change}</pre>
+  <output>{steps[1].result}</output>
+</div>
+<script>
+  const trace = document.querySelector<HTMLElement>('.trace');
+  if (trace) {
+    const steps = trace.querySelector<HTMLElement>('.steps')!;
+    const buttons = [...steps.querySelectorAll('button')];
+    const slider = trace.querySelector('input')!;
+    const code = trace.querySelector('pre')!;
+    const result = trace.querySelector('output')!;
+    function show(index: number) {
+      slider.value = String(index + 1);
+      code.textContent = buttons[index].dataset.change!;
+      result.textContent = buttons[index].dataset.result!;
+      buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    }
+    buttons.forEach((button, i) => button.addEventListener('click', () => show(i)));
+    slider.addEventListener('input', () => show(slider.valueAsNumber - 1));
+    steps.hidden = slider.hidden = false;
+    show(0);
+  }
+</script>
+<style>
+  .trace {
+    padding: var(--space-20);
+    border-left: 2px solid var(--accent);
+    background: var(--atlas-bar);
+    min-width: 0;
+  }
+  p,
+  pre {
+    font: var(--type-13)/1.6 var(--code-family);
+    color: var(--accent);
+  }
+  h3 {
+    font-size: var(--type-18);
+    margin-block: var(--space-8);
+  }
+  .steps:not([hidden]) {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  button {
+    min-height: 44px;
+    font-size: var(--type-13);
+    cursor: pointer;
+  }
+  button[aria-pressed='true'] {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+  input {
+    width: 100%;
+    height: 32px;
+    accent-color: var(--accent);
+  }
+  pre {
+    white-space: pre-wrap;
+    padding: var(--space-12);
+    background: var(--background);
+    min-height: 68px;
+    margin-bottom: var(--space-12);
+  }
+  output {
+    font-size: var(--type-14);
+    color: var(--intro);
+  }
+</style>

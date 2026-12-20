@@ -126,13 +126,13 @@ Use Thieves Incised for display headings, Inter for navigation and reading, and 
 
 ## Layout
 
-Keep the homepage's logo and short introduction centered over the landscape. Below it, use left-aligned project names in an alphabetical list with equal visual weight. The Projects directory adds descriptions and a filter. Give each repository its own page with its purpose, available demos, documentation, install commands and releases. Omit empty sections.
+On wide screens set the introduction on the left and the stacked Veil inside a compass on the right. On narrow screens center the mark above the introduction. Give both themes equally detailed mountain engravings. The Commit Atlas connects equal, alphabetical project points along a red line. Each point opens a field note with a task, source revision and guide. Keep the same numbered list on touch screens. Home and Projects both offer filtering. Projects adds full descriptions, sorting and the project guide. Give each repository its own page with its purpose, available demos, documentation, install commands and releases. Omit empty sections.
 
 Align names and metadata on wide screens. Collapse navigation at 960px. At 320px stack actions and descriptions, let long names wrap and contain horizontal scrolling within code blocks. Keep controls at least 44px tall where possible.
 
 ## Elevation & Depth
 
-Use glass, grain and engraved dunes to frame open space. Keep reflections clear of reading areas. Use the original day and night artwork for the corresponding theme. Reserve translucent surfaces for the artwork and navigation. Give reading panels a solid surface or a quiet gradient with a fine edge.
+Use fine paper fibres on the page, directional grain on the header and engraved contour lines that fade toward the text. Frame the Veil with interlaced hairlines. Keep the compass center clear. Use the red route and its numbered points only for project navigation. Keep reflections clear of reading areas. Use the original day and night artwork for the corresponding theme. Reserve translucent surfaces for the artwork and navigation. Give reading panels a solid surface or a quiet gradient with a fine edge.
 
 ## Shapes
 
