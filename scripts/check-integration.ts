@@ -185,12 +185,14 @@ export async function checkPublication(listed: Project[], load: (url: string) =>
   }
 
   async function feeds() {
+    // Match the rebuild worker. Mintlify can cache the full feed for 24 hours.
+    const suffix = '?check=' + String(Date.now());
     try {
       const [xml, index, full, snapshot] = await Promise.all([
-        load(docsHome + 'sitemap.xml'),
-        load(docsHome + 'llms.txt'),
-        load(docsHome + 'llms-full.txt'),
-        load(publicationUrl),
+        load(docsHome + 'sitemap.xml' + suffix),
+        load(docsHome + 'llms.txt' + suffix),
+        load(docsHome + 'llms-full.txt' + suffix),
+        load(publicationUrl + suffix),
       ]);
       const ids = sitemapIds(xml.replace(/<!--[\s\S]*?-->/g, ''));
       for (const slug of overviews) {
@@ -225,12 +227,26 @@ export async function checkPublication(listed: Project[], load: (url: string) =>
               .map((p) => p.id)
               .join(', '),
         );
+      const revision = guideRevision(expected);
       if (
         current.pages.length !== expected.length ||
         pages.size !== current.pages.length ||
-        current.revision !== guideRevision(expected)
-      )
-        errors.push('Website guide index does not match Mintlify');
+        current.revision !== revision ||
+        changed.length > 0
+      ) {
+        // Only include validated digest prefixes from the remote snapshot in job logs.
+        const siteRevision =
+          typeof current.revision === 'string' && /^[a-f0-9]{64}$/.test(current.revision)
+            ? current.revision.slice(0, 12)
+            : 'invalid';
+        errors.push(
+          'Website guide index does not match Mintlify (site ' +
+            siteRevision +
+            ', docs ' +
+            revision.slice(0, 12) +
+            ')',
+        );
+      }
     } catch (error) {
       errors.push('Guide comparison failed: ' + String(error));
     }

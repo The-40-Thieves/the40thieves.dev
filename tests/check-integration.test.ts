@@ -186,7 +186,7 @@ function publicationFixture() {
     [github + '.github/blob/main/SECURITY.md', 'Security'],
   ]);
   const load = (url: string) => {
-    const html = data.get(url);
+    const html = data.get(url.replace(/\?check=\d+$/, ''));
     if (html === undefined) return Promise.reject(new Error('Unavailable ' + url));
     return Promise.resolve(html);
   };
@@ -214,6 +214,36 @@ test('the public guide check compares actual URLs and revisions, independent of 
     (await load(docsHome + 'llms-full.txt')).replace('Hello', 'Changed'),
   );
   expect(await checkPublication(listed, load)).toContain('Missing or outdated guides: agent-graph');
+});
+
+test('only the four publication feeds use a shared fresh cache key and drift reports safe revision IDs', async () => {
+  const { listed, load, snapshot, data } = publicationFixture();
+  const urls: string[] = [];
+  const stale = 'a'.repeat(64);
+  data.set(publicationUrl, JSON.stringify({ ...snapshot, revision: stale }));
+  const errors = await checkPublication(listed, (url) => {
+    urls.push(url);
+    return load(url);
+  });
+  const feeds = urls.filter((url) => url.includes('?'));
+  expect(feeds.map((url) => url.split('?')[0]).sort()).toEqual(
+    [
+      docsHome + 'sitemap.xml',
+      docsHome + 'llms.txt',
+      docsHome + 'llms-full.txt',
+      publicationUrl,
+    ].sort(),
+  );
+  expect(new Set(feeds.map((url) => new URL(url).search)).size).toBe(1);
+  expect(errors).toEqual([
+    'Website guide index does not match Mintlify (site aaaaaaaaaaaa, docs ' +
+      snapshot.revision.slice(0, 12) +
+      ')',
+  ]);
+  data.set(publicationUrl, JSON.stringify({ ...snapshot, revision: 'untrusted log text' }));
+  expect(await checkPublication(listed, load)).toEqual([
+    expect.stringContaining('(site invalid, docs '),
+  ]);
 });
 
 test('a replaced URL, broken canonical, missing directory link and unavailable policy all surface', async () => {
