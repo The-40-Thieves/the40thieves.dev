@@ -480,9 +480,7 @@ html[data-theme='light'] :is(.brand img, .footer-brand img, .hero-logo) {
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  font-weight: 550;
-  font-size: var(--type-12);
-  line-height: 1.5;
+  font: 500 var(--type-12)/1.5 var(--code-family);
   color: var(--accent);
   text-transform: uppercase;
   letter-spacing: 0.13em;

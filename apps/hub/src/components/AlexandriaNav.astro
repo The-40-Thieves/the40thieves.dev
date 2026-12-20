@@ -1,4 +1,5 @@
 ---
+const pathname = Astro.url.pathname.replace(/\/?$/, '/');
 const links = [
   { href: '/alexandria-mcp/', label: 'Project' },
   { href: '/alexandria/try/', label: 'Playground' },
@@ -8,7 +9,7 @@ const links = [
 
 <nav aria-label="Alexandria">
   {links.map(({ href, label }) => (
-    <a {href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>
+    <a {href} aria-current={pathname === href ? 'page' : undefined}>
       {label}
     </a>
   ))}

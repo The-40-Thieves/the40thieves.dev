@@ -3,7 +3,13 @@ import { resolve } from 'node:path';
 
 import { expect, test } from 'vitest';
 
-import { catalog, externalHomepage, githubLinks, projectSummary } from '../src/lib/catalog.ts';
+import {
+  catalog,
+  externalHomepage,
+  githubLinks,
+  latestReleases,
+  projectSummary,
+} from '../src/lib/catalog.ts';
 import {
   HUB_EXCLUDE_TOPIC,
   fetchOrganization,
@@ -96,6 +102,18 @@ test('a shuffled feed gives one alphabetical list and respects opt-outs', () => 
   const projects = catalog(entries);
   expect(projects.map((p) => p.slug)).toEqual(entries.map((p) => p.slug).sort());
   expect(catalog(entries.map((p) => ({ ...p, listed: false })))).toEqual([]);
+});
+
+test('opting out of the directory also hides the release from the shared list', () => {
+  const entries = toEntries(clone(), readHubOverrides(overridesDir), fetchedAt);
+  const releases = latestReleases(entries);
+  const hidden = releases.at(0)?.entry.slug;
+  expect(hidden).toBeDefined();
+  expect(
+    latestReleases(
+      entries.map((entry) => (entry.slug === hidden ? { ...entry, listed: false } : entry)),
+    ),
+  ).toEqual(releases.slice(1));
 });
 
 test('slugs are url-safe and the taxonomy drops hub control topics', () => {

@@ -9,7 +9,7 @@ export function catalog(entries: ProjectEntry[]) {
 
 export function latestReleases(entries: ProjectEntry[]) {
   return entries
-    .flatMap((entry) => (entry.release ? [{ entry, release: entry.release }] : []))
+    .flatMap((entry) => (entry.listed && entry.release ? [{ entry, release: entry.release }] : []))
     .sort(
       (a, b) =>
         b.release.published_at.localeCompare(a.release.published_at) ||

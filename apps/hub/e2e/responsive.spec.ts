@@ -48,6 +48,14 @@ test.describe('without JavaScript', () => {
   });
 });
 
+test('the home directory anchor stays on Home and Browse all opens Projects', async ({ page }) => {
+  await page.goto('/#projects');
+  await expect(page.locator('#projects:target .guide-link')).toBeInViewport();
+  await expect(page).toHaveURL('/#projects');
+  await page.locator('#projects .section-heading a[href="/projects/"]').click();
+  await expect(page.locator('#repo-filter')).toBeVisible();
+});
+
 test('the homepage header keeps its geometry across sections', async ({ page }) => {
   await page.setViewportSize({ width: 1360, height: 860 });
   const header = () =>

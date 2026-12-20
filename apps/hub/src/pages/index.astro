@@ -190,7 +190,7 @@ const spotlightHref =
       location.replace('/projects/' + location.search + '#projects');
       return;
     }
-    if (/^#(?:projects|project-[a-z0-9-]+)$/.test(location.hash)) {
+    if (/^#project-[a-z0-9-]+$/.test(location.hash)) {
       location.replace('/projects/' + location.search + location.hash);
     }
   }
