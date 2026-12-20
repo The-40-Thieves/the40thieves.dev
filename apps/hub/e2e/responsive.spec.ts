@@ -41,6 +41,83 @@ test.describe('without JavaScript', () => {
       page.locator('#main-nav').getByRole('link', { name: 'Design library' }),
     ).toBeVisible();
   });
+
+  test('the vault search bookmark lands on the static demo', async ({ page }) => {
+    await page.goto('/reliquary-tc/#sample-vault-search');
+    await expect(page.locator('#sample-vault-search')).toBeInViewport();
+  });
+});
+
+test('the homepage header keeps its geometry across sections', async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 860 });
+  const header = () =>
+    page
+      .locator('.brand, #main-nav, #search-toggle, .header-github, #theme-toggle')
+      .evaluateAll((elements) =>
+        elements.map((element) => {
+          const { x, width, height } = element.getBoundingClientRect();
+          return [x, width, height].map(Math.round);
+        }),
+      );
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const home = await header();
+  for (const path of [
+    '/projects/',
+    '/reliquary-tc/',
+    '/alexandria/try/',
+    '/design/library/',
+    '/changelog/',
+  ]) {
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    expect(await header(), path).toEqual(home);
+  }
+});
+
+test('the changelog carries the same release links as Home', async ({ page }) => {
+  await page.goto('/');
+  const releases = page.locator('.release-list a');
+  const urls = await releases.evaluateAll((links) =>
+    links.map((link) => link.getAttribute('href')),
+  );
+  await page.locator('main a[href="/changelog/"]').first().click();
+  await expect(page).toHaveURL(/\/changelog\/$/);
+  expect(
+    await releases.evaluateAll((links) =>
+      links.map((link) => link.getAttribute('href')).slice(0, 5),
+    ),
+  ).toEqual(urls);
+});
+
+test.describe('touch navigation', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test('the playground leads to source topics, the project, and the guide', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.menu-toggle').tap();
+    await page.locator('#main-nav a[href="/alexandria/try/"]').tap();
+    const nav = page.getByRole('navigation', { name: 'Alexandria', exact: true });
+    await nav.getByRole('link', { name: 'Source directory' }).tap();
+    await expect(nav.locator('[aria-current]')).toHaveText('Source directory');
+    await page.locator('.menu-toggle').tap();
+    await expect(page.locator('#main-nav [aria-current]')).toHaveText('Source directory');
+    await page.locator('.menu-toggle').tap();
+    expect(
+      await page
+        .locator('table')
+        .evaluateAll((tables) =>
+          tables.every((table) => table.scrollWidth <= (table.parentElement?.clientWidth ?? 0)),
+        ),
+    ).toBe(true);
+    await page.locator('#source-index a').last().tap();
+    await expect(page.locator('section h2:target')).toBeInViewport();
+    await page.locator('section:has(h2:target) .back').tap();
+    await expect(page.locator('#source-index')).toBeInViewport();
+    await nav.getByRole('link', { name: 'Project', exact: true }).tap();
+    await expect(page).toHaveURL(/\/alexandria-mcp\/$/);
+    await page.locator('footer .guide-link').tap();
+    await expect(page.locator('#guide')).toBeVisible();
+  });
 });
 
 for (const width of [320, 768, 1440]) {

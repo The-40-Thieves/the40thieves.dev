@@ -1,0 +1,86 @@
+---
+import { projectName, latestReleases } from '../lib/catalog.ts';
+import type { ProjectEntry } from '@the40thieves/schemas';
+
+interface Props {
+  entries: ProjectEntry[];
+  limit?: number;
+}
+const { entries, limit } = Astro.props;
+const releases = latestReleases(entries).slice(0, limit);
+---
+
+{releases.length > 0 ? (
+  <ul class="release-list">
+    {releases.map(({ entry, release }) => (
+      <li>
+        <a href={release.url} rel="noopener">
+          <div>
+            <span class="release-project">{projectName(entry)}</span>
+            <span class="release-tag">{release.tag}</span>
+          </div>
+          <time datetime={release.published_at}>{release.published_at.slice(0, 10)}</time>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+) : (
+  <p class="empty-releases">The next chapter is taking shape. Follow along on GitHub.</p>
+)}
+<style>
+  .release-tag {
+    font: var(--type-13) var(--ui-mono);
+    color: var(--accent);
+  }
+  .release-list li {
+    border-bottom: 1px solid var(--line);
+  }
+  .release-list a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-14);
+    padding-block: var(--space-18);
+  }
+  .release-list a > div {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    flex-wrap: wrap;
+  }
+  .release-project {
+    font-size: var(--type-17);
+    letter-spacing: -0.02em;
+  }
+  .release-list time {
+    font: var(--type-13) var(--code-family);
+    color: var(--muted);
+  }
+  .release-list a > span {
+    color: var(--muted);
+  }
+  .release-list a:hover .release-project {
+    color: var(--accent);
+  }
+
+  .empty-releases {
+    color: var(--muted);
+    font-size: var(--type-14);
+    padding-block: var(--space-24);
+  }
+
+  @media (max-width: 680px) {
+    .release-list a,
+    .release-list a > div {
+      gap: var(--space-6);
+    }
+    .release-project {
+      font-size: var(--type-15);
+    }
+    .release-list time,
+    .release-tag {
+      font-size: var(--type-12);
+    }
+  }
+</style>

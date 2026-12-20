@@ -1,4 +1,5 @@
 ---
+import AlexandriaNav from '../../components/AlexandriaNav.astro';
 import PageIntro from '../../components/PageIntro.astro';
 import Folio from '../../components/Folio.astro';
 import TryApp from '../../components/TryApp.tsx';
@@ -25,7 +26,7 @@ const jsonLd = tryLd(__BUILD_INFO__);
 >
   <link slot="head" rel="manifest" href="/alexandria/try/manifest.webmanifest" />
   <link slot="head" rel="icon" href="/alexandria/try/icon.svg" type="image/svg+xml" />
-  <PageIntro slot="intro" title="Try Alexandria">
+  <PageIntro slot="intro" title="Try" accent="Alexandria">
     <p slot="label" class="page-label">
       Research playground
     </p>
@@ -37,6 +38,7 @@ const jsonLd = tryLd(__BUILD_INFO__);
     <div slot="art" class="book">
       <Folio />
     </div>
+    <AlexandriaNav />
   </PageIntro>
   <TryApp client:load />
   <p class="mt-6 text-sm text-muted-foreground">

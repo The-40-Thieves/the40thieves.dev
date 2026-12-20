@@ -1,4 +1,5 @@
 ---
+import ReleaseList from '../components/ReleaseList.astro';
 import PageIntro from '../components/PageIntro.astro';
 import VaultNote from '../components/VaultNote.astro';
 import { getCollection } from 'astro:content';
@@ -11,11 +12,8 @@ const posts = (await getCollection('changelog'))
   .map((entry) => entry.data)
   .sort((a, b) => b.published_at.localeCompare(a.published_at));
 const jsonLd = changelogLd(posts, __BUILD_INFO__);
-const listed = new Set(
-  (await getCollection('projects'))
-    .filter((entry) => entry.data.listed)
-    .map((entry) => entry.data.slug),
-);
+const entries = (await getCollection('projects')).map(({ data }) => data);
+const listed = new Set(entries.filter((entry) => entry.listed).map((entry) => entry.slug));
 const day = (iso: string) => iso.slice(0, 10);
 ---
 
@@ -29,25 +27,20 @@ const day = (iso: string) => iso.slice(0, 10);
       <VaultNote />
     </div>
     <p slot="label" class="page-label">
-      Field notes
+      Releases &amp; field notes
     </p>
     <p class="mt-4 text-lg text-ink/80">
-      I write about changes to this site and the tools I build here.
-    </p>
-    <p class="mt-2 text-sm">
-      <a class="underline underline-offset-2" href="/releases.xml">
-        Releases feed
-      </a>
+      The latest release from each project, with links to the full notes on GitHub.
     </p>
   </PageIntro>
-  {posts.length === 0 ? (
-    <p class="mt-4 border-t border-(--rule) pt-8 text-muted-foreground">
-      No entries yet.{' '}
-      <a class="text-accent underline underline-offset-4" href="/#releases">
-        Browse the latest releases →
-      </a>
-    </p>
-  ) : (
+  <section class="latest" aria-labelledby="latest-releases">
+    <div class="release-heading">
+      <h2 id="latest-releases">Latest releases</h2>
+      <a href="/releases.xml">Releases feed ↗</a>
+    </div>
+    <ReleaseList {entries} />
+  </section>
+  {posts.length > 0 && (
     <ol class="mt-4 space-y-10">
       {posts.map((post) => (
         <li id={post.slug} class="border-t border-(--rule) pt-8">
@@ -74,10 +67,30 @@ const day = (iso: string) => iso.slice(0, 10);
       ))}
     </ol>
   )}
-
-  <p class="mt-10 text-sm">
-    <a class="underline underline-offset-2" href="/">
-      Home
-    </a>
-  </p>
 </Base>
+
+<style>
+  :global(.page-content) > .latest {
+    border-top: 0;
+  }
+  .release-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-12);
+    padding-bottom: var(--space-18);
+    border-bottom: 1px solid var(--line);
+  }
+  h2 {
+    font: 490 var(--type-project-title)/1.2 var(--display);
+  }
+  .release-heading a {
+    font: var(--type-13) var(--code-family);
+    color: var(--accent);
+    padding-block: var(--space-12);
+  }
+  .release-heading a:hover {
+    text-decoration: underline;
+  }
+</style>

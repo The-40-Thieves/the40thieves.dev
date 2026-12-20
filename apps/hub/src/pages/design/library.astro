@@ -24,7 +24,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
   description="Design, motion and graphics resources the studio works from, each with whether it can ship in paid work, its licence and the terms page that was read."
   jsonLd={jsonLd}
 >
-  <PageIntro slot="intro" title="Design resource library">
+  <PageIntro slot="intro" title="Design resource" accent="library">
     <div slot="art" class="fan">
       <Swatches />
     </div>
@@ -36,34 +36,6 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       on <time datetime={file.verified}>{file.verified}</time>.
     </p>
   </PageIntro>
-  <p class="mt-2 text-sm">
-    <a class="underline underline-offset-2" href="/design/library.json">
-      Data (JSON)
-    </a>
-    {' · '}
-    <a class="underline underline-offset-2" href="/schemas/design-library.json">
-      JSON Schema
-    </a>
-    {' · '}
-    <a class="underline underline-offset-2" href="/design/library.md">
-      Markdown
-    </a>
-  </p>
-
-  <details class="licences">
-    <summary>{useSummary(file)}</summary>
-    <dl class="mt-4 space-y-2 text-sm text-ink/80">
-      {DESIGN_USES.map((use) => (
-        <div>
-          <dt class="license-tag" data-license={use}>
-            {USE_NOTES[use].label}
-          </dt>
-          <dd class="inline">: {USE_NOTES[use].note}.</dd>
-        </div>
-      ))}
-    </dl>
-  </details>
-
   <search id="library-search" aria-label="Design resources" hidden>
     <label>
       Search resources
@@ -113,6 +85,20 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       </button>
     </div>
   </search>
+  <details class="licences">
+    <summary>{useSummary(file)}</summary>
+    <dl class="mt-4 space-y-2 text-sm text-ink/80">
+      {DESIGN_USES.map((use) => (
+        <div>
+          <dt class="license-tag" data-license={use}>
+            {USE_NOTES[use].label}
+          </dt>
+          <dd class="inline">: {USE_NOTES[use].note}.</dd>
+        </div>
+      ))}
+    </dl>
+  </details>
+
   <noscript>
     <nav class="mt-8 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Categories">
       {groups.map((group) => (
@@ -189,9 +175,17 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     Licence and terms labels record what was read for the studio's own use. They are not legal
     advice; read the current licence before shipping client work.
   </p>
-  <p class="mt-4 text-sm">
-    <a class="underline underline-offset-2" href="/">
-      Home
+  <p class="mt-2 text-sm">
+    <a class="underline underline-offset-2" href="/design/library.json">
+      Data (JSON)
+    </a>
+    {' · '}
+    <a class="underline underline-offset-2" href="/schemas/design-library.json">
+      JSON Schema
+    </a>
+    {' · '}
+    <a class="underline underline-offset-2" href="/design/library.md">
+      Markdown
     </a>
   </p>
 </Base>
@@ -370,7 +364,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     grid-template-columns: 1.5fr 1fr 0.8fr auto;
     align-items: end;
     gap: var(--space-12);
-    margin: var(--space-32) 0 var(--space-20);
+    margin: var(--space-12) 0 var(--space-20);
     padding: var(--space-library-search);
     clear: both;
     background: var(--enamel);

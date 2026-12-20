@@ -7,6 +7,16 @@ export function catalog(entries: ProjectEntry[]) {
   return projects;
 }
 
+export function latestReleases(entries: ProjectEntry[]) {
+  return entries
+    .flatMap((entry) => (entry.release ? [{ entry, release: entry.release }] : []))
+    .sort(
+      (a, b) =>
+        b.release.published_at.localeCompare(a.release.published_at) ||
+        a.entry.slug.localeCompare(b.entry.slug),
+    );
+}
+
 export function projectName(project: ProjectEntry) {
   return identity(project.slug, project.name, '').name;
 }

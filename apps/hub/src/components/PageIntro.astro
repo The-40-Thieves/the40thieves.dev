@@ -4,8 +4,9 @@ import Silk from './Silk.astro';
 interface Props {
   title: string;
   directory?: boolean;
+  accent?: string;
 }
-const { title, directory = false } = Astro.props;
+const { title, accent, directory = false } = Astro.props;
 ---
 
 <header class:list={['page-intro', { catalog: directory }]} data-landscape>
@@ -13,7 +14,15 @@ const { title, directory = false } = Astro.props;
   <div class="shell inner">
     <div class="copy">
       <slot name="label" />
-      <h1 id="page-title">{title}</h1>
+      <h1 id="page-title">
+        {title}
+        {accent && (
+          <>
+            {' '}
+            <span>{accent}</span>
+          </>
+        )}
+      </h1>
       <slot />
     </div>
     <div class="emblem" aria-hidden="true">
@@ -38,11 +47,7 @@ const { title, directory = false } = Astro.props;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     align-items: center;
     padding-block: var(--space-48);
-    max-width: 1040px;
-    min-height: 290px;
-  }
-  .catalog .inner {
-    max-width: 1200px;
+
     min-height: clamp(290px, 24vw, 380px);
   }
   .copy {
@@ -59,10 +64,17 @@ const { title, directory = false } = Astro.props;
     text-wrap: balance;
     margin-top: var(--space-14);
   }
+  h1 span {
+    color: var(--accent);
+  }
+  .copy > :global(p:not(.page-label)) {
+    max-width: 56ch;
+  }
   .catalog h1 {
     font-size: var(--type-directory);
   }
   .emblem {
+    position: relative;
     width: min(81%, 300px);
     justify-self: center;
     filter: drop-shadow(var(--obsidian-drop));
