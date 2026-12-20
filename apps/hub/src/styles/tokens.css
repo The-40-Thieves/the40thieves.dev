@@ -34,8 +34,8 @@
   --type-guide: 0.9375rem;
   --type-hero: min(13.45cqi, 88px);
   --type-principle: clamp(26px, 3.1vw, 48px);
-  --type-welcome: clamp(36px, 4vw, 82px);
-  --type-welcome-mobile: clamp(25px, 7.55vw, 50px);
+  --type-welcome: clamp(36px, 4.32vw, 96px);
+  --type-welcome-mobile: clamp(23px, 7.2vw, 50px);
   --space-horizon: clamp(265px, 74vw, 385px);
   --space-welcome-actions: 38px;
   --obsidian-edge: 1px;
@@ -148,6 +148,16 @@
   --obsidian-shadow: #0008;
   --obsidian-drop: 0 15px 20px #0006;
   --paper-grain: 0.055;
+  --stock: url('/brand/stock.webp');
+  --stock-strength: 0.078;
+  --stock-cover: color-mix(in srgb, var(--background) 94%, transparent);
+  --contours: url('/brand/contours.svg');
+  --plate-ink: #efc88c;
+  --plate-strength: 0.39;
+  --hatch-ink: color-mix(in srgb, var(--accent) 10%, transparent);
+  --plate-edge: color-mix(in srgb, var(--accent) 50%, transparent);
+  --engraving: repeating-linear-gradient(125deg, var(--hatch-ink) 0 1px, transparent 1px 4px);
+  --etch: repeating-linear-gradient(125deg, #1206031a 0 1px, transparent 1px 3px);
   --motion-reflection: 760ms;
   --motion-branch: 420ms;
   --dial-glint: #ffefcb;
@@ -157,6 +167,11 @@
   --accent: #e8c587;
   --dial-shadow: #0009;
   --red: #d63046;
+  --atlas-thread: #ff665b;
+  --atlas-base: #0b0d11;
+  --atlas-bar: #12151a;
+  --atlas-paper: #fff6e7;
+  --atlas-ink: #101319;
   --muted: #aeb9c9;
   --line: #2b3442;
   --surface: #1b222d;
@@ -235,6 +250,9 @@
   --obsidian-shadow: #2b303b38;
   --obsidian-drop: 0 8px 12px #31261830;
   --paper-grain: 0.078;
+  --stock-strength: 0.08;
+  --plate-ink: #774e18;
+  --plate-strength: 0.41;
   --dial-shadow: #242d3a40;
   --dial-glint: #fff;
   --dial-ink: #70491b;
@@ -242,6 +260,9 @@
   --color-ink: #141b26;
   --accent: #805008;
   --red: #b51e33;
+  --atlas-thread: #a5172c;
+  --atlas-base: #f5f1e6;
+  --atlas-bar: #ebe7dc;
   --muted: #4d5a6b;
   --line: #d9d6ce;
   --surface: #edece8;
@@ -317,4 +338,15 @@
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
+}
+@media (forced-colors: active) {
+  :root,
+  :root[data-theme='light'] {
+    --contours: none;
+    --stock: none;
+    --plate-strength: 0;
+    --stock-strength: 0;
+    --engraving: none;
+    --etch: none;
+  }
 }

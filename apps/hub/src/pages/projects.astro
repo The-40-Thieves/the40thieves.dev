@@ -1,13 +1,12 @@
 ---
 import { getCollection } from 'astro:content';
-import PageIntro from '../components/PageIntro.astro';
-import ProjectFolder from '../components/ProjectFolder.astro';
 import ProjectGuide from '../components/ProjectGuide.astro';
 import RepositoryList from '../components/RepositoryList.astro';
 import Base from '../layouts/Base.astro';
 import { catalog } from '../lib/catalog.ts';
 import { siteLd } from '../lib/json-ld.ts';
-const entries = (await getCollection('projects')).map(({ data }) => data);
+import { publication } from '../lib/publication';
+const { entries, guides } = await publication();
 const projects = catalog(entries);
 const summaries = new Map(
   (await getCollection('showcases')).map(({ data }) => [data.slug, data.summary]),
@@ -26,11 +25,8 @@ const summaries = new Map(
   wide
 >
   <section class="directory" id="projects" aria-labelledby="page-title">
-    <PageIntro title="Projects" directory>
-      <p slot="label" class="page-label">
-        Open source
-      </p>
-      <ProjectFolder slot="art" />
+    <div class="shell intro">
+      <h1 id="page-title">Projects</h1>
       <label hidden id="filter-label">
         <svg
           width="19"
@@ -52,7 +48,7 @@ const summaries = new Map(
           placeholder="Filter repositories"
         />
       </label>
-    </PageIntro>
+    </div>
     <div class="shell listing">
       <div class="directory-meta">
         <output for="repo-filter">{projects.length} repositories</output>
@@ -72,7 +68,7 @@ const summaries = new Map(
           <span> A – Z </span>
         </button>
       </div>
-      <RepositoryList projects={projects} summaries={summaries} />
+      <RepositoryList {projects} {summaries} {guides} />
       <p hidden id="no-results">
         No repositories match. <button type="button">Clear filter</button>
       </p>
@@ -80,33 +76,10 @@ const summaries = new Map(
   </section>
 </Base>
 <script>
+  import { rows } from '../lib/directory';
   const directory = document.querySelector<HTMLElement>('.directory')!;
-  const filter = directory.querySelector<HTMLInputElement>('#repo-filter')!;
-  const rows = Array.from(directory.querySelectorAll<HTMLElement>('[data-project]'));
-  const empty = directory.querySelector<HTMLElement>('#no-results')!;
-  const count = directory.querySelector('output')!;
-  const normalize = (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/[-_.]+/g, ' ')
-      .trim();
-  const index = rows.map((row) =>
-    normalize((row.dataset.project ?? '') + ' ' + (row.textContent ?? '')),
-  );
-  function update() {
-    const query = normalize(filter.value);
-    let matches = 0;
-    rows.forEach((row, i) => {
-      row.hidden = !index[i].includes(query);
-      if (!row.hidden) matches++;
-    });
-    empty.hidden = matches !== 0;
-    count.textContent = String(matches) + (matches === 1 ? ' repository' : ' repositories');
-  }
-  directory.querySelector<HTMLElement>('#filter-label')!.hidden = false;
-  filter.addEventListener('input', update);
   const order = directory.querySelector<HTMLButtonElement>('#order')!;
-  const list = directory.querySelector('ul')!;
+  const list = directory.querySelector('.repositories')!;
   let ascending = true;
   order.hidden = false;
   order.addEventListener('click', () => {
@@ -119,13 +92,6 @@ const summaries = new Map(
     );
     order.classList.toggle('reverse', !ascending);
   });
-  empty.querySelector('button')!.addEventListener('click', () => {
-    filter.value = '';
-    update();
-    filter.focus();
-  });
-  window.addEventListener('pageshow', update);
-  update();
   // Keep existing bookmarks to the demos working after moving them onto the repository pages.
   function resolveBookmark() {
     const hash = location.hash === '#sample-vault' ? '#sample-vault-search' : location.hash;
@@ -144,6 +110,26 @@ const summaries = new Map(
   window.addEventListener('hashchange', resolveBookmark);
 </script>
 <style>
+  .intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-16);
+    padding-top: var(--space-56);
+  }
+  h1 {
+    font: 490 var(--type-principle)/1.15 var(--display);
+  }
+  .intro label {
+    margin: 0;
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--control-line);
+    border-radius: 0;
+    box-shadow: none;
+    padding-inline: 0;
+  }
   .listing {
     padding-bottom: var(--space-editorial);
   }
@@ -155,14 +141,8 @@ const summaries = new Map(
     gap: var(--space-12);
   }
   label {
-    width: min(100%, 450px);
-    margin-top: var(--space-28);
-    border: 1px solid var(--control-line);
-    border-radius: var(--ui-radius);
-    padding-inline: var(--space-16);
+    width: min(100%, 340px);
     color: var(--accent);
-    background: var(--glass-reflection), color-mix(in srgb, var(--surface) 42%, var(--background));
-    box-shadow: var(--glass-lip), var(--panel-shadow);
   }
   label:focus-within {
     outline: 2px solid var(--accent);
@@ -218,7 +198,6 @@ const summaries = new Map(
       font-size: var(--type-12);
     }
     label {
-      margin-top: var(--space-36);
       width: 100%;
     }
   }

@@ -246,7 +246,8 @@ a.release-version:hover {
   );
 }
 .hero-action.button-primary {
-  background: linear-gradient(156deg, transparent 15%, var(--crimson-deep) 95%), var(--primary);
+  background:
+    var(--etch), linear-gradient(156deg, transparent 15%, var(--crimson-deep) 95%), var(--primary);
   color: var(--primary-foreground);
   border-color: color-mix(in srgb, var(--primary-border) 72%, var(--glass-light));
   box-shadow:

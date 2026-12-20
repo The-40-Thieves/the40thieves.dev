@@ -8,6 +8,6 @@
   "install": {
     "shell": "git clone https://github.com/The-40-Thieves/aetheris-rs.git\ncd aetheris-rs\nnpm install\nnpm run dev"
   },
-  "docs_url": "https://github.com/The-40-Thieves/aetheris-rs#getting-started",
+  "docs_url": "https://docs.the40thieves.dev/aetheris-rs",
   "listed": true
 }

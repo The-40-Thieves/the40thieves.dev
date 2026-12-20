@@ -325,7 +325,7 @@ test('one alphabetical directory links to every listed repo and its Markdown pag
     await expect(page.locator('.hero, .memory, #handoff, [data-snippet]')).toHaveCount(0);
     expect(
       await page
-        .locator('[data-project] a')
+        .locator('[data-project] > a')
         .evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
     ).toEqual(projects.map((p) => p.page).sort());
   }
@@ -423,12 +423,12 @@ test('the light directory supports keyboard navigation and old project bookmarks
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/projects/');
   await page.locator('#theme-toggle').click();
-  await page.locator('#project-caravanserai a').press('Enter');
+  await page.locator('#project-caravanserai > a').press('Enter');
   await expect(page).toHaveURL(/\/caravanserai\/$/);
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
   await page.goto('/#project-alexandria-mcp');
   await expect(page).toHaveURL(/\/projects\/#project-alexandria-mcp$/);
-  await page.locator('#project-alexandria-mcp a').press('Enter');
+  await page.locator('#project-alexandria-mcp > a').press('Enter');
   await page.getByRole('link', { name: /Run a real search/ }).click();
   await expect(page).toHaveURL(/\/alexandria\/try\/$/);
 });
@@ -529,18 +529,18 @@ test('theme choice updates the artwork and survives navigation and reload', asyn
 test('project links open interactive demos on their own pages', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/projects/');
-  await page.locator('#project-alexandria-mcp a').click();
+  await page.locator('#project-alexandria-mcp > a').click();
   await page.getByText('Medicine', { exact: true }).click();
   await expect(page.getByText('Sleep and memory')).toBeVisible();
   await page.goto('/projects/');
-  await page.locator('#project-audio-forge a').click();
+  await page.locator('#project-audio-forge > a').click();
   const gain = page.getByRole('slider', { name: 'Preview gain' });
   await gain.scrollIntoViewIfNeeded();
   await expect(gain).toBeInViewport();
   await gain.press('ArrowLeft');
   await expect(gain).toHaveAttribute('aria-valuetext', '-1 dB');
   await page.goto('/projects/');
-  await page.locator('#project-codecalc a').click();
+  await page.locator('#project-codecalc > a').click();
   await page.getByRole('spinbutton', { name: 'Decimal' }).fill('255');
   await expect(page.getByText('0xFF', { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/codecalc\/$/);

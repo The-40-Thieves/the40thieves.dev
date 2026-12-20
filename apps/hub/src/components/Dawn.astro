@@ -1,183 +1,229 @@
 ---
+import type { ProjectEntry } from '@the40thieves/schemas';
 import { buttonVariants } from './ui/button';
+import { commitAtlas } from '../lib/atlas';
+import { projectName } from '../lib/catalog';
+interface Props {
+  projects: ProjectEntry[];
+}
+const { projects } = Astro.props;
+const { points, path } = commitAtlas(projects);
 ---
 
-<section data-landscape class="dawn" aria-labelledby="site-name">
-  <div class="art">
-    <div class="glass" aria-hidden="true">
-      {Array.from({ length: 5 }, () => (
-        <div class="pane"></div>
-      ))}
-    </div>
+<section
+  data-landscape
+  class:list={['dawn', { dense: points.length > 17 }]}
+  aria-labelledby="site-name"
+>
+  <div class="scene">
     <div class="horizon" aria-hidden="true"></div>
-    <h1 id="site-name">
-      <img
-        class="hero-logo"
-        src="/brand/Veil-Stacked-Ivory.svg"
-        alt="The 40 Thieves"
-        width="1200"
-        height="760"
-        fetchpriority="high"
-      />
-    </h1>
-  </div>
-  <div class="welcome">
-    <div class="label">Independent developer</div>
-    <p>
-      I build <span>open-source tools</span> for <strong>coding agents.</strong>
-    </p>
-    <div class="paths">
-      <a
-        class={buttonVariants({ size: 'lg', class: 'hero-action button-primary' })}
-        href="/projects/"
+    <div class="seal">
+      <svg
+        class="compass"
+        viewBox="0 0 480 480"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
       >
-        Explore projects <span aria-hidden="true">→</span>
-      </a>
-      <a
-        class={buttonVariants({
-          size: 'lg',
-          variant: 'outline',
-          class: 'hero-action button-secondary',
-        })}
-        href="https://github.com/The-40-Thieves"
-      >
-        GitHub <span aria-hidden="true">↗</span>
-      </a>
+        <defs>
+          <!-- A pair of interlaced cuts spanning one 15-degree sector. -->
+          <path
+            id="compass-cut"
+            d="M240 51 Q253 39 264.67 52.62 T288.92 57.44 M240 51 Q251 64 264.67 52.62 T288.92 57.44"
+          />
+        </defs>
+        <g stroke-width=".68" opacity=".52">
+          <circle cx="240" cy="240" r="181" />
+          {Array.from({ length: 24 }, (_, i) => (
+            <use href="#compass-cut" transform={'rotate(' + String(i * 15) + ' 240 240)'} />
+          ))}
+        </g>
+        <g opacity=".48" stroke-width=".65">
+          <circle cx="240" cy="240" r="233" stroke-dasharray="1 5" />
+          <circle cx="240" cy="240" r="226" />
+          <circle cx="240" cy="240" r="221" />
+          <circle cx="240" cy="240" r="201" />
+          <circle cx="240" cy="240" r="197" />
+        </g>
+        <circle
+          cx="240"
+          cy="240"
+          r="218"
+          stroke-width="6"
+          stroke-dasharray=".6 7.01"
+          opacity=".45"
+        />
+        <circle
+          cx="240"
+          cy="240"
+          r="215"
+          stroke-width="12"
+          stroke-dasharray=".8 36.725"
+          opacity=".65"
+        />
+        <path d="M0 240h39M441 240h39M240 7v32M129 48l10 17M351 48l-10 17" />
+        <path d="M240 0l5 17-5-3-5 3z" fill="var(--atlas-thread)" stroke="none" />
+      </svg>
+      <h1 id="site-name">
+        <img
+          class="hero-logo"
+          src="/brand/Veil-Stacked-Ivory.svg"
+          alt="The 40 Thieves"
+          width="1200"
+          height="760"
+          fetchpriority="high"
+        />
+      </h1>
     </div>
-  </div>
-</section>
+    <div class="north" aria-hidden="true">
+      N
+      <svg viewBox="0 0 20 32" fill="none" stroke="currentColor">
+        <path d="M10 2 1 30l9-7 9 7Z" />
+        <path d="M10 2 1 30l9-7Z" fill="currentColor" />
+      </svg>
+    </div>
+    <div class="welcome">
+      <div class="label">
+        Independent developer <span>/</span> Suavecito
+      </div>
+      <p>
+        I build <span>open-source tools</span> for <strong>coding agents.</strong>
+      </p>
+      <div class="paths">
+        <a
+          class={buttonVariants({ size: 'lg', class: 'hero-action button-primary' })}
+          href="/projects/"
+        >
+          Explore projects <span aria-hidden="true">→</span>
+        </a>
+        <a
+          class={buttonVariants({
+            size: 'lg',
+            variant: 'outline',
+            class: 'hero-action button-secondary',
+          })}
+          href="https://github.com/The-40-Thieves"
+        >
+          GitHub <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </div>
 
+    {points.length > 0 && (
+      <nav class="trail" aria-label="Commit Atlas">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path
+            d={path}
+            stroke="currentColor"
+            stroke-width="1.5"
+            vector-effect="non-scaling-stroke"
+            fill="none"
+          />
+        </svg>
+        {points.map(({ slug, x, y, number }, i) => (
+          <a href={'#note-' + slug} class="pin" data-x={x} data-y={y}>
+            <span>{number}</span>
+            <b>
+              {projectName(projects[i])} · {projects[i].head.sha.slice(0, 7)}
+            </b>
+          </a>
+        ))}
+      </nav>
+    )}
+  </div>
+  {points.length > 0 && (
+    <div class="legend">
+      <div class="shell">
+        <span class="key">Commit atlas</span>
+        <span class="hint">Select a point to explore a project.</span>
+        <details name="legend" class="mobile">
+          <summary class="key">Commit atlas</summary>
+          <nav aria-label="Commit Atlas">
+            {points.map(({ slug, number }, i) => (
+              <a href={'#note-' + slug}>
+                <span>{number}</span>
+                {projectName(projects[i])}
+              </a>
+            ))}
+          </nav>
+        </details>
+        <details name="legend" class="explain">
+          <summary>
+            How it’s drawn <span aria-hidden="true">?</span>
+          </summary>
+          <p>
+            Each project gets one point in alphabetical order. The first seven digits of its Git
+            commit ID shift that point up or down along a fixed mountain engraving when the site
+            rebuilds. Height has no connection to popularity or activity. Open a field note to
+            inspect the commit.
+          </p>
+        </details>
+      </div>
+    </div>
+  )}
+</section>
 <script>
   import '../lib/landscape.ts';
 </script>
-
 <style>
   .dawn {
     position: relative;
     isolation: isolate;
+    background: var(--atlas-base);
+  }
+  .scene {
+    position: relative;
     overflow: hidden;
-    display: grid;
-    align-items: center;
-    min-height: clamp(545px, 45vw, 800px);
-    background: var(--background);
-    border-bottom: 1px solid var(--rule);
+    height: clamp(535px, 44.5vw, 960px);
   }
-  .art {
-    --silk: url('/brand/silk-night.webp');
-    --reflection: url('/brand/glass-night.webp');
-    --center-x: 74%;
-    --center-y: 46%;
+  .horizon,
+  .trail,
+  .trail svg,
+  .compass {
     position: absolute;
     inset: 0;
-    container-type: size;
-    isolation: isolate;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
-    background: var(--obsidian-sky);
-    mask-image: linear-gradient(90deg, transparent 31%, var(--mask-opaque) 58%);
-  }
-  :global(html[data-theme='light']) .art {
-    --silk: url('/brand/silk-day.webp');
-    --reflection: url('/brand/glass-day.webp');
-  }
-  .art::before,
-  .art::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-  }
-  .art::before {
-    background: var(--reflection) right center / 56% 125% no-repeat;
-    mask-image: linear-gradient(90deg, transparent 44%, var(--mask-opaque) 65%);
-    mix-blend-mode: screen;
-    opacity: 0.6;
-  }
-  .art::after {
-    background: url('/brand/grain.webp');
-    opacity: 0.087;
-    mix-blend-mode: soft-light;
-  }
-  :global(html[data-theme='light']) .art::before,
-  :global(html[data-theme='light']) .art::after {
-    mix-blend-mode: multiply;
-  }
-  :global(html[data-theme='light']) .art::after {
-    opacity: 0.068;
-  }
-  :global(html[data-theme='light']) .pane {
-    box-shadow:
-      inset 1px 1px 2px var(--glass-light),
-      inset -1px -2px 5px var(--obsidian-shadow),
-      0 3px 18px var(--obsidian-shadow);
-  }
-  .glass,
-  h1 {
-    position: absolute;
-    left: var(--center-x);
-    top: var(--center-y);
-    translate: -50% -50%;
-  }
-  .glass {
-    width: min(49.75cqw, 115cqh);
-    aspect-ratio: 1;
-  }
-  .glass::before {
-    content: '';
-    position: absolute;
-    inset: -14%;
-    background: var(--obsidian-glow);
-    mask-image: radial-gradient(closest-side, var(--mask-opaque) 40%, transparent 88%);
-  }
-  /* Each elliptical pane is tilted slightly further than the one below it. */
-  .pane {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: calc(90.2% - var(--i) * 3.36%);
-    aspect-ratio: 1.1;
-    translate: -50% -50%;
-    rotate: calc(-0.63rad + var(--i) * 0.03rad);
-    border-radius: 50%;
-    background: var(--obsidian-pane);
-    box-shadow: 0 0 24px var(--obsidian-shadow);
-  }
-  .pane:first-child {
-    --i: 0;
-  }
-  .pane:nth-child(2) {
-    --i: 1;
-  }
-  .pane:nth-child(3) {
-    --i: 2;
-  }
-  .pane:nth-child(4) {
-    --i: 3;
-  }
-  .pane:last-child {
-    --i: 4;
-  }
-  .pane::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: var(--obsidian-edge);
-    background: var(--obsidian-rim);
-    mask:
-      linear-gradient(var(--mask-opaque) 0 0) content-box,
-      linear-gradient(var(--mask-opaque) 0 0);
-    mask-composite: exclude;
-  }
-  .pane:last-child::after {
-    padding: var(--obsidian-lip);
   }
   .horizon {
+    background: url('/brand/atlas-night.webp') center / 100% 100% no-repeat;
+  }
+  :global(html[data-theme='light']) .horizon {
+    background-image: url('/brand/atlas-day.webp');
+  }
+  .horizon::before,
+  .horizon::after {
+    content: '';
     position: absolute;
-    inset: 25% 0 0;
-    background: var(--silk) center / 100% 100% no-repeat;
-    transform-origin: var(--center-x) center;
+    inset: 0;
+    pointer-events: none;
+  }
+  .horizon::before {
+    background: var(--stock);
+    opacity: calc(var(--stock-strength) * 0.65);
+  }
+  .horizon::after {
+    background: radial-gradient(ellipse 33% 71% at 0% 0%, var(--plate-ink), transparent 97%);
+    mask: var(--contours) left top / clamp(400px, 43vw, 925px) auto no-repeat;
+    opacity: calc(var(--plate-strength) * 0.84);
+  }
+  .seal {
+    position: absolute;
+    left: 74%;
+    top: 41%;
+    transform: translate(-50%, -50%);
+    width: min(33.3vw, 720px);
+    aspect-ratio: 1;
+    color: var(--accent);
+    pointer-events: none;
+  }
+  .compass {
+    mask-image: linear-gradient(var(--mask-opaque) 50%, transparent 85%);
   }
   h1 {
-    width: min(32cqw, 560px);
+    position: absolute;
+    inset: 23% 14% auto;
     filter: drop-shadow(var(--obsidian-drop));
   }
   .hero-logo {
@@ -192,42 +238,73 @@ import { buttonVariants } from './ui/button';
     mask: url('/brand/Veil-Stacked-Ivory.svg') center / contain no-repeat;
     background: var(--glass-logo) 50% 50% / 125% 100%;
   }
+
+  h1::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    mask: url('/brand/Veil-Stacked-Ivory.svg') center / contain no-repeat;
+    background: var(--stock) center / 560px 84px;
+    opacity: calc(var(--stock-strength) * 1.45);
+  }
+  .north {
+    position: absolute;
+    right: 2.4%;
+    top: 7%;
+    text-align: center;
+    color: var(--accent);
+    font: var(--type-11) var(--code-family);
+  }
+  .north svg {
+    width: 20px;
+    margin-top: var(--space-12);
+  }
+  .north::after {
+    content: '';
+    display: block;
+    height: 90px;
+    width: 1px;
+    background: linear-gradient(currentColor, transparent);
+    margin: var(--space-16) auto;
+  }
   .welcome {
-    position: relative;
-    width: min(87.2%, 1740px);
-    margin-inline: auto;
-    padding-block: var(--space-64);
+    position: absolute;
+    top: 16%;
+    left: 7.5%;
+  }
+  .label,
+  .key {
+    display: flex;
+    gap: var(--space-12);
+    align-items: center;
+    text-transform: uppercase;
+    letter-spacing: 0.085em;
+    font: 500 var(--type-11)/1.5 var(--code-family);
+    color: var(--accent);
   }
   .label {
-    display: flex;
-    align-items: center;
-    gap: var(--space-12);
-    margin-bottom: var(--space-27);
-    font-size: var(--type-12);
-    line-height: 1.4;
-    font-weight: 550;
-    letter-spacing: 0.17em;
-    text-transform: uppercase;
-    color: var(--accent);
+    margin-bottom: var(--space-32);
+  }
+  .label span {
+    opacity: 0.65;
   }
   .label::before {
     content: '';
-    width: 34px;
+    width: 28px;
     height: 1px;
     background: currentColor;
   }
-  p {
-    width: fit-content;
-    font: 490 var(--type-welcome)/1.12 var(--display);
+  .welcome p {
+    font: 490 var(--type-welcome)/1.15 var(--display);
     letter-spacing: -0.018em;
-    color: var(--foreground);
   }
-  p span {
+  .welcome p span {
     display: block;
   }
-  p strong {
-    color: var(--accent);
+  strong {
     font-weight: inherit;
+    color: var(--accent);
   }
   .paths {
     display: flex;
@@ -236,7 +313,7 @@ import { buttonVariants } from './ui/button';
     margin-top: var(--space-welcome-actions);
   }
   .paths a {
-    min-height: 52px;
+    min-height: 48px;
     padding-inline: var(--space-23);
     border-radius: var(--radius);
     font-weight: 550;
@@ -244,42 +321,233 @@ import { buttonVariants } from './ui/button';
   }
   .paths .button-primary {
     gap: var(--space-18);
-    background: var(--primary);
+    background: var(--etch), var(--primary);
     border-color: transparent;
   }
   .paths .button-primary:is(:hover, :focus-visible) {
-    background: var(--primary-hover);
+    background-color: var(--primary-hover);
   }
   .paths .button-primary::before {
     opacity: 0.2;
   }
+
   .paths .button-secondary {
-    border-color: var(--glass-rim);
-    background: color-mix(in srgb, var(--background) 53%, transparent);
-    backdrop-filter: blur(14px);
+    border: 0;
+    background: none;
+    box-shadow: none;
+    padding-inline: var(--space-12);
   }
-  .paths .button-secondary:is(:hover, :focus-visible) {
-    background: var(--glass-reflection), var(--surface);
+  .paths .button-secondary:is(:hover, :focus-visible),
+  .paths .button-secondary span {
+    color: var(--accent);
   }
   .paths span {
     font-size: var(--type-18);
   }
-  .paths a + a span {
-    font-size: var(--type-14);
+  .trail {
+    color: var(--atlas-thread);
+  }
+  .pin {
+    left: calc(attr(data-x type(<number>)) * 1%);
+    top: calc(attr(data-y type(<number>)) * 1%);
+    pointer-events: auto;
+    position: absolute;
+    display: grid;
+    place-items: center;
+    transform: translate(-50%, -50%);
+    height: 44px;
+    width: 44px;
+    color: var(--atlas-paper);
+    font: 600 var(--type-11) var(--code-family);
+  }
+  .pin::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    background: var(--atlas-ink);
+    box-shadow: 0 0 4px var(--atlas-ink);
+  }
+  .pin span {
+    position: absolute;
+    top: calc(50% + 10px);
+    text-shadow:
+      0 1px 3px var(--atlas-ink),
+      0 0 3px var(--atlas-ink);
+  }
+  :global(html[data-theme='light']) .pin span {
+    color: var(--atlas-ink);
+    text-shadow:
+      0 0 3px var(--atlas-paper),
+      0 0 3px var(--atlas-paper);
+  }
+  .pin b {
+    position: absolute;
+    bottom: 95%;
+    width: max-content;
+    padding: var(--space-8) var(--space-12);
+    color: var(--foreground);
+    background: var(--background);
+    border: 1px solid var(--rule);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .pin:nth-child(2) b,
+  .pin:nth-child(3) b {
+    left: 0;
+  }
+  .pin:nth-last-child(-n + 2) b {
+    right: 0;
+  }
+  .pin:is(:hover, :focus-visible) {
+    z-index: 1;
+  }
+  .pin:is(:hover, :focus-visible)::before {
+    background: var(--atlas-thread);
+    outline: 1px solid currentColor;
+    outline-offset: 4px;
+  }
+  .pin:is(:hover, :focus-visible) b {
+    opacity: 1;
+  }
+  .legend {
+    border-block: 1px solid var(--rule);
+    position: relative;
+    background: var(--atlas-bar);
+  }
+  .legend::before,
+  .legend::after {
+    content: '';
+    inset: 0;
+    position: absolute;
+    pointer-events: none;
+  }
+  .legend::before {
+    background: var(--stock) left center / 720px 100px;
+    opacity: calc(var(--stock-strength) * 0.62);
+  }
+  .legend::after {
+    bottom: auto;
+    height: 7px;
+    background:
+      repeating-linear-gradient(90deg, var(--plate-edge) 0 1px, transparent 1px 40px),
+      repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 8px) 0 0 / 100% 3px
+        no-repeat;
+    opacity: calc(var(--plate-strength) * 1.65);
+  }
+  .shell {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-18);
+    font-size: var(--type-13);
+    color: var(--intro);
+  }
+  .key::before {
+    content: '';
+    width: 29px;
+    height: 10px;
+    background:
+      radial-gradient(circle, var(--atlas-bar) 2px, var(--foreground) 3px, transparent 4px),
+      linear-gradient(var(--atlas-thread) 0 0) center / 100% 1px no-repeat;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-height: 53px;
+    cursor: pointer;
+    color: var(--foreground);
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .explain {
+    margin-left: auto;
+  }
+  .explain summary span {
+    height: 18px;
+    width: 18px;
+    border-radius: 50%;
+    border: 1px solid;
+    display: grid;
+    place-items: center;
+    font-size: var(--type-11);
+  }
+  .explain p,
+  .mobile nav {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    z-index: 2;
+    width: min(100%, 460px);
+    padding: var(--space-24);
+    line-height: 1.6;
+    background: var(--atlas-bar);
+    border: 1px solid var(--rule);
+    box-shadow: var(--panel-shadow);
+  }
+  .mobile,
+  .dense .trail,
+  .dense .shell > .key,
+  .dense .hint {
+    display: none;
+  }
+  .dense .mobile {
+    display: block;
+  }
+  .mobile summary::after {
+    content: '+';
+  }
+  .mobile[open] summary::after {
+    content: '−';
+  }
+  .mobile nav {
+    left: 0;
+    padding-block: var(--space-8);
+  }
+  .mobile a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    min-height: 44px;
+    border-bottom: 1px solid var(--rule);
+    overflow-wrap: anywhere;
+  }
+  @media (scripting: none) {
+    .shell:has(details[open]) {
+      display: block;
+    }
+    .mobile nav,
+    .explain p {
+      position: static;
+      width: 100%;
+    }
+  }
+  .mobile a span,
+  summary:hover,
+  .mobile a:hover {
+    color: var(--accent);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .horizon,
-    .glass,
     h1,
-    .paths span {
-      transition: transform var(--motion-reflection) var(--ease-glass);
+    .compass {
+      transition: transform var(--motion-dial);
     }
     h1::after {
-      transition: background-position var(--motion-illustration) ease-out;
+      transition: background-position var(--motion-reflection);
     }
-    .tracking .glass {
-      transform: perspective(1200px) rotateY(calc(var(--wind, 0) * 4deg))
-        rotateX(calc(var(--lift, 0) * -4deg)) rotate(calc(var(--wind, 0) * 2deg));
+    .horizon {
+      transition: transform var(--motion-scene);
+    }
+    .tracking .horizon {
+      transform: scale(1.018)
+        translate(calc(var(--wind, 0) * -0.65%), calc(var(--lift, 0) * -0.65%));
+    }
+    .tracking .compass {
+      transform: rotate(calc(var(--wind, 0) * 3deg));
     }
     .tracking h1 {
       transform: translate(calc(var(--wind, 0) * 1.2%), calc(var(--lift, 0) * 1.4%));
@@ -287,99 +555,94 @@ import { buttonVariants } from './ui/button';
     .tracking h1::after {
       background-position: calc(50% + var(--wind, 0) * 45%) center;
     }
-    .tracking .horizon {
-      transform: scale(1.055) translate(calc(var(--wind, 0) * -1%), calc(var(--lift, 0) * -1.2%));
-    }
-    .paths a:is(:hover, :focus-visible) span {
-      transform: translateX(3px);
-    }
   }
-  @media (max-width: 1070px) {
-    .welcome {
-      width: 92%;
-    }
-  }
-  @media (max-width: 960px) {
-    .dawn {
-      min-height: 490px;
-    }
-    .paths {
-      gap: var(--space-10);
-    }
-    .paths a {
-      padding-inline: var(--space-16);
-      font-size: var(--type-14);
-      min-height: 48px;
-    }
-    .paths .button-primary {
-      gap: var(--space-12);
-    }
-  }
-  @media (max-width: 740px) {
-    .dawn {
-      min-height: 0;
-      text-align: center;
-    }
-    .art {
-      --center-x: 50%;
-      --center-y: 39%;
-      --silk: url('/brand/silk-night-mobile.webp');
-      bottom: auto;
-      height: clamp(290px, 80vw, 430px);
-      mask-image: linear-gradient(var(--mask-opaque) 65%, transparent);
-    }
-    :global(html[data-theme='light']) .art {
-      --silk: url('/brand/silk-day-mobile.webp');
-    }
-    .art::before {
-      background-size: 100% 130%;
-      mask-image: none;
-    }
-    .glass {
-      width: min(94.75cqw, 115cqh);
-    }
-    .horizon {
-      top: 30%;
-    }
-    h1 {
-      width: clamp(210px, 62cqw, 315px);
-    }
-    .welcome {
-      padding-block: var(--space-horizon) var(--space-40);
-    }
-    .label {
+  @supports not (top: calc(attr(data-y type(<number>)) * 1%)) {
+    .trail,
+    .hint,
+    .shell > .key {
       display: none;
     }
-    p {
-      margin-inline: auto;
-      font-size: var(--type-welcome-mobile);
-    }
-    .paths {
-      justify-content: center;
-      margin-top: var(--space-26);
-    }
-  }
-  @media (max-width: 375px) {
-    .paths a,
-    .paths .button-primary {
-      padding-inline: var(--space-10);
-      gap: var(--space-6);
-      font-size: var(--type-13);
+    .mobile {
+      display: block;
     }
   }
   @media (forced-colors: active) {
-    .glass,
-    .art::before,
-    .art::after,
-    .horizon,
-    h1::after {
+    .compass use {
       display: none;
     }
   }
-  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-    .paths .button-secondary {
-      background: var(--surface);
-      backdrop-filter: none;
+  @media (max-width: 850px) {
+    .scene {
+      height: auto;
+      padding-bottom: var(--space-32);
+    }
+    .trail,
+    .north,
+    .hint,
+    .shell > .key,
+    .label::before {
+      display: none;
+    }
+    .mobile {
+      display: block;
+    }
+    .horizon::after {
+      background: linear-gradient(90deg, var(--plate-ink), transparent 26%);
+      mask-size: 300px auto;
+    }
+    .horizon {
+      height: min(86vw, 430px);
+      background-image: url('/brand/atlas-night-mobile.webp');
+      background-size: cover;
+      mask-image:
+        linear-gradient(var(--mask-opaque) 62%, transparent),
+        radial-gradient(ellipse 43% 26% at 50% 54%, transparent 46%, var(--mask-opaque));
+      mask-composite: intersect;
+    }
+    :global(html[data-theme='light']) .horizon {
+      background-image: url('/brand/atlas-day-mobile.webp');
+    }
+    .seal {
+      position: relative;
+      transform: none;
+      left: auto;
+      top: auto;
+      margin: auto;
+      width: min(79vw, 390px);
+    }
+    .welcome {
+      position: relative;
+      left: auto;
+      top: auto;
+      text-align: center;
+      margin-top: var(--space-12);
+    }
+    .label {
+      justify-content: center;
+      margin-bottom: var(--space-16);
+      font-size: var(--type-11);
+    }
+    .welcome p {
+      font-size: var(--type-welcome-mobile);
+    }
+    .paths {
+      margin-top: var(--space-24);
+      justify-content: center;
+      gap: var(--space-6);
+    }
+    .paths a {
+      padding-inline: var(--space-14);
+      font-size: var(--type-14);
+    }
+    .paths .button-primary {
+      gap: var(--space-10);
+    }
+    .shell {
+      gap: var(--space-6);
+      font-size: var(--type-12);
+    }
+    .key {
+      gap: var(--space-8);
     }
   }
 </style>

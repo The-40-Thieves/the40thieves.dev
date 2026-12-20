@@ -8,6 +8,6 @@
   "install": {
     "shell": "git clone https://github.com/The-40-Thieves/Suavecitos-Soundboost.AI-Toolkit.git\ncd Suavecitos-Soundboost.AI-Toolkit\npython -m venv .venv\n. .venv/bin/activate\npython -m pip install -e \".[video]\""
   },
-  "docs_url": "https://github.com/The-40-Thieves/Suavecitos-Soundboost.AI-Toolkit#quick-start",
+  "docs_url": "https://docs.the40thieves.dev/suavecitos-soundboost-ai-toolkit",
   "listed": true
 }
