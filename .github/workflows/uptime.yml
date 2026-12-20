@@ -61,6 +61,7 @@ jobs:
           sparse-checkout: |
             /.nvmrc
             /scripts/check-integration.ts
+            /packages/manifest/src/publication.ts
             /scripts/lib/canonical.ts
             /apps/hub/src/lib/origin-trials.ts
             /security/origin-trials.json

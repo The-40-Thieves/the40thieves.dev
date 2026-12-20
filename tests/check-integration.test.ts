@@ -3,13 +3,21 @@ import {
   checkDeployment,
   checkIntegration,
   checkPages,
+  checkPublication,
   checkSitemaps,
   loadActivity,
   trialWarnings,
 } from '../scripts/check-integration.ts';
 import { decodeTrialToken, TRIAL_ENTRIES } from '../apps/hub/src/lib/origin-trials.ts';
+import {
+  digest,
+  docsHome,
+  guideRevision,
+  publicationUrl,
+} from '../packages/manifest/src/publication.ts';
 const repo = 'https://github.com/The-40-Thieves/agent-graph';
 const project = {
+  docs: docsHome + 'agent-graph',
   repo,
   listed: true,
   slug: 'agent-graph',
@@ -122,25 +130,17 @@ test('missing or malformed activity leaves the other checks running without one 
   }
 });
 
-test('checks both submitted sitemaps against the public directory', async () => {
+test('checks the hub sitemap and its index against the public directory', async () => {
   const loc = (path: string) => '<loc>https://the40thieves.dev/' + path + '</loc>';
   const index = loc('sitemap-0.xml');
   const hub = loc('') + loc('projects/') + loc('agent-graph/');
-  const docs = '<loc>https://docs.the40thieves.dev/reliquary-tc</loc>';
-  const load = (url: string) =>
-    Promise.resolve(
-      url.endsWith('/sitemap-index.xml') ? index : url.endsWith('/sitemap-0.xml') ? hub : docs,
-    );
+  const load = (url: string) => Promise.resolve(url.endsWith('/sitemap-index.xml') ? index : hub);
   expect(await checkSitemaps([project], load)).toEqual([]);
   expect(
     await checkSitemaps([project], () =>
       Promise.resolve(loc('') + loc('projects/') + '<!--' + loc('agent-graph/') + '-->'),
     ),
-  ).toEqual([
-    'Missing hub sitemap in index',
-    'Missing from hub sitemap /agent-graph/',
-    'Missing Reliquary landing page in docs sitemap',
-  ]);
+  ).toEqual(['Missing hub sitemap in index', 'Missing from hub sitemap /agent-graph/']);
 });
 
 test('a sitemap timeout preserves the other results without inventing missing URLs', async () => {
@@ -150,8 +150,109 @@ test('a sitemap timeout preserves the other results without inventing missing UR
   expect(errors).toEqual([
     'Sitemap failed for https://the40thieves.dev/sitemap-0.xml: Error: timeout',
     'Missing hub sitemap in index',
-    'Missing Reliquary landing page in docs sitemap',
   ]);
+});
+
+function publicationFixture() {
+  const github = 'https://github.com/The-40-Thieves/';
+  const listed = [
+    project,
+    ...[
+      ['github', '.github/blob/main/CONTRIBUTING.md'],
+      ['homebrew-tap', 'homebrew-tap#install'],
+      ['the40thieves-dev', 'the40thieves.dev#publishing'],
+    ].map(([slug = '', path = '']) => ({ ...project, slug, docs: github + path })),
+  ];
+  const urls = [...listed.map((p) => p.docs), github + '.github/blob/main/SECURITY.md'];
+  const guide = project.docs;
+  const page = {
+    id: project.slug,
+    href: guide,
+    title: 'Graph',
+    summary: 'Start',
+    revision: digest('Hello'),
+  };
+  const snapshot = { version: 1, stale: false, pages: [page], revision: guideRevision([page]) };
+  const data = new Map([
+    [docsHome, urls.map((url) => '<a href="' + url.replace(docsHome, '/') + '">Link</a>').join('')],
+    [docsHome + 'sitemap.xml', '<urlset><url><loc>' + guide + '</loc></url></urlset>'],
+    [docsHome + 'llms.txt', '- [Graph](' + guide + '/index.md): Start'],
+    [docsHome + 'llms-full.txt', '# Graph\nSource: ' + guide + '\nHello'],
+    [publicationUrl, JSON.stringify(snapshot)],
+    [guide, '<link rel="canonical" href="' + guide + '">'],
+    [github + 'homebrew-tap', '<h2 id="user-content-install">Install</h2>'],
+    [github + 'the40thieves.dev', '<h2 id="user-content-publishing">Publishing</h2>'],
+    [github + '.github/blob/main/CONTRIBUTING.md', 'Contributing'],
+    [github + '.github/blob/main/SECURITY.md', 'Security'],
+  ]);
+  const load = (url: string) => {
+    const html = data.get(url);
+    if (html === undefined) return Promise.reject(new Error('Unavailable ' + url));
+    return Promise.resolve(html);
+  };
+  return { data, listed, load, snapshot, github, page };
+}
+
+test('the public guide check compares actual URLs and revisions, independent of catalog size', async () => {
+  const { listed, load, data, page, snapshot } = publicationFixture();
+  expect(await checkPublication(listed, load)).toEqual([]);
+  for (const change of [
+    { stale: true },
+    { stale: undefined },
+    { revision: 'old' },
+    { pages: [] },
+    { pages: [page, page] },
+    { pages: [{ ...page, href: docsHome + 'other' }] },
+    { pages: [{ ...page, revision: 'old' }] },
+  ]) {
+    data.set(publicationUrl, JSON.stringify({ ...snapshot, ...change }));
+    expect((await checkPublication(listed, load)).length).toBeGreaterThan(0);
+  }
+  data.set(publicationUrl, JSON.stringify(snapshot));
+  data.set(
+    docsHome + 'llms-full.txt',
+    (await load(docsHome + 'llms-full.txt')).replace('Hello', 'Changed'),
+  );
+  expect(await checkPublication(listed, load)).toContain('Missing or outdated guides: agent-graph');
+});
+
+test('a replaced URL, broken canonical, missing directory link and unavailable policy all surface', async () => {
+  const { listed, load, data, github } = publicationFixture();
+  data.set(
+    docsHome + 'sitemap.xml',
+    '<urlset><url><loc>' + docsHome + 'other</loc></url></urlset>',
+  );
+  data.set(project.docs, '<link rel="canonical" href="' + docsHome + '">');
+  data.set(github + 'homebrew-tap', '<h2>Install</h2>');
+  data.delete(github + '.github/blob/main/SECURITY.md');
+  data.set(docsHome, (await load(docsHome)).replace('/agent-graph', '/x'));
+  expect(await checkPublication(listed, load)).toEqual(
+    expect.arrayContaining([
+      'Missing docs overview agent-graph',
+      expect.stringContaining('Documentation feeds disagree'),
+      'Incorrect docs canonical for ' + project.docs,
+      'Docs directory missing ' + project.docs,
+      'Missing GitHub heading ' + github + 'homebrew-tap#install',
+      expect.stringContaining('SECURITY.md'),
+    ]),
+  );
+});
+
+test('the catalog cannot redirect the monitor to an arbitrary URL', async () => {
+  const { listed, load, data } = publicationFixture();
+  data.delete(docsHome + 'llms.txt');
+  const calls: string[] = [];
+  const errors = await checkPublication(
+    [...listed.slice(1), { ...project, docs: 'https://example.org' }],
+    (url) => {
+      calls.push(url);
+      return load(url);
+    },
+  );
+  expect(errors).toContain('Incorrect docs link for agent-graph');
+  expect(errors).toContainEqual(expect.stringContaining('llms.txt'));
+  expect(calls).toContain(project.docs);
+  expect(calls).not.toContain('https://example.org');
 });
 
 test('warns a week before each WebMCP expiry and identifies malformed tokens without printing them', () => {

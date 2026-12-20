@@ -1,4 +1,13 @@
 // Runs in its own job so content drift never masks an availability incident.
+import {
+  docsHome,
+  guideRevision,
+  listedGuides,
+  publicationUrl,
+  publishedGuides,
+  sitemapIds,
+  type PublishedGuide,
+} from '../packages/manifest/src/publication.ts';
 import { blocksGoogle, canonicalHref } from './lib/canonical.ts';
 import {
   decodeTrialToken,
@@ -11,6 +20,7 @@ const site = 'https://the40thieves.dev';
 const owner = 'The-40-Thieves';
 const api = 'https://api.github.com';
 interface Project {
+  docs: string | null;
   repo: string;
   page: string | null;
   slug: string;
@@ -147,7 +157,130 @@ export async function checkPages(listed: Project[], load: (url: string) => Promi
   return errors;
 }
 
-/** Check the two submitted sitemaps without following URLs supplied by remote XML. */
+// GitHub hosts the authoritative instructions for these three projects.
+// Only request known destinations, never URLs copied out of the remote catalog.
+const github = 'https://github.com/' + owner + '/';
+const references = new Map([
+  ['github', github + '.github/blob/main/CONTRIBUTING.md'],
+  ['homebrew-tap', github + 'homebrew-tap#install'],
+  ['the40thieves-dev', github + 'the40thieves.dev#publishing'],
+]);
+const security = github + '.github/blob/main/SECURITY.md';
+
+export async function checkPublication(listed: Project[], load: (url: string) => Promise<string>) {
+  const errors: string[] = [];
+  const overviews = new Set<string>();
+  for (const p of listed) {
+    if (!/^[a-z0-9-]+$/.test(p.slug)) {
+      errors.push('Invalid guide slug');
+      continue;
+    }
+    const reference = references.get(p.slug);
+    if (p.docs !== (reference ?? docsHome + p.slug))
+      errors.push('Incorrect docs link for ' + p.slug);
+    if (!reference) overviews.add(p.slug);
+  }
+  for (const slug of references.keys()) {
+    if (!listed.some((p) => p.slug === slug)) errors.push('Missing reference project ' + slug);
+  }
+
+  async function feeds() {
+    try {
+      const [xml, index, full, snapshot] = await Promise.all([
+        load(docsHome + 'sitemap.xml'),
+        load(docsHome + 'llms.txt'),
+        load(docsHome + 'llms-full.txt'),
+        load(publicationUrl),
+      ]);
+      const ids = sitemapIds(xml.replace(/<!--[\s\S]*?-->/g, ''));
+      for (const slug of overviews) {
+        if (!ids.has(slug)) errors.push('Missing docs overview ' + slug);
+      }
+      const published = publishedGuides(index, full, ids);
+      const expected = listedGuides(published, overviews);
+      if (expected.length !== published.length) errors.push('Docs include an unlisted project');
+      const current = JSON.parse(snapshot) as {
+        version: number;
+        stale: unknown;
+        revision: string;
+        pages: PublishedGuide[];
+      };
+      if (current.version !== 1 || current.stale !== false || !Array.isArray(current.pages))
+        throw new Error('Stale or invalid website guide index');
+      const pages = new Map(current.pages.map((p) => [p.id, p]));
+      const changed = expected.filter((p) => {
+        const actual = pages.get(p.id);
+        return (
+          actual?.href !== p.href ||
+          actual.revision !== p.revision ||
+          actual.title !== p.title ||
+          actual.summary !== p.summary
+        );
+      });
+      if (changed.length)
+        errors.push(
+          'Missing or outdated guides: ' +
+            changed
+              .slice(0, 5)
+              .map((p) => p.id)
+              .join(', '),
+        );
+      if (
+        current.pages.length !== expected.length ||
+        pages.size !== current.pages.length ||
+        current.revision !== guideRevision(expected)
+      )
+        errors.push('Website guide index does not match Mintlify');
+    } catch (error) {
+      errors.push('Guide comparison failed: ' + String(error));
+    }
+  }
+
+  async function links() {
+    let directory: string | undefined;
+    try {
+      directory = await load(docsHome);
+    } catch (error) {
+      errors.push('Docs directory failed: ' + String(error));
+    }
+    const destinations = [
+      ...references.values(),
+      security,
+      ...Array.from(overviews, (slug) => docsHome + slug),
+    ];
+    await Promise.all(
+      destinations.map(async (url) => {
+        const docs = url.startsWith(docsHome);
+        if (
+          directory !== undefined &&
+          !directory.includes('href="' + url + '"') &&
+          !(docs && directory.includes('href="' + new URL(url).pathname + '"'))
+        )
+          errors.push('Docs directory missing ' + url);
+        try {
+          const target = new URL(url);
+          const anchor = target.hash.slice(1);
+          target.hash = '';
+          const html = await load(target.href);
+          if (docs && canonicalHref(html) !== url)
+            errors.push('Incorrect docs canonical for ' + url);
+          if (
+            anchor &&
+            !html.includes('id="user-content-' + anchor + '"') &&
+            !html.includes('id="' + anchor + '"')
+          )
+            errors.push('Missing GitHub heading ' + url);
+        } catch (error) {
+          errors.push('Guide destination failed for ' + url + ': ' + String(error));
+        }
+      }),
+    );
+  }
+  await Promise.all([feeds(), links()]);
+  return errors;
+}
+
+/** Check the hub sitemap index and its child without following URLs from remote XML. */
 export async function checkSitemaps(listed: Project[], load: (url: string) => Promise<string>) {
   const errors: string[] = [];
   async function locations(url: string) {
@@ -163,10 +296,9 @@ export async function checkSitemaps(listed: Project[], load: (url: string) => Pr
       return null;
     }
   }
-  const [index, hub, docs] = await Promise.all([
+  const [index, hub] = await Promise.all([
     locations(site + '/sitemap-index.xml'),
     locations(site + '/sitemap-0.xml'),
-    locations('https://docs.the40thieves.dev/sitemap.xml'),
   ]);
   if (index && !index.has(site + '/sitemap-0.xml')) errors.push('Missing hub sitemap in index');
   if (hub) {
@@ -174,8 +306,6 @@ export async function checkSitemaps(listed: Project[], load: (url: string) => Pr
       if (!hub.has(site + path)) errors.push('Missing from hub sitemap ' + path);
     }
   }
-  if (docs && !docs.has('https://docs.the40thieves.dev/reliquary-tc'))
-    errors.push('Missing Reliquary landing page in docs sitemap');
   return errors;
 }
 
@@ -214,11 +344,12 @@ async function main() {
   const { projects } = JSON.parse(catalog) as { projects: Project[] };
   const errors = checkIntegration(projects, profile, feed, stats.activity, Date.now());
   const listed = projects.filter((p) => p.listed && p.page);
-  const [sitemaps, pages] = await Promise.all([
+  const [sitemaps, pages, publication] = await Promise.all([
     checkSitemaps(listed, get),
     checkPages(listed, request),
+    checkPublication(listed, get),
   ]);
-  errors.push(...stats.errors, ...sitemaps, ...pages);
+  errors.push(...stats.errors, ...sitemaps, ...pages, ...publication);
   if (process.env['GH_TOKEN']) {
     const { workflow_runs: runs } = JSON.parse(
       await get(
@@ -233,7 +364,7 @@ async function main() {
   if (errors.length) throw new Error(errors.join(' / '));
   console.log(
     String(listed.length) +
-      ' public projects match the profile, activity, release feed and website.',
+      ' public projects match the profile, activity, release feed, website and published guides.',
   );
 }
 if (import.meta.main) await main();
