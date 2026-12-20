@@ -6,7 +6,8 @@ import { getCollection } from 'astro:content';
 import Dawn from '../components/Dawn.astro';
 import '../styles/collection.css';
 import Base from '../layouts/Base.astro';
-import { catalog, projectName } from '../lib/catalog.ts';
+import ReleaseList from '../components/ReleaseList.astro';
+import { catalog } from '../lib/catalog.ts';
 import { imageUrl, imageSources, portraitUrl } from '../lib/cloudinary.ts';
 import { designLibrary } from '../lib/design-library.ts';
 import { siteLd } from '../lib/json-ld.ts';
@@ -21,10 +22,6 @@ const stories = (await getCollection('changelog'))
   .slice(0, 3);
 const jsonLd = siteLd(entries, __BUILD_INFO__);
 const listed = catalog(entries);
-const releases = entries
-  .flatMap((entry) => (entry.release ? [{ project: entry, release: entry.release }] : []))
-  .sort((a, b) => b.release.published_at.localeCompare(a.release.published_at))
-  .slice(0, 5);
 const day = (iso: string) => iso.slice(0, 10);
 const spotlight = (await getCollection('spotlights'))
   .map((entry) => entry.data)
@@ -46,10 +43,13 @@ const spotlightHref =
 >
   <Dawn />
   <div class="shell collection">
-    <section class="directory" aria-labelledby="directory-title">
+    <section id="projects" class="directory" aria-labelledby="directory-title">
       <div class="section-heading">
         <h2 id="directory-title">Projects</h2>
         <span class="project-count">[{listed.length}]</span>
+        <a class="guide-link" href="/projects/#guide">
+          Project guide
+        </a>
         <a href="/projects/">
           Browse all<span class="sr-only"> projects and compare tools</span>{' '}
           <span aria-hidden="true">→</span>
@@ -65,24 +65,7 @@ const spotlightHref =
             <h2 id="releases">Latest releases</h2>
           </div>
         </div>
-        {releases.length > 0 ? (
-          <ul class="release-list">
-            {releases.map(({ project, release }) => (
-              <li>
-                <a href={release.url} rel="noopener">
-                  <div>
-                    <span class="release-project">{projectName(project)}</span>
-                    <span class="release-tag">{release.tag}</span>
-                  </div>
-                  <time datetime={release.published_at}>{day(release.published_at)}</time>
-                  <span aria-hidden="true">↗</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p class="empty-releases">The next chapter is taking shape. Follow along on GitHub.</p>
-        )}
+        <ReleaseList {entries} limit={5} />
         <div class="release-links">
           <a href="/changelog/">View changelog →</a>
           <a href="/releases.xml">RSS feed ↗</a>
@@ -207,7 +190,7 @@ const spotlightHref =
       location.replace('/projects/' + location.search + '#projects');
       return;
     }
-    if (/^#(?:projects|project-[a-z0-9-]+)$/.test(location.hash)) {
+    if (/^#project-[a-z0-9-]+$/.test(location.hash)) {
       location.replace('/projects/' + location.search + location.hash);
     }
   }
@@ -228,43 +211,6 @@ const spotlightHref =
 </script>
 
 <style>
-  @media (min-width: 1071px) {
-    .collection,
-    :global(body:has(.dawn) .masthead:not(.compact) .site-header) {
-      width: min(87.2%, 1740px);
-    }
-    :global(body:has(.dawn) .masthead:not(.compact) .brand) {
-      width: min(16vw, 250px);
-    }
-  }
-  @media (min-width: 1280px) {
-    :global(body:has(.dawn) .masthead:not(.compact) .site-nav) {
-      margin-left: var(--space-96);
-    }
-  }
-  @media (min-width: 961px) {
-    :global(body:has(.dawn) .site-nav a[aria-current]) {
-      color: var(--accent);
-    }
-    :global(body:has(.dawn) .site-nav a[aria-current]::after) {
-      width: 17px;
-    }
-    :global(body:has(.dawn) .header-github span),
-    :global(body:has(.dawn) #search-toggle kbd) {
-      display: none;
-    }
-    :global(body:has(.dawn) .header-github),
-    :global(body:has(.dawn) #search-toggle:not([hidden])),
-    :global(body:has(.dawn) #theme-toggle) {
-      width: 44px;
-      padding: 0;
-      justify-content: center;
-      border: 1px solid var(--glass-rim);
-      border-radius: 50%;
-      box-shadow: none;
-      background: transparent;
-    }
-  }
   .directory {
     padding-top: var(--space-48);
   }
@@ -283,8 +229,20 @@ const spotlightHref =
     font-size: var(--type-principle);
     font-style: normal;
   }
-  .directory a {
+  .directory .guide-link {
     margin-left: auto;
+    border-right: 1px solid var(--rule);
+    padding-right: var(--space-16);
+  }
+  @media (max-width: 620px), (scripting: none) {
+    .directory .guide-link {
+      display: none;
+    }
+    .directory a:last-child {
+      margin-left: auto;
+    }
+  }
+  .directory a {
     color: var(--accent);
     font: 500 var(--type-12)/1.4 var(--code-family);
     text-transform: uppercase;
@@ -354,40 +312,6 @@ const spotlightHref =
   .updates-grid .section-heading {
     margin-bottom: var(--space-18);
   }
-  .release-tag {
-    font: var(--type-13) var(--ui-mono);
-    color: var(--accent);
-  }
-  .release-list li {
-    border-bottom: 1px solid var(--line);
-  }
-  .release-list a {
-    display: flex;
-    align-items: center;
-    gap: var(--space-14);
-    padding-block: var(--space-18);
-  }
-  .release-list a > div {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: var(--space-12);
-    flex-wrap: wrap;
-  }
-  .release-project {
-    font-size: var(--type-17);
-    letter-spacing: -0.02em;
-  }
-  .release-list time {
-    font: var(--type-13) var(--code-family);
-    color: var(--muted);
-  }
-  .release-list a > span {
-    color: var(--muted);
-  }
-  .release-list a:hover .release-project {
-    color: var(--accent);
-  }
   .release-links {
     display: flex;
     gap: var(--space-28);
@@ -397,11 +321,6 @@ const spotlightHref =
   }
   .release-links a:hover {
     color: var(--accent);
-  }
-  .empty-releases {
-    color: var(--muted);
-    font-size: var(--type-14);
-    padding-block: var(--space-24);
   }
   .spotlight-section {
     display: flex;
@@ -494,19 +413,6 @@ const spotlightHref =
     }
     .spotlight-section img {
       width: 100%;
-    }
-  }
-  @media (max-width: 680px) {
-    .release-list a,
-    .release-list a > div {
-      gap: var(--space-6);
-    }
-    .release-project {
-      font-size: var(--type-15);
-    }
-    .release-list time,
-    .release-tag {
-      font-size: var(--type-12);
     }
   }
 </style>

@@ -1,0 +1,55 @@
+---
+const pathname = Astro.url.pathname.replace(/\/?$/, '/');
+const links = [
+  { href: '/alexandria-mcp/', label: 'Project' },
+  { href: '/alexandria/try/', label: 'Playground' },
+  { href: '/alexandria/sources/', label: 'Source directory' },
+];
+---
+
+<nav aria-label="Alexandria">
+  {links.map(({ href, label }) => (
+    <a {href} aria-current={pathname === href ? 'page' : undefined}>
+      {label}
+    </a>
+  ))}
+</nav>
+<style>
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    width: fit-content;
+    margin-top: var(--space-24);
+    gap: var(--space-4);
+    border: 1px solid var(--glass-rim);
+    background: var(--glass-reflection), var(--obsidian-pane);
+    box-shadow: var(--glass-lip);
+    border-radius: var(--radius);
+    padding: var(--space-4);
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding-inline: var(--space-16);
+    font-size: var(--type-14);
+    font-weight: 550;
+    border-radius: calc(var(--radius) - 3px);
+    color: var(--foreground);
+  }
+  a[aria-current] {
+    color: var(--primary-foreground);
+    background: var(--primary);
+  }
+  a:not([aria-current]):is(:hover, :focus-visible) {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  @media (max-width: 780px) {
+    a {
+      font-size: var(--type-12);
+      padding-inline: var(--space-6);
+    }
+  }
+</style>

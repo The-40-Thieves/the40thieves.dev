@@ -1,4 +1,5 @@
 ---
+import AlexandriaNav from '../../components/AlexandriaNav.astro';
 import PageIntro from '../../components/PageIntro.astro';
 import Folio from '../../components/Folio.astro';
 import { SOURCE_ROUTES } from '@the40thieves/schemas';
@@ -17,6 +18,10 @@ import {
 const file = sourcesFile;
 const jsonLd = sourcesLd(file, __BUILD_INFO__);
 const groups = byCluster(file);
+function topic(cluster: string) {
+  const name = cluster.replaceAll('_', ' ').replace(/^ai /, 'AI ');
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
 const shortCommit = file.upstream.commit.slice(0, 7);
 ---
 
@@ -25,7 +30,7 @@ const shortCommit = file.upstream.commit.slice(0, 7);
   description="Which of alexandria-mcp's sources a browser may call directly, which go through the relay, and which stay MCP-only."
   jsonLd={jsonLd}
 >
-  <PageIntro slot="intro" title="Alexandria sources">
+  <PageIntro slot="intro" title="Alexandria" accent="sources">
     <div slot="art" class="page-plate">
       <Folio />
     </div>
@@ -35,7 +40,84 @@ const shortCommit = file.upstream.commit.slice(0, 7);
     <p class="mt-4 text-lg text-ink/80">
       Some sources work directly in your browser. Others use the relay or require an MCP client.
     </p>
+    <AlexandriaNav />
   </PageIntro>
+  <nav id="source-index" aria-label="Browse source groups">
+    <h2>Browse by topic</h2>
+    <div>
+      {groups.map(({ cluster, sources }) => (
+        <a href={`#${cluster}`}>
+          {topic(cluster)}
+          <span>{sources.length}</span>
+        </a>
+      ))}
+    </div>
+  </nav>
+  <p class="mt-6 border-t border-(--rule) pt-6 font-medium">{routeSummary(file)}</p>
+  <dl class="mt-4 space-y-2 text-sm text-ink/80">
+    {SOURCE_ROUTES.map((route) => (
+      <div>
+        <dt class="inline font-mono font-medium text-accent">{route}</dt>
+        <dd class="inline">: {ROUTE_NOTES[route]}.</dd>
+      </div>
+    ))}
+  </dl>
+
+  {groups.map((group) => (
+    <section>
+      <h2 id={group.cluster} class="text-xl font-semibold">
+        <a class="hover:underline" href={`#${group.cluster}`}>
+          {topic(group.cluster)}
+        </a>
+        <span class="ml-2 text-sm font-normal text-ink/70">{group.sources.length}</span>
+      </h2>
+      <a class="back" href="#source-index">
+        All topics ↑
+      </a>
+      <div class="mt-3 overflow-x-auto">
+        <table aria-labelledby={group.cluster} class="w-full text-left text-sm">
+          <thead class="text-ink/70">
+            <tr>
+              <th class="py-1 pr-3 font-medium">Source</th>
+              <th class="py-1 pr-3 font-medium">Kind</th>
+              <th class="py-1 pr-3 font-medium">Key</th>
+              <th class="py-1 pr-3 font-medium">CORS</th>
+              <th class="py-1 pr-3 font-medium">Route</th>
+              <th class="py-1 font-medium">Hosts</th>
+            </tr>
+          </thead>
+          <tbody>
+            {group.sources.map((source) => (
+              <tr class="border-t border-ink/10 align-top">
+                <td class="py-2 pr-3">
+                  <a class="font-medium underline underline-offset-2" href={source.terms.url}>
+                    {source.name}
+                  </a>
+                  <p class="mt-1 max-w-prose text-xs text-ink/70">{source.description}</p>
+                </td>
+                <td data-label="Kind" class="py-2 pr-3 font-mono">
+                  {source.kind}
+                </td>
+                <td data-label="Key" class="py-2 pr-3 font-mono">
+                  {keyText(source)}
+                </td>
+                <td data-label="CORS" class="py-2 pr-3 font-mono">
+                  {source.cors}
+                </td>
+                <td data-label="Route" class="py-2 pr-3 font-mono">
+                  {source.route}
+                </td>
+                <td data-label="Hosts" class="py-2 font-mono">
+                  {source.hosts.length > 0 ? source.hosts.join(' ') : 'none'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  ))}
+
   <p class="mt-4 text-sm text-muted-foreground">
     A weekly check tests access from <code>{file.origin}</code> against{' '}
     <a class="underline underline-offset-2" href={upstreamTreeUrl(file)}>
@@ -56,64 +138,85 @@ const shortCommit = file.upstream.commit.slice(0, 7);
       Markdown
     </a>
   </p>
-
-  <p class="mt-6 border-t border-(--rule) pt-6 font-medium">{routeSummary(file)}</p>
-  <dl class="mt-4 space-y-2 text-sm text-ink/80">
-    {SOURCE_ROUTES.map((route) => (
-      <div>
-        <dt class="inline font-mono font-medium text-accent">{route}</dt>
-        <dd class="inline">: {ROUTE_NOTES[route]}.</dd>
-      </div>
-    ))}
-  </dl>
-
-  {groups.map((group) => (
-    <section class="mt-10">
-      <h2 id={group.cluster} class="text-xl font-semibold">
-        <a class="hover:underline" href={`#${group.cluster}`}>
-          {group.cluster}
-        </a>
-        <span class="ml-2 text-sm font-normal text-ink/70">{group.sources.length}</span>
-      </h2>
-      <div class="mt-3 overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="text-ink/70">
-            <tr>
-              <th class="py-1 pr-3 font-medium">Source</th>
-              <th class="py-1 pr-3 font-medium">Kind</th>
-              <th class="py-1 pr-3 font-medium">Key</th>
-              <th class="py-1 pr-3 font-medium">CORS</th>
-              <th class="py-1 pr-3 font-medium">Route</th>
-              <th class="py-1 font-medium">Hosts</th>
-            </tr>
-          </thead>
-          <tbody>
-            {group.sources.map((source) => (
-              <tr class="border-t border-ink/10 align-top">
-                <td class="py-2 pr-3">
-                  <a class="font-medium underline underline-offset-2" href={source.terms.url}>
-                    {source.name}
-                  </a>
-                  <p class="mt-1 max-w-prose text-xs text-ink/70">{source.description}</p>
-                </td>
-                <td class="py-2 pr-3 font-mono">{source.kind}</td>
-                <td class="py-2 pr-3 font-mono">{keyText(source)}</td>
-                <td class="py-2 pr-3 font-mono">{source.cors}</td>
-                <td class="py-2 pr-3 font-mono">{source.route}</td>
-                <td class="py-2 font-mono">
-                  {source.hosts.length > 0 ? source.hosts.join(' ') : 'none'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  ))}
-
-  <p class="mt-10 text-sm">
-    <a class="underline underline-offset-2" href="/">
-      Home
-    </a>
-  </p>
 </Base>
+
+<style>
+  #source-index {
+    padding-block: var(--space-18);
+  }
+  #source-index h2 {
+    font: 490 var(--type-project-title)/1.25 var(--display);
+  }
+  #source-index div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    margin-top: var(--space-20);
+  }
+  #source-index a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    gap: var(--space-10);
+    padding-inline: var(--space-14);
+    font-size: var(--type-14);
+    border-radius: var(--radius);
+    border: 1px solid var(--glass-rim);
+    background: var(--enamel);
+  }
+  #source-index a:hover {
+    border-color: var(--accent);
+  }
+  #source-index span,
+  .back {
+    color: var(--accent);
+    font: var(--type-12) var(--code-family);
+  }
+  section h2 {
+    display: inline-block;
+    margin-right: var(--space-16);
+  }
+  .back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  @media (max-width: 760px) {
+    section table,
+    tbody {
+      display: block;
+      min-width: 0;
+    }
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    tbody tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: var(--space-16);
+      gap: var(--space-12);
+    }
+    tbody tr td {
+      padding: 0;
+    }
+    tr td:first-child,
+    tr td:last-child {
+      grid-column: 1 / -1;
+    }
+    td[data-label] {
+      font-size: var(--type-13);
+    }
+    td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      font: var(--type-11) var(--code-family);
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: var(--space-4);
+    }
+  }
+</style>

@@ -22,7 +22,14 @@ import {
 } from '@the40thieves/schemas';
 import { z } from 'zod';
 
-import { catalog, externalHomepage, githubLinks, projectSummary, readmeIntro } from './catalog.ts';
+import {
+  catalog,
+  latestReleases,
+  externalHomepage,
+  githubLinks,
+  projectSummary,
+  readmeIntro,
+} from './catalog.ts';
 import { reading } from './reading.ts';
 import { demoUrl, imageUrl } from './cloudinary.ts';
 import { byCategory, hostOf, USE_NOTES, useSummary } from './design-library.ts';
@@ -339,10 +346,7 @@ export function indexTwin(
   const site = build.site;
   const sorted = [...entries].sort((a, b) => a.slug.localeCompare(b.slug));
   const listed = catalog(sorted);
-  const releases = sorted
-    .flatMap((entry) => (entry.release ? [{ entry, release: entry.release }] : []))
-    .sort((a, b) => b.release.published_at.localeCompare(a.release.published_at))
-    .slice(0, 5);
+  const releases = latestReleases(sorted).slice(0, 5);
   const lines = [
     '# The 40 Thieves',
     '',
@@ -431,19 +435,27 @@ export function changelogTwin(
   posts: ChangelogPost[],
   listed: ReadonlySet<string>,
   build: BuildInfo,
+  entries: ProjectEntry[] = [],
 ): string {
   const site = build.site;
   const sorted = [...posts].sort((a, b) => b.published_at.localeCompare(a.published_at));
   const lines = [
     '# Changelog',
     '',
-    'I write about changes to this site and the tools I build here.',
+    'The latest release from each project, with links to the full notes on GitHub.',
     '',
     `HTML version: ${site}/changelog/`,
     `Releases feed: ${site}/releases.xml`,
     '',
   ];
-  if (sorted.length === 0)
+  const releases = latestReleases(entries);
+  if (releases.length) {
+    lines.push('## Latest releases', '');
+    for (const { entry, release } of releases) {
+      lines.push(`- ${entry.name} ${release.tag} (${day(release.published_at)}): ${release.url}`);
+    }
+    lines.push('');
+  } else if (sorted.length === 0)
     lines.push('No entries yet. [Browse the latest releases](' + site + '/#releases)', '');
   for (const post of sorted) {
     const about =

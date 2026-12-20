@@ -50,7 +50,8 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
     if (page === '/') return { path, markdown: indexTwin(entries, spotlight, build, home, posts) };
     if (page === '/projects/') return { path, markdown: projectsTwin(entries, build, showcases) };
     if (page === '/404/') return { path, markdown: notFoundTwin(build) };
-    if (page === '/changelog/') return { path, markdown: changelogTwin(posts, listed, build) };
+    if (page === '/changelog/')
+      return { path, markdown: changelogTwin(posts, listed, build, entries) };
     if (page === '/alexandria/sources/') return { path, markdown: sourcesTwin(sourcesFile, build) };
     if (page === '/alexandria/try/') return { path, markdown: tryTwin(build) };
     if (page === '/design/library/')

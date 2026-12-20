@@ -50,7 +50,7 @@ const navigation = [
   {
     label: 'Playground',
     href: '/alexandria/try/',
-    active: Astro.url.pathname.startsWith('/alexandria/'),
+    active: pathname === '/alexandria/try/',
   },
   {
     label: 'Design library',
@@ -189,6 +189,16 @@ if (Astro.csp) {
               {item.label}
             </a>
           ))}
+          <a class="mobile-shortcut guide-link" href="/projects/#guide">
+            Project guide
+          </a>
+          <a
+            class="mobile-shortcut"
+            href="/alexandria/sources/"
+            aria-current={pathname === '/alexandria/sources/' ? 'page' : undefined}
+          >
+            Source directory
+          </a>
           <a class="mobile-github" href="https://github.com/The-40-Thieves">
             GitHub ↗
           </a>
@@ -292,9 +302,14 @@ if (Astro.csp) {
         <p>Independent tools. Open possibilities.</p>
       </div>
       <nav aria-label="Footer navigation">
-        <a href="/alexandria/sources/">Source directory</a>
+        <a href="/projects/">Projects</a>
+        <a href="/alexandria/try/">Playground</a>
         <a href="/design/library/">Design library</a>
         <a href={docsHome}>Docs</a>
+        <a class="guide-link" href="/projects/#guide">
+          Project guide
+        </a>
+        <a href="/alexandria/sources/">Source directory</a>
         <a href="/changelog/">Changelog</a>
         <a href="https://github.com/The-40-Thieves">GitHub ↗</a>
       </nav>
