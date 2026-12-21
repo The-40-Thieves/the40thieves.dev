@@ -120,6 +120,8 @@ export function failureText(
   }
   if (status === 401 || status === 403) return 'Refused: check the key, or the relay session.';
   if (code === 'paused') return 'The relay is paused for now; try again later.';
-  if (status === 503) return 'Not configured on the relay yet.';
+  // Direct sources and upstreams reached through the relay can also return 503.
+  if (status === 503 && code === 'not_configured') return 'Not configured on the relay yet.';
+  if (status === 503) return 'The source is temporarily unavailable (503). Try again shortly.';
   return `The source answered ${String(status)}.`;
 }
