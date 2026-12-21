@@ -228,6 +228,7 @@ export function projectTwin(
     `Repository: ${project.url}`,
     '',
   ];
+  if (project.slug === 'codecalc') lines.push(`Bit playground: ${page}try.md`, '');
   if (start) {
     lines.push('## ' + start.title, '', start.task, '');
     if (start.next)
@@ -479,6 +480,20 @@ export function notFoundTwin(build: BuildInfo): string {
     'Explore projects: ' + build.site + '/projects/ (Markdown: ' + build.site + '/projects.md)',
     '',
     `Back to the hub: ${build.site}/ (Markdown: ${build.site}/index.md)`,
+    '',
+  ].join('\n');
+}
+
+export function codecalcTwin(build: BuildInfo): string {
+  return [
+    '# CodeCalc · 16-bit playground',
+    '',
+    'Enter an integer from 0 to 65535 or toggle individual bits. Compare hexadecimal and signed decimal values. The high bit has weight −32768 in two’s complement. Inverting 40 produces 65495 (0xFFD7), which represents −41.',
+    '',
+    'Calculations stay in the browser. The calculator uses JavaScript on sandbox.the40thieves.dev and needs no account or key.',
+    '',
+    `HTML version: ${build.site}/codecalc/try/`,
+    `Project: ${build.site}/codecalc.md`,
     '',
   ].join('\n');
 }

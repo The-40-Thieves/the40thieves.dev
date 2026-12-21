@@ -1,0 +1,196 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import { codecalcLd } from '../../lib/json-ld.ts';
+import { SANDBOX } from '../../../../../workers/sandbox/public/contract/v1.js';
+
+Astro.csp?.insertDirective(`frame-src ${SANDBOX}`);
+const description =
+  'Toggle individual bits and compare decimal, hexadecimal and signed values in a 16-bit register.';
+---
+
+<Base
+  title="CodeCalc · 16-bit playground"
+  project="codecalc"
+  {description}
+  analytics={false}
+  jsonLd={codecalcLd(__BUILD_INFO__, description)}
+>
+  <PageIntro slot="intro" title="Bit" accent="playground">
+    <a slot="label" class="page-label" href="/codecalc/">
+      ← CodeCalc
+    </a>
+    <p class="mt-4 text-lg">Write a number in binary, one switch at a time.</p>
+    <div slot="art" class="matrix">
+      {[0x14, 0x28, 0x50, 0xa0].map((n) => (
+        <div>
+          {[7, 6, 5, 4, 3, 2, 1, 0].map((i) => (
+            <b class:list={{ on: n & (1 << i) }}>{(n >> i) & 1}</b>
+          ))}
+        </div>
+      ))}
+    </div>
+  </PageIntro>
+  <section class="bench" aria-label="CodeCalc calculator">
+    <template>
+      <iframe
+        title="CodeCalc interactive 16-bit register"
+        sandbox="allow-scripts allow-same-origin"
+        referrerpolicy="no-referrer"
+        hidden
+      ></iframe>
+    </template>
+    <p id="loading" role="status" hidden>
+      Loading the calculator…
+    </p>
+    <noscript>Enable JavaScript to change the bits.</noscript>
+  </section>
+  <div class="explain">
+    <p>
+      <strong>Try the highest bit.</strong> Turn on bit 15. The unsigned value increases by 32,768
+      while the signed value becomes negative. Both readings use the same bits.
+    </p>
+    <p>
+      Values stay inside the calculator.{' '}
+      <a href={SANDBOX + '/codecalc/'} target="_blank" rel="noreferrer">
+        Open separately ↗
+      </a>
+    </p>
+  </div>
+</Base>
+
+<script>
+  import {
+    validMessage,
+    fromSandbox,
+    reportRejection,
+    HUB,
+    SANDBOX,
+  } from '../../../../../workers/sandbox/public/contract/v1.js';
+  const frame = document
+    .querySelector<HTMLTemplateElement>('.bench template')
+    ?.content.querySelector('iframe');
+  const status = document.querySelector<HTMLElement>('#loading');
+  if (status) status.hidden = false;
+  if (status && location.origin !== HUB) {
+    status.textContent = 'This preview can’t embed the calculator. Use the standalone link below.';
+  } else if (frame && status) {
+    const sync = () =>
+      frame.contentWindow?.postMessage(
+        document.documentElement.dataset.theme === 'light' ? 'v1:light' : 'v1:dark',
+        SANDBOX,
+      );
+    const timer = setTimeout(() => {
+      status.textContent = 'The calculator could not start here. Open it separately below.';
+    }, 10000);
+    window.addEventListener('message', (event) => {
+      if (event.origin !== SANDBOX || !validMessage(event, frame.contentWindow, fromSandbox)) {
+        reportRejection();
+        return;
+      }
+      clearTimeout(timer);
+      status.remove();
+      frame.hidden = false;
+      sync();
+    });
+    new MutationObserver(sync).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    frame.src = SANDBOX + '/codecalc/';
+    status.parentNode?.insertBefore(frame, status);
+  }
+</script>
+<style>
+  .matrix {
+    display: grid;
+    gap: var(--space-6);
+    transform: rotate(-9deg);
+    mask-image: linear-gradient(
+      100deg,
+      transparent,
+      currentColor 32%,
+      currentColor 85%,
+      transparent
+    );
+  }
+  .matrix div {
+    display: flex;
+    gap: var(--space-6);
+  }
+  .matrix b {
+    display: grid;
+    place-items: center;
+    width: clamp(24px, 3.1vw, 44px);
+    aspect-ratio: 1;
+    border-radius: 5px;
+    border: 1px solid var(--rule);
+    background: color-mix(in srgb, var(--background) 55%, transparent);
+    font: 500 medium var(--ui-mono);
+    color: var(--muted-foreground);
+  }
+  .matrix .on {
+    background: var(--accent);
+    color: var(--background);
+  }
+  .bench {
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 12px 38px color-mix(in srgb, var(--foreground) 7%, transparent);
+    container-type: inline-size;
+  }
+  .bench iframe {
+    border: none;
+    margin: 0;
+    width: 100%;
+    height: 428px;
+    vertical-align: top;
+  }
+  .bench p {
+    padding: var(--space-32);
+    min-height: 428px;
+    margin: 0;
+  }
+  .explain {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: var(--space-32);
+    margin-top: var(--space-28);
+    line-height: 1.65;
+    color: var(--muted-foreground);
+  }
+  .explain strong,
+  .explain a {
+    color: var(--foreground);
+  }
+  .explain a {
+    display: block;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  @container (max-width: 740px) {
+    .bench iframe,
+    .bench p {
+      min-height: 520px;
+    }
+  }
+  @container (max-width: 450px) {
+    .bench iframe,
+    .bench p {
+      min-height: 478px;
+    }
+  }
+  @media (max-width: 700px) {
+    .matrix {
+      transform: translateY(-12%) rotate(-9deg) scale(0.72);
+    }
+    .page-label ~ p {
+      max-width: 70%;
+    }
+    .explain {
+      grid-template-columns: 1fr;
+      gap: var(--space-16);
+    }
+  }
+</style>

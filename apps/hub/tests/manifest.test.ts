@@ -68,6 +68,7 @@ test('the manifest lists every repo, pages for the listed ones, and provenance e
     '/caravanserai/',
     '/changelog/',
     '/codecalc/',
+    '/codecalc/try/',
     '/deepmind-math-ds/',
     '/design/library/',
     '/github/',

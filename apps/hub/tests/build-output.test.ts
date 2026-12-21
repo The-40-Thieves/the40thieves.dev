@@ -55,6 +55,8 @@ test('build ships 404.html, _headers and the well-known files', () => {
     'alexandria/sources.json',
     'alexandria/try/index.html',
     'alexandria/try.md',
+    'codecalc/try/index.html',
+    'codecalc/try.md',
     'alexandria/try/manifest.webmanifest',
     'schemas/design-library.json',
     'design/library/index.html',

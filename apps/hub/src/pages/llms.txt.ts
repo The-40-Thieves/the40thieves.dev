@@ -40,6 +40,7 @@ export async function GET(): Promise<Response> {
     `Changelog: ${site}/changelog.md (HTML: ${site}/changelog/)`,
     `alexandria source routing matrix: ${site}/alexandria/sources.md (HTML: ${site}/alexandria/sources/, JSON: ${site}/alexandria/sources.json)`,
     `Try alexandria (keyless public search, optional cited answers): ${site}/alexandria/try.md (HTML: ${site}/alexandria/try/)`,
+    `CodeCalc 16-bit playground: ${site}/codecalc/try.md (HTML: ${site}/codecalc/try/)`,
     `Design resource library, licence-checked: ${site}/design/library.md (HTML: ${site}/design/library/, JSON: ${site}/design/library.json)`,
     '',
   ];

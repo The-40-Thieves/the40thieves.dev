@@ -117,5 +117,5 @@ const cards = new Map<string, Pick<CloudinaryImage, 'public_id' | 'version' | 'a
 ]);
 
 export function shareCard(pathname: string) {
-  return cards.get(pathname);
+  return cards.get(pathname === '/codecalc/try/' ? '/codecalc/' : pathname);
 }

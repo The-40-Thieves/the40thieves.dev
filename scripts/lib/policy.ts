@@ -8,7 +8,7 @@ export const repoRoot = resolve(fileURLToPath(import.meta.url), '../../..');
 /**
  * `mcp` is the `/mcp` Worker (P3-S1) and `relay` the relay.the40thieves.dev Worker (P4-S2): each bundles its rules, `gen-headers` never emits them.
  */
-export type RouteClass = 'static' | 'ssr' | 'playground' | 'mcp' | 'relay';
+export type RouteClass = 'static' | 'ssr' | 'playground' | 'mcp' | 'relay' | 'sandbox';
 
 export interface HeaderRule {
   name: string;
@@ -28,7 +28,14 @@ export interface Policy {
 }
 
 /** Every `RouteClass`, for validating the policy file and the `--class` flag. */
-export const ROUTE_CLASSES: readonly string[] = ['static', 'ssr', 'playground', 'mcp', 'relay'];
+export const ROUTE_CLASSES: readonly string[] = [
+  'static',
+  'ssr',
+  'playground',
+  'mcp',
+  'relay',
+  'sandbox',
+];
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');

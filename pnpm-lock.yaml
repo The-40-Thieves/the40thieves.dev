@@ -609,6 +609,21 @@ importers:
         specifier: 'catalog:'
         version: 4.152.0(@cloudflare/workers-types@5.20261026.1)(@types/node@26.6.5)
 
+  workers/sandbox:
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: 'catalog:'
+        version: 5.20261026.1
+      '@the40thieves/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      wrangler:
+        specifier: 'catalog:'
+        version: 4.152.0(@cloudflare/workers-types@5.20261026.1)(@types/node@26.6.5)
+
 packages:
 
   '@astrojs/astro2tsx@0.1.3':

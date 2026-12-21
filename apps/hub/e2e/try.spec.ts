@@ -559,13 +559,51 @@ for (const reject of ['first', 'always', 'key'] as const) {
   });
 }
 
-test('a full session: search with a visitor key, results from a direct and a relay source, a cited answer, no CSP report', async ({
-  page,
-}) => {
+for (const [provider, label, endpoint] of [
+  ['anthropic', 'Anthropic', 'https://api.anthropic.com/v1/messages'],
+  ['openai', 'OpenAI', 'https://api.openai.com/v1/chat/completions'],
+  ['openrouter', 'OpenRouter', 'https://openrouter.ai/api/v1/chat/completions'],
+] as const) {
+  test(`a full session: ${label} cites direct and relay results without retaining keys`, async ({
+    page,
+  }) => {
+    await fullSession(page, provider, label, endpoint);
+  });
+}
+
+async function fullSession(page: Page, provider: string, label: string, endpoint: string) {
+  const modelKey =
+    provider === 'openrouter'
+      ? 'sk-or-v1-example'
+      : provider === 'anthropic'
+        ? 'sk-ant-e2e-visitor-key'
+        : 'sk-proj-fixture';
+  const destinations: string[] = [];
+  page.on('request', (request) => {
+    const headers = request.headers();
+    if (Object.values(headers).some((value) => value.includes(modelKey)))
+      destinations.push(request.url());
+    if (request.url().includes(modelKey) || request.postData()?.includes(modelKey))
+      destinations.push('unexpected key in URL or body');
+  });
+  // Fail closed even if a new provider endpoint is added without a fixture.
+  await page.route('https://**', (route) => route.abort());
   const seen = await mockUpstreams(page);
+  if (provider !== 'anthropic') {
+    await page.route(endpoint, (route) => {
+      if (route.request().method() === 'OPTIONS') return json(route, {});
+      seen.answerBodies.push(route.request().postData() ?? '');
+      return json(route, {
+        choices: [{ message: { content: 'Fetched directly [1], and via the relay [2].' } }],
+      });
+    });
+  }
   await page.goto(PAGE);
   await page.getByText('Optional keys').click();
-  await page.getByLabel('Anthropic API key').fill('sk-ant-e2e-visitor-key');
+  const selector = page.getByLabel('Model provider');
+  const key = page.getByLabel(`${label} API key`);
+  await selector.selectOption(provider);
+  await key.fill(modelKey);
   await page.getByLabel('CORE API key', { exact: false }).fill('core-e2e-key');
   await page.getByLabel('Question or keywords').fill('relay test');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
@@ -591,17 +629,31 @@ test('a full session: search with a visitor key, results from a direct and a rel
     .click();
   await expect(page.getByText('Fetched directly', { exact: true })).toBeVisible();
 
+  expect(destinations).toEqual([]);
+  expect(seen.answerBodies).toHaveLength(0);
   await page.getByRole('button', { name: 'Answer with citations' }).click();
   const answer = page.getByTestId('answer');
   await expect(answer).toContainText('Fetched directly');
   await expect(answer.getByRole('link', { name: '[1]' })).toHaveAttribute('href', '#cite-1');
   await expect(answer.locator('#cite-1')).toContainText('Direct result from OpenAlex');
+  await expect(answer.getByRole('link', { name: '[2]' })).toHaveAttribute('href', '#cite-2');
+  await expect(answer.locator('#cite-2')).toContainText('Relay result from arXiv');
   expect(seen.answerBodies).toHaveLength(1);
   expect(seen.answerBodies[0]).toContain('Relay result from arXiv');
+  expect(seen.answerBodies[0]).not.toContain('core-e2e-key');
+  expect(destinations).toEqual([endpoint]);
+  const stored = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+  expect(stored).not.toContain(modelKey);
+  expect(stored).not.toContain('core-e2e-key');
 
   expect(await violations(page)).toEqual([]);
+  await page.reload();
+  await page.getByText('Optional keys').click();
+  await selector.selectOption(provider);
+  await expect(key).toHaveValue('');
+  await expect(page.getByLabel('CORE API key', { exact: false })).toHaveValue('');
   expect(seen.cspReports).toBe(0);
-});
+}
 
 test('a reload without the opt-in forgets the key; with it the tab keeps it', async ({ page }) => {
   await mockUpstreams(page);

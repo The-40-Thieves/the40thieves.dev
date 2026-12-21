@@ -1,0 +1,5 @@
+{
+  "extends": "@the40thieves/config/tsconfig.base.json",
+  "compilerOptions": { "types": [], "lib": ["ES2024", "DOM"], "allowJs": true, "checkJs": true },
+  "include": ["public/**/*.js"]
+}
