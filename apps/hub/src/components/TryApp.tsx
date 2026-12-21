@@ -404,11 +404,13 @@ export default function TryApp() {
     } catch (error) {
       setAnswerState({
         error:
-          error instanceof TypeError
-            ? `The browser could not reach ${PROVIDERS[provider].label}. Check your connection or try another provider. Browser access may be blocked.`
-            : error instanceof Error
-              ? error.message
-              : 'The answer failed.',
+          error instanceof Error && error.name === 'TimeoutError'
+            ? 'No answer in time. Please try again.'
+            : error instanceof TypeError
+              ? `The browser could not reach ${PROVIDERS[provider].label}. Check your connection or try another provider. Browser access may be blocked.`
+              : error instanceof Error
+                ? error.message
+                : 'The answer failed.',
       });
     }
   }

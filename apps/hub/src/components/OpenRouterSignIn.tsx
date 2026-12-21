@@ -23,7 +23,10 @@ export default function OpenRouterSignIn({ onKey }: { onKey: (value: string) => 
         })
         .catch(() => {
           if (!controller.signal.aborted)
-            setMessage('Sign-in is unavailable here. Paste your OpenRouter key instead.');
+            setMessage(
+              (current) =>
+                current || 'Sign-in is unavailable here. Paste your OpenRouter key instead.',
+            );
         });
     }
     return () => {
@@ -44,24 +47,20 @@ export default function OpenRouterSignIn({ onKey }: { onKey: (value: string) => 
     if (!start || !controller || waiting) return;
     setMessage('');
     setWaiting(true);
-    const timer = window.setTimeout(() => {
-      reset('Sign-in expired. Please try again.');
-    }, 5 * 60_000);
-    controller.signal.addEventListener(
-      'abort',
-      () => {
-        window.clearTimeout(timer);
-      },
-      { once: true },
-    );
     try {
       const key = await start(controller.signal);
-      if (!controller.signal.aborted) onKey(key);
-    } catch {
+      if (!controller.signal.aborted) {
+        setWaiting(false);
+        setStart(null);
+        onKey(key);
+      }
+    } catch (error) {
       if (!controller.signal.aborted)
-        reset('Could not connect. Allow a new tab and try again, or paste your key.');
-    } finally {
-      window.clearTimeout(timer);
+        reset(
+          error instanceof Error && error.name === 'TimeoutError'
+            ? 'Sign-in expired. Please try again.'
+            : 'Could not connect. Allow a new tab and try again, or paste your key.',
+        );
     }
   }
 

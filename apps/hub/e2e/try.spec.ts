@@ -352,6 +352,32 @@ test('manual OpenRouter keys work without tab sharing and a blocked model reques
   expect(exchanges).toHaveLength(0);
 });
 
+test('a blocked sign-in expires and offers a fresh attempt', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    window.open = () => null;
+  });
+  const { exchanges } = await setupRouter(page);
+  await page.getByRole('button', { name: 'Sign in with OpenRouter' }).click();
+  await expect(page.getByRole('button', { name: 'Cancel sign-in' })).toBeVisible();
+  await page.clock.fastForward(301_000);
+  await expect(page.getByText('Sign-in expired.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in with OpenRouter' })).toBeEnabled();
+  expect(exchanges).toHaveLength(0);
+});
+
+test('an unavailable callback channel clears the one-time code and explains recovery', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'BroadcastChannel', { value: undefined });
+  });
+  await page.goto(PAGE + '?openrouter=' + 'b'.repeat(43) + '&code=test-code');
+  await expect(page.getByRole('alert')).toContainText('Return to the original tab');
+  expect(new URL(page.url()).search).toBe('');
+  expect(await page.locator('body').innerText()).not.toContain('test-code');
+});
+
 async function violations(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { violations: string[] }).violations);
 }

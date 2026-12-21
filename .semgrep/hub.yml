@@ -22,7 +22,8 @@ rules:
     severity: ERROR
     message: >-
       fetch() with a literal URL may only reach an allowlisted host (api.github.com, and
-      us.i.posthog.com for the anonymous page view, P2-12) or the exact HTTPS endpoint for the public activity snapshot.
+      us.i.posthog.com for the anonymous page view, P2-12) or the exact HTTPS endpoints for
+      the public activity snapshot and OpenRouter PKCE exchange.
       Add the host to this rule's regex with a reason before calling it.
     metadata:
       category: security
@@ -33,5 +34,6 @@ rules:
           - pattern: fetch(new URL("$URL", ...), ...)
       - metavariable-regex:
           metavariable: $URL
-          # Only the fixed public JSON resource on the hooks Worker, never the webhook handlers.
-          regex: '^(?!https://hooks\.the40thieves\.dev/activity\.json$)https?://(?!(api\.github\.com|us\.i\.posthog\.com)/)'
+          # Allow only the public activity snapshot and the browser's one-time PKCE code exchange.
+          # Do not allow other hooks or OpenRouter paths, query strings, or non-HTTPS variants.
+          regex: '^(?!https://(?:hooks\.the40thieves\.dev/activity\.json|openrouter\.ai/api/v1/auth/keys)$)https?://(?!(api\.github\.com|us\.i\.posthog\.com)/)'

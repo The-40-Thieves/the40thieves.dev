@@ -1,8 +1,6 @@
 // Only the original playground tab holds the verifier and exchanges the one-use code.
 // The returning tab never receives the key. No storage, opener or backend is needed.
-const CHANNEL = 'alexandria:openrouter:';
-const PARAM = 'openrouter';
-const VALID_STATE = /^[A-Za-z0-9_-]{43}$/;
+import { CHANNEL, PARAM } from './openrouter-return.ts';
 
 function base64url(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes))
@@ -22,26 +20,34 @@ export async function prepareSignIn() {
   url.searchParams.set('code_challenge', base64url(new Uint8Array(digest)));
   url.searchParams.set('code_challenge_method', 'S256');
 
-  return async (signal: AbortSignal): Promise<string> => {
-    signal.throwIfAborted();
+  return async (cancel: AbortSignal): Promise<string> => {
+    cancel.throwIfAborted();
     const channel = new BroadcastChannel(CHANNEL + state);
+    // noopener does not give us a window handle, even for a successful open.
+    // Bound both the wait for a callback and the subsequent exchange.
+    const deadline = new AbortController();
+    const signal = AbortSignal.any([cancel, deadline.signal]);
+    const timer = window.setTimeout(() => {
+      deadline.abort(new DOMException('Sign-in expired', 'TimeoutError'));
+    }, 5 * 60_000);
+    let onAbort: (() => void) | undefined;
+    const pending = new Promise<string>((resolve, reject) => {
+      onAbort = () => {
+        reject(signal.reason instanceof Error ? signal.reason : new Error('Cancelled'));
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+      channel.onmessage = (event: MessageEvent<unknown>) => {
+        if (event.origin !== location.origin) return;
+        const { data } = event;
+        if (typeof data !== 'string' || !data || data.length > 2048)
+          reject(new Error('Authorization declined'));
+        else resolve(data);
+      };
+      window.open(url.href, '_blank', 'noopener,noreferrer');
+    });
     try {
-      const code = await new Promise<string>((resolve, reject) => {
-        signal.addEventListener(
-          'abort',
-          () => {
-            reject(new Error('Cancelled'));
-          },
-          { once: true },
-        );
-        channel.onmessage = ({ data }: MessageEvent<unknown>) => {
-          channel.close();
-          if (typeof data !== 'string' || !data || data.length > 2048)
-            reject(new Error('Authorization declined'));
-          else resolve(data);
-        };
-        window.open(url.href, '_blank', 'noopener,noreferrer');
-      });
+      const code = await pending;
+      channel.close();
       const response = await fetch('https://openrouter.ai/api/v1/auth/keys', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -64,18 +70,9 @@ export async function prepareSignIn() {
         throw new Error('Missing OpenRouter key');
       return result.key;
     } finally {
+      window.clearTimeout(timer);
+      if (onAbort) signal.removeEventListener('abort', onAbort);
       channel.close();
     }
   };
-}
-
-/** Return only the authorization code to the tab waiting on this unpredictable channel. */
-export function returnFromSignIn(params: URLSearchParams) {
-  const state = params.get(PARAM);
-  if (state === null) return;
-  if (!VALID_STATE.test(state) || typeof BroadcastChannel === 'undefined') return;
-  const channel = new BroadcastChannel(CHANNEL + state);
-  channel.postMessage(params.has('error') ? null : params.get('code'));
-  channel.close();
-  window.close();
 }
