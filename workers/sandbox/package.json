@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "preview": "wrangler dev",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.client.json"
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.client.json && tsc -p tsconfig.workers.json"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",

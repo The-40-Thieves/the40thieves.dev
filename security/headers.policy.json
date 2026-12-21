@@ -187,8 +187,20 @@
     },
     {
       "name": "Content-Security-Policy",
-      "value": "default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors https://the40thieves.dev; sandbox allow-scripts allow-same-origin",
+      "value": "default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; manifest-src 'self'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors https://the40thieves.dev; sandbox allow-scripts allow-same-origin",
       "classes": ["sandbox"]
+    },
+    {
+      "name": "Content-Security-Policy",
+      "value": "default-src 'none'; script-src 'self'; connect-src 'self' https://registry.npmjs.org/pyodide/-/pyodide-314.0.8.tgz https://registry.npmjs.org/webr/-/webr-0.6.1.tgz https://registry.npmjs.org/wabt/-/wabt-1.0.39.tgz; frame-ancestors 'none'",
+      "classes": ["sandbox"],
+      "path": "/codecalc/sw.js"
+    },
+    {
+      "name": "Content-Security-Policy",
+      "value": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+      "classes": ["sandbox"],
+      "path": "/codecalc/runner.js"
     },
     {
       "name": "Cross-Origin-Resource-Policy",

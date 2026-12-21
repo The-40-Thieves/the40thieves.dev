@@ -9,13 +9,15 @@ export default {
   ): Promise<Response> {
     const read = request.method === 'GET' || request.method === 'HEAD';
     const headers = new Headers();
-    for (const rule of rules) headers.set(rule.name, rule.value);
+    const url = new URL(request.url);
+    for (const rule of rules) {
+      if (!rule.path || rule.path === url.pathname) headers.set(rule.name, rule.value);
+    }
     if (!read) {
       headers.set('Allow', 'GET, HEAD');
       return new Response(null, { status: 405, headers });
     }
     // Never forward cookies, Authorization, search parameters or asset response cookies.
-    const url = new URL(request.url);
     url.search = '';
     try {
       const asset = await env.ASSETS.fetch(

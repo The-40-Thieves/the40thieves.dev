@@ -5,22 +5,23 @@ import { codecalcLd } from '../../lib/json-ld.ts';
 import { SANDBOX } from '../../../../../workers/sandbox/public/contract/v1.js';
 
 Astro.csp?.insertDirective(`frame-src ${SANDBOX}`);
+Astro.csp?.insertDirective("worker-src 'self'");
 const description =
-  'Toggle individual bits and compare decimal, hexadecimal and signed values in a 16-bit register.';
+  'Run Python, R and WebAssembly in your browser. Save scripts offline, share a session or explore a 16-bit register.';
 ---
 
 <Base
-  title="CodeCalc · 16-bit playground"
+  title="CodeCalc playground"
   project="codecalc"
   {description}
   analytics={false}
   jsonLd={codecalcLd(__BUILD_INFO__, description)}
 >
-  <PageIntro slot="intro" title="Bit" accent="playground">
+  <PageIntro slot="intro" title="CodeCalc" accent="playground">
     <a slot="label" class="page-label" href="/codecalc/">
       ← CodeCalc
     </a>
-    <p class="mt-4 text-lg">Write a number in binary, one switch at a time.</p>
+    <p class="mt-4 text-lg">Run Python, R and WebAssembly right in your browser.</p>
     <div slot="art" class="matrix">
       {[0x14, 0x28, 0x50, 0xa0].map((n) => (
         <div>
@@ -34,24 +35,25 @@ const description =
   <section class="bench" aria-label="CodeCalc calculator">
     <template>
       <iframe
-        title="CodeCalc interactive 16-bit register"
+        title="CodeCalc editor and 16-bit register"
         sandbox="allow-scripts allow-same-origin"
         referrerpolicy="no-referrer"
         hidden
       ></iframe>
     </template>
     <p id="loading" role="status" hidden>
-      Loading the calculator…
+      Loading the playground…
     </p>
-    <noscript>Enable JavaScript to change the bits.</noscript>
+    <noscript>Enable JavaScript to run CodeCalc.</noscript>
   </section>
   <div class="explain">
     <p>
-      <strong>Try the highest bit.</strong> Turn on bit 15. The unsigned value increases by 32,768
-      while the signed value becomes negative. Both readings use the same bits.
+      <strong>Start with an example.</strong> Choose a language and press Run. The first run
+      downloads the runtime. Save keeps a script on this device. Share puts the code in a link
+      anyone can read.
     </p>
     <p>
-      Values stay inside the calculator.{' '}
+      Open the standalone app to install it for offline use.{' '}
       <a href={SANDBOX + '/codecalc/'} target="_blank" rel="noreferrer">
         Open separately ↗
       </a>
@@ -75,6 +77,13 @@ const description =
   if (status && location.origin !== HUB) {
     status.textContent = 'This preview can’t embed the calculator. Use the standalone link below.';
   } else if (frame && status) {
+    if ('serviceWorker' in navigator) {
+      void navigator.serviceWorker
+        .register('/codecalc/try/offline.js', { scope: '/codecalc/try/' })
+        .catch(() => {
+          /* Standalone mode still works. */
+        });
+    }
     const sync = () =>
       frame.contentWindow?.postMessage(
         document.documentElement.dataset.theme === 'light' ? 'v1:light' : 'v1:dark',
@@ -134,6 +143,7 @@ const description =
     color: var(--background);
   }
   .bench {
+    padding: 0;
     border: 1px solid var(--rule);
     border-radius: 14px;
     overflow: hidden;
@@ -144,12 +154,12 @@ const description =
     border: none;
     margin: 0;
     width: 100%;
-    height: 428px;
+    height: 550px;
     vertical-align: top;
   }
   .bench p {
     padding: var(--space-32);
-    min-height: 428px;
+    min-height: 550px;
     margin: 0;
   }
   .explain {
@@ -169,16 +179,16 @@ const description =
     text-decoration: underline;
     text-underline-offset: 4px;
   }
-  @container (max-width: 740px) {
+  @container (max-width: 920px) {
     .bench iframe,
     .bench p {
-      min-height: 520px;
+      min-height: 654px;
     }
   }
   @container (max-width: 450px) {
     .bench iframe,
     .bench p {
-      min-height: 478px;
+      min-height: 680px;
     }
   }
   @media (max-width: 700px) {

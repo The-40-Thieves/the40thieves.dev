@@ -4,6 +4,12 @@ import worker from '../workers/sandbox/src/index.ts';
 import schema from '../workers/sandbox/public/contract/v1.schema.json' with { type: 'json' };
 import { auditUrl } from '../scripts/audit-headers.ts';
 import { loadPolicy } from '../scripts/lib/policy.ts';
+import { readFileSync } from 'node:fs';
+import { shellSource } from '../scripts/codecalc-shell.ts';
+
+test('offline assets match the release digests (node scripts/codecalc-shell.ts)', () => {
+  expect(readFileSync('workers/sandbox/public/codecalc/sw.js', 'utf8')).toBe(shellSource());
+});
 
 const origin = 'https://sandbox.the40thieves.dev';
 

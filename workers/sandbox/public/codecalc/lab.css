@@ -1,0 +1,261 @@
+[hidden] {
+  display: none !important;
+}
+#notice:empty {
+  display: none;
+}
+:root {
+  --run: #bf2035;
+  --code: ui-monospace, Consolas, 'Liberation Mono', monospace;
+}
+main {
+  max-width: 1200px;
+  margin: auto;
+  padding: clamp(12px, 2.4vw, 28px);
+}
+:root:has(body) body {
+  min-height: 100vh;
+}
+#top,
+.bar,
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#top {
+  margin-bottom: 24px;
+}
+:root[data-embedded] #top {
+  display: none;
+}
+a {
+  color: var(--on);
+  text-underline-offset: 4px;
+}
+nav {
+  justify-content: start;
+  border-bottom: 1px solid var(--line);
+  gap: clamp(8px, 3vw, 30px);
+  margin-bottom: 16px;
+}
+nav button,
+#example {
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--muted);
+}
+nav button {
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+}
+nav button[aria-pressed='true'] {
+  border-bottom-color: var(--signal);
+  color: var(--ink);
+}
+nav button:hover,
+#example:hover {
+  color: var(--on);
+}
+#lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto auto auto;
+  column-gap: 22px;
+}
+.bar {
+  font: 13px var(--code);
+  min-height: 36px;
+  color: var(--muted);
+}
+.bar strong,
+#engine {
+  color: var(--on);
+  font-weight: 600;
+}
+#pad,
+.console {
+  background: var(--well);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+#pad {
+  display: grid;
+  grid-template-columns: 3em auto;
+  min-height: 240px;
+}
+#pad:focus-within {
+  border-color: var(--on);
+}
+pre,
+textarea {
+  font: 15px/1.65 var(--code);
+  margin: 0;
+  padding: 15px 12px;
+  tab-size: 2;
+}
+#lines {
+  border-right: 1px solid var(--line);
+  color: var(--muted);
+  text-align: right;
+  overflow: hidden;
+  height: 240px;
+  user-select: none;
+}
+textarea {
+  display: block;
+  width: 100%;
+  height: 240px;
+  outline: none;
+  resize: none;
+  white-space: pre;
+  overflow: auto;
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  caret-color: var(--on);
+}
+.console {
+  grid-area: 1/2/4/3;
+  display: flex;
+  flex-direction: column;
+}
+.console .bar {
+  padding: 4px 16px;
+  border-bottom: 1px solid var(--line);
+  min-height: 42px;
+}
+#result {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-height: 292px;
+  overflow: auto;
+  color: var(--ink);
+}
+.actions {
+  margin-top: 12px;
+  justify-content: start;
+}
+.actions button {
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+}
+#run,
+#stop {
+  background: var(--run);
+  border-color: transparent;
+  color: white;
+  font-weight: 650;
+  min-width: 78px;
+}
+#run::before {
+  content: '▶';
+  font-size: 10px;
+  margin-right: 8px;
+}
+#keyboard {
+  margin-left: auto;
+  font-size: 12px;
+}
+#storage,
+details {
+  grid-column: 1/-1;
+  margin-top: 12px;
+}
+details {
+  color: var(--muted);
+  font-size: 14px;
+}
+summary {
+  cursor: pointer;
+  width: fit-content;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+details p {
+  margin: 10px 0;
+}
+#notice {
+  margin: 10px 0;
+  color: var(--on);
+}
+dialog {
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  width: min(420px, 90vw);
+  padding: 20px;
+}
+dialog::backdrop {
+  background: #0009;
+}
+dialog input {
+  width: 100%;
+  font-size: 16px;
+  margin: 14px 0;
+}
+h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+#register h2 {
+  margin: 0;
+}
+@media (max-width: 920px) {
+  #lab {
+    display: block;
+  }
+  nav {
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  #keyboard {
+    display: none;
+  }
+  .console {
+    margin-top: 12px;
+  }
+  #result {
+    height: 116px;
+  }
+  #pad {
+    min-height: 186px;
+    grid-template-columns: 2em auto;
+  }
+  #lines,
+  textarea {
+    height: 186px;
+  }
+  textarea {
+    font-size: 16px;
+  }
+  #lines {
+    font-size: 16px;
+  }
+  pre,
+  textarea {
+    padding: 12px 7px;
+  }
+  .actions {
+    gap: 6px;
+  }
+  .actions button {
+    padding: 6px 11px;
+    min-width: 0;
+  }
+}
+@media (max-width: 330px) {
+  nav button {
+    font-size: 12px;
+  }
+  .actions button {
+    padding: 4px 7px;
+    font-size: 13px;
+  }
+}

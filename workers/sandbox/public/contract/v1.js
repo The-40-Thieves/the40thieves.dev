@@ -1,6 +1,6 @@
 export const HUB = 'https://the40thieves.dev';
 export const SANDBOX = 'https://sandbox.the40thieves.dev';
-// Inline these two lists to keep connect-src closed. CI checks schema parity.
+// No network dependency for the handshake. CI checks schema parity.
 export const fromSandbox = ['v1:ready'];
 export const fromHub = ['v1:dark', 'v1:light'];
 

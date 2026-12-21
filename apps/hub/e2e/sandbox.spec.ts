@@ -4,6 +4,8 @@ import schema from '../../../workers/sandbox/public/contract/v1.schema.json' wit
 
 const hub = 'https://the40thieves.dev';
 const sandbox = 'https://sandbox.the40thieves.dev';
+// The synthetic production origins below must never install a real service worker.
+test.use({ serviceWorkers: 'block' });
 
 test('the two message directions match the published contract', () => {
   expect(schema.oneOf.map((branch) => branch.enum)).toEqual([fromSandbox, fromHub]);
@@ -44,6 +46,8 @@ for (const [width, theme] of [
     await page.goto(hub + '/codecalc/try/');
     const frame = page.frameLocator('iframe');
     const doc = frame.locator('html');
+    await frame.getByRole('button', { name: '16-bit', exact: true }).click();
+    await expect(frame.locator('#lab')).toBeHidden();
     const decimal = frame.getByLabel('Decimal', { exact: true });
     await expect(decimal).toBeVisible();
     await expect(doc).toHaveAttribute('data-theme', theme);
@@ -64,7 +68,7 @@ for (const [width, theme] of [
         (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
       ),
     ).toBe(true);
-    await frame.getByText('Reset').click();
+    await frame.getByRole('button', { name: 'Reset', exact: true }).click();
     await expect(decimal).toHaveValue('40');
     await frame.getByText('Invert bits').click();
     await expect(frame.locator('#signed')).toHaveText('-41');
