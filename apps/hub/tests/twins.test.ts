@@ -238,6 +238,7 @@ test('agentsMd is generated from the manifest and names every surface and projec
     '/schemas/hub.json',
     '/sitemap-index.xml',
     '/.well-known/security.txt',
+    '/.well-known/ard.json',
     '/.well-known/ai-catalog.json',
   ]) {
     expect(md, path).toContain(`https://the40thieves.dev${path}`);

@@ -45,6 +45,7 @@ test('build ships 404.html, _headers and the well-known files', () => {
     '404.html',
     '_headers',
     '.well-known/security.txt',
+    '.well-known/ard.json',
     '.well-known/ai-catalog.json',
     'robots.txt',
     'llms.txt',

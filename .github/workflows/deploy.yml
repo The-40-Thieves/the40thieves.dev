@@ -136,7 +136,7 @@ jobs:
       - name: Audit live response headers
         # Up to 12 attempts ten seconds apart: the deploy that first creates the Custom Domain
         # returns before the new DNS record resolves from the runner.
-        run: pnpm audit:headers --url https://the40thieves.dev --paths /,/404,/nope=404,/og/banner.svg,/codecalc/,/codecalc.md,/codecalc/try/,/codecalc/try.md,/AGENTS.md,/.well-known/ai-catalog.json --class static --retries 12 --retry-delay 10000
+        run: pnpm audit:headers --url https://the40thieves.dev --paths /,/404,/nope=404,/og/banner.svg,/codecalc/,/codecalc.md,/codecalc/try/,/codecalc/try.md,/AGENTS.md,/.well-known/ard.json,/.well-known/ai-catalog.json --class static --retries 12 --retry-delay 10000
       - name: Audit live on-demand response headers
         # The ssr class is what the middleware stamps (P2-02): /healthz is the health route and
         # /csp-report answers GET with 405, headers included.

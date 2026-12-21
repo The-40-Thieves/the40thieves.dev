@@ -103,6 +103,25 @@
       "path": "/design/:page/"
     },
     {
+      "$comment": "Serve the same public MCP discovery entry at both well-known URLs.",
+      "name": "Content-Type",
+      "value": "application/ai-catalog+json",
+      "classes": ["static"],
+      "path": "/.well-known/ard.json"
+    },
+    {
+      "name": "Access-Control-Allow-Origin",
+      "value": "*",
+      "classes": ["static"],
+      "path": "/.well-known/ard.json"
+    },
+    {
+      "name": "Cache-Control",
+      "value": "public, max-age=3600",
+      "classes": ["static"],
+      "path": "/.well-known/ard.json"
+    },
+    {
       "$comment": "The AI Catalog (P3-S3): a static file whose one entry points at the MCP Server Card. The AI Catalog serving guide asks for this media type; like the card it is public discovery metadata, so any origin may read it and an hour of caching is safe. apps/hub/tests/well-known.test.ts checks the built block and the deploy audit checks it live.",
       "name": "Content-Type",
       "value": "application/ai-catalog+json",
