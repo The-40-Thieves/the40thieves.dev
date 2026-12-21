@@ -44,7 +44,8 @@ export async function GET() {
         ...(p.slug === 'alexandria-mcp'
           ? [{ label: 'Run a search', href: '/alexandria/try/' }]
           : []),
-        ...(['codecalc', 'agent-graph', 'audio-forge'].includes(p.slug)
+        ...(p.slug === 'codecalc' ? [{ label: 'Explore binary', href: '/codecalc/try/' }] : []),
+        ...(['agent-graph', 'audio-forge'].includes(p.slug)
           ? [{ label: 'Try the demo', href: '/' + p.slug + '/#demo' }]
           : []),
         ...(p.hub ? [{ label: 'Install', href: '/' + p.slug + '/#install' }] : []),

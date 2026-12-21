@@ -119,6 +119,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     <ProjectHero {project} {title} {summary} {docsUrl} hasInstall={installs.length > 0} {hasDemo} />
     <nav class="shell sections" aria-label="Project sections">
       {hasDemo && <a href="#demo">Demo</a>}
+      {project.slug === 'codecalc' && <a href="/codecalc/try/">Playground</a>}
       {start && <a href="#first-task">First task</a>}
       {showcase?.body?.length || showcase?.gallery?.length ? (
         <a href="#showcase">{detail ? 'How it works' : 'Showcase'}</a>

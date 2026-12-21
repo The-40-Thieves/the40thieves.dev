@@ -8,6 +8,7 @@ import { publication } from './publication.ts';
 import { sourcesFile } from './sources.ts';
 import {
   changelogTwin,
+  codecalcTwin,
   designLibraryTwin,
   indexTwin,
   notFoundTwin,
@@ -54,6 +55,7 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
       return { path, markdown: changelogTwin(posts, listed, build, entries) };
     if (page === '/alexandria/sources/') return { path, markdown: sourcesTwin(sourcesFile, build) };
     if (page === '/alexandria/try/') return { path, markdown: tryTwin(build) };
+    if (page === '/codecalc/try/') return { path, markdown: codecalcTwin(build) };
     if (page === '/design/library/')
       return { path, markdown: designLibraryTwin(designLibrary, build) };
     const slug = page.replace(/^\/|\/$/g, '');

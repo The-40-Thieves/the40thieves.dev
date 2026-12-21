@@ -99,6 +99,7 @@ test('the committed policy links every HTML page to its Markdown twin and types 
       '</alexandria/:page.md>; rel="alternate"; type="text/markdown"',
       ['static'],
     ],
+    ['/codecalc/try/', '</codecalc/try.md>; rel="alternate"; type="text/markdown"', ['static']],
     ['/design/:page/', '</design/:page.md>; rel="alternate"; type="text/markdown"', ['static']],
   ]);
   const text = generateHeadersFile(policy);

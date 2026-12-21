@@ -5,12 +5,12 @@
     {
       "name": "Strict-Transport-Security",
       "value": "max-age=63072000; includeSubDomains; preload",
-      "classes": ["static", "ssr", "mcp", "relay"]
+      "classes": ["static", "ssr", "mcp", "relay", "sandbox"]
     },
     {
       "name": "X-Content-Type-Options",
       "value": "nosniff",
-      "classes": ["static", "ssr", "mcp", "relay"]
+      "classes": ["static", "ssr", "mcp", "relay", "sandbox"]
     },
     {
       "name": "Referrer-Policy",
@@ -30,7 +30,7 @@
     {
       "name": "Permissions-Policy",
       "value": "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()",
-      "classes": ["static", "ssr", "mcp"]
+      "classes": ["static", "ssr", "mcp", "sandbox"]
     },
     {
       "$comment": "On-demand responses only (P2-02). Derived from security/csp.directives.json by scripts/lib/csp.ts; tests/csp-report-only.test.ts fails when the two drift. Prerendered pages carry their hashed CSP in a <meta> instead, which cannot report.",
@@ -75,6 +75,12 @@
       "value": "</alexandria/:page.md>; rel=\"alternate\"; type=\"text/markdown\"",
       "classes": ["static"],
       "path": "/alexandria/:page/"
+    },
+    {
+      "name": "Link",
+      "value": "</codecalc/try.md>; rel=\"alternate\"; type=\"text/markdown\"",
+      "classes": ["static"],
+      "path": "/codecalc/try/"
     },
     {
       "$comment": "The try app (P4-S4): a second, enforcing policy on top of the page's hashed <meta>. It names no script or style source, so the meta's hashes still decide those; it narrows connect-src to the hosts the visitor's own search calls (no PostHog), allows Turnstile's frame, and reports to /csp-report. Cloudflare joins it to the site-wide frame-ancestors value with a comma, which browsers read as two policies, both enforced. apps/hub/tests/try-page.test.ts holds connect-src to CONNECT_ORIGINS.",
@@ -162,7 +168,27 @@
     {
       "name": "Referrer-Policy",
       "value": "no-referrer",
-      "classes": ["relay"]
+      "classes": ["relay", "sandbox"]
+    },
+    {
+      "name": "Cross-Origin-Opener-Policy",
+      "value": "same-origin",
+      "classes": ["sandbox"]
+    },
+    {
+      "name": "Cross-Origin-Embedder-Policy",
+      "value": "require-corp",
+      "classes": ["sandbox"]
+    },
+    {
+      "name": "Origin-Agent-Cluster",
+      "value": "?1",
+      "classes": ["sandbox"]
+    },
+    {
+      "name": "Content-Security-Policy",
+      "value": "default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors https://the40thieves.dev; sandbox allow-scripts allow-same-origin",
+      "classes": ["sandbox"]
     },
     {
       "name": "Cross-Origin-Resource-Policy",

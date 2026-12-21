@@ -1,0 +1,169 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --paper: #10141b;
+  --ink: #f4eee5;
+  --muted: #b9c2cd;
+  --line: #39404b;
+  --on: #e6bc76;
+  --well: #0b0e12;
+  --signal: #ff8084;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --paper: #f6f2e9;
+  --ink: #191f28;
+  --muted: #4b535f;
+  --line: #c2bbb1;
+  --on: #935608;
+  --well: #fffdf8;
+  --signal: #ae1428;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--muted) 16%, transparent) 0.8px,
+    transparent 0.9px
+  );
+  background-size: 6px 6px;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+}
+main {
+  padding: clamp(14px, 4vw, 42px);
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+h1 {
+  font-size: clamp(17px, 2.5vw, 23px);
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: -0.03em;
+}
+h1::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--signal);
+  margin: 0 12px 3px 0;
+}
+button,
+input {
+  color: inherit;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--well);
+  padding: 7px 13px;
+  min-height: 42px;
+}
+button {
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 14px;
+}
+button:hover {
+  border-color: var(--on);
+}
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+.readout {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  margin: 26px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.readout > * {
+  min-width: 0;
+}
+input,
+output {
+  width: 100%;
+  margin-top: 5px;
+  display: block;
+  color: var(--ink);
+  font:
+    500 clamp(22px, 4vw, 40px)/1.15 ui-monospace,
+    monospace;
+  letter-spacing: -0.04em;
+}
+output {
+  padding: 8px 0;
+}
+#error {
+  color: var(--signal);
+  margin: -16px 0 12px;
+}
+#bits {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 5px;
+  padding: 22px 0 0;
+}
+#bits button {
+  font: 500 21px monospace;
+  position: relative;
+  padding: 0;
+  height: 54px;
+}
+#bits button::before {
+  content: attr(data-bit);
+  position: absolute;
+  top: -21px;
+  left: 0;
+  right: 0;
+  color: var(--muted);
+  font: 12px monospace;
+}
+#bits button[aria-pressed='true'] {
+  background: var(--on);
+  color: var(--well);
+  border-color: var(--on);
+}
+footer {
+  margin-top: 20px;
+}
+p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0;
+}
+@media (max-width: 740px) {
+  .readout {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 14px 0;
+  }
+  label {
+    grid-column: span 2;
+  }
+  #bits {
+    grid-template-columns: repeat(8, 1fr);
+    row-gap: 28px;
+    column-gap: 3px;
+  }
+  #bits button {
+    height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  #bits button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+}

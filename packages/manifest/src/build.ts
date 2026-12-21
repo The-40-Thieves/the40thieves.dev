@@ -194,6 +194,7 @@ export const STATIC_PAGES = [
   '/changelog/',
   '/alexandria/sources/',
   '/alexandria/try/',
+  '/codecalc/try/',
   '/design/library/',
   '/projects/',
 ] as const;

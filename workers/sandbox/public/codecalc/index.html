@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>16-bit register · CodeCalc</title>
+    <link rel="stylesheet" href="register.css" />
+    <script type="module" src="register.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>16-bit register</h1>
+        <button type="button" id="reset">Reset</button>
+      </header>
+      <div class="readout">
+        <label
+          >Decimal<input
+            type="number"
+            id="decimal"
+            inputmode="numeric"
+            value="40"
+            min="0"
+            max="65535"
+            step="1"
+            required
+            aria-describedby="error"
+        /></label>
+        <div>Hexadecimal<output id="hex" for="decimal">0x0028</output></div>
+        <div>Signed integer<output id="signed" for="decimal">40</output></div>
+      </div>
+      <p id="error" role="alert" hidden>Enter a whole number from 0 to 65535.</p>
+      <div id="bits" role="group" aria-label="Binary digits, highest bit first"></div>
+      <footer>
+        <p>Toggle a bit to change its value.</p>
+        <button type="button" id="invert">Invert bits</button>
+      </footer>
+    </main>
+  </body>
+</html>

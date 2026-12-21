@@ -121,6 +121,22 @@ export function tryLd(build: BuildInfo): Record<string, unknown> {
   };
 }
 
+export function codecalcLd(build: BuildInfo, description: string): Record<string, unknown> {
+  return {
+    '@context': CONTEXT,
+    '@type': 'WebApplication',
+    name: 'CodeCalc bit playground',
+    description,
+    url: `${build.site}/codecalc/try/`,
+    applicationCategory: 'EducationalApplication',
+    operatingSystem: 'Any (runs in a web browser)',
+    browserRequirements: 'Requires JavaScript.',
+    isAccessibleForFree: true,
+    creator: organization(build),
+    isPartOf: { '@type': 'WebSite', url: `${build.site}/` },
+  };
+}
+
 /** `Dataset` for the design resource library, distributed as JSON. */
 export function designLibraryLd(file: DesignLibrary, build: BuildInfo): Record<string, unknown> {
   return {

@@ -254,6 +254,15 @@ async function auditPass(
     const rules = rulesFor(policy, cls, path);
     const url = new URL(path, origin).toString();
     const response = await fetchWithRetry(fetchImpl, url, retry, budget);
+    const forbidden =
+      cls === 'sandbox'
+        ? ['Set-Cookie', 'X-Frame-Options']
+        : ['Cross-Origin-Opener-Policy', 'Cross-Origin-Embedder-Policy', 'Origin-Agent-Cluster'];
+    for (const header of forbidden) {
+      if (response.headers.has(header)) {
+        findings.push({ where: url, header, expected: 'absent', actual: 'present' });
+      }
+    }
     if (response.status !== status) {
       findings.push({
         where: url,
@@ -313,7 +322,7 @@ async function main(): Promise<void> {
     });
   } else {
     throw new Error(
-      'Usage: audit-headers --dist <dir> | --url <origin> [--paths /,/404,/nope=404] [--class static|ssr|mcp|relay] [--retries 1] [--retry-delay 5000]',
+      'Usage: audit-headers --dist <dir> | --url <origin> [--paths /,/404,/nope=404] [--class static|ssr|mcp|relay|sandbox] [--retries 1] [--retry-delay 5000]',
     );
   }
   if (findings.length > 0) {
