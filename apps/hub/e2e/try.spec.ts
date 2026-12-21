@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 
+import { fakeModelContext, registered, trialToken, type PageWindow } from './webmcp-helpers.ts';
+
 // P4-S4 acceptance, in a real browser against the built site under wrangler dev (so the
 // page's `_headers` policy is the production one). No request leaves the machine: every upstream
 // (the three browser-direct APIs, the relay, Turnstile, the model provider) is answered here
@@ -34,7 +36,10 @@ interface Seen {
   answerBodies: string[];
 }
 
-async function mockUpstreams(page: Page, reject?: 'first' | 'always' | 'key'): Promise<Seen> {
+async function mockUpstreams(
+  page: Page,
+  reject?: 'first' | 'always' | 'key' | 'limits' | 'cache',
+): Promise<Seen> {
   const seen: Seen = {
     mints: 0,
     relayTargets: [],
@@ -91,6 +96,13 @@ async function mockUpstreams(page: Page, reject?: 'first' | 'always' | 'key'): P
     seen.relayTargets.push(target);
     seen.relaySessions.push(headers['x-relay-session'] ?? '');
     const host = new URL(target).hostname;
+    if (reject === 'limits' && host === 'content.guardianapis.com')
+      return json(route, { error: 'not_configured' }, 503);
+    if (reject === 'limits' && host === 'api.semanticscholar.org')
+      return json(route, { error: 'rate_limited' }, 429);
+    if (reject === 'cache' && host === 'www.courtlistener.com') return json(route, { results: [] });
+    if (reject === 'cache' && host === 'api.core.ac.uk')
+      return json(route, { results: [{ id: 7, title: 'Keyed work' }] });
     if (host === 'export.arxiv.org' || host === 'content.guardianapis.com') {
       if (reject === 'key') return json(route, { error: 'bad_key' }, 401);
       if (reject === 'always' || (reject === 'first' && headers['x-relay-session'] === 'v1.e2e')) {
@@ -295,3 +307,109 @@ test('a reload without the opt-in forgets the key; with it the tab keeps it', as
   await expect(page.getByLabel('Anthropic API key')).toHaveValue('');
   expect(await violations(page)).toEqual([]);
 });
+
+test('browser search matches direct results and reads only the latest tool abstracts', async ({
+  page,
+}) => {
+  const seen = await mockUpstreams(page);
+  await fakeModelContext(page);
+  await trialToken(page, true);
+  await page.route('**/mcp/webmcp', (route) =>
+    json(route, {
+      enabled: true,
+      tools: [{ name: 'get_install', description: 'Install', inputSchema: { type: 'object' } }],
+    }),
+  );
+  const calls: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === '/mcp' || request.headers()['authorization']) calls.push(url.pathname);
+  });
+  await page.goto(PAGE);
+  await expect
+    .poll(async () => (await registered(page)).map((t) => t.name))
+    .toEqual(['search_library', 'read_source']);
+  await page.getByText('Optional keys').click();
+  await page.getByLabel('CORE API key', { exact: false }).fill('core-e2e-key');
+  await page.locator('summary').filter({ hasText: 'Sources' }).click();
+  await page.getByRole('button', { name: 'Use only direct sources' }).click();
+  await page.getByLabel('Question or keywords').fill('open access');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const link = page.getByRole('link', { name: 'Direct result from OpenAlex' });
+  await expect(link).toBeVisible();
+  const output = await page.evaluate(async () => {
+    const tools = (window as unknown as PageWindow).__webmcp;
+    const execute = (name: string, args: unknown) => {
+      const entry = tools.find((row) => row.tool.name === name);
+      if (!entry) throw new Error('Missing tool ' + name);
+      return entry.tool.execute(args);
+    };
+    const search = () => execute('search_library', { query: 'open access' });
+    const first = (await search()) as { results: { reference: string }[] };
+    const reference = first.results[0]?.reference;
+    const read = await execute('read_source', { reference });
+    await search();
+    return {
+      first,
+      read,
+      expired: await execute('read_source', { reference }),
+      invalid: await execute('read_source', { reference: 'https://example.org' }),
+      unexpected: await execute('search_library', { query: 'x', key: 'x' }),
+    };
+  });
+  expect(output.first.results).toEqual([
+    expect.objectContaining({
+      title: await link.innerText(),
+      url: await link.getAttribute('href'),
+    }),
+  ]);
+  expect(output.read).toMatchObject({ source: 'openalex', snippet: 'Fetched directly' });
+  for (const result of [output.expired, output.invalid, output.unexpected])
+    expect(result).toMatchObject({ isError: true });
+  expect(seen.mints).toBe(0);
+  expect(calls).toEqual([]);
+  expect(await violations(page)).toEqual([]);
+});
+
+test('a key change cannot restore a keyed result or skip a newly available source', async ({
+  page,
+}) => {
+  await mockUpstreams(page, 'cache');
+  await page.goto(PAGE);
+  await page.getByText('Optional keys').click();
+  const key = page.getByLabel('CORE API key', { exact: false });
+  await page.getByLabel('Question or keywords').fill('public works');
+  const search = page.getByRole('button', { name: 'Search', exact: true });
+  for (const value of ['', 'core-e2e-key', '']) {
+    await key.fill(value);
+    await search.click();
+    await expect(search).toBeEnabled();
+    await expect(page.locator('[data-source="core"]')).toContainText(
+      value ? '1 result' : 'Needs your CORE',
+    );
+    await expect(page.getByText('Keyed work')).toHaveCount(value ? 1 : 0);
+  }
+});
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`distinguish unavailable, throttled and exhausted sources in ${theme} mode`, async ({
+    page,
+  }) => {
+    await mockUpstreams(page, 'limits');
+    await page.goto(PAGE);
+    await page.locator('html').evaluate((el, value) => {
+      el.setAttribute('data-theme', value);
+    }, theme);
+    await page.getByLabel('Question or keywords').fill('public works');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.locator('[data-source="guardian"]')).toContainText('Not configured');
+    await expect(page.locator('[data-source="courtlistener"]')).toContainText(
+      'resets in about 2 h',
+    );
+    await expect(page.locator('[data-source="semanticscholar"]')).toContainText(
+      'Too many requests',
+    );
+    await expect(page.getByRole('link', { name: 'Direct result from OpenAlex' })).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  });
+}

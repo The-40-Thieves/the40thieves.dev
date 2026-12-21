@@ -15,5 +15,6 @@ export interface LogEntry {
 
 /** The only console call in the relay. */
 export function writeLog(entry: LogEntry): void {
-  console.log(JSON.stringify({ at: new Date().toISOString(), ...entry }));
+  const event = entry.status >= 400 && entry.status < 500 ? 'relay_4xx' : undefined;
+  console.log(JSON.stringify({ at: new Date().toISOString(), ...entry, event }));
 }

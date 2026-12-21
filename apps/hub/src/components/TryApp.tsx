@@ -13,6 +13,7 @@ import {
   type Provider,
 } from '../lib/try/answer.ts';
 import { opfsFiles, ResultCache } from '../lib/try/cache.ts';
+import { searchDirect } from '../lib/try/direct.ts';
 import { KeyStore } from '../lib/try/keys.ts';
 import {
   failureText,
@@ -24,6 +25,7 @@ import {
   type RelaySession,
 } from '../lib/try/relay.ts';
 import {
+  DIRECT_SOURCES,
   ROUTE_LABELS,
   TRY_SOURCES,
   type TryResult,
@@ -241,6 +243,7 @@ export default function TryApp() {
     relay: string | null,
     renew?: () => Promise<string>,
   ): Promise<TryResult[]> {
+    if (source.route === 'browser-direct') return searchDirect(source, q, tier.perSource, fetch);
     const key = source.key === undefined ? undefined : store?.get(source.key.id);
     const { url, init } = routeRequest(source, source.request(q, tier.perSource, key), relay);
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) });
@@ -255,7 +258,6 @@ export default function TryApp() {
       }
       if (
         renew &&
-        source.route !== 'browser-direct' &&
         response.status === 401 &&
         (code === 'session_invalid' || code === 'session_required')
       ) {
@@ -276,27 +278,6 @@ export default function TryApp() {
     setAnswerState('idle');
     setSearched(q);
     const chosen = TRY_SOURCES.filter((source) => selected.has(source.name));
-    const names = chosen.map((source) => source.name);
-
-    const hit = await cache?.get(q, names, tier.perSource);
-    if (hit !== undefined && hit !== null) {
-      setResults(hit.results);
-      setStatuses(
-        Object.fromEntries(
-          chosen.map((source) => [
-            source.name,
-            {
-              state: 'ok',
-              count: hit.results.filter((r) => r.source === source.name).length,
-              cached: true,
-            },
-          ]),
-        ),
-      );
-      setBusy(false);
-      return;
-    }
-
     const next: Record<string, Status> = {};
     const runnable: TrySource[] = [];
     for (const source of chosen) {
@@ -307,6 +288,25 @@ export default function TryApp() {
         runnable.push(source);
       }
     }
+    const names = runnable.map((source) => source.name);
+
+    // A cache key has no credential identity. Never restore or persist keyed results.
+    const publicCache = runnable.some((source) => source.key) ? null : cache;
+    const hit = await publicCache?.get(q, names, tier.perSource).catch(() => null);
+    if (hit !== undefined && hit !== null) {
+      setResults(hit.results);
+      for (const source of runnable) {
+        next[source.name] = {
+          state: 'ok',
+          count: hit.results.filter((r) => r.source === source.name).length,
+          cached: true,
+        };
+      }
+      setStatuses(next);
+      setBusy(false);
+      return;
+    }
+
     setStatuses({ ...next });
     setResults([]);
 
@@ -367,7 +367,7 @@ export default function TryApp() {
       const ordered = TRY_SOURCES.flatMap((source) =>
         found.filter((r) => r.source === source.name),
       );
-      void cache?.put(q, names, tier.perSource, ordered).catch(() => undefined);
+      void publicCache?.put(q, names, tier.perSource, ordered).catch(() => undefined);
     }
     setBusy(false);
   }
@@ -475,6 +475,20 @@ export default function TryApp() {
               </span>
             </summary>
 
+            <button
+              type="button"
+              className="mt-3 text-sm underline underline-offset-4"
+              disabled={busy}
+              onClick={() => {
+                setSelected(new Set(DIRECT_SOURCES.map((source) => source.name)));
+              }}
+            >
+              Use only direct sources
+            </button>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Browser assistants can search these public sources and read the abstracts they find.
+              They cannot use your keys.
+            </p>
             {SOURCE_GROUPS.map((group) => (
               <fieldset key={group.route} className="text-sm pt-3">
                 <legend className="font-semibold text-accent">

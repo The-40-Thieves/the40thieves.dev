@@ -11,7 +11,11 @@ export const WEBMCP_HUB_TOOLS: readonly string[] = ['search_projects', 'get_inst
 /** Added on the pages `read_doc` can read: project pages and the changelog. */
 export const WEBMCP_DOC_TOOLS: readonly string[] = ['read_doc', 'search_docs'];
 
-/** Every tool a page may register, in registration order. A subset of the manifest's tools. */
+/** Only this page can offer the local, credential-free library tools. */
+export const LIBRARY_PATH = '/alexandria/try/';
+export const LIBRARY_TOOLS: readonly string[] = ['search_library', 'read_source'];
+
+/** Worker-backed tools only. Library queries must never be forwarded to /mcp. */
 export const WEBMCP_TOOL_NAMES: readonly string[] = [...WEBMCP_HUB_TOOLS, ...WEBMCP_DOC_TOOLS];
 
 /** `<meta name>` carrying a page's tool names, space separated. */
@@ -27,6 +31,7 @@ const TOP_LEVEL_PAGE = /^\/[a-z0-9-]+\/$/;
  * anything that is not a hub page (the docs sites are other Workers) offer none.
  */
 export function webmcpToolsFor(page: string): readonly string[] {
+  if (page === LIBRARY_PATH) return LIBRARY_TOOLS;
   if (page === '/') return WEBMCP_HUB_TOOLS;
   if (page === '/404/' || !TOP_LEVEL_PAGE.test(page)) return [];
   return WEBMCP_TOOL_NAMES;

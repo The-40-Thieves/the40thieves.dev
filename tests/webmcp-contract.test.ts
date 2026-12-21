@@ -143,3 +143,13 @@ test('a served page tool outside the manifest or the subset is a violation', () 
     },
   ]);
 });
+
+test('Alexandria library tools are exclusive to the browser playground', () => {
+  const library = ['search_library', 'read_source'];
+  expect(webmcpToolsFor('/alexandria/try/')).toEqual(library);
+  expect(
+    checkSurfaces(manifest, { ...inputs, webmcp: new Map([['/alexandria/try/', library]]) }),
+  ).toEqual([]);
+  expect(checkSurfaces(manifest, { ...inputs, webmcp: new Map([['/', library]]) })).toHaveLength(2);
+  expect(checkSurfaces(manifest, { ...inputs, webmcpServed: library })).not.toEqual([]);
+});

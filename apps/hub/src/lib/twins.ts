@@ -505,6 +505,10 @@ export function tryTwin(build: BuildInfo): string {
     '',
     ...Object.entries(ROUTE_LABELS).map(([route, note]) => `- ${route}: ${note}`),
     '',
+    '## Browser tools',
+    '',
+    'On supported browsers, `search_library` sends a public query directly to OpenAlex, Crossref and Europe PMC. Select “Use only direct sources” to search the same set in the form. Pass a returned reference to `read_source` to read the abstract. Only the most recent successful tool search is available. Neither tool can access visitor keys, cached searches, relay quotas or models.',
+    '',
     '## Keys',
     '',
     "- Keys live in the page's memory; a reload forgets them.",
@@ -517,7 +521,7 @@ export function tryTwin(build: BuildInfo): string {
     '',
     ...Object.values(TIERS).map(
       (tier) =>
-        `- ${tier.name}: ${String(tier.perSource)} results per source, ${tier.cacheEntries === 0 ? 'no result cache' : `the last ${String(tier.cacheEntries)} searches cached on the device (origin private file system, one day)`}.`,
+        `- ${tier.name}: ${String(tier.perSource)} results per source, ${tier.cacheEntries === 0 ? 'no result cache' : `the last ${String(tier.cacheEntries)} searches without visitor keys cached on the device (origin private file system, one day)`}.`,
     ),
     '',
     '## Content policy',
@@ -644,7 +648,7 @@ export function agentsMd(manifest: Manifest): string {
     `- ${site}/.well-known/ai-catalog.json: AI Catalog for the domain; its one entry is the MCP Server Card below.`,
     `- ${manifest.mcp.endpoint}/server-card: MCP Server Card (SEP-2127) for the endpoint below: name, version, the Streamable HTTP URL and the protocol versions \`server/discover\` reports. Readable from any origin, cached for an hour, revalidated by ETag.`,
     `- ${manifest.mcp.endpoint}: the hub's own MCP endpoint (Streamable HTTP, read-only, no sign-in, 100 requests a minute per IP, 20 kB pages with a cursor). It serves protocol 2026-07-28 and still answers the 2025-11-25 handshake. Tools: ${manifest.mcp.tools.map((tool) => `\`${tool.name}\``).join(', ')}.`,
-    `- ${site}${WEBMCP_PATH}: the WebMCP page tools (${WEBMCP_TOOL_NAMES.map((name) => `\`${name}\``).join(', ')}) as \`{ enabled, tools }\`, each the endpoint's tool of the same name with its description and input schema. A page that carries an Origin Trial token registers its share through \`document.modelContext\` in a browser that has the API: \`search_projects\` and \`get_install\` on every page except the 404, \`read_doc\` and \`search_docs\` on project pages, the directory and the changelog. A page tool call is one same-origin POST to the endpoint and answers the tool's structured result, or \`{ isError: true, message }\` when the call failed; \`enabled: false\` means the page tools are switched off and the endpoint is unaffected.`,
+    `- ${site}${WEBMCP_PATH}: the WebMCP page tools (${WEBMCP_TOOL_NAMES.map((name) => `\`${name}\``).join(', ')}) as \`{ enabled, tools }\`, each the endpoint's tool of the same name with its description and input schema. A page that carries an Origin Trial token registers its share through \`document.modelContext\` in a browser that has the API: \`search_projects\` and \`get_install\` on every page except the 404, \`read_doc\` and \`search_docs\` on project pages, the directory and the changelog. The Alexandria playground instead offers browser-only \`search_library\` and \`read_source\` (see /alexandria/try.md). A Worker tool call is one same-origin POST to the endpoint and answers the tool's structured result, or \`{ isError: true, message }\` when the call failed; \`enabled: false\` means the page tools are switched off and the endpoint is unaffected.`,
     '',
     '## Projects',
     '',
