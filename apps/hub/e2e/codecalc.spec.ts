@@ -52,6 +52,58 @@ test('a modified shell file is replaced before offline use', async ({ page }) =>
   ).toBe(app + 'lab.js');
 });
 
+test('the private runner keeps consecutive replies separate and reports invalid input', async ({
+  page,
+}) => {
+  test.setTimeout(135_000);
+  await page.goto(app);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const replies = await page.evaluate(async () => {
+    const worker = new Worker('./runner.js');
+    const { port1, port2 } = new MessageChannel();
+    const sources = [
+      'import asyncio\nprint(10)\nawait asyncio.sleep(0.1)\nprint(20)',
+      'print(30)',
+      null,
+      'a'.repeat(16385),
+      'print(40)',
+    ];
+    try {
+      return await new Promise<{ type: string; text: string }[]>((resolve, reject) => {
+        const messages: { type: string; text: string }[] = [];
+        worker.onerror = () => {
+          reject(new Error('Worker failed'));
+        };
+        port1.onmessage = (event: MessageEvent<{ type: string; text: string }>) => {
+          if (!event.isTrusted || event.origin !== '' || event.target !== port1) return;
+          if (event.data.type === 'failed') {
+            reject(new Error(event.data.text));
+            return;
+          }
+          if (event.data.type === 'ready') {
+            for (const source of sources) port1.postMessage(source);
+          } else {
+            messages.push(event.data);
+            if (messages.length === sources.length) resolve(messages);
+          }
+        };
+        worker.postMessage('python', [port2]);
+      });
+    } finally {
+      port1.close();
+      worker.terminate();
+    }
+  });
+  const invalid = { type: 'error', text: 'Send text with at most 16,384 characters.' };
+  expect(replies).toEqual([
+    { type: 'result', text: '10\n20' },
+    { type: 'result', text: '30' },
+    invalid,
+    invalid,
+    { type: 'result', text: '40' },
+  ]);
+});
+
 test('real runtimes survive an offline reload and can be cleared', async ({ page, context }) => {
   test.setTimeout(210_000);
   const policies = new Map<string, string>();

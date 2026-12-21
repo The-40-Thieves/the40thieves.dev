@@ -85,7 +85,10 @@ worker.onmessage = async (/** @type {MessageEvent} */ event) => {
   worker.onmessage = null;
   try {
     const execute = await load(event.data);
-    port.onmessage = async (message) => {
+    // Each interpreter owns one stdout callback. Serialize the entire run,
+    // including validation and delivery, even if a client sends a burst.
+    let next = Promise.resolve();
+    port.onmessage = (message) => {
       if (
         !message.isTrusted ||
         message.origin !== '' ||
@@ -94,15 +97,24 @@ worker.onmessage = async (/** @type {MessageEvent} */ event) => {
         message.ports.length
       )
         return;
-      const data = message.data;
-      if (typeof data !== 'string' || data.length > 16384) return;
-      output = '';
-      try {
-        await execute(data);
-        port.postMessage({ type: 'result', text: output.trimEnd() || 'Finished with no output.' });
-      } catch (err) {
-        port.postMessage({ type: 'error', text: (output + String(err)).slice(-16000) });
-      }
+      const source =
+        typeof message.data === 'string' && message.data.length <= 16384 ? message.data : null;
+      next = next.then(async () => {
+        if (source === null) {
+          port.postMessage({ type: 'error', text: 'Send text with at most 16,384 characters.' });
+          return;
+        }
+        output = '';
+        try {
+          await execute(source);
+          port.postMessage({
+            type: 'result',
+            text: output.trimEnd() || 'Finished with no output.',
+          });
+        } catch (err) {
+          port.postMessage({ type: 'error', text: (output + String(err)).slice(-16000) });
+        }
+      });
     };
     port.postMessage({ type: 'ready' });
   } catch (err) {
