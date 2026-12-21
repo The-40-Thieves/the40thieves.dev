@@ -460,6 +460,26 @@ test('mobile keeps a question typed before the search app loads', async ({ page 
   expect(seen.cspReports).toBe(0);
 });
 
+test('a direct source outage keeps other results visible and retries without the relay', async ({
+  page,
+}) => {
+  const seen = await mockUpstreams(page);
+  await page.route('https://www.ebi.ac.uk/**', (route) => json(route, {}, 503), { times: 1 });
+  await page.goto(PAGE);
+  await page.locator('summary').filter({ hasText: 'Sources' }).click();
+  await page.getByRole('button', { name: 'Use only direct sources' }).click();
+  await page.getByLabel('Question or keywords').fill('public sources');
+  const search = page.getByRole('button', { name: 'Search', exact: true });
+  const status = page.locator('[data-source="europmc"]');
+  await search.click();
+  await expect(status).toContainText('temporarily unavailable (503)');
+  await expect(status).not.toContainText('relay');
+  await expect(page.getByRole('link', { name: 'Direct result from OpenAlex' })).toBeVisible();
+  await search.click();
+  await expect(status).toContainText('0 results');
+  expect(seen.mints).toBe(0);
+});
+
 test('a challenge script that fails to initialize can load on the next search', async ({
   page,
 }) => {

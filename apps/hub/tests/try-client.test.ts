@@ -115,6 +115,8 @@ test('failures read as something a visitor can act on', () => {
   expect(failureText(429, null, 'rate_limited')).toMatch(/this minute/);
   // The kill switch (P4-S5) is not "not configured".
   expect(failureText(503, '300', 'paused')).toMatch(/paused/);
+  expect(failureText(503, null)).toMatch(/temporarily unavailable/);
+  expect(failureText(503, '30', 'unavailable')).not.toMatch(/relay/);
   expect(failureText(503, null, 'not_configured')).toMatch(/Not configured/);
   // An upstream 429 passed through the relay is the source's limit, not the daily allowance.
   expect(failureText(429, '60', null)).toMatch(/limiting requests.*about a minute/);
