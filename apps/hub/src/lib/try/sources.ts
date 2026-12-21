@@ -434,6 +434,11 @@ export const TRY_SOURCES: readonly TrySource[] = [
   courtlistener,
 ];
 
+/** The public subset shared by the direct-only control and browser assistants. */
+export const DIRECT_SOURCES = TRY_SOURCES.filter(
+  (source) => source.route === 'browser-direct' && !source.key,
+);
+
 export const ROUTE_LABELS: Readonly<Record<TryRoute, string>> = {
   'browser-direct': 'Your browser calls these directly.',
   'visitor-key-relay':

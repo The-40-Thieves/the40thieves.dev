@@ -15,6 +15,7 @@ if (modelContext !== null) {
     .then(({ registerPageTools }) =>
       registerPageTools({
         modelContext,
+        pathname: location.pathname,
         names,
         // Unbound `fetch` throws "Illegal invocation" when called as a property of another object.
         fetch: (input, init) => fetch(input, init),

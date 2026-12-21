@@ -14,7 +14,7 @@ What it refuses: any other origin or no origin, any host off the allowlist (incl
 on another port, with userinfo, over `http` or as an IP literal), any host whose DNS answer contains
 a private, reserved or special-use address, any upstream redirect, any request without a valid
 session, and anything over the rate limits or size caps below. The browser app and the Turnstile
-widget (P4-S4) and the kill switch (P4-S5) are not here.
+widget live in the playground. Both Workers use the same pause flag.
 
 It also runs the quota relay (P4-S3, `/v1/quota/<source>`): for the three keyed sources in the
 `quota-relay` entries of `data/sources.json` (courtlistener, guardian, ucdp), it calls the source
@@ -238,6 +238,31 @@ What the first deploy needs, both in place since 2026-11-10:
 2. `RELAY_SESSION_SECRET` (32 random bytes, hex), generated straight into the same environment,
    never displayed. Changing it ends every live session at once.
 
+## Abuse response
+
+1. In [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/),
+   filter to the deployed `relay` Worker and structured event `relay_4xx`. Compare a 15-minute
+   count with the same period on recent days. Inspect the distribution of route, status and outcome.
+   Use the existing structured lines only. Keep invocation logs off. Never copy raw requests,
+   IP addresses, keys, target URLs or session tokens into an incident record.
+2. For a [threshold monitor](https://developers.cloudflare.com/workers/observability/logs/workers-logs/#alert-on-application-events),
+   preview COUNT of those events over 15 minutes. Start with a proposed threshold of 30 or more,
+   evaluated every five minutes if supported. Tune against observed traffic before activation.
+   Confirm the account dataset, event field and approved destination before enabling delivery.
+   Exercise delivery with an approved test event. Record the monitor ID and delivery time privately.
+   Deploying the marker alone does not enable notifications.
+3. Separate upstream limits (`complete` with 429) and daily allowance exhaustion
+   (`quota_reached`) from local throttling (`rate_limited`), challenge failures and invalid
+   sessions. Check for recent deployments and provider incidents. A spike alone does not justify
+   an automatic pause. Check quota reservations and the [cost dashboard](../../docs/relay-cost-model.md).
+4. If abuse threatens availability or budget, the authorized operator can pause below. Record UTC
+   time before the write. Poll health and the playground from two locations, recording time to
+   both a paused health flag and a static 503 without scripts. Check Retry-After. If either is
+   missing after 60 seconds, escalate and inspect binding and flag-read errors. Keep monitoring.
+5. After mitigation, resume below and time the return to unpaused health and a working 200 page.
+   Check a public search, monitor the next two windows and record aggregate counts, impact,
+   mitigation and any follow-up. Never use production for a practice pause without approval.
+
 ## Kill switch
 
 One key in the `FLAGS` KV namespace pauses the relay and the `/alexandria/try/` page together
@@ -269,8 +294,9 @@ While paused:
   `Retry-After: 300`. The page has no script, so the app does not load. Its web manifest, its icon
   and its Markdown twin are still served.
 
-Each Worker reads the key with a 30 second cache, the shortest Workers KV allows, so a write
-takes effect everywhere within about 30 seconds. The values `0`, `false`, `off` and `no` count as
+Each Worker requests a 30-second read cache.
+[KV propagation](https://developers.cloudflare.com/kv/concepts/how-kv-works/#consistency)
+can take 60 seconds or longer in other locations. The values `0`, `false`, `off` and `no` count as
 not paused, so a mistaken "turn it off" write does not pause the site; deleting the key is the
 resume. If a read fails, a Worker keeps the last value it saw (not paused before its first
 successful read) and reports the failure: a KV outage neither pauses nor resumes the site.

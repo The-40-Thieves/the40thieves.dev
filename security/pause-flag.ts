@@ -5,8 +5,8 @@
  *
  * Pause: write a value to `relay-paused` that is not empty and not an "off" word (`0`, `false`,
  * `off`, `no`). Resume: delete the key.
- * A read is cached for 30 seconds where it is made (the KV minimum), so a write takes effect
- * everywhere within about that long.
+ * The read cache TTL is local. KV does not guarantee a global propagation deadline.
+ * Check the page and the relay separately after each change.
  */
 export const PAUSE_KEY = 'relay-paused';
 

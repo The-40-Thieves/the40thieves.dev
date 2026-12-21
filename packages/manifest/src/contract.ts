@@ -1,7 +1,7 @@
 import type { Manifest } from '@the40thieves/schemas';
 
 import { twinPath } from './build.ts';
-import { WEBMCP_TOOL_NAMES, webmcpToolsFor } from './webmcp.ts';
+import { LIBRARY_TOOLS, WEBMCP_TOOL_NAMES, webmcpToolsFor } from './webmcp.ts';
 
 /** One place a surface fell outside the manifest. */
 export interface Violation {
@@ -330,7 +330,7 @@ const webmcpSurface: Surface = {
     for (const [page, names] of inputs.webmcp ?? []) {
       const offered = new Set(webmcpToolsFor(page));
       for (const name of names) {
-        if (!allowed.has(name)) {
+        if (!allowed.has(name) && !LIBRARY_TOOLS.includes(name)) {
           violations.push({
             surface: 'webmcp',
             where: page,

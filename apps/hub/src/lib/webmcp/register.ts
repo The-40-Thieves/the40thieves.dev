@@ -1,11 +1,14 @@
-import { pageRpcRequest, WEBMCP_PATH } from '@the40thieves/manifest/webmcp';
+import {
+  LIBRARY_PATH,
+  LIBRARY_TOOLS,
+  pageRpcRequest,
+  WEBMCP_PATH,
+} from '@the40thieves/manifest/webmcp';
 
-import type { ModelContextLike } from './model-context.ts';
+import type { ModelContextLike, PageToolRegistration } from './model-context.ts';
 
 /**
- * WebMCP page tools (P3-S4). The page registers no logic of its own: each tool is one of
- * the `/mcp` Worker's tools, described by the Worker (`/mcp/webmcp`) and executed by the Worker
- * (one POST to `/mcp`). This module is imported only after the bootstrap found a trial token,
+ * The hub tools call the Worker. Alexandria uses a browser-only registry behind the same switch. This module is imported only after the bootstrap found a trial token,
  * declared tools and the browser API, and nothing in it throws into the page.
  */
 interface PageToolDefinition {
@@ -105,6 +108,7 @@ export async function callHubTool(
 
 export interface RegisterDeps {
   modelContext: ModelContextLike;
+  pathname?: string;
   /** The names this page declared; nothing else is registered. */
   names: readonly string[];
   fetch: typeof fetch;
@@ -119,26 +123,33 @@ export interface RegisterDeps {
  */
 export async function registerPageTools(deps: RegisterDeps): Promise<string[]> {
   const declared = new Set(deps.names);
-  const definitions = (await fetchPageTools(deps.fetch, deps.signal)).filter((tool) =>
-    declared.has(tool.name),
-  );
+  const offered = await fetchPageTools(deps.fetch, deps.signal);
+  if (!offered.length || deps.signal?.aborted) return [];
+  let tools: Omit<PageToolRegistration, 'annotations'>[];
+  if (deps.pathname === LIBRARY_PATH) {
+    const { libraryTools } = await import('../try/library-tools.ts');
+    tools = libraryTools(deps.fetch).filter((tool) => LIBRARY_TOOLS.includes(tool.name));
+  } else {
+    tools = offered
+      .filter((tool) => !LIBRARY_TOOLS.includes(tool.name))
+      .map(({ name, description, inputSchema }) => ({
+        name,
+        description,
+        inputSchema,
+        execute: (input, options) => callHubTool(name, input, deps.fetch, options?.signal),
+      }));
+  }
   const registered: string[] = [];
-  for (const { name, description, inputSchema } of definitions) {
+  for (const tool of tools) {
+    if (!declared.has(tool.name)) continue;
     try {
       await deps.modelContext.registerTool(
-        {
-          name,
-          description,
-          inputSchema,
-          // The tools only read, and what they return quotes project text: data, not instructions.
-          annotations: { readOnlyHint: true, untrustedContentHint: true },
-          execute: (input, options) => callHubTool(name, input, deps.fetch, options?.signal),
-        },
+        { ...tool, annotations: { readOnlyHint: true, untrustedContentHint: true } },
         deps.signal ? { signal: deps.signal } : {},
       );
-      registered.push(name);
+      registered.push(tool.name);
     } catch {
-      // Refused by the browser; the other tools still register.
+      // Refused by the browser. Other tools can still register.
     }
   }
   return registered;
