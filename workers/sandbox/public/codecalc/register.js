@@ -2,6 +2,7 @@ import { HUB, fromHub, validMessage, reportRejection } from '../contract/v1.js';
 
 const root = document.documentElement;
 if (parent !== window) {
+  root.dataset.embedded = '';
   window.addEventListener('message', (event) => {
     if (event.origin !== HUB || !validMessage(event, parent, fromHub)) {
       reportRejection();
@@ -55,4 +56,3 @@ decimal.addEventListener('input', render);
 document.querySelector('#reset')?.addEventListener('click', () => set(40));
 document.querySelector('#invert')?.addEventListener('click', () => set(value ^ 65535));
 render();
-if (parent !== window) parent.postMessage('v1:ready', HUB);

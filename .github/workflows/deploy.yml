@@ -61,7 +61,7 @@ jobs:
           packageManager: pnpm
           command: deploy
       - name: Verify the sandbox before linking it from the hub
-        run: pnpm audit:headers --url https://sandbox.the40thieves.dev --paths /codecalc/,/codecalc/register.js,/codecalc/register.css,/contract/v1.js,/contract/v1.schema.json,/nope=404 --class sandbox --retries 18 --retry-delay 10000
+        run: pnpm audit:headers --url https://sandbox.the40thieves.dev --paths /codecalc/,/codecalc/register.js,/codecalc/register.css,/codecalc/lab.js,/codecalc/lab.css,/codecalc/runner.js,/codecalc/sw.js,/codecalc/manifest.webmanifest,/codecalc/icon.svg,/contract/v1.js,/contract/v1.schema.json,/nope=404 --class sandbox --retries 18 --retry-delay 10000
 
   deploy:
     name: deploy

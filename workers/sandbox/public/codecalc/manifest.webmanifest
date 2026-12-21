@@ -1,0 +1,11 @@
+{
+  "name": "CodeCalc playground",
+  "short_name": "CodeCalc",
+  "id": "/codecalc/",
+  "start_url": "/codecalc/",
+  "scope": "/codecalc/",
+  "display": "standalone",
+  "background_color": "#10141b",
+  "theme_color": "#10141b",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

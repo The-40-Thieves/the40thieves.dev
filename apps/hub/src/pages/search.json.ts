@@ -44,7 +44,7 @@ export async function GET() {
         ...(p.slug === 'alexandria-mcp'
           ? [{ label: 'Run a search', href: '/alexandria/try/' }]
           : []),
-        ...(p.slug === 'codecalc' ? [{ label: 'Explore binary', href: '/codecalc/try/' }] : []),
+        ...(p.slug === 'codecalc' ? [{ label: 'Run code', href: '/codecalc/try/' }] : []),
         ...(['agent-graph', 'audio-forge'].includes(p.slug)
           ? [{ label: 'Try the demo', href: '/' + p.slug + '/#demo' }]
           : []),
@@ -70,6 +70,12 @@ export async function GET() {
       tasks: ['Search papers', 'Try', 'Research', 'Find a paper'],
     },
     { title: 'Alexandria source directory', href: '/alexandria/sources/', kind: 'Reference' },
+    {
+      title: 'CodeCalc playground',
+      href: '/codecalc/try/',
+      kind: 'Project',
+      tasks: ['Run Python', 'Run R', 'WebAssembly', 'WAT', '16-bit calculator', 'Share code'],
+    },
     { title: 'Design library', href: '/design/library/', kind: 'Reference' },
     { title: 'Changelog', href: '/changelog/', kind: 'Updates' },
     ...posts.map(({ data }) => ({

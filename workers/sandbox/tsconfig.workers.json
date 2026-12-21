@@ -1,0 +1,10 @@
+{
+  "extends": "@the40thieves/config/tsconfig.base.json",
+  "compilerOptions": {
+    "types": [],
+    "lib": ["ES2024", "WebWorker"],
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["public/codecalc/sw.js", "public/codecalc/runner.js"]
+}

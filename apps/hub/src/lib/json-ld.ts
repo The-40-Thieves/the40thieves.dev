@@ -125,7 +125,7 @@ export function codecalcLd(build: BuildInfo, description: string): Record<string
   return {
     '@context': CONTEXT,
     '@type': 'WebApplication',
-    name: 'CodeCalc bit playground',
+    name: 'CodeCalc playground',
     description,
     url: `${build.site}/codecalc/try/`,
     applicationCategory: 'EducationalApplication',

@@ -251,7 +251,10 @@ async function auditPass(
 ): Promise<Finding[]> {
   const findings: Finding[] = [];
   for (const { path, status } of specs) {
-    const rules = rulesFor(policy, cls, path);
+    const matches = rulesFor(policy, cls, path);
+    // The sandbox Worker applies scoped overrides with Headers.set.
+    const rules =
+      cls === 'sandbox' ? new Map(matches.map((rule) => [rule.name, rule])).values() : matches;
     const url = new URL(path, origin).toString();
     const response = await fetchWithRetry(fetchImpl, url, retry, budget);
     const forbidden =

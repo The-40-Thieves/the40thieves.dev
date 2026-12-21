@@ -228,7 +228,7 @@ export function projectTwin(
     `Repository: ${project.url}`,
     '',
   ];
-  if (project.slug === 'codecalc') lines.push(`Bit playground: ${page}try.md`, '');
+  if (project.slug === 'codecalc') lines.push(`Run Python, R or WebAssembly: ${page}try.md`, '');
   if (start) {
     lines.push('## ' + start.title, '', start.task, '');
     if (start.next)
@@ -486,7 +486,15 @@ export function notFoundTwin(build: BuildInfo): string {
 
 export function codecalcTwin(build: BuildInfo): string {
   return [
-    '# CodeCalc · 16-bit playground',
+    '# CodeCalc playground',
+    '',
+    'Run Python with Pyodide, R with webR or WebAssembly text with WABT. A WAT module must export a zero-argument function named `run`. The 16-bit register needs no download.',
+    '',
+    'The first run fetches the selected runtime from npm and verifies the package before caching it in browser storage. Run once online for offline access. Availability depends on browser storage. The standalone app is at https://sandbox.the40thieves.dev/codecalc/.',
+    '',
+    'Save stores one script per language on this device. Share creates a link containing the current source in the URL fragment. It excludes results and interpreter memory. Read shared scripts before pressing Run and keep secrets out of code.',
+    '',
+    '## 16-bit register',
     '',
     'Enter an integer from 0 to 65535 or toggle individual bits. Compare hexadecimal and signed decimal values. The high bit has weight −32768 in two’s complement. Inverting 40 produces 65495 (0xFFD7), which represents −41.',
     '',
