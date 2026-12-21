@@ -8,20 +8,18 @@ export const fromHub = ['v1:dark', 'v1:light'];
 /**
  * @param {MessageEvent<unknown>} event
  * @param {Window|null} peer
- * @param {typeof HUB | typeof SANDBOX} origin
+ * @param {readonly string[]} allowed
  */
-export function accepts(event, peer, origin) {
-  const allowed = origin === SANDBOX ? fromSandbox : fromHub;
-  if (
-    !peer ||
-    event.source !== peer ||
-    event.origin !== origin ||
-    event.ports.length !== 0 ||
-    typeof event.data !== 'string' ||
-    !allowed.includes(event.data)
-  ) {
-    console.warn('Ignored an unexpected playground message.');
-    return false;
-  }
-  return true;
+export function validMessage(event, peer, allowed) {
+  return (
+    peer !== null &&
+    event.source === peer &&
+    event.ports.length === 0 &&
+    typeof event.data === 'string' &&
+    allowed.includes(event.data)
+  );
+}
+
+export function reportRejection() {
+  console.warn('Ignored an unexpected playground message.');
 }

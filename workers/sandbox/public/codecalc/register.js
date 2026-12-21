@@ -1,9 +1,12 @@
-import { HUB, accepts } from '../contract/v1.js';
+import { HUB, fromHub, validMessage, reportRejection } from '../contract/v1.js';
 
 const root = document.documentElement;
 if (parent !== window) {
   window.addEventListener('message', (event) => {
-    if (!accepts(event, parent, HUB)) return;
+    if (event.origin !== HUB || !validMessage(event, parent, fromHub)) {
+      reportRejection();
+      return;
+    }
     root.dataset.theme = event.data === 'v1:light' ? 'light' : 'dark';
   });
 }

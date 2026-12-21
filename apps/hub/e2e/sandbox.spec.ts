@@ -51,6 +51,11 @@ for (const [width, theme] of [
     await expect(decimal).toHaveValue('32808');
     await expect(frame.locator('#signed')).toHaveText('-32728');
     await expect(frame.locator('#hex')).toHaveText('0x8028');
+    await decimal.clear();
+    await expect(frame.getByRole('alert')).toBeVisible();
+    await expect(frame.locator('#signed')).toHaveText('—');
+    await expect(frame.locator('#hex')).toHaveText('—');
+    await expect(frame.getByRole('button', { name: 'Bit 15, value 32768' })).toBeDisabled();
     await decimal.fill('65536');
     await expect(frame.getByRole('alert')).toBeVisible();
     await expect(frame.getByText('Invert bits')).toBeDisabled();

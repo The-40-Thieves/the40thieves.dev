@@ -60,15 +60,20 @@ const description =
 </Base>
 
 <script>
-  import { accepts, HUB, SANDBOX } from '../../../../../workers/sandbox/public/contract/v1.js';
+  import {
+    validMessage,
+    fromSandbox,
+    reportRejection,
+    HUB,
+    SANDBOX,
+  } from '../../../../../workers/sandbox/public/contract/v1.js';
   const frame = document
     .querySelector<HTMLTemplateElement>('.bench template')
     ?.content.querySelector('iframe');
   const status = document.querySelector<HTMLElement>('#loading');
   if (status) status.hidden = false;
   if (status && location.origin !== HUB) {
-    status.textContent =
-      'The embedded calculator runs on the40thieves.dev. Open it separately below.';
+    status.textContent = 'This preview can’t embed the calculator. Use the standalone link below.';
   } else if (frame && status) {
     const sync = () =>
       frame.contentWindow?.postMessage(
@@ -79,7 +84,10 @@ const description =
       status.textContent = 'The calculator could not start here. Open it separately below.';
     }, 10000);
     window.addEventListener('message', (event) => {
-      if (!accepts(event, frame.contentWindow, SANDBOX)) return;
+      if (event.origin !== SANDBOX || !validMessage(event, frame.contentWindow, fromSandbox)) {
+        reportRejection();
+        return;
+      }
       clearTimeout(timer);
       status.remove();
       frame.hidden = false;
