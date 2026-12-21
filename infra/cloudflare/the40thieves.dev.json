@@ -55,6 +55,13 @@
     },
     {
       "type": "AAAA",
+      "name": "sandbox.the40thieves.dev",
+      "content": "100::",
+      "proxied": true,
+      "ttl": 1
+    },
+    {
+      "type": "AAAA",
       "name": "the40thieves.dev",
       "content": "100::",
       "proxied": true,
