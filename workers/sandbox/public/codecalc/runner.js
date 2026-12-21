@@ -71,13 +71,31 @@ async function load(id) {
 
 // The UI transfers its own private port. Interpreter output cannot supply UI commands.
 worker.onmessage = async (/** @type {MessageEvent} */ event) => {
+  // Dedicated workers and their transferred ports receive no Window origin.
+  if (
+    !event.isTrusted ||
+    event.origin !== '' ||
+    event.source !== null ||
+    event.ports.length !== 1 ||
+    !['python', 'r', 'wasm'].includes(event.data)
+  )
+    return;
   const port = event.ports[0];
   if (!port) return;
   worker.onmessage = null;
   try {
     const execute = await load(event.data);
-    port.onmessage = async ({ data }) => {
-      if (typeof data !== 'string') return;
+    port.onmessage = async (message) => {
+      if (
+        !message.isTrusted ||
+        message.origin !== '' ||
+        message.source !== null ||
+        message.target !== port ||
+        message.ports.length
+      )
+        return;
+      const data = message.data;
+      if (typeof data !== 'string' || data.length > 16384) return;
       output = '';
       try {
         await execute(data);

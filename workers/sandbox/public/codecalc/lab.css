@@ -1,5 +1,6 @@
-#lab[hidden],
-[hidden],
+[hidden] {
+  display: none !important;
+}
 #notice:empty {
   display: none;
 }

@@ -189,16 +189,29 @@ async function run() {
     instance.onerror = () => {
       if (token === generation) fail('This runtime could not start. Reset and try again.');
     };
-    port.onmessage = ({ data }) => {
-      if (token !== generation) return;
+    port.onmessage = (event) => {
+      // Private MessagePorts have an empty origin and no Window source.
+      if (
+        token !== generation ||
+        event.target !== port ||
+        !event.isTrusted ||
+        event.origin !== '' ||
+        event.source !== null ||
+        event.ports.length
+      )
+        return;
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
       if (data.type === 'ready') {
         execute();
         return;
       }
+      if (typeof data.text !== 'string') return;
       if (data.type === 'failed') {
         fail(data.text);
         return;
       }
+      if (data.type !== 'error' && data.type !== 'result') return;
       running(false);
       status.textContent =
         data.type === 'error' ? 'Error' : Math.round(performance.now() - started) + ' ms';
@@ -267,20 +280,32 @@ el('clear').addEventListener('click', () => {
   }
   const channel = new MessageChannel();
   storage.textContent = 'Removing offline runtimes…';
-  channel.port1.onmessage = ({ data }) => {
+  channel.port1.onmessage = (event) => {
+    if (
+      event.target !== channel.port1 ||
+      !event.isTrusted ||
+      event.origin !== '' ||
+      event.source !== null ||
+      event.ports.length
+    )
+      return;
     storage.textContent =
-      data === true ? 'Offline runtimes removed.' : 'Could not clear offline storage.';
+      event.data === true ? 'Offline runtimes removed.' : 'Could not clear offline storage.';
     channel.port1.close();
   };
   controller.postMessage('remove-runtimes', [channel.port2]);
 });
 
 el('share').addEventListener('click', () => {
-  const hash = '#v1/' + mode + '/' + encodeURIComponent(source.value.toWellFormed());
   if (!source.value.trim()) {
     notice.textContent = 'Enter some code to share.';
     return;
   }
+  // Normalize lone surrogates even on browsers without String.toWellFormed.
+  const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(
+    new TextEncoder().encode(source.value),
+  );
+  const hash = '#v1/' + mode + '/' + encodeURIComponent(text);
   if (hash.length > 24000) {
     notice.textContent = 'This script is too long for a link.';
     return;

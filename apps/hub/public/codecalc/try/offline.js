@@ -1,4 +1,5 @@
-// Only the CodeCalc navigation falls back to its installed, same-site playground.
+// Only CodeCalc navigation redirects offline to the separate sandbox origin.
+// Its service worker owns the installed playground. /codecalc/ on this host is a project page.
 // Other pages, API calls, keys and even the hub HTML never enter a cache here.
 self.addEventListener('install', (event) => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));

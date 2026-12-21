@@ -3,6 +3,9 @@ import { expect, test } from '@playwright/test';
 const app = 'http://127.0.0.1:8968/codecalc/';
 
 test('saved scripts stay local and shared code needs an explicit run', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(String.prototype, 'toWellFormed', { value: undefined }),
+  );
   await page.goto(app);
   await page.locator('[data-mode="r"]').click();
   const source = page.locator('#source');
@@ -27,6 +30,26 @@ test('saved scripts stay local and shared code needs an explicit run', async ({ 
   await page.goto(app + '#v1/r/%FF');
   await expect(page.locator('#notice')).toContainText('Invalid session');
   await expect(source).toHaveValue(code);
+});
+
+test('a modified shell file is replaced before offline use', async ({ page }) => {
+  await page.goto(app);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const cacheName = await page.evaluate(async () => {
+    const name = (await caches.keys()).find((key) => key.startsWith('codecalc-shell-'));
+    if (!name) throw new Error('Missing installed shell');
+    const cache = await caches.open(name);
+    await cache.put('./lab.js', new Response('damaged'));
+    return name;
+  });
+  await page.reload();
+  await expect(page.locator('#engine')).toContainText('Pyodide');
+  expect(
+    await page.evaluate(async (name) => {
+      const response = await (await caches.open(name)).match('./lab.js');
+      return response?.url;
+    }, cacheName),
+  ).toBe(app + 'lab.js');
 });
 
 test('real runtimes survive an offline reload and can be cleared', async ({ page, context }) => {
