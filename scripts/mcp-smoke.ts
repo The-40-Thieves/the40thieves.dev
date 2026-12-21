@@ -105,6 +105,7 @@ export async function smoke(client: Client, log: Log = console.log): Promise<Smo
  * the Worker's sources; `tests/mcp-smoke.test.ts` holds the card type equal to the Worker's.
  */
 export const CATALOG_PATH = '/.well-known/ai-catalog.json';
+export const ARD_PATH = '/.well-known/ard.json';
 export const CATALOG_MEDIA_TYPE = 'application/ai-catalog+json';
 export const CARD_MEDIA_TYPE = 'application/mcp-server-card+json';
 
@@ -158,12 +159,15 @@ function isLocal(url: URL): boolean {
 }
 
 /** The one Server Card URL the site's AI Catalog lists; throws with the reason otherwise. */
-async function catalogCardUrl(origin: string, fetchImpl: typeof fetch): Promise<string> {
-  const response = await fetchImpl(`${origin}${CATALOG_PATH}`);
-  if (response.status !== 200)
-    throw new Error(`${CATALOG_PATH} answered ${String(response.status)}`);
+async function catalogCardUrl(
+  origin: string,
+  path: string,
+  fetchImpl: typeof fetch,
+): Promise<string> {
+  const response = await fetchImpl(`${origin}${path}`);
+  if (response.status !== 200) throw new Error(`${path} answered ${String(response.status)}`);
   const type = response.headers.get('content-type') ?? '';
-  if (!type.startsWith(CATALOG_MEDIA_TYPE)) {
+  if (type.split(';')[0]?.trim().toLowerCase() !== CATALOG_MEDIA_TYPE) {
     throw new Error(`content-type ${JSON.stringify(type)}, expected ${CATALOG_MEDIA_TYPE}`);
   }
   const catalog: unknown = await response.json();
@@ -175,6 +179,18 @@ async function catalogCardUrl(origin: string, fetchImpl: typeof fetch): Promise<
     throw new Error(
       `expected one ${CARD_MEDIA_TYPE} entry with a url, found ${String(cards.length)}`,
     );
+  }
+  const name = cards[0]?.['displayName'];
+  const queries: unknown = cards[0]?.['representativeQueries'];
+  if (
+    typeof name !== 'string' ||
+    !name.trim() ||
+    !Array.isArray(queries) ||
+    queries.length < 2 ||
+    queries.length > 5 ||
+    !queries.every((q: unknown) => typeof q === 'string' && q.trim().length > 0)
+  ) {
+    throw new Error(`${path} needs a display name and 2–5 representative queries`);
   }
   return url;
 }
@@ -205,9 +221,12 @@ export async function discoveryFailures(
     log('skip ai-catalog: a localhost endpoint has no hub in front of it');
   } else {
     try {
-      const listed = await catalogCardUrl(endpoint.origin, fetchImpl);
-      if (listed === listedCardUrl) log(`ok ai-catalog: ${listed}`);
-      else fail('ai-catalog', `lists ${listed}, the card is at ${listedCardUrl}`);
+      for (const path of [ARD_PATH, CATALOG_PATH]) {
+        const listed = await catalogCardUrl(endpoint.origin, path, fetchImpl);
+        if (listed !== listedCardUrl)
+          throw new Error(`${path} lists ${listed}, the card is at ${listedCardUrl}`);
+      }
+      log(`ok ai-catalog: ${listedCardUrl}`);
     } catch (error) {
       fail('ai-catalog', error instanceof Error ? error.message : String(error));
     }

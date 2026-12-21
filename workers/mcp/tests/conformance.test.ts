@@ -67,15 +67,19 @@ test('the server card agrees with server/discover on versions and the endpoint',
 
 test('the deploy discovery check passes: committed catalog, served card, server/discover', async () => {
   const discovered = await modern.discover();
-  const catalog = readFileSync(
-    resolve(import.meta.dirname, '../../../apps/hub/public/.well-known/ai-catalog.json'),
-    'utf8',
-  );
   // The hub serves the catalog as a static file; everything under /mcp is the Worker.
-  const both = ((url: string | URL, init?: RequestInit) =>
-    new URL(String(url)).pathname === '/.well-known/ai-catalog.json'
-      ? Promise.resolve(new Response(catalog, { headers: { 'content-type': CATALOG_MEDIA_TYPE } }))
-      : fetchImpl(url, init)) as typeof fetch;
+  const both = ((url: string | URL, init?: RequestInit) => {
+    const path = new URL(String(url)).pathname;
+    if (path !== '/.well-known/ai-catalog.json' && path !== '/.well-known/ard.json')
+      return fetchImpl(url, init);
+    const catalog = readFileSync(
+      resolve(import.meta.dirname, '../../../apps/hub/public' + path),
+      'utf8',
+    );
+    return Promise.resolve(
+      new Response(catalog, { headers: { 'content-type': CATALOG_MEDIA_TYPE } }),
+    );
+  }) as typeof fetch;
   const failures = await discoveryFailures(
     endpoint,
     {

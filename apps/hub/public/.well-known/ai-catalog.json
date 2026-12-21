@@ -3,8 +3,14 @@
   "entries": [
     {
       "identifier": "urn:air:the40thieves.dev:mcp:the40thieves-dev",
+      "displayName": "The 40 Thieves project and documentation search",
       "type": "application/mcp-server-card+json",
-      "url": "https://the40thieves.dev/mcp/server-card"
+      "url": "https://the40thieves.dev/mcp/server-card",
+      "representativeQueries": [
+        "Which open-source tools from The 40 Thieves work with VS Code?",
+        "How do I install Reliquary-TC?",
+        "Find the Agent Graph documentation for getting started."
+      ]
     }
   ]
 }

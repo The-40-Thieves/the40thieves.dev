@@ -27,6 +27,7 @@ export async function GET(): Promise<Response> {
     '',
     '## Projects',
     `Catalog: ${site}/projects.md (HTML: ${site}/projects/)`,
+    `Discover the project and documentation search tools at ${site}/.well-known/ard.json`,
     '',
     ...projects.map((entry) =>
       line(

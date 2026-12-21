@@ -47,6 +47,7 @@ test('every manifest tool has one sample call, and nothing else does', () => {
 const ENDPOINT = new URL('https://the40thieves.dev/mcp');
 const CARD_URL = 'https://the40thieves.dev/mcp/server-card';
 const CATALOG_URL = 'https://the40thieves.dev/.well-known/ai-catalog.json';
+const ARD_URL = 'https://the40thieves.dev/.well-known/ard.json';
 const expected: CardExpectation = {
   endpoint: ENDPOINT.href,
   supportedVersions: [...CARD_PROTOCOL_VERSIONS],
@@ -55,7 +56,15 @@ const expected: CardExpectation = {
 const card = buildServerCard('https://the40thieves.dev');
 const catalog = {
   specVersion: '1.0',
-  entries: [{ identifier: 'urn:air:x:mcp:y', type: CARD_MEDIA_TYPE, url: CARD_URL }],
+  entries: [
+    {
+      identifier: 'urn:air:x:mcp:y',
+      type: CARD_MEDIA_TYPE,
+      url: CARD_URL,
+      displayName: 'Project search',
+      representativeQueries: ['Search the docs', 'Find an install command'],
+    },
+  ],
 };
 
 interface Reply {
@@ -89,6 +98,7 @@ function fakeFetch(table: Record<string, Reply>) {
 }
 
 const good = (): Record<string, Reply> => ({
+  [ARD_URL]: { type: CATALOG_MEDIA_TYPE, body: catalog },
   [CATALOG_URL]: { type: CATALOG_MEDIA_TYPE, body: catalog },
   [CARD_URL]: { type: CARD_MEDIA_TYPE, body: card },
 });
@@ -129,15 +139,31 @@ test('cardFailures names what disagrees with the live server', () => {
 test('discoveryFailures follows the catalog to the card and revalidates it', async () => {
   const { fetchImpl, seen } = fakeFetch(good());
   expect(await discoveryFailures(ENDPOINT, expected, fetchImpl, quiet)).toEqual([]);
-  expect(seen.map((request) => request.url)).toEqual([CATALOG_URL, CARD_URL, CARD_URL]);
-  expect(seen[1]?.headers.get('accept')).toBe(CARD_MEDIA_TYPE);
-  expect(seen[2]?.headers.get('if-none-match')).toBe('"v1"');
+  expect(seen.map((request) => request.url)).toEqual([ARD_URL, CATALOG_URL, CARD_URL, CARD_URL]);
+  expect(seen[2]?.headers.get('accept')).toBe(CARD_MEDIA_TYPE);
+  expect(seen[3]?.headers.get('if-none-match')).toBe('"v1"');
 });
 
 test('discoveryFailures reports a catalog that is missing, mistyped or points elsewhere', async () => {
   const run = async (table: Record<string, Reply>) =>
     steps(await discoveryFailures(ENDPOINT, expected, fakeFetch(table).fetchImpl, quiet));
   expect(await run(without(CATALOG_URL))).toEqual(['ai-catalog']);
+  expect(await run(without(ARD_URL))).toEqual(['ai-catalog']);
+  for (const invalid of [
+    { displayName: ' ' },
+    { representativeQueries: [] },
+    { representativeQueries: ['valid', 42] },
+  ]) {
+    expect(
+      await run({
+        ...good(),
+        [ARD_URL]: {
+          type: CATALOG_MEDIA_TYPE,
+          body: { entries: [{ ...catalog.entries[0], ...invalid }] },
+        },
+      }),
+    ).toEqual(['ai-catalog']);
+  }
   expect(await run({ ...good(), [CATALOG_URL]: { type: 'text/html', body: catalog } })).toEqual([
     'ai-catalog',
   ]);
@@ -190,6 +216,7 @@ test('against localhost there is no hub, so the card is fetched without the cata
 test('with a site, a local stack is checked against the URLs its documents name', async () => {
   const local = new URL('http://127.0.0.1:8790/mcp');
   const table = (listed: string): Record<string, Reply> => ({
+    'http://127.0.0.1:8790/.well-known/ard.json': { type: CATALOG_MEDIA_TYPE, body: catalog },
     'http://127.0.0.1:8790/.well-known/ai-catalog.json': {
       type: CATALOG_MEDIA_TYPE,
       body: { ...catalog, entries: [{ ...catalog.entries[0], url: listed }] },
@@ -200,6 +227,7 @@ test('with a site, a local stack is checked against the URLs its documents name'
   const { fetchImpl, seen } = fakeFetch(table(CARD_URL));
   expect(await discoveryFailures(local, expected, fetchImpl, quiet, site)).toEqual([]);
   expect(seen.map((request) => request.url)).toEqual([
+    'http://127.0.0.1:8790/.well-known/ard.json',
     'http://127.0.0.1:8790/.well-known/ai-catalog.json',
     'http://127.0.0.1:8790/mcp/server-card',
     'http://127.0.0.1:8790/mcp/server-card',
