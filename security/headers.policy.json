@@ -79,7 +79,7 @@
     {
       "$comment": "The try app (P4-S4): a second, enforcing policy on top of the page's hashed <meta>. It names no script or style source, so the meta's hashes still decide those; it narrows connect-src to the hosts the visitor's own search calls (no PostHog), allows Turnstile's frame, and reports to /csp-report. Cloudflare joins it to the site-wide frame-ancestors value with a comma, which browsers read as two policies, both enforced. apps/hub/tests/try-page.test.ts holds connect-src to CONNECT_ORIGINS.",
       "name": "Content-Security-Policy",
-      "value": "connect-src 'self' https://relay.the40thieves.dev https://api.openalex.org https://api.crossref.org https://www.ebi.ac.uk https://api.anthropic.com https://api.openai.com; frame-src https://challenges.cloudflare.com; img-src 'self' data:; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; report-uri /csp-report; report-to csp-endpoint",
+      "value": "connect-src 'self' https://relay.the40thieves.dev https://api.openalex.org https://api.crossref.org https://www.ebi.ac.uk https://api.anthropic.com https://api.openai.com https://openrouter.ai; frame-src https://challenges.cloudflare.com; img-src 'self' data:; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; report-uri /csp-report; report-to csp-endpoint",
       "classes": ["static"],
       "path": "/alexandria/try/"
     },

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 import { fakeModelContext, registered, trialToken, type PageWindow } from './webmcp-helpers.ts';
@@ -146,6 +148,262 @@ async function mockUpstreams(
   });
   return seen;
 }
+
+async function routerTab(page: Page) {
+  const opened = page.context().waitForEvent('page');
+  await page.getByRole('button', { name: 'Sign in with OpenRouter' }).click();
+  const tab = await opened;
+  await tab.waitForURL('https://openrouter.ai/auth?**');
+  expect(await tab.evaluate(() => window.opener === null)).toBe(true);
+  return tab;
+}
+
+async function setupRouter(page: Page) {
+  const seen = await mockUpstreams(page);
+  const exchanges: { code: string; code_verifier: string; code_challenge_method: string }[] = [];
+  const answers: string[] = [];
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.name));
+  await page.context().route('https://openrouter.ai/**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === 'OPTIONS') return json(route, {});
+    if (url.pathname === '/auth') {
+      const cb = new URL(url.searchParams.get('callback_url') ?? '');
+      expect(cb.origin).toBe(new URL(page.url()).origin);
+      expect(cb.pathname).toBe(PAGE);
+      expect(cb.searchParams.get('openrouter')).toMatch(/^[\w-]{43}$/);
+      expect(url.searchParams.get('code_challenge_method')).toBe('S256');
+      expect(url.searchParams.has('code_verifier')).toBe(false);
+      cb.searchParams.set('code', 'one-use-example');
+      return route.fulfill({ contentType: 'text/html', body: `<a href="${cb.href}">Approve</a>` });
+    }
+    if (url.pathname === '/api/v1/auth/keys') {
+      exchanges.push(JSON.parse(request.postData() ?? '{}') as (typeof exchanges)[number]);
+      return json(route, { key: 'sk-or-v1-example' });
+    }
+    if (url.pathname === '/api/v1/chat/completions') {
+      expect(request.headers()['authorization']).toBe('Bearer sk-or-v1-example');
+      answers.push(request.postData() ?? '');
+      return json(route, { choices: [{ message: { content: 'Research result [1]' } }] });
+    }
+    return route.abort();
+  });
+  await page.goto(PAGE);
+  await expect(page.locator('astro-island[ssr] .research')).toHaveCount(0);
+  await page.getByText('Optional keys').click();
+  await page.getByLabel('Model provider').selectOption('openrouter');
+  return { seen, exchanges, answers, errors };
+}
+
+test('OpenRouter authorization keeps the question in the original tab and requires an explicit answer request', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { seen, exchanges, answers, errors } = await setupRouter(page);
+  await page.locator('summary').filter({ hasText: 'Sources' }).click();
+  await page.getByRole('button', { name: 'Use only direct sources' }).click();
+  await page.getByLabel('Question or keywords').fill('preserved question');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Direct result from OpenAlex' })).toBeVisible();
+  const tab = await routerTab(page);
+  const url = new URL(tab.url());
+  await tab.getByText('Approve').click();
+  await expect(page.getByLabel('OpenRouter API key')).toHaveValue('sk-or-v1-example');
+  expect(exchanges).toHaveLength(1);
+  expect(exchanges[0]).toEqual({
+    code: 'one-use-example',
+    code_challenge_method: 'S256',
+    code_verifier: expect.stringMatching(/^[\w-]{43}$/) as unknown,
+  });
+  const verifier = exchanges[0]?.code_verifier ?? '';
+  expect(createHash('sha256').update(verifier).digest('base64url')).toEqual(
+    url.searchParams.get('code_challenge'),
+  );
+  expect(JSON.stringify(exchanges)).not.toContain('preserved question');
+  expect(answers).toHaveLength(0);
+  await expect(page.getByLabel('Question or keywords')).toHaveValue('preserved question');
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(
+    'sk-or-v1-example',
+  );
+  await page.getByRole('button', { name: 'Answer with citations' }).click();
+  await expect(page.getByTestId('answer').getByRole('link', { name: '[1]' })).toHaveAttribute(
+    'href',
+    '#cite-1',
+  );
+  expect(answers).toHaveLength(1);
+  expect(answers[0]).toContain('openai/gpt-5-mini');
+  expect(answers[0]).toContain('preserved question');
+  expect(await violations(page)).toEqual([]);
+  expect(seen.cspReports).toBe(0);
+  expect(errors).toEqual([]);
+  await page.reload();
+  await expect(page.locator('astro-island[ssr] .research')).toHaveCount(0);
+  await expect(page.getByLabel('Model provider')).toHaveValue('anthropic');
+  await expect(page.getByLabel('Anthropic API key')).toHaveValue('');
+});
+
+test('forgetting keys during the OpenRouter exchange cancels the pending request', async ({
+  page,
+}) => {
+  const { errors } = await setupRouter(page);
+  const endpoint = 'https://openrouter.ai/api/v1/auth/keys';
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(endpoint, async (route) => {
+    await held;
+    await json(route, { key: 'sk-or-v1-delayed' });
+  });
+  await page.getByLabel('Keep my keys for this tab', { exact: false }).check();
+  const tab = await routerTab(page);
+  const pending = page.waitForRequest(endpoint);
+  try {
+    await tab.getByText('Approve').click();
+    const request = await pending;
+    const aborted = page.waitForEvent('requestfailed', (candidate) => candidate === request);
+    await page.getByRole('button', { name: 'Forget keys' }).click();
+    await aborted;
+  } finally {
+    release();
+  }
+  await expect(page.getByRole('button', { name: 'Sign in with OpenRouter' })).toBeEnabled();
+  await expect(page.getByLabel('OpenRouter API key')).toHaveValue('');
+  expect(await page.evaluate(() => sessionStorage.getItem('alexandria-try:keys'))).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('OpenRouter ignores callbacks after cancel, forgetting keys or changing providers', async ({
+  page,
+}) => {
+  const { exchanges } = await setupRouter(page);
+  const cancelled = await routerTab(page);
+  await page.getByRole('button', { name: 'Cancel sign-in' }).click();
+  const forgotten = await routerTab(page);
+  await page.getByRole('button', { name: 'Forget keys' }).click();
+  const changed = await routerTab(page);
+  await page.getByLabel('Model provider').selectOption('openai');
+  for (const tab of [cancelled, forgotten, changed]) {
+    const closed = tab.waitForEvent('close');
+    await tab.getByText('Approve').click();
+    await closed;
+  }
+  await expect(page.getByLabel('OpenAI API key')).toHaveValue('');
+  expect(exchanges).toHaveLength(0);
+});
+
+test('OpenRouter ignores unrelated callbacks and allows retry after a denied exchange', async ({
+  page,
+}) => {
+  const { exchanges, errors } = await setupRouter(page);
+  const first = await routerTab(page);
+  const wrong = new URL(page.url());
+  wrong.searchParams.set('openrouter', 'a'.repeat(43));
+  wrong.searchParams.set('code', 'unrelated');
+  // Use a script-opened tab, just like the real flow. A normal tab cannot close itself.
+  const opened = page.context().waitForEvent('page');
+  await page.evaluate((target) => {
+    window.open(target, '_blank', 'noopener,noreferrer');
+  }, wrong.href);
+  const unrelated = await opened;
+  if (!unrelated.isClosed()) await unrelated.waitForEvent('close');
+  await expect(page.getByRole('button', { name: 'Cancel sign-in' })).toBeVisible();
+  expect(exchanges).toHaveLength(0);
+  await page.route(
+    'https://openrouter.ai/api/v1/auth/keys',
+    (route) => json(route, { error: 'invalid code' }, 400),
+    { times: 1 },
+  );
+  await first.getByText('Approve').click();
+  await expect(page.getByText('Could not connect.', { exact: false })).toBeVisible();
+  const next = await routerTab(page);
+  await next.getByText('Approve').click();
+  await expect(page.getByLabel('OpenRouter API key')).toHaveValue('sk-or-v1-example');
+  expect(exchanges).toHaveLength(1);
+  await page.getByLabel('Keep my keys for this tab', { exact: false }).check();
+  await page.reload();
+  await page.getByText('Optional keys').click();
+  await expect(page.getByLabel('OpenRouter API key')).toHaveValue('sk-or-v1-example');
+  await page.getByLabel('Model provider').selectOption('openai');
+  await expect(page.getByLabel('OpenAI API key')).toHaveValue('');
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain(
+    'sk-or-v1-example',
+  );
+  expect(errors).toEqual([]);
+});
+
+test('manual OpenRouter keys work without tab sharing and a blocked model request explains the failure', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'BroadcastChannel', { value: undefined });
+  });
+  const { exchanges } = await setupRouter(page);
+  await expect(
+    page.getByText('Sign-in needs browser tab sharing.', { exact: false }),
+  ).toBeVisible();
+  await page.getByLabel('OpenRouter API key').fill('sk-or-v1-example');
+  await page.getByLabel('Question or keywords').fill('manual input');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.route('https://openrouter.ai/api/v1/chat/completions', (route) => route.abort());
+  await page.getByRole('button', { name: 'Answer with citations' }).click();
+  await expect(page.getByRole('alert')).toContainText('The browser could not reach OpenRouter');
+  expect(exchanges).toHaveLength(0);
+});
+
+test('a blocked sign-in expires and offers a fresh attempt', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    window.open = () => null;
+  });
+  const { exchanges } = await setupRouter(page);
+  await page.getByRole('button', { name: 'Sign in with OpenRouter' }).click();
+  await expect(page.getByRole('button', { name: 'Cancel sign-in' })).toBeVisible();
+  await page.clock.fastForward(301_000);
+  await expect(page.getByText('Sign-in expired.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in with OpenRouter' })).toBeEnabled();
+  expect(exchanges).toHaveLength(0);
+});
+
+test('a failed setup after expiry explains both events and offers a working retry', async ({
+  page,
+}) => {
+  await page.clock.install();
+  const { exchanges } = await setupRouter(page);
+  const abandoned = await routerTab(page);
+  await abandoned.close();
+  await page.evaluate(() => {
+    Object.defineProperty(crypto.subtle, 'digest', {
+      configurable: true,
+      value: () => {
+        Reflect.deleteProperty(crypto.subtle, 'digest');
+        throw new Error('Browser unavailable during setup');
+      },
+    });
+  });
+  await page.clock.fastForward(301_000);
+  await expect(
+    page.getByText('Sign-in expired. Could not prepare sign-in.', { exact: false }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Retry setup' }).click();
+  const tab = await routerTab(page);
+  await tab.getByText('Approve').click();
+  await expect(page.getByLabel('OpenRouter API key')).toHaveValue('sk-or-v1-example');
+  expect(exchanges).toHaveLength(1);
+});
+
+test('an unavailable callback channel clears the one-time code and explains recovery', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'BroadcastChannel', { value: undefined });
+  });
+  await page.goto(PAGE + '?openrouter=' + 'b'.repeat(43) + '&code=test-code');
+  await expect(page.getByRole('alert')).toContainText('Return to the original tab');
+  expect(new URL(page.url()).search).toBe('');
+  expect(await page.locator('body').innerText()).not.toContain('test-code');
+});
 
 async function violations(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { violations: string[] }).violations);

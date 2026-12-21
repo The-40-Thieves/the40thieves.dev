@@ -24,6 +24,10 @@ const jsonLd = tryLd(__BUILD_INFO__);
   jsonLd={jsonLd}
   analytics={false}
 >
+  <script>
+    import { returnFromSignIn } from '../../lib/try/openrouter-return.ts';
+    returnFromSignIn();
+  </script>
   <link slot="head" rel="manifest" href="/alexandria/try/manifest.webmanifest" />
   <link slot="head" rel="icon" href="/alexandria/try/icon.svg" type="image/svg+xml" />
   <PageIntro slot="intro" title="Try" accent="Alexandria">

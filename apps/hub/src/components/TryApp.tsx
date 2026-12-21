@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { buttonVariants } from './ui/button';
+import OpenRouterSignIn from './OpenRouterSignIn';
 
 import {
   answerRequest,
@@ -139,6 +140,7 @@ export default function TryApp() {
   const [llmKey, setLlmKey] = useState('');
   const [coreKey, setCoreKey] = useState('');
   const [provider, setProvider] = useState<Provider>('anthropic');
+  const [signInRevision, setSignInRevision] = useState(0);
   const [model, setModel] = useState(PROVIDERS.anthropic.model);
   const [persist, setPersist] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(
@@ -187,6 +189,7 @@ export default function TryApp() {
   }
 
   function forgetKeys(): void {
+    setSignInRevision((value) => value + 1);
     store?.clear();
     setLlmKey('');
     setCoreKey('');
@@ -387,17 +390,28 @@ export default function TryApp() {
       });
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        const message = (body as { error?: { message?: unknown } } | null)?.error?.message;
         throw new Error(
-          typeof message === 'string' ? message : `The model answered ${String(response.status)}.`,
+          `${PROVIDERS[provider].label} returned ${String(response.status)}. Check your key, model and available credits.`,
         );
       }
+      // Never reflect a provider error containing part of a visitor's key into the page.
+      if (body && typeof body === 'object' && 'error' in body)
+        throw new Error('The provider declined this request. Check your model and credits.');
       const text = readAnswer(provider, body);
       if (text === '') throw new Error('The model returned no text.');
       setAnswer({ text, sources });
       setAnswerState('idle');
     } catch (error) {
-      setAnswerState({ error: error instanceof Error ? error.message : 'The answer failed.' });
+      setAnswerState({
+        error:
+          error instanceof Error && error.name === 'TimeoutError'
+            ? 'No answer in time. Please try again.'
+            : error instanceof TypeError
+              ? `The browser could not reach ${PROVIDERS[provider].label}. Check your connection or try another provider. Browser access may be blocked.`
+              : error instanceof Error
+                ? error.message
+                : 'The answer failed.',
+      });
     }
   }
 
@@ -578,6 +592,27 @@ export default function TryApp() {
                   autoComplete="off"
                 />
               </label>
+              {provider === 'openrouter' && !llmKey.trim() && (
+                <OpenRouterSignIn
+                  key={signInRevision}
+                  onKey={(value) => {
+                    updateKey(LLM_KEY, value);
+                  }}
+                />
+              )}
+              {provider === 'openrouter' && llmKey.trim() && (
+                <p role="status" className="sm:col-span-2 text-sm">
+                  OpenRouter key added. Answers can use credits. Forget keys clears this tab.{' '}
+                  <a
+                    className="underline"
+                    href={PROVIDERS.openrouter.signup}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Manage OpenRouter keys
+                  </a>
+                </p>
+              )}
               <label className="block text-sm font-medium sm:col-span-2">
                 {PROVIDERS[provider].label} API key
                 <input
@@ -589,7 +624,13 @@ export default function TryApp() {
                   }}
                   autoComplete="off"
                   spellCheck={false}
-                  placeholder={provider === 'anthropic' ? 'sk-ant-…' : 'sk-…'}
+                  placeholder={
+                    provider === 'anthropic'
+                      ? 'sk-ant-…'
+                      : provider === 'openrouter'
+                        ? 'sk-or-…'
+                        : 'sk-…'
+                  }
                 />
               </label>
               <label className="block text-sm font-medium sm:col-span-2">

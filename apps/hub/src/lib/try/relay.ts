@@ -27,6 +27,7 @@ export const CONNECT_ORIGINS: readonly string[] = [
   'https://www.ebi.ac.uk',
   'https://api.anthropic.com',
   'https://api.openai.com',
+  'https://openrouter.ai',
 ];
 
 export interface RoutedRequest {

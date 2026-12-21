@@ -489,7 +489,7 @@ export function tryTwin(build: BuildInfo): string {
   return [
     '# Try alexandria',
     '',
-    "Search seven of alexandria-mcp's sources without a visitor key. Add a CORE key for the eighth source. Read the abstracts or use your own model key (Anthropic or OpenAI) for an answer that cites the results as [1], [2]. The page needs JavaScript.",
+    "Search seven of alexandria-mcp's sources without a visitor key. Add a CORE key for the eighth source. Read the abstracts or use your own model key (Anthropic, OpenAI or OpenRouter) for an answer that cites the results as [1], [2]. The page needs JavaScript.",
     '',
     `HTML version: ${site}/alexandria/try/`,
     `Routing matrix: ${site}/alexandria/sources.md`,
@@ -511,6 +511,8 @@ export function tryTwin(build: BuildInfo): string {
     '',
     '## Keys',
     '',
+    '- Select OpenRouter under Optional keys, then paste a key or choose Sign in with OpenRouter. Keep the original tab open while you authorize in the new tab. The original tab holds the PKCE verifier in memory and exchanges the one-time code directly with OpenRouter. Sign-in does not send your question or sources.',
+    '- Answer with citations sends your question and up to eight results to the selected provider and may cost credits. Forget keys clears the local copy. Revoke an issued OpenRouter key in your OpenRouter account.',
     "- Keys live in the page's memory; a reload forgets them.",
     '- Ticking "keep my keys for this tab" copies them to sessionStorage, which the browser clears when the tab closes. They never go to localStorage, IndexedDB, the result cache or a cookie.',
     '- The model key goes from your browser straight to its provider. The CORE key goes through the relay, which forwards it and stores nothing. The Guardian and CourtListener calls use the site’s own key on the relay, under a daily allowance.',
