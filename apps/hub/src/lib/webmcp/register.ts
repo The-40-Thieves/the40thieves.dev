@@ -31,21 +31,22 @@ function isDefinition(value: unknown): value is PageToolDefinition {
 }
 
 /**
- * The definitions the Worker offers right now. Empty for anything but a 200 saying
+ * The definitions the Worker offers right now. Null for anything but a 200 saying
  * `enabled: true`: the kill switch, an outage and a rate limit all mean "register nothing".
  */
 async function fetchPageTools(
   fetchImpl: typeof fetch,
   signal: AbortSignal | undefined,
-): Promise<PageToolDefinition[]> {
+): Promise<PageToolDefinition[] | null> {
   try {
     const response = await fetchImpl(WEBMCP_PATH, signal ? { signal } : undefined);
-    if (response.status !== 200) return [];
+    if (response.status !== 200) return null;
     const reply: unknown = await response.json();
-    if (!isRecord(reply) || reply['enabled'] !== true || !Array.isArray(reply['tools'])) return [];
+    if (!isRecord(reply) || reply['enabled'] !== true || !Array.isArray(reply['tools']))
+      return null;
     return reply['tools'].filter(isDefinition);
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -124,7 +125,7 @@ export interface RegisterDeps {
 export async function registerPageTools(deps: RegisterDeps): Promise<string[]> {
   const declared = new Set(deps.names);
   const offered = await fetchPageTools(deps.fetch, deps.signal);
-  if (!offered.length || deps.signal?.aborted) return [];
+  if (offered === null || deps.signal?.aborted) return [];
   let tools: Omit<PageToolRegistration, 'annotations'>[];
   if (deps.pathname === LIBRARY_PATH) {
     const { libraryTools } = await import('../try/library-tools.ts');

@@ -507,7 +507,7 @@ export function tryTwin(build: BuildInfo): string {
     '',
     '## Browser tools',
     '',
-    'On supported browsers, `search_library` sends a public query directly to OpenAlex, Crossref and Europe PMC. Select “Use only direct sources” to search the same set in the form. Pass a returned reference to `read_source` to read the abstract. Only the latest tool results are available. Neither tool can access visitor keys, cached searches, relay quotas or models.',
+    'On supported browsers, `search_library` sends a public query directly to OpenAlex, Crossref and Europe PMC. Select “Use only direct sources” to search the same set in the form. Pass a returned reference to `read_source` to read the abstract. Only the most recent successful tool search is available. Neither tool can access visitor keys, cached searches, relay quotas or models.',
     '',
     '## Keys',
     '',

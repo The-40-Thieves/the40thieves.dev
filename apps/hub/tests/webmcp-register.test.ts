@@ -323,3 +323,50 @@ test('callHubTool rejects only when the request itself fails, an abort included'
     await expect(callHubTool('get_install', { slug: 'x' }, fetchImpl)).rejects.toBe(failure);
   }
 });
+
+const library = { pathname: '/alexandria/try/', names: ['search_library', 'read_source'] };
+test('library registration needs an enabled switch but no Worker-backed tool definitions', async () => {
+  for (const response of [
+    jsonResponse({ enabled: false, tools: [] }),
+    new Response(null, { status: 429 }),
+    new Error('offline'),
+  ]) {
+    const { modelContext } = fakeModelContext();
+    const { fetchImpl } = fakeFetch(response);
+    expect(await registerPageTools({ ...library, modelContext, fetch: fetchImpl })).toEqual([]);
+  }
+  const { modelContext } = fakeModelContext();
+  const { fetchImpl } = fakeFetch(jsonResponse({ enabled: true, tools: [] }));
+  expect(await registerPageTools({ ...library, modelContext, fetch: fetchImpl })).toEqual(
+    library.names,
+  );
+});
+
+test('an outage or cancellation preserves the last successful library references', async () => {
+  const { modelContext, registered } = fakeModelContext();
+  let offline = false;
+  const fetcher = ((input: string) => {
+    if (input === '/mcp/webmcp') return Promise.resolve(enabled());
+    if (offline || new URL(input).hostname !== 'api.openalex.org')
+      return Promise.reject(new Error('unavailable'));
+    return Promise.resolve(jsonResponse({ results: [{ id: 'W1', display_name: 'A paper' }] }));
+  }) as typeof fetch;
+  await registerPageTools({ ...library, modelContext, fetch: fetcher });
+  const search = registered.at(0);
+  const read = registered.at(1);
+  if (!search || !read) throw new Error('library tools missing');
+  const query = { query: 'open access' };
+  const first = (await search.tool.execute(query)) as { results: { reference: string }[] };
+  expect(first).toMatchObject({ unavailable: ['crossref', 'europmc'] });
+  const ref = { reference: first.results[0]?.reference };
+  offline = true;
+  expect(await search.tool.execute(query)).toMatchObject({ isError: true });
+  expect(await read.tool.execute(ref)).toMatchObject({ title: 'A paper' });
+  offline = false;
+  expect(await search.tool.execute(query, { signal: AbortSignal.abort() })).toMatchObject({
+    isError: true,
+  });
+  expect(await read.tool.execute(ref)).toMatchObject({ title: 'A paper' });
+  await search.tool.execute(query);
+  expect(await read.tool.execute(ref)).toMatchObject({ isError: true });
+});

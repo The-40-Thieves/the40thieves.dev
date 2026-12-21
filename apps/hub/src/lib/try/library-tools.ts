@@ -41,7 +41,6 @@ export function libraryTools(fetcher: typeof fetch): Omit<PageToolRegistration, 
           return error('Provide a public query of 1–500 characters.');
         if (searching) return error('A search is already running.');
         searching = true;
-        latest.clear();
         try {
           const limit = tierFor(navigator.deviceMemory).perSource;
           const batches = await Promise.allSettled(
@@ -53,6 +52,8 @@ export function libraryTools(fetcher: typeof fetch): Omit<PageToolRegistration, 
             .map((source) => source.name);
           if (unavailable.length === sources.length)
             return error('All public sources are unavailable. Try again later.');
+          // Failed and cancelled lookups must not invalidate the last usable references.
+          latest.clear();
           const results = batches
             .flatMap((batch) => (batch.status === 'fulfilled' ? batch.value : []))
             .map((row) => {
@@ -75,7 +76,7 @@ export function libraryTools(fetcher: typeof fetch): Omit<PageToolRegistration, 
     {
       name: 'read_source',
       description:
-        'Read a work and its abstract from the latest search_library results. Accepts a result reference only. Never opens a URL.',
+        'Read a work and its abstract from the latest successful search_library results. Accepts a result reference only. Never opens a URL.',
       inputSchema: {
         type: 'object',
         additionalProperties: false,
@@ -87,7 +88,7 @@ export function libraryTools(fetcher: typeof fetch): Omit<PageToolRegistration, 
         return Promise.resolve(
           item
             ? { ...item, authors: [...item.authors] }
-            : error('Use a reference from the latest search_library results.'),
+            : error('Use a reference from the latest successful search_library results.'),
         );
       },
     },
