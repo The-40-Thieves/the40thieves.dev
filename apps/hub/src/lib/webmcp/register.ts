@@ -128,8 +128,13 @@ export async function registerPageTools(deps: RegisterDeps): Promise<string[]> {
   if (offered === null || deps.signal?.aborted) return [];
   let tools: Omit<PageToolRegistration, 'annotations'>[];
   if (deps.pathname === LIBRARY_PATH) {
-    const { libraryTools } = await import('../try/library-tools.ts');
-    tools = libraryTools(deps.fetch).filter((tool) => LIBRARY_TOOLS.includes(tool.name));
+    try {
+      const { libraryTools } = await import('../try/library-tools.ts');
+      tools = libraryTools(deps.fetch).filter((tool) => LIBRARY_TOOLS.includes(tool.name));
+    } catch {
+      // A failed chunk download must not fall back to Worker tools on the private playground.
+      return [];
+    }
   } else {
     tools = offered
       .filter((tool) => !LIBRARY_TOOLS.includes(tool.name))

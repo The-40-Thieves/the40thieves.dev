@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { buttonVariants } from './ui/button';
-import { Card } from './ui/card';
 
 import {
   answerRequest,
@@ -142,7 +141,6 @@ export default function TryApp() {
   const [provider, setProvider] = useState<Provider>('anthropic');
   const [model, setModel] = useState(PROVIDERS.anthropic.model);
   const [persist, setPersist] = useState(false);
-  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(TRY_SOURCES.map((source) => source.name)),
   );
@@ -271,7 +269,8 @@ export default function TryApp() {
 
   async function search(event: { preventDefault(): void }): Promise<void> {
     event.preventDefault();
-    const q = query.trim();
+    // Read the native input so typing during hydration survives the first render.
+    const q = question.current?.value.trim() ?? '';
     if (q === '' || busy) return;
     setBusy(true);
     setAnswer(null);
@@ -413,7 +412,7 @@ export default function TryApp() {
 
   return (
     <div className="research space-y-6">
-      <Card className="research-panel gap-4 p-5 sm:p-8">
+      <div className="research-panel flex flex-col gap-4 overflow-hidden p-5 text-sm text-card-foreground ring-1 ring-foreground/10 sm:p-8">
         <form onSubmit={(event) => void search(event)} aria-label="Search public sources">
           <label className="block text-base font-semibold" htmlFor="question">
             Question or keywords
@@ -425,10 +424,6 @@ export default function TryApp() {
               className="min-w-0 flex-1 border px-4 py-3 text-base"
               type="search"
               placeholder="Search a topic…"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-              }}
               required
               maxLength={300}
             />
@@ -456,10 +451,13 @@ export default function TryApp() {
               <button
                 type="button"
                 className="text-accent underline-offset-4 hover:underline"
+                disabled={!keysReady}
                 key={example}
                 onClick={() => {
-                  setQuery(example);
-                  question.current?.focus();
+                  if (question.current) {
+                    question.current.value = example;
+                    question.current.focus();
+                  }
                 }}
               >
                 {example}
@@ -478,7 +476,7 @@ export default function TryApp() {
             <button
               type="button"
               className="mt-3 text-sm underline underline-offset-4"
-              disabled={busy}
+              disabled={!keysReady || busy}
               onClick={() => {
                 setSelected(new Set(DIRECT_SOURCES.map((source) => source.name)));
               }}
@@ -490,7 +488,7 @@ export default function TryApp() {
               They cannot use your keys.
             </p>
             {SOURCE_GROUPS.map((group) => (
-              <fieldset key={group.route} className="text-sm pt-3">
+              <fieldset key={group.route} disabled={!keysReady} className="text-sm pt-3">
                 <legend className="font-semibold text-accent">
                   {
                     {
@@ -634,7 +632,7 @@ export default function TryApp() {
           CORE needs a key. Two sources share a daily allowance.{' '}
           {tier.cacheEntries > 0 ? 'Recent searches are cached on this device.' : ''}
         </p>
-      </Card>
+      </div>
       {searched !== '' && (
         <section aria-labelledby="results-heading" aria-busy={busy}>
           <h2 id="results-heading" className="text-2xl font-semibold">

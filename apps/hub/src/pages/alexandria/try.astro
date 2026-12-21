@@ -40,7 +40,7 @@ const jsonLd = tryLd(__BUILD_INFO__);
     </div>
     <AlexandriaNav />
   </PageIntro>
-  <TryApp client:load />
+  <TryApp client:idle />
   <p class="mt-6 text-sm text-muted-foreground">
     This page sends no analytics. See the{' '}
     <a class="underline" href="/alexandria/sources/">
@@ -62,3 +62,33 @@ const jsonLd = tryLd(__BUILD_INFO__);
     </p>
   </noscript>
 </Base>
+<style>
+  @media (max-width: 800px) {
+    /* The title is the playground's only use of the display face. */
+    @font-face {
+      font-family: 'Thieves Incised Title';
+      font-weight: 490;
+      font-display: swap;
+      src: url('/fonts/ThievesIncised-490.woff2') format('woff2');
+    }
+    :global(.playground .page-intro) {
+      --display: 'Thieves Incised Title', Inter, sans-serif;
+    }
+  }
+  @media (max-width: 700px) and (forced-colors: none) {
+    :global(body.playground) {
+      --stock: url('/brand/grain-small.webp');
+    }
+    :global(.playground .page-intro .silk)::after {
+      background-image: var(--stock);
+    }
+    :global(.playground .page-intro .silk) {
+      --cloth: url('/brand/silk-night-small.webp');
+      --glint: url('/brand/glass-night-small.webp');
+    }
+    :global([data-theme='light'] .playground .page-intro .silk) {
+      --cloth: url('/brand/silk-day-small.webp');
+      --glint: url('/brand/glass-day-small.webp');
+    }
+  }
+</style>

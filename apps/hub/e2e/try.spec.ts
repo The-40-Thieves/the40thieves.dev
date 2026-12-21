@@ -161,6 +161,47 @@ test('the page carries the enforcing, reporting policy from _headers', async ({ 
   expect(response.headers()['reporting-endpoints']).toBe('csp-endpoint="/csp-report"');
 });
 
+test('mobile keeps a question typed before the search app loads', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const seen = await mockUpstreams(page);
+  let resume!: () => void;
+  const paused = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route('**/_astro/TryApp.*.js', async (route) => {
+    await paused;
+    await route.continue();
+  });
+  const field = page.getByLabel('Question or keywords');
+  const submit = page.getByRole('button', { name: 'Search', exact: true });
+  try {
+    await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('astro-island[ssr] .research')).toBeVisible();
+    await expect(submit).toBeDisabled();
+    await field.fill('early question');
+  } finally {
+    resume();
+  }
+  await expect(submit).toBeEnabled();
+  await expect(field).toHaveValue('early question');
+  await expect(field).toBeFocused();
+  await page.locator('summary').filter({ hasText: 'Sources' }).click();
+  await page.getByRole('button', { name: 'Use only direct sources' }).click();
+  const direct = page.waitForRequest(
+    (request) => new URL(request.url()).hostname === 'api.openalex.org',
+  );
+  await field.press('Enter');
+  expect(new URL((await direct).url()).searchParams.get('search')).toBe('early question');
+  await expect(page.getByRole('link', { name: 'Direct result from OpenAlex' })).toBeVisible();
+  expect(seen.mints).toBe(0);
+  await expect(page.locator('[aria-labelledby="results-heading"]')).toHaveAttribute(
+    'aria-busy',
+    'false',
+  );
+  expect(await violations(page)).toEqual([]);
+  expect(seen.cspReports).toBe(0);
+});
+
 test('a challenge script that fails to initialize can load on the next search', async ({
   page,
 }) => {

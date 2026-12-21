@@ -33,6 +33,7 @@ const { seo, jsonLd, analytics = true, wide = false } = Astro.props;
 const title = seo?.title ?? Astro.props.title;
 const description = seo?.description ?? Astro.props.description;
 const pathname = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
+const playground = pathname === '/alexandria/try/';
 const socialImage = seo?.image ?? Astro.props.fallbackImage ?? shareCard(pathname);
 const preview = socialImage ? shareUrl(socialImage) : undefined;
 const structuredData = {
@@ -50,7 +51,7 @@ const navigation = [
   {
     label: 'Playground',
     href: '/alexandria/try/',
-    active: pathname === '/alexandria/try/',
+    active: playground,
   },
   {
     label: 'Design library',
@@ -96,11 +97,15 @@ if (Astro.csp) {
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#080a0d" />
     <script is:inline set:html={themeScript}></script>
-    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64 128x128" />
+    {!playground && <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64 128x128" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
     <link rel="apple-touch-icon" href="/brand/icon-180.png" />
     {[
-      ['(max-width: 800px)', 'ThievesIncised-core', 'inter-core'],
+      [
+        '(max-width: 800px)',
+        playground ? 'ThievesIncised-490' : 'ThievesIncised-core',
+        'inter-core',
+      ],
       ['not all and (max-width: 800px)', 'ThievesIncised-Variable', 'inter-latin'],
     ].map(([media, display, body]) =>
       [display, body].map((file) => (
@@ -148,7 +153,7 @@ if (Astro.csp) {
     <script src="../scripts/webmcp.ts"></script>
     <slot name="head" />
   </head>
-  <body class="min-h-dvh bg-paper font-sans text-ink antialiased">
+  <body class:list={['min-h-dvh bg-paper font-sans text-ink antialiased', { playground }]}>
     {!['/', '/projects/', '/reliquary-tc/'].includes(pathname) && <LightField />}
     <a class="skip-link" href="#main-content">
       Skip to content
