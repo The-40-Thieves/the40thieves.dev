@@ -41,7 +41,7 @@ const description =
         hidden
       ></iframe>
     </template>
-    <p id="loading" role="status" hidden>
+    <p id="loading" role="status">
       Loading the playground…
     </p>
     <noscript>Enable JavaScript to run CodeCalc.</noscript>
@@ -73,7 +73,6 @@ const description =
     .querySelector<HTMLTemplateElement>('.bench template')
     ?.content.querySelector('iframe');
   const status = document.querySelector<HTMLElement>('#loading');
-  if (status) status.hidden = false;
   if (status && location.origin !== HUB) {
     status.textContent = 'This preview can’t embed the calculator. Use the standalone link below.';
   } else if (frame && status) {
@@ -161,6 +160,11 @@ const description =
     padding: var(--space-32);
     min-height: 550px;
     margin: 0;
+  }
+  @media (scripting: none) {
+    #loading {
+      display: none;
+    }
   }
   .explain {
     display: grid;
