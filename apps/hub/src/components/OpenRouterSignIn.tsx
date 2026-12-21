@@ -4,7 +4,9 @@ import type { prepareSignIn } from '../lib/try/openrouter.ts';
 import { buttonVariants } from './ui/button';
 
 export default function OpenRouterSignIn({ onKey }: { onKey: (value: string) => void }) {
-  const [start, setStart] = useState<Awaited<ReturnType<typeof prepareSignIn>> | null>(null);
+  const [start, setStart] = useState<Awaited<ReturnType<typeof prepareSignIn>> | 'retry' | null>(
+    null,
+  );
   const [attempt, setAttempt] = useState(0);
   const [waiting, setWaiting] = useState(false);
   const [message, setMessage] = useState('');
@@ -22,11 +24,13 @@ export default function OpenRouterSignIn({ onKey }: { onKey: (value: string) => 
           if (!controller.signal.aborted) setStart(() => begin);
         })
         .catch(() => {
-          if (!controller.signal.aborted)
-            setMessage(
-              (current) =>
-                current || 'Sign-in is unavailable here. Paste your OpenRouter key instead.',
-            );
+          if (controller.signal.aborted) return;
+          setStart('retry');
+          setMessage((previous) =>
+            [previous, 'Could not prepare sign-in. Retry setup or paste your OpenRouter key.']
+              .filter(Boolean)
+              .join(' '),
+          );
         });
     }
     return () => {
@@ -44,7 +48,7 @@ export default function OpenRouterSignIn({ onKey }: { onKey: (value: string) => 
 
   async function connect() {
     const controller = active.current;
-    if (!start || !controller || waiting) return;
+    if (typeof start !== 'function' || !controller || waiting) return;
     setMessage('');
     setWaiting(true);
     try {
@@ -58,8 +62,8 @@ export default function OpenRouterSignIn({ onKey }: { onKey: (value: string) => 
       if (!controller.signal.aborted)
         reset(
           error instanceof Error && error.name === 'TimeoutError'
-            ? 'Sign-in expired. Please try again.'
-            : 'Could not connect. Allow a new tab and try again, or paste your key.',
+            ? 'Sign-in expired.'
+            : 'Could not connect. Check that pop-ups are allowed.',
         );
     }
   }
@@ -71,16 +75,17 @@ export default function OpenRouterSignIn({ onKey }: { onKey: (value: string) => 
         type="button"
         disabled={!start}
         onClick={() => {
-          if (waiting) reset('Sign-in cancelled.');
+          if (start === 'retry') reset('');
+          else if (waiting) reset('Sign-in cancelled.');
           else void connect();
         }}
       >
-        {waiting ? 'Cancel sign-in' : 'Sign in with OpenRouter'}
+        {start === 'retry' ? 'Retry setup' : waiting ? 'Cancel sign-in' : 'Sign in with OpenRouter'}
       </button>
       <p className="mt-2 text-muted-foreground" role="status">
         {message ||
           (waiting
-            ? 'Keep this tab open and authorize in the new tab. If it didn’t open, allow pop-ups and retry.'
+            ? 'Keep this tab open and authorize in the new tab. If it didn’t open, cancel sign-in, allow pop-ups and retry.'
             : 'Authorize a key in a new tab or paste one below. Asking for an answer may use your OpenRouter credits.')}
       </p>
     </div>

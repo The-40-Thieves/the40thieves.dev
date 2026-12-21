@@ -366,6 +366,33 @@ test('a blocked sign-in expires and offers a fresh attempt', async ({ page }) =>
   expect(exchanges).toHaveLength(0);
 });
 
+test('a failed setup after expiry explains both events and offers a working retry', async ({
+  page,
+}) => {
+  await page.clock.install();
+  const { exchanges } = await setupRouter(page);
+  const abandoned = await routerTab(page);
+  await abandoned.close();
+  await page.evaluate(() => {
+    Object.defineProperty(crypto.subtle, 'digest', {
+      configurable: true,
+      value: () => {
+        Reflect.deleteProperty(crypto.subtle, 'digest');
+        throw new Error('Browser unavailable during setup');
+      },
+    });
+  });
+  await page.clock.fastForward(301_000);
+  await expect(
+    page.getByText('Sign-in expired. Could not prepare sign-in.', { exact: false }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Retry setup' }).click();
+  const tab = await routerTab(page);
+  await tab.getByText('Approve').click();
+  await expect(page.getByLabel('OpenRouter API key')).toHaveValue('sk-or-v1-example');
+  expect(exchanges).toHaveLength(1);
+});
+
 test('an unavailable callback channel clears the one-time code and explains recovery', async ({
   page,
 }) => {
