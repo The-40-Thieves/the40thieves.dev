@@ -154,7 +154,7 @@ if (Astro.csp) {
     <slot name="head" />
   </head>
   <body class:list={['min-h-dvh bg-paper font-sans text-ink antialiased', { playground }]}>
-    {!playground && !['/', '/projects/', '/reliquary-tc/'].includes(pathname) && <LightField />}
+    {!['/', '/projects/', '/reliquary-tc/'].includes(pathname) && <LightField />}
     <a class="skip-link" href="#main-content">
       Skip to content
     </a>

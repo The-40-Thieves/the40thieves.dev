@@ -5,15 +5,14 @@
       <stop offset=".42" stop-color="var(--accent)" />
       <stop offset="1" stop-color="var(--intro)" />
     </linearGradient>
-    <g id="leaves">
+    <g id="leaves" stroke="url(#page-edge)">
       {Array.from({ length: 32 }, (_, i) => {
         const t = i / 31;
         return (
           <path
-            stroke="url(#page-edge)"
             stroke-width={i % 8 === 0 ? 1.65 : 0.85}
-            opacity={0.48 + t * 0.5}
-            d={`M180 161 C${(201 - t * 24).toFixed(1)} ${(130 - t * 57).toFixed(1)} ${(274 - t * 39).toFixed(1)} ${(160 - t * 71).toFixed(1)} ${(343 - t * 73).toFixed(1)} ${(136 - t * 120).toFixed(1)} Q${(324 - t * 49).toFixed(1)} ${(132 - t * 52).toFixed(1)} ${(302 - t * 23).toFixed(1)} ${(118 - t * 71).toFixed(1)}`}
+            opacity={(0.48 + t * 0.5).toFixed(3)}
+            d={`M180 161C${Math.round(201 - t * 24)} ${Math.round(130 - t * 57)} ${Math.round(274 - t * 39)} ${Math.round(160 - t * 71)} ${Math.round(343 - t * 73)} ${Math.round(136 - t * 120)}Q${Math.round(324 - t * 49)} ${Math.round(132 - t * 52)} ${Math.round(302 - t * 23)} ${Math.round(118 - t * 71)}`}
           />
         );
       })}

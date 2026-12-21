@@ -194,6 +194,11 @@ test('mobile keeps a question typed before the search app loads', async ({ page 
   expect(new URL((await direct).url()).searchParams.get('search')).toBe('early question');
   await expect(page.getByRole('link', { name: 'Direct result from OpenAlex' })).toBeVisible();
   expect(seen.mints).toBe(0);
+  await expect(page.locator('[aria-labelledby="results-heading"]')).toHaveAttribute(
+    'aria-busy',
+    'false',
+  );
+  expect(await violations(page)).toEqual([]);
   expect(seen.cspReports).toBe(0);
 });
 
