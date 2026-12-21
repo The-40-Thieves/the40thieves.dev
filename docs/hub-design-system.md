@@ -74,9 +74,22 @@ pyftsubset ThievesIncised-Variable.woff2 --unicodes=U+0020-007E,U+00A0,U+00B7,U+
 pyftsubset inter-latin.woff2 --unicodes=U+0020-007E,U+00A0,U+00B7,U+00E9,U+2000-206F,U+2191,U+2193,U+2212 --layout-features='*' --flavor=woff2 --output-file=inter-core.woff2
 ```
 
+### Alexandria mobile assets
+
+The playground uses the upright 490 weight of the display face for its title. Keep the preload in `Base.astro` paired with the mobile face in `alexandria/try.astro`. The small silk and glass files use the same artwork as the larger versions. The paper, masthead and silk share a single grain tile. Rebuild the variants from `apps/hub/public` with FontTools and ImageMagick.
+
+```sh
+fonttools varLib.instancer fonts/ThievesIncised-core.woff2 wght=490 slnt=0 --output fonts/ThievesIncised-490.woff2
+magick brand/grain.webp -crop 64x64+0+0 +repage -quality 86 brand/grain-small.webp
+for theme in day night; do
+  magick "brand/silk-$theme-mobile.webp" -resize 288x -quality 55 "brand/silk-$theme-small.webp"
+  magick "brand/glass-$theme.webp" -resize 240x -quality 70 "brand/glass-$theme-small.webp"
+done
+```
+
 ## Verification
 
-[Lighthouse CI](../lighthouserc.cjs) runs five desktop loads each for the homepage, Projects, Reliquary-TC, CodeCalc and the Alexandria playground. A separate run with `HUB_LIGHTHOUSE_MOBILE=1` measures five mobile loads each for the homepage, Projects and Reliquary-TC. CI saves the reports as `lighthouse` and `lighthouse-mobile`.
+[Lighthouse CI](../lighthouserc.cjs) runs five desktop loads each for the homepage, Projects, Reliquary-TC, CodeCalc and the Alexandria playground. A separate run with `HUB_LIGHTHOUSE_MOBILE=1` measures five mobile loads each for the homepage, Projects, Reliquary-TC and the Alexandria playground. CI saves the reports as `lighthouse` and `lighthouse-mobile`.
 
 Each category must score at least 95 on the representative desktop run and at the median of the five mobile scores. Mobile Best Practices requires a median of 100. On the representative run for each device, Largest Contentful Paint must stay at or below 2.5 seconds, Cumulative Layout Shift at or below 0.1 and initial JavaScript transfer at or below 150,000 bytes. Scripts loaded only after interaction are outside this initial-load budget.
 

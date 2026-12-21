@@ -1,5 +1,5 @@
 import { pageRpcRequest } from '@the40thieves/manifest/webmcp';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { gatedToolNames } from '../src/lib/webmcp/gate.ts';
 import {
@@ -325,6 +325,22 @@ test('callHubTool rejects only when the request itself fails, an abort included'
 });
 
 const library = { pathname: '/alexandria/try/', names: ['search_library', 'read_source'] };
+test('a failed library download leaves the playground without registered tools', async () => {
+  const { modelContext, registered } = fakeModelContext();
+  const { fetchImpl } = fakeFetch(enabled());
+  vi.doMock('../src/lib/try/library-tools.ts', () => {
+    throw new Error('chunk unavailable');
+  });
+  try {
+    await expect(
+      registerPageTools({ ...library, modelContext, fetch: fetchImpl }),
+    ).resolves.toEqual([]);
+    expect(registered).toHaveLength(0);
+  } finally {
+    vi.doUnmock('../src/lib/try/library-tools.ts');
+  }
+});
+
 test('library registration needs an enabled switch but no Worker-backed tool definitions', async () => {
   for (const response of [
     jsonResponse({ enabled: false, tools: [] }),
