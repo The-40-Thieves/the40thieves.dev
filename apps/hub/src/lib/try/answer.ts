@@ -7,7 +7,7 @@ import type { TryResult } from './sources.ts';
  * passes through the site or the relay.
  */
 
-export type Provider = 'anthropic' | 'openai';
+export type Provider = 'anthropic' | 'openai' | 'openrouter';
 
 export const PROVIDERS: Readonly<
   Record<Provider, { label: string; model: string; signup: string }>
@@ -22,11 +22,17 @@ export const PROVIDERS: Readonly<
     model: 'gpt-5-mini',
     signup: 'https://platform.openai.com/api-keys',
   },
+  openrouter: {
+    label: 'OpenRouter',
+    model: 'openai/gpt-5-mini',
+    signup: 'https://openrouter.ai/settings/keys',
+  },
 };
 
 /** A key's provider from its prefix, or null when the prefix says nothing. */
 export function providerOf(key: string): Provider | null {
   if (key.startsWith('sk-ant-')) return 'anthropic';
+  if (key.startsWith('sk-or-')) return 'openrouter';
   if (key.startsWith('sk-')) return 'openai';
   return null;
 }
@@ -105,12 +111,17 @@ export function answerRequest(
   question: string,
   sources: readonly TryResult[],
 ): AnswerRequest {
+  const known = providerOf(key);
+  if ((known && known !== provider) || (provider === 'openrouter' && known !== provider)) {
+    throw new Error('Check the selected provider and API key.');
+  }
   const prompt = answerPrompt(question, sources);
   if (provider === 'anthropic') {
     return {
       url: 'https://api.anthropic.com/v1/messages',
       init: {
         method: 'POST',
+        redirect: 'error',
         credentials: 'omit',
         headers: {
           'content-type': 'application/json',
@@ -128,15 +139,19 @@ export function answerRequest(
       },
     };
   }
+  const router = provider === 'openrouter';
   return {
-    url: 'https://api.openai.com/v1/chat/completions',
+    url: router
+      ? 'https://openrouter.ai/api/v1/chat/completions'
+      : 'https://api.openai.com/v1/chat/completions',
     init: {
       method: 'POST',
+      redirect: 'error',
       credentials: 'omit',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model,
-        max_completion_tokens: MAX_TOKENS,
+        ...(router ? { max_tokens: MAX_TOKENS } : { max_completion_tokens: MAX_TOKENS }),
         messages: [
           { role: 'system', content: SYSTEM },
           { role: 'user', content: prompt },

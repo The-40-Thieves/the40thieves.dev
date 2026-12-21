@@ -255,6 +255,15 @@ test('answer: provider requests carry the key only to that provider', () => {
   expect(openai.init.headers).toMatchObject({ authorization: 'Bearer sk-k' });
   expect(providerOf('sk-ant-x')).toBe('anthropic');
   expect(providerOf('sk-proj-x')).toBe('openai');
+  expect(providerOf('sk-or-v1-example')).toBe('openrouter');
+  const router = answerRequest('openrouter', 'sk-or-v1-example', 'openai/gpt-5-mini', 'q', []);
+  expect(router.url).toBe('https://openrouter.ai/api/v1/chat/completions');
+  expect(router.init).toMatchObject({ credentials: 'omit', redirect: 'error' });
+  expect(() => answerRequest('openai', 'sk-or-v1-example', 'm', 'q', [])).toThrow('provider');
+  expect(() => answerRequest('openrouter', 'sk-proj-x', 'm', 'q', [])).toThrow('provider');
+  expect(readAnswer('openrouter', { choices: [{ message: { content: 'Example [1]' } }] })).toBe(
+    'Example [1]',
+  );
   expect(providerOf('xyz')).toBeNull();
 });
 
