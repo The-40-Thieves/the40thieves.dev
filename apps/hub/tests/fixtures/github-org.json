@@ -2,7 +2,7 @@
   "data": {
     "organization": {
       "repositories": {
-        "totalCount": 13,
+        "totalCount": 14,
         "nodes": [
           {
             "name": ".github",
@@ -653,6 +653,38 @@
             },
             "hasIssuesEnabled": true,
             "hasDiscussionsEnabled": false
+          },
+          {
+            "defaultBranchRef": {
+              "name": "main",
+              "target": {
+                "committedDate": "2026-12-21T23:04:09Z",
+                "oid": "44415d47ba9c8409d8f2d1dff08edd5831deaaa0"
+              }
+            },
+            "description": "Scoop bucket for The 40 Thieves tools",
+            "hasDiscussionsEnabled": false,
+            "hasIssuesEnabled": true,
+            "homepageUrl": null,
+            "latestRelease": null,
+            "licenseInfo": {
+              "spdxId": "MIT"
+            },
+            "name": "scoop-bucket",
+            "primaryLanguage": {
+              "name": "Shell"
+            },
+            "repositoryTopics": {
+              "nodes": []
+            },
+            "stargazerCount": 0,
+            "url": "https://github.com/The-40-Thieves/scoop-bucket",
+            "readme": {
+              "text": "# scoop-bucket\n\n[Scoop](https://scoop.sh) bucket for The 40 Thieves tools.\n\n## Install\n\n```powershell\nscoop bucket add the-40-thieves https://github.com/The-40-Thieves/scoop-bucket\nscoop install the-40-thieves/agent-graph\n```\n\nUpgrade later with `scoop update agent-graph`.\n\n## Manifests\n\n- `agent-graph`: turns transcripts from Claude Code, Codex, Cursor and other\n  coding agents into one queryable graph. Installs the `agent-graph` CLI and the\n  `agent-graph-mcp` server from the prebuilt Windows x86_64 archive on each\n  GitHub release. Homepage: https://github.com/The-40-Thieves/agent-graph\n\n## Updates\n\n`bump-agent-graph.yml` checks for a new release every 6 hours. It recomputes the\narchive's sha256 and requires the release's manifest to match before it prepares\na review branch. A maintainer opens and merges the pull request.\n"
+            },
+            "hub": null,
+            "server": null,
+            "mcpb": null
           },
           {
             "name": "Suavecitos-Soundboost.AI-Toolkit",

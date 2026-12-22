@@ -157,11 +157,12 @@ export async function checkPages(listed: Project[], load: (url: string) => Promi
   return errors;
 }
 
-// GitHub hosts the authoritative instructions for these three projects.
+// GitHub hosts the authoritative instructions for these projects.
 // Only request known destinations, never URLs copied out of the remote catalog.
 const github = 'https://github.com/' + owner + '/';
 const references = new Map([
   ['github', github + '.github/blob/main/CONTRIBUTING.md'],
+  ['scoop-bucket', github + 'scoop-bucket#install'],
   ['homebrew-tap', github + 'homebrew-tap#install'],
   ['the40thieves-dev', github + 'the40thieves.dev#publishing'],
 ]);

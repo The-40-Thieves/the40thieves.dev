@@ -8,6 +8,7 @@ const topics = new Map<string, string[]>([
   ['codecalc', ['Solve equations', 'Run code', 'Calculator']],
   ['deepmind-math-ds', ['Geometry', 'Optimization problems']],
   ['github', ['Contribution guides', 'Organization policies']],
+  ['scoop-bucket', ['Scoop install', 'Windows packages', 'Agent Graph for Windows']],
   ['homebrew-tap', ['Brew install', 'Homebrew packages']],
   ['own-the-house', ['Self hosted AI']],
   ['reliquary-tc', ['Share notes', 'Vault', 'Obsidian', 'Agent memory', 'Recall a decision']],

@@ -68,6 +68,10 @@ export const notes: Partial<Record<string, { task: string; note: string; guide?:
     task: 'Find the contribution and security policies.',
     note: 'Check a repository’s own policy first. Use the organization’s guidance where a project has no specific instructions.',
   },
+  'scoop-bucket': {
+    task: 'Install Agent Graph on Windows x64.',
+    note: 'Add the bucket once. The agent-graph manifest installs both the command line tool and the MCP server.',
+  },
   'homebrew-tap': {
     task: 'Install Alexandria MCP or Reliquary-TC.',
     note: 'Choose the formula for the tool you need. Check the installed version before running an upgrade.',

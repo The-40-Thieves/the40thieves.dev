@@ -11,6 +11,7 @@ const identities = new Map<string, readonly [string, string]>([
     ['DeepMind Math DS', 'Work through geometry, logic, and optimization problems.'],
   ],
   ['github', ['.github', 'Read the organization’s policies and contribution guides.']],
+  ['scoop-bucket', ['Scoop Bucket', 'Install Agent Graph on Windows x64 with Scoop.']],
   ['homebrew-tap', ['Homebrew Tap', 'Install Alexandria MCP or Reliquary-TC with Homebrew.']],
   ['own-the-house', ['Own the House', 'Set up a self-hosted AI environment.']],
   ['reliquary-tc', ['Reliquary-TC', 'Connect coding agents to your Obsidian vault.']],
