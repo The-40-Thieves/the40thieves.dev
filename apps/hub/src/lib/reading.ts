@@ -55,6 +55,11 @@ export const reading: Partial<
     },
     task: 'For a bug, open the affected repository and include reproduction steps, the version and the result you expected. For a vulnerability, use the private contact in the security policy. Each project can add its own contribution rules.',
   },
+  'scoop-bucket': {
+    subject: 'Install Agent Graph on Windows x64',
+    title: 'Check both commands in PowerShell',
+    task: 'After installing with Scoop, run Get-Command agent-graph, agent-graph-mcp in a new PowerShell window. Both names should resolve. Run scoop update agent-graph to update the CLI and the MCP server together.',
+  },
   'homebrew-tap': {
     subject: 'Install Alexandria MCP and Reliquary-TC',
     title: 'Check the installed version',

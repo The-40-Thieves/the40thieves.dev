@@ -1,0 +1,13 @@
+{
+  "tagline": "Install Agent Graph on Windows x64 with Scoop. One package provides the CLI and the MCP server.",
+  "claim": {
+    "text": "The agent-graph manifest installs both agent-graph and agent-graph-mcp from the Windows x64 release archive.",
+    "source": "https://github.com/The-40-Thieves/scoop-bucket#install",
+    "measured_on": "2026-12-21"
+  },
+  "install": {
+    "shell": "scoop bucket add the-40-thieves https://github.com/The-40-Thieves/scoop-bucket\nscoop install the-40-thieves/agent-graph"
+  },
+  "docs_url": "https://github.com/The-40-Thieves/scoop-bucket#install",
+  "listed": true
+}

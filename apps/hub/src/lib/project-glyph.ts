@@ -11,6 +11,7 @@ const glyphs = new Map([
   ['codecalc', 'M18 16l-8 8 8 8m12-16 8 8-8 8m-8 3 4-22'],
   ['deepmind-math-ds', 'M11 14h24v5m0 10v5H11l12-10z'],
   ['github', 'M10 14h28v20H10z M16 20l5 4-5 4m9 0h7'],
+  ['scoop-bucket', 'M12 18h24l-4 18H16zM16 18a8 8 0 0 1 16 0M19 23l5 4-5 4m7 0h4'],
   ['homebrew-tap', 'M11 17l13-6 13 6v14l-13 6-13-6zM11 17l13 6 13-6M24 23v14M17 14l13 6'],
   ['own-the-house', 'M10 23l14-12 14 12m-24-3v15h20V20M21 35v-9h6v9'],
   ['reliquary-tc', 'M24 10a14 14 0 1 0 .01 0M24 15a9 9 0 1 0 .01 0M24 10v8m-3 6h6m-3-3v6'],

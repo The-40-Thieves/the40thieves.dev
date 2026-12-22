@@ -4,7 +4,7 @@
 
 The Cloudflare timer also triggers the integration checks for the [hub sitemap index](https://the40thieves.dev/sitemap-index.xml), its generated sitemap and the [docs sitemap](https://docs.the40thieves.dev/sitemap.xml). The monitor verifies sitemap coverage for the homepage, Projects directory, each listed project and every listed Mintlify overview. On the hub pages it checks canonical links and looks for Google indexing blocks in robots and Googlebot meta tags and X-Robots-Tag headers. Search Console reports actual indexing separately.
 
-The monitor compares the guide URLs and content revisions in Mintlify’s sitemap, `llms.txt` and `llms-full.txt` with the [website guide index](https://the40thieves.dev/guide-index.json). It opens each overview and checks its canonical URL. It also checks the [directory](https://docs.the40thieves.dev/) for links to the overviews, contributing and security policies, Homebrew installation and site publishing instructions, including both GitHub heading anchors.
+The monitor compares the guide URLs and content revisions in Mintlify’s sitemap, `llms.txt` and `llms-full.txt` with the [website guide index](https://the40thieves.dev/guide-index.json). It opens each overview and checks its canonical URL. It also checks the [directory](https://docs.the40thieves.dev/) for links to the overviews, contributing and security policies, Homebrew and Scoop installation instructions and site publishing, including the GitHub heading anchors.
 
 Each comparison uses one fresh query key for the three Mintlify feeds and the website index. This avoids reusing an older Markdown feed from a regional cache. A mismatch reports the first 12 characters of the website and Mintlify index revisions.
 
@@ -58,6 +58,12 @@ the organization profile and deployment history still require the primary jobs.
 A green fallback leaves the failed run red. Cancellation, a missing dispatch, a
 GitHub scheduling outage or the manual notification test will not run this fallback.
 
+## Automatic check history
+
+[Uptime history](../.github/workflows/uptime-history.yml) runs independently of the Worker at minutes 14 and 44 UTC and on manual dispatch from main. It reads the latest 100 automatic Site uptime runs on main. The latest completed run must have passed and started less than 45 minutes ago. Pending runs and manual tests cannot clear failures. A history API error fails the job separately.
+
+GitHub may delay scheduled jobs. Check the run timestamps if both workflows go quiet. This check records a result in Actions only. It has no delivery integration and does not change account notification settings.
+
 ## Offline notification draft
 
 [prepareNotification](../scripts/uptime-notification.ts) takes a successful query of
@@ -66,8 +72,7 @@ key. Supply at least 45 minutes of runs. It ignores manual checks, separates fai
 incomplete and overdue checks, and prepares a recovery after a passing run.
 It allows 60 seconds of clock skew. Invalid IDs, invalid dates and runs farther in
 the future are ignored. With no usable rows the draft reports an overdue check.
-Use an independent timer to detect missing dispatches if delivery is enabled later.
-Never interpret a failed history query as empty history. The draft has no trigger,
+Never interpret a failed history query as empty history. The delivery draft has no trigger,
 recipient, credentials, persistence or delivery connection. Exercise it with the
 [offline tests](../tests/uptime-notification.test.ts).
 

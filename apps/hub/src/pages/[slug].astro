@@ -43,7 +43,8 @@ const posts = (await getCollection('changelog'))
 const related: Partial<Record<string, string[]>> = {
   'aetheris-rs': ['own-the-house'],
   'own-the-house': ['aetheris-rs', 'reliquary-tc'],
-  'agent-graph': ['caravanserai', 'reliquary-tc'],
+  'agent-graph': ['caravanserai', 'reliquary-tc', 'scoop-bucket'],
+  'scoop-bucket': ['agent-graph'],
   caravanserai: ['agent-graph', 'reliquary-tc'],
   'alexandria-mcp': ['reliquary-tc', 'homebrew-tap', 'codecalc'],
   'reliquary-tc': ['alexandria-mcp', 'agent-graph', 'homebrew-tap'],

@@ -73,9 +73,9 @@ test('release packages remain visible when signatures occupy the first page of l
 
 test('the public catalog combines repository files and hub overrides', () => {
   const entries = toEntries(clone(), readHubOverrides(overridesDir), fetchedAt);
-  expect(entries).toHaveLength(13);
+  expect(entries).toHaveLength(14);
   const listed = entries.filter((entry) => entry.listed).map((entry) => entry.slug);
-  expect(listed).toHaveLength(13);
+  expect(listed).toHaveLength(14);
   expect(entries.filter((p) => p.hub).map((p) => p.slug)).toEqual([
     'aetheris-rs',
     'agent-graph',
@@ -86,6 +86,7 @@ test('the public catalog combines repository files and hub overrides', () => {
     'deepmind-math-ds',
     'homebrew-tap',
     'reliquary-tc',
+    'scoop-bucket',
     'suavecitos-soundboost-ai-toolkit',
   ]);
   expect(entries.find((entry) => entry.slug === 'reliquary-tc')?.hub_source).toBe('hub');
@@ -135,7 +136,7 @@ test('a repo topic hub-exclude drops the repo entirely', () => {
   target?.repositoryTopics.nodes.push({ topic: { name: HUB_EXCLUDE_TOPIC } });
   const entries = toEntries(raw, new Map(), fetchedAt);
   expect(entries.map((entry) => entry.name)).not.toContain('homebrew-tap');
-  expect(entries).toHaveLength(12);
+  expect(entries).toHaveLength(13);
 });
 
 test('a hub.json in the repo wins over the hub-side file', () => {
@@ -217,7 +218,7 @@ test('fetchOrganization sends one query with the org variable and a bearer token
     return Promise.resolve(new Response(JSON.stringify(fixture), { status: 200 }));
   };
   const raw = await fetchOrganization({ org: 'The-40-Thieves', token: 'tok', fetchImpl });
-  expect(raw.data.organization.repositories.nodes).toHaveLength(13);
+  expect(raw.data.organization.repositories.nodes).toHaveLength(14);
   expect(calls).toHaveLength(1);
   const headers = new Headers(calls[0]?.init.headers);
   expect(calls[0]?.url).toBe('https://api.github.com/graphql');
@@ -242,7 +243,7 @@ test('catalog skips empty repositories and suppresses circular homepages', () =>
   const raw = clone();
   raw.data.organization.repositories.nodes[0].defaultBranchRef = null;
   const entries = toEntries(raw, new Map(), fetchedAt);
-  expect(entries).toHaveLength(12);
+  expect(entries).toHaveLength(13);
   const p = entries[0];
   const site = 'https://the40thieves.dev';
   for (const homepage of [

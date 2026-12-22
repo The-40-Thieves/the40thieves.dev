@@ -1,4 +1,4 @@
-# Project sources and Wiki statuss
+# Project sources and Wiki status
 
 Edit the guide in its project repository. For a site override, edit the JSON file named after
 the repository in [apps/hub/content/hub](../apps/hub/content/hub/). A root `hub.json` takes
@@ -15,6 +15,7 @@ are shared by HTML and Markdown. Keep versioned facts in the source project.
 | [codecalc](https://github.com/The-40-Thieves/codecalc)                                                 | hub.json       | docs/contract/                                   | [Execution contract](https://docs.the40thieves.dev/codecalc)                              | Off           |
 | [deepmind-math-ds](https://github.com/The-40-Thieves/deepmind-math-ds)                                 | Site override  | `docs/first-graph.mdx`                           | [First graph](https://docs.the40thieves.dev/deepmind-math-ds/first-graph)                 | Off           |
 | [github](https://github.com/The-40-Thieves/.github)                                                    | README         | CONTRIBUTING.md                                  | [Contributing](https://github.com/The-40-Thieves/.github/blob/main/CONTRIBUTING.md)       | Off           |
+| [scoop-bucket](https://github.com/The-40-Thieves/scoop-bucket)                                         | Site override  | README                                           | [Install on Windows](https://github.com/The-40-Thieves/scoop-bucket#install)              | On, unused    |
 | [homebrew-tap](https://github.com/The-40-Thieves/homebrew-tap)                                         | Site override  | README                                           | [Install](https://github.com/The-40-Thieves/homebrew-tap#install)                         | Off           |
 | [own-the-house](https://github.com/The-40-Thieves/own-the-house)                                       | README         | docs/00-provision-oci.md                         | [Host provisioning](https://docs.the40thieves.dev/own-the-house)                          | Off           |
 | [reliquary-tc](https://github.com/The-40-Thieves/reliquary-tc)                                         | hub.json       | docs/src/content/docs/getting-started/install.md | [Connect a vault](https://docs.the40thieves.dev/reliquary-tc)                             | On, maintain  |

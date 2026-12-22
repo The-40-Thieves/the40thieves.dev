@@ -159,6 +159,7 @@ function publicationFixture() {
     project,
     ...[
       ['github', '.github/blob/main/CONTRIBUTING.md'],
+      ['scoop-bucket', 'scoop-bucket#install'],
       ['homebrew-tap', 'homebrew-tap#install'],
       ['the40thieves-dev', 'the40thieves.dev#publishing'],
     ].map(([slug = '', path = '']) => ({ ...project, slug, docs: github + path })),
@@ -180,6 +181,7 @@ function publicationFixture() {
     [docsHome + 'llms-full.txt', '# Graph\nSource: ' + guide + '\nHello'],
     [publicationUrl, JSON.stringify(snapshot)],
     [guide, '<link rel="canonical" href="' + guide + '">'],
+    [github + 'scoop-bucket', '<h2 id="user-content-install">Install</h2>'],
     [github + 'homebrew-tap', '<h2 id="user-content-install">Install</h2>'],
     [github + 'the40thieves.dev', '<h2 id="user-content-publishing">Publishing</h2>'],
     [github + '.github/blob/main/CONTRIBUTING.md', 'Contributing'],
@@ -253,6 +255,7 @@ test('a replaced URL, broken canonical, missing directory link and unavailable p
     '<urlset><url><loc>' + docsHome + 'other</loc></url></urlset>',
   );
   data.set(project.docs, '<link rel="canonical" href="' + docsHome + '">');
+  data.set(github + 'scoop-bucket', '<h2>Install</h2>');
   data.set(github + 'homebrew-tap', '<h2>Install</h2>');
   data.delete(github + '.github/blob/main/SECURITY.md');
   data.set(docsHome, (await load(docsHome)).replace('/agent-graph', '/x'));
@@ -262,6 +265,7 @@ test('a replaced URL, broken canonical, missing directory link and unavailable p
       expect.stringContaining('Documentation feeds disagree'),
       'Incorrect docs canonical for ' + project.docs,
       'Docs directory missing ' + project.docs,
+      'Missing GitHub heading ' + github + 'scoop-bucket#install',
       'Missing GitHub heading ' + github + 'homebrew-tap#install',
       expect.stringContaining('SECURITY.md'),
     ]),

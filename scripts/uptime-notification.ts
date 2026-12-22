@@ -1,6 +1,5 @@
-// Offline only. Call with the Site uptime workflow history and the last delivered
-// incident key. Nothing in the deployed workflow invokes this or stores state.
-interface Run {
+// Shared by the read-only history check and offline delivery tests. No state is stored.
+export interface Run {
   id: number;
   event: string;
   head_branch: string;
