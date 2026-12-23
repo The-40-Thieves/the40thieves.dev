@@ -38,6 +38,11 @@ overrides:
   'fast-xml-parser@5.12.0': 5.12.1
   'minimatch@10.2.6': 11.0.10
   'ws@>=8.21.0 <8.23.1': 8.23.1
+  # css-select and htmlparser2 still resolve older domutils through SVG and HTML tooling.
+  'domutils@>=3 <4.1.0': 4.1.2
+  # Keep the MCP SDK on Hono 4 and reuse the patched selector parser from Stylelint.
+  'hono@>=4 <4.13.26': 4.13.27
+  'postcss-selector-parser@7.1.7': 7.2.1
 
 catalog:
   # /mcp Worker (P3-S1): agents pins the MCP SDK packages as exact peers.
@@ -73,7 +78,7 @@ catalog:
   'marked': 18.1.1
   'react': 19.3.1
   'react-dom': 19.3.1
-  'sanitize-html': 2.18.1
+  'sanitize-html': 2.18.2
   'tailwindcss': 4.3.3
   'typescript': 6.0.3
   'vitest': 5.0.5
