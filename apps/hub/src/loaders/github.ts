@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
@@ -12,6 +12,7 @@ import {
 } from '@the40thieves/schemas';
 import type { Loader } from 'astro/loaders';
 import { z } from 'zod';
+import { repositoryRevision } from '@the40thieves/manifest/publication';
 
 /** A repository carrying this topic never reaches the site. */
 export const HUB_EXCLUDE_TOPIC = 'hub-exclude';
@@ -451,6 +452,13 @@ export function githubLoader(options: GithubLoaderOptions) {
         new Date().toISOString(),
       );
       store.clear();
+      // Private runner artifact from this exact GraphQL read. Manifest source SHAs
+      // can instead point to the hub's editorial overrides.
+      const output = process.env.HUB_REPOSITORY_HEADS;
+      if (output && !options.fixturePath) {
+        const heads = entries.filter((p) => p.listed).map((p) => [p.url, p.head.sha]);
+        writeFileSync(output, JSON.stringify({ revision: repositoryRevision(entries), heads }));
+      }
       for (const entry of entries) {
         // fetched_at changes every build; keep it out of the digest so unchanged repos stay cached.
         const stable: Partial<ProjectEntry> = { ...entry };

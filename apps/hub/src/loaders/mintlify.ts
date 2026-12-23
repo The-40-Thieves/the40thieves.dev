@@ -22,7 +22,8 @@ export async function readIndex(url: string) {
 
   // A cold index can time out during CI. Retry that same revision once,
   // including timeouts while reading the body, with a fresh deadline.
-  const deadline = () => AbortSignal.timeout(8000);
+  const deadline = () =>
+    AbortSignal.timeout(url.startsWith(docsHome + 'llms-full.txt') ? 30000 : 8000);
   const signal = deadline();
   try {
     return await request(signal);
@@ -95,13 +96,35 @@ export async function loadSnapshot(
       'Mintlify feeds unavailable or not yet consistent. Using the last verified public index.',
       error,
     );
-    // Read only the production artifact, never a PR snapshot. If neither source is
-    // usable, refuse to overwrite a working deployment with an empty index.
-    const previous = snapshotSchema.parse(
-      JSON.parse(await readIndex(publicationUrl + suffix)) as unknown,
-    );
+    const previous = await recoverySnapshot(suffix);
     const retained = visible ? previous.pages.filter((p) => visible.has(p.id)) : previous.pages;
     console.warn('Retained guides:', retained.length, 'last verified:', previous.verifiedAt);
     return { ...previous, pages: retained, stale: true, revision: guideRevision(retained) };
   }
+}
+
+async function recoverySnapshot(suffix: string): Promise<GuideSnapshot> {
+  // Only the production job stages this file. A database outage must not prevent
+  // normal builds or disable the public fallback used by previews.
+  const path = process.env.HUB_NEON_RECOVERY;
+  let backup: GuideSnapshot | undefined;
+  if (path) {
+    try {
+      backup = snapshotSchema.parse(JSON.parse(await readFile(path, 'utf8')) as unknown);
+    } catch {
+      console.warn('No valid Neon recovery snapshot available');
+    }
+  }
+  let live: GuideSnapshot;
+  try {
+    live = snapshotSchema.parse(JSON.parse(await readIndex(publicationUrl + suffix)) as unknown);
+  } catch (error) {
+    if (backup) return backup;
+    throw error;
+  }
+  if (!backup || Date.parse(live.verifiedAt) > Date.parse(backup.verifiedAt)) return live;
+  // A more recent outage build can withdraw guides without advancing verifiedAt.
+  // Never restore a withdrawn page on the strength of the database copy alone.
+  const allowed = new Set(live.pages.map((p) => p.id));
+  return { ...backup, pages: backup.pages.filter((p) => allowed.has(p.id)) };
 }

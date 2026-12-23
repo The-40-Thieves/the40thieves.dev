@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
 import {
@@ -50,6 +51,51 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+function stageNeon(value: unknown) {
+  const dir = mkdtempSync(resolve(tmpdir(), 'hub-recovery-'));
+  const path = resolve(dir, 'neon-recovery.json');
+  writeFileSync(path, JSON.stringify(value));
+  vi.stubEnv('HUB_NEON_RECOVERY', path);
+  return () => {
+    rmSync(dir, { recursive: true });
+  };
+}
+
+test('Neon can recover when both the public artifact and Mintlify feeds fail', async ({
+  onTestFinished,
+}) => {
+  onTestFinished(stageNeon(previous));
+  mockFeeds(null);
+  expect(await loadSnapshot()).toEqual({ ...previous, stale: true });
+});
+
+test('Neon recovery honors public withdrawals and the current sitemap', async ({
+  onTestFinished,
+}) => {
+  onTestFinished(stageNeon(previous));
+  const remaining = pages.slice(1);
+  mockFeeds(
+    { ...previous, stale: true, pages: remaining, revision: guideRevision(remaining) },
+    {
+      'sitemap.xml': map(ids.slice(0, 2)),
+    },
+  );
+  expect(await loadSnapshot()).toEqual({
+    ...previous,
+    stale: true,
+    pages: [pages[1]],
+    revision: guideRevision(pages.slice(1, 2)),
+  });
+});
+
+test('a corrupt Neon snapshot cannot displace a valid public fallback', async ({
+  onTestFinished,
+}) => {
+  onTestFinished(stageNeon({ ...previous, revision: '0'.repeat(64) }));
+  mockFeeds(previous);
+  expect(await loadSnapshot()).toEqual({ ...previous, stale: true });
 });
 
 test('partial or unavailable feeds retain the last verified revision and timestamp without caching bodies', async () => {
