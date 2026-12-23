@@ -57,10 +57,14 @@ test('anonymous links restore only the selected client and IDs on a phone', asyn
   await expect(page.locator('.ta-status')).toContainText('Shared stack loaded');
   await expect(page.locator('.ta-picked li')).toHaveCount(2);
   await expect(page.locator('.ta-builder-title')).toBeInViewport();
-  await page.goto('/tools/#main-content');
+  await page.locator('.skip-link').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main-content')).toBeFocused();
+  await expect(page).toHaveURL(link);
+  await page.reload();
   await expect(page.locator('.ta-picked li')).toHaveCount(2);
   await page.getByRole('button', { name: 'Remove CodeCalc', exact: true }).click();
-  expect(new URL(page.url()).hash).not.toContain('stack=');
+  expect(new URL(page.url()).hash).toBe('');
   await expect(page.locator('.ta-picked li')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
@@ -91,9 +95,14 @@ test('search respects manual expansion and browse-only tools', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Reset filters' })).toHaveCount(0);
   await search.fill('soundboost');
   await expect(page.locator('.ta-tools')).toContainText('soundboost_discover_tools');
-  await expect(page.locator('.ta-add')).toHaveAttribute('href', /soundboost/);
+  await expect(
+    page.getByRole('link', { name: 'Setup guide for SoundBoost.ai Toolkit' }),
+  ).toHaveAttribute('href', /soundboost/i);
   await page.locator('.ta-info').click();
+  await search.fill('file_history');
+  await expect(page.locator('.ta-tools')).toContainText('file_history');
   await search.fill('soundboost_discover');
+  await expect(page.locator('.ta-info')).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('.ta-extra')).toHaveCount(0);
 });
 test('a slow share cannot replace a later edit', async ({ page }) => {

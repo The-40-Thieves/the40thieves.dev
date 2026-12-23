@@ -59,17 +59,18 @@ function DirectoryRow({
   query,
   client,
 }: {
-  row: AtlasRow;
+  row: AtlasRow | undefined;
   selected: boolean;
   toggle: () => void;
   query: string;
   client: Client;
 }) {
-  const { id, tools, docs } = row;
-  const server = directory[id];
   const [manual, setExpanded] = useState<boolean>();
   const expanded = manual ?? Boolean(query);
   const [limit, setLimit] = useState(12);
+  if (!row) return null;
+  const { id, tools, docs } = row;
+  const server = directory[id];
   const install = buildable(id) ? installLink(id, client) : undefined;
   const http = 'config' in server && 'url' in server.config;
   return (
@@ -273,6 +274,25 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
       if (hash.startsWith('#stack=') || (!hash && new URL(event.oldURL).hash.startsWith('#stack=')))
         location.reload();
     }
+    // A skip link should move focus without replacing the shared stack fragment.
+    const skipLink = document.querySelector<HTMLAnchorElement>('a.skip-link[href="#main-content"]');
+    function skip(event: MouseEvent) {
+      if (
+        !location.hash.startsWith('#stack=') ||
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const main = document.getElementById('main-content');
+      if (!main) return;
+      event.preventDefault();
+      main.focus({ preventScroll: true });
+      main.scrollIntoView();
+    }
+    skipLink?.addEventListener('click', skip, { signal: controller.signal });
     window.addEventListener('hashchange', reload);
     void open();
     return () => {
@@ -411,10 +431,10 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
           )}
         </div>
         <ul inert={waiting} className="ta-rows">
-          {visible.map((row) => (
+          {rows.map((row) => (
             <DirectoryRow
               key={row.id}
-              row={row}
+              row={visible.find((r) => r.id === row.id)}
               selected={buildable(row.id) && chosen.includes(row.id)}
               toggle={() => {
                 if (buildable(row.id)) toggle(row.id);
