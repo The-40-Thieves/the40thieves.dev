@@ -8,9 +8,9 @@ import { directory } from '../lib/stack';
 import ToolAtlas from '../components/ToolAtlas';
 import '../styles/tool-atlas.css';
 
-const { entries, guides, catalogNames } = await publication();
+const { entries, guides } = await publication();
 const history = await getEntry('atlasHistory', 'verified');
-const rows = toolAtlas(entries, guides, history?.data.pages ?? [], catalogNames);
+const rows = toolAtlas(entries, guides, history?.data.pages ?? []);
 const nodes = [
   [118, 176],
   [214, 91],

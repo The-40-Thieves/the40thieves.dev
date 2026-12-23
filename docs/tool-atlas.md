@@ -33,7 +33,7 @@ URLs and permissions before merging downloaded JSON into an existing file.
 The page never runs a server or sends credentials. Install links for individual
 servers open the chosen client only on request.
 
-SoundBoost.ai Toolkit is searchable using the 26 MCP registrations in its published source. The setup link points to the project guide. It has no shared launch recipe. Reliquary-TC names come from the verified Mintlify tool catalog with individual references layered on top. When the feed is unavailable, the Atlas lists the remaining verified references.
+SoundBoost.ai Toolkit is searchable using the 26 MCP registrations in its published source. The setup link points to the project guide. It has no shared launch recipe. Reliquary-TC names come from the verified Mintlify tool catalog with individual references layered on top. The verified catalog page carries its tool names in the recovery snapshot. If the feeds fail, the Atlas retains those names while the catalog remains visible. Older snapshots without a name list still supply individual references.
 
 ## Anonymous links
 

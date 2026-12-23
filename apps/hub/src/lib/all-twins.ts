@@ -28,7 +28,7 @@ import {
  */
 export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[] }> {
   const build = __BUILD_INFO__;
-  const { entries, guides, catalogNames } = await publication();
+  const { entries, guides } = await publication();
   const posts = (await getCollection('changelog')).map((entry) => entry.data);
   const home = (await getCollection('home')).at(0)?.data;
   const showcases = new Map(
@@ -62,7 +62,7 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
           '',
           'Find MCP tools and combine servers in the Stack Builder for Claude Code, Cursor or VS Code. Review local paths and permissions before installing.',
           '',
-          ...toolAtlas(entries, guides, [], catalogNames).flatMap(({ id, tools, docs }) => [
+          ...toolAtlas(entries, guides, []).flatMap(({ id, tools, docs }) => [
             '## [' + directory[id].name + '](' + build.site + '/' + id + '/)',
             '',
             directory[id].summary + ' [Documentation or source](' + docs + ')',

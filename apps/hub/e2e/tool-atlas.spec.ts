@@ -143,3 +143,41 @@ test('a pending shared stack respects keyboard navigation on mobile', async ({ p
   await expect(page.locator('#main-content')).toBeFocused();
   await expect(page.locator('.ta-builder-title')).not.toBeInViewport();
 });
+
+test('scrolling the static directory before hydration prevents a shared-stack jump', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const gate = Promise.withResolvers<boolean>();
+  await page.route(/\/ToolAtlas\.[^/]+\.js$/, async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  await page.route('**/stacks.json*', async (route) => {
+    await route.fulfill({ json: { client: 'cursor', servers: ['agent-graph'] } });
+  });
+  const script = page.waitForRequest(/\/ToolAtlas\.[^/]+\.js$/);
+  await page.goto('/tools/#stack=b80b20f8-2ff2-4448-bde9-ded892dea163', { waitUntil: 'commit' });
+  await script;
+  await expect(page.locator('.ta-rows')).toBeVisible();
+  await expect(page.locator('.ta-target select')).toBeDisabled();
+  await page.mouse.move(150, 500);
+  await page.mouse.wheel(0, 420);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(350);
+  gate.resolve(true);
+  await expect(page.locator('.ta-status')).toContainText('Shared stack loaded');
+  await expect(page.locator('.ta-target select')).toHaveValue('cursor');
+  await page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            resolve(true);
+          }),
+        ),
+      ),
+  );
+  await expect(page.locator('#builder')).not.toBeFocused();
+  await expect(page.locator('.ta-builder-title')).not.toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(350);
+});

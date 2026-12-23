@@ -216,6 +216,7 @@ export async function checkPublication(listed: Project[], load: (url: string) =>
         return (
           actual?.href !== p.href ||
           actual.revision !== p.revision ||
+          JSON.stringify(actual.catalogNames) !== JSON.stringify(p.catalogNames) ||
           actual.title !== p.title ||
           actual.summary !== p.summary
         );

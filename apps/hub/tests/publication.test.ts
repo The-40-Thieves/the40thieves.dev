@@ -1,3 +1,4 @@
+import { toolAtlas } from '../src/lib/tool-atlas.ts';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
@@ -230,4 +231,38 @@ test('the built recovery snapshot contains only listed and searchable destinatio
     expect(search.some((d) => d.slug === page.id.split('/')[0])).toBe(true);
     expect(search.find((d) => d.href === page.href)?.revision).toBe(page.revision);
   }
+});
+
+test('catalog-only names survive public and Neon recovery until the catalog is withdrawn', async ({
+  onTestFinished,
+}) => {
+  const id = 'reliquary-tc/tools/tool-catalog';
+  const href = docsHome + id;
+  const locations = [...ids, id];
+  mockFeeds(null, {
+    'llms.txt': list + '\n- [Catalog](' + href + '.md)',
+    'sitemap.xml': map(locations),
+    'llms-full.txt': full + '\n\n# Catalog\nSource: ' + href + '\n\n| `catalog_only` | read |',
+  });
+  const verified = snapshotSchema.parse(await loadSnapshot(new Date(verifiedAt)));
+  expect(verified.stale).toBe(false);
+  const edited = verified.pages.map((p) => (p.id === id ? { ...p, catalogNames: ['other'] } : p));
+  expect(snapshotSchema.safeParse({ ...verified, pages: edited }).success).toBe(false);
+  const tools = (data: typeof verified) =>
+    toolAtlas(
+      [{ slug: 'reliquary-tc', listed: true, url: 'https://example.org', mcpb: null }],
+      data.pages,
+      [],
+    )[0].tools;
+  mockFeeds(verified);
+  const recovered = await loadSnapshot();
+  expect(recovered.stale).toBe(true);
+  expect(tools(recovered)).toEqual([{ name: 'catalog_only', href }]);
+  mockFeeds(recovered);
+  expect(tools(await loadSnapshot())).toEqual(tools(recovered));
+  onTestFinished(stageNeon(verified));
+  mockFeeds(null, { 'sitemap.xml': map(locations) });
+  expect(tools(await loadSnapshot())).toEqual(tools(recovered));
+  mockFeeds(null, { 'sitemap.xml': map(ids) });
+  expect(tools(await loadSnapshot())).toEqual([]);
 });

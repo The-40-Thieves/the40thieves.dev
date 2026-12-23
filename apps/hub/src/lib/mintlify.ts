@@ -3,6 +3,7 @@ import {
   docsHome,
   guideRevision,
   listedGuides,
+  toolCatalogId,
   type Guide,
   type PublishedGuide,
 } from '@the40thieves/manifest/publication';
@@ -25,8 +26,14 @@ export const snapshotSchema = z
           href: z.string(),
           summary: z.string(),
           revision: sha,
+          catalogNames: z.array(z.string().regex(/^[\w-]+$/)).optional(),
         })
-        .refine((p) => p.href === docsHome + p.id),
+        .refine(
+          (p) =>
+            p.href === docsHome + p.id &&
+            (p.catalogNames === undefined ||
+              (p.id === toolCatalogId && new Set(p.catalogNames).size === p.catalogNames.length)),
+        ),
     ),
   })
   .refine(

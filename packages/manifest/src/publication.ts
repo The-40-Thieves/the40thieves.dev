@@ -65,7 +65,8 @@ export interface Guide {
   summary: string;
 }
 
-export type PublishedGuide = Guide & { revision: string };
+export const toolCatalogId = 'reliquary-tc/tools/tool-catalog';
+export type PublishedGuide = Guide & { revision: string; catalogNames?: string[] | undefined };
 
 export function parseGuides(source: string): Guide[] {
   const pages = new Map<string, Guide>();
@@ -139,7 +140,15 @@ export function publishedGuides(
     const body = bodies.get(page.id);
     if (!body || (sitemap && !sitemap.has(page.id)))
       throw new Error('Documentation feeds disagree');
-    return { ...page, revision: digest(body) };
+    const published = { ...page, revision: digest(body) };
+    if (page.id !== toolCatalogId) return published;
+    // Keep the inventory on its verified page so visibility filtering and
+    // recovery remove or restore the catalog and its names together.
+    const names = Array.from(
+      body.matchAll(/^\|\s*\[?`([\w-]+)`(?:\]|\s*\|)/gm),
+      (m) => m[1],
+    ).filter((name) => name !== undefined);
+    return { ...published, catalogNames: [...new Set(names)].sort(compare) };
   });
 }
 
@@ -167,7 +176,17 @@ export function guideRevision(pages: PublishedGuide[]) {
   return digest(
     JSON.stringify(
       pages
-        .map((p) => [p.id, p.title, p.summary, p.revision] as const)
+        // Include the inventory in new snapshots, preserving legacy hashes if absent.
+        .map(
+          (p) =>
+            [
+              p.id,
+              p.title,
+              p.summary,
+              p.revision,
+              ...(p.catalogNames ? [p.catalogNames] : []),
+            ] as const,
+        )
         .sort(([a], [b]) => compare(a, b)),
     ),
   );

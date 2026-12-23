@@ -107,3 +107,42 @@ test('recovery verifies the original hash before honoring subsequent withdrawals
     revision: guideRevision(pages.slice(0, 1)),
   });
 });
+
+test('the Neon receipt, stored pages and restored Atlas agree on catalog-only names', async () => {
+  const id = 'reliquary-tc/tools/tool-catalog';
+  const catalog = {
+    title: 'Tool catalog',
+    summary: 'Tools',
+    revision: 'd'.repeat(64),
+    id,
+    href: docsHome + id,
+    catalogNames: ['catalog_only'],
+  };
+  const guides = [...pages, catalog];
+  const verified = { ...index, pages: guides, revision: guideRevision(guides) };
+  const heads = {
+    ...input,
+    heads: [...input.heads, ['https://github.com/The-40-Thieves/reliquary-tc', sha]],
+  };
+  const other = [...pages, { ...catalog, catalogNames: ['different'] }];
+  expect(() =>
+    deploymentRecord(heads, verified, sha, '43-1', {
+      ...verified,
+      pages: other,
+      revision: guideRevision(other),
+    }),
+  ).toThrow('Missing matching three-feed verification');
+  await record('test', deploymentRecord(heads, verified, sha, '43-1', verified));
+  const stored: unknown = JSON.parse(String(sql.mock.calls[0]?.[2]));
+  expect(stored).toEqual(guides);
+  sql.mockResolvedValueOnce([
+    {
+      verified_at: verifiedAt,
+      revision: verified.revision,
+      pages: stored,
+      retained_ids: null,
+      deployed_revision: verified.revision,
+    },
+  ]);
+  expect((await restore('test'))?.pages).toEqual(guides);
+});
