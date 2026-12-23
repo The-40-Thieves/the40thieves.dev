@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { deploymentRecord, record, restore } from '../scripts/neon-publication.ts';
-import { docsHome, guideRevision } from '../packages/manifest/src/publication.ts';
+import { catalogRevision, docsHome, guideRevision } from '../packages/manifest/src/publication.ts';
 
 const sql = vi.hoisted(() => Object.assign(vi.fn(), { transaction: vi.fn() }));
 vi.mock('@neondatabase/serverless', () => ({ neon: () => sql }));
@@ -113,7 +113,8 @@ test('the Neon receipt, stored pages and restored Atlas agree on catalog-only na
   const catalog = {
     title: 'Tool catalog',
     summary: 'Tools',
-    revision: 'd'.repeat(64),
+    catalogBodyRevision: 'd'.repeat(64),
+    revision: catalogRevision('d'.repeat(64), ['catalog_only']),
     id,
     href: docsHome + id,
     catalogNames: ['catalog_only'],
@@ -124,7 +125,14 @@ test('the Neon receipt, stored pages and restored Atlas agree on catalog-only na
     ...input,
     heads: [...input.heads, ['https://github.com/The-40-Thieves/reliquary-tc', sha]],
   };
-  const other = [...pages, { ...catalog, catalogNames: ['different'] }];
+  const other = [
+    ...pages,
+    {
+      ...catalog,
+      catalogNames: ['different'],
+      revision: catalogRevision(catalog.catalogBodyRevision, ['different']),
+    },
+  ];
   expect(() =>
     deploymentRecord(heads, verified, sha, '43-1', {
       ...verified,

@@ -1,4 +1,9 @@
-import { digest, guideBodies, type PublishedGuide } from '@the40thieves/manifest/publication';
+import {
+  catalogRevision,
+  digest,
+  guideBodies,
+  type PublishedGuide,
+} from '@the40thieves/manifest/publication';
 import type { Passage } from '@the40thieves/manifest/evidence';
 
 function plain(line: string) {
@@ -61,7 +66,12 @@ export function verifiedExcerpts(pages: PublishedGuide[], full: string) {
   const bodies = guideBodies(full);
   return pages.flatMap((p) => {
     const body = bodies.get(p.id);
-    if (!body || digest(body) !== p.revision) return [];
+    if (!body) return [];
+    const bodyRevision = digest(body);
+    if (
+      (p.catalogNames ? catalogRevision(bodyRevision, p.catalogNames) : bodyRevision) !== p.revision
+    )
+      return [];
     const passages = excerpts(body, p.title);
     const { id, title, href, revision } = p;
     return passages.length ? [{ id, title, href, revision, passages }] : [];

@@ -66,7 +66,11 @@ export interface Guide {
 }
 
 export const toolCatalogId = 'reliquary-tc/tools/tool-catalog';
-export type PublishedGuide = Guide & { revision: string; catalogNames?: string[] | undefined };
+export type PublishedGuide = Guide & {
+  revision: string;
+  catalogNames?: string[] | undefined;
+  catalogBodyRevision?: string | undefined;
+};
 
 export function parseGuides(source: string): Guide[] {
   const pages = new Map<string, Guide>();
@@ -127,6 +131,12 @@ export function guideBodies(full: string) {
   return bodies;
 }
 
+// Bind the derived names to this page without changing the v1 guide index
+// format. Older readers discard the extra fields and still verify the index.
+export function catalogRevision(bodyRevision: string, names: string[]) {
+  return digest(JSON.stringify([bodyRevision, names]));
+}
+
 export function publishedGuides(
   index: string,
   full: string,
@@ -145,10 +155,16 @@ export function publishedGuides(
     // Keep the inventory on its verified page so visibility filtering and
     // recovery remove or restore the catalog and its names together.
     const names = Array.from(
-      body.matchAll(/^\|\s*\[?`([\w-]+)`(?:\]|\s*\|)/gm),
+      body.matchAll(/^\|\s*\[?`([\w.-]+)`(?:\]|\s*\|)/gm),
       (m) => m[1],
     ).filter((name) => name !== undefined);
-    return { ...published, catalogNames: [...new Set(names)].sort(compare) };
+    const catalogNames = [...new Set(names)].sort(compare);
+    return {
+      ...page,
+      catalogNames,
+      catalogBodyRevision: published.revision,
+      revision: catalogRevision(published.revision, catalogNames),
+    };
   });
 }
 
@@ -176,17 +192,7 @@ export function guideRevision(pages: PublishedGuide[]) {
   return digest(
     JSON.stringify(
       pages
-        // Include the inventory in new snapshots, preserving legacy hashes if absent.
-        .map(
-          (p) =>
-            [
-              p.id,
-              p.title,
-              p.summary,
-              p.revision,
-              ...(p.catalogNames ? [p.catalogNames] : []),
-            ] as const,
-        )
+        .map((p) => [p.id, p.title, p.summary, p.revision] as const)
         .sort(([a], [b]) => compare(a, b)),
     ),
   );

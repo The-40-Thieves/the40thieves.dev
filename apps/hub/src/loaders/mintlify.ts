@@ -57,7 +57,6 @@ export async function loadSnapshot(
         verifiedAt: now.toISOString(),
         stale: false,
         revision: guideRevision(pages),
-
         evidence: verifiedExcerpts(pages, full),
       };
     }
@@ -100,7 +99,6 @@ export async function loadSnapshot(
     }
     return {
       ...snapshot,
-
       evidence: verifiedExcerpts(pages, full.value),
     };
   } else {

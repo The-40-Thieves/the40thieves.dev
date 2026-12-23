@@ -303,9 +303,10 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
   }, [rows]);
 
   useEffect(() => {
-    if (!ready || !location.hash.startsWith('#stack=')) return;
+    if (!ready) return;
     document.dispatchEvent(new Event('atlas:ready'));
     if (
+      location.hash.startsWith('#stack=') &&
       !document.documentElement.dataset.atlasInteracted &&
       document.activeElement === document.body &&
       matchMedia('(max-width: 900px)').matches

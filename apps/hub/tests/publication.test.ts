@@ -1,3 +1,4 @@
+import { verifiedExcerpts } from '../src/lib/excerpts.ts';
 import { toolAtlas } from '../src/lib/tool-atlas.ts';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -239,13 +240,30 @@ test('catalog-only names survive public and Neon recovery until the catalog is w
   const id = 'reliquary-tc/tools/tool-catalog';
   const href = docsHome + id;
   const locations = [...ids, id];
-  mockFeeds(null, {
+  const feeds = {
     'llms.txt': list + '\n- [Catalog](' + href + '.md)',
-    'sitemap.xml': map(locations),
-    'llms-full.txt': full + '\n\n# Catalog\nSource: ' + href + '\n\n| `catalog_only` | read |',
-  });
+    'llms-full.txt':
+      full +
+      '\n\n# Catalog\nSource: ' +
+      href +
+      '\n\nPublished tool catalog.\n\n| `catalog_only` | read |',
+  };
+  mockFeeds(null, { ...feeds, 'sitemap.xml': map(locations) });
   const verified = snapshotSchema.parse(await loadSnapshot(new Date(verifiedAt)));
   expect(verified.stale).toBe(false);
+  // A v1 reader strips the inventory fields before checking the index revision.
+  const legacy = verified.pages.map(({ id, title, summary, href, revision }) => ({
+    id,
+    title,
+    summary,
+    href,
+    revision,
+  }));
+  expect(guideRevision(legacy)).toBe(verified.revision);
+  expect(snapshotSchema.safeParse({ ...verified, pages: legacy }).success).toBe(true);
+  expect(verifiedExcerpts(verified.pages, feeds['llms-full.txt']).some((p) => p.id === id)).toBe(
+    true,
+  );
   const edited = verified.pages.map((p) => (p.id === id ? { ...p, catalogNames: ['other'] } : p));
   expect(snapshotSchema.safeParse({ ...verified, pages: edited }).success).toBe(false);
   const tools = (data: typeof verified) =>
@@ -260,6 +278,14 @@ test('catalog-only names survive public and Neon recovery until the catalog is w
   expect(tools(recovered)).toEqual([{ name: 'catalog_only', href }]);
   mockFeeds(recovered);
   expect(tools(await loadSnapshot())).toEqual(tools(recovered));
+  // The other two feeds can narrow visibility, but cannot certify changed names.
+  mockFeeds(recovered, {
+    ...feeds,
+    'llms-full.txt': feeds['llms-full.txt'].replace('catalog_only', 'pending'),
+  });
+  const noSitemap = await loadSnapshot();
+  expect(noSitemap.stale).toBe(true);
+  expect(tools(noSitemap)).toEqual(tools(recovered));
   onTestFinished(stageNeon(verified));
   mockFeeds(null, { 'sitemap.xml': map(locations) });
   expect(tools(await loadSnapshot())).toEqual(tools(recovered));

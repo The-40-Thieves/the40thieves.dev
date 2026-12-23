@@ -110,10 +110,12 @@ test('the verified catalog supplies tools without dedicated references', () => {
   const href = 'https://docs.the40thieves.dev/' + id;
   const guides = publishedGuides(
     '- [Catalog](' + href + '.md)',
-    '# Tool Catalog\nSource: ' + href + '\n\n| [`lookup`](example) | read |\n| `other` | write |',
+    '# Tool Catalog\nSource: ' +
+      href +
+      '\n\n| [`lookup`](example) | read |\n| `other.item` | write |',
     undefined,
   );
-  expect(guides[0].catalogNames).toEqual(['lookup', 'other']);
+  expect(guides[0].catalogNames).toEqual(['lookup', 'other.item']);
   const rows = toolAtlas(
     [{ listed: true, mcpb: null, slug: 'reliquary-tc', url: origin }],
     guides,
@@ -121,6 +123,6 @@ test('the verified catalog supplies tools without dedicated references', () => {
   );
   expect(rows[0].tools).toEqual([
     { name: 'lookup', href },
-    { name: 'other', href },
+    { name: 'other.item', href },
   ]);
 });
