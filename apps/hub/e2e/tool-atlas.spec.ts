@@ -120,3 +120,22 @@ test('a slow share cannot replace a later edit', async ({ page }) => {
   await expect(page.locator('.ta-link')).toHaveCount(0);
   await expect(page.locator('.ta-picked li')).toHaveCount(3);
 });
+
+test('a pending shared stack respects keyboard navigation on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const gate = Promise.withResolvers<boolean>();
+  await page.route('**/stacks.json*', async (route) => {
+    await gate.promise;
+    await route.fulfill({ json: { client: 'cursor', servers: ['codecalc'] } });
+  });
+  const loading = page.waitForRequest('**/stacks.json*');
+  await page.goto('/tools/#stack=b80b20f8-2ff2-4448-bde9-ded892dea163');
+  await loading;
+  await page.locator('.skip-link').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main-content')).toBeFocused();
+  gate.resolve(true);
+  await expect(page.locator('.ta-status')).toContainText('Shared stack loaded');
+  await expect(page.locator('#main-content')).toBeFocused();
+  await expect(page.locator('.ta-builder-title')).not.toBeInViewport();
+});

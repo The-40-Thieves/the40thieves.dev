@@ -202,6 +202,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
   const [stack, setStack] = useState<Stack>({ client: 'claude-code', servers: [] });
   const [status, setStatus] = useState('');
   const revision = useRef(0);
+  const skipped = useRef(false);
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState('');
   const [ready, setReady] = useState(false);
@@ -289,6 +290,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
       const main = document.getElementById('main-content');
       if (!main) return;
       event.preventDefault();
+      skipped.current = true;
       main.focus({ preventScroll: true });
       main.scrollIntoView();
     }
@@ -302,7 +304,14 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
   }, [rows]);
 
   useEffect(() => {
-    if (ready && location.hash.startsWith('#stack=') && matchMedia('(max-width: 900px)').matches)
+    if (
+      ready &&
+      !skipped.current &&
+      document.activeElement === document.body &&
+      window.scrollY === 0 &&
+      location.hash.startsWith('#stack=') &&
+      matchMedia('(max-width: 900px)').matches
+    )
       showBuilder();
   }, [ready]);
 
