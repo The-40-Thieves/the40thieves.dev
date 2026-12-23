@@ -27,6 +27,8 @@ test('a tool search adds its server and exports the selected client format', asy
   });
   await page.getByRole('button', { name: 'Clear', exact: true }).click();
   await expect(page.getByText('Your stack is empty')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.ta-target select')).toHaveValue('vscode');
 });
 
 test('anonymous links restore only the selected client and IDs on a phone', async ({ page }) => {
@@ -55,8 +57,10 @@ test('anonymous links restore only the selected client and IDs on a phone', asyn
   await expect(page.locator('.ta-status')).toContainText('Shared stack loaded');
   await expect(page.locator('.ta-picked li')).toHaveCount(2);
   await expect(page.locator('.ta-builder-title')).toBeInViewport();
+  await page.goto('/tools/#main-content');
+  await expect(page.locator('.ta-picked li')).toHaveCount(2);
   await page.getByRole('button', { name: 'Remove CodeCalc', exact: true }).click();
-  expect(new URL(page.url()).hash).toBe('');
+  expect(new URL(page.url()).hash).not.toContain('stack=');
   await expect(page.locator('.ta-picked li')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
@@ -70,4 +74,40 @@ test('failed sharing leaves the local stack usable', async ({ page }) => {
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   await expect(page.locator('.ta-status')).toContainText('Sharing is unavailable');
   await expect(page.getByRole('button', { name: 'Download config' })).toBeEnabled();
+});
+
+test('a failed shared link keeps the saved local stack available', async ({ page }) => {
+  await page.goto('/tools/');
+  await page.getByRole('button', { name: 'Try a research stack' }).click();
+  await page.goto('/tools/#stack=invalid');
+  await expect(page.locator('.ta-status')).toContainText('local selection');
+  await expect(page.locator('.ta-picked li')).toHaveCount(2);
+});
+test('search respects manual expansion and browse-only tools', async ({ page }) => {
+  await page.goto('/tools/');
+  await expect(page.getByText('Your stack is empty')).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'Search servers and tools' });
+  await search.fill('   ');
+  await expect(page.getByRole('button', { name: 'Reset filters' })).toHaveCount(0);
+  await search.fill('soundboost');
+  await expect(page.locator('.ta-tools')).toContainText('soundboost_discover_tools');
+  await expect(page.locator('.ta-add')).toHaveAttribute('href', /soundboost/);
+  await page.locator('.ta-info').click();
+  await search.fill('soundboost_discover');
+  await expect(page.locator('.ta-extra')).toHaveCount(0);
+});
+test('a slow share cannot replace a later edit', async ({ page }) => {
+  const gate = Promise.withResolvers<boolean>();
+  await page.route('**/stacks.json', async (route) => {
+    await gate.promise;
+    await route.fulfill({ json: { id: 'b80b20f8-2ff2-4448-bde9-ded892dea163' } });
+  });
+  await page.goto('/tools/');
+  await page.getByRole('button', { name: 'Try a research stack' }).click();
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await page.getByRole('button', { name: 'Add Agent Graph to stack' }).click();
+  gate.resolve(true);
+  await expect(page.getByRole('button', { name: 'Share', exact: true })).toBeEnabled();
+  await expect(page.locator('.ta-link')).toHaveCount(0);
+  await expect(page.locator('.ta-picked li')).toHaveCount(3);
 });

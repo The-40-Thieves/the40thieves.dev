@@ -85,19 +85,40 @@ export const servers = {
 
 export type ServerId = keyof typeof servers;
 export const ids = Object.keys(servers) as ServerId[];
-export const stackSchema = z.strictObject({
+
+export const directory = {
+  ...servers,
+  'suavecitos-soundboost-ai-toolkit': {
+    name: 'SoundBoost.ai Toolkit',
+    group: 'Audio',
+    summary: 'Audit mixes and prepare releases with the unofficial toolkit.',
+    note: 'Browse only. See the setup guide for account permissions and local audio access.',
+  },
+};
+export type AtlasId = keyof typeof directory;
+export function buildable(id: AtlasId): id is ServerId {
+  return Object.hasOwn(servers, id);
+}
+export const localStackSchema = z.strictObject({
   client: z.enum(['claude-code', 'cursor', 'vscode']),
   servers: z
     .array(z.enum(ids))
-    .min(1)
     .max(ids.length)
     .refine((list) => new Set(list).size === list.length),
 });
+export const stackSchema = localStackSchema.refine((s) => s.servers.length > 0);
 export const linkId = z.uuidv4();
 export type Stack = z.infer<typeof stackSchema>;
 
 export function needsSetup(id: ServerId) {
-  return ['audio-forge', 'caravanserai', 'deepmind-math-ds', 'reliquary-tc'].includes(id);
+  return [
+    'agent-graph',
+    'codecalc',
+    'audio-forge',
+    'caravanserai',
+    'deepmind-math-ds',
+    'reliquary-tc',
+  ].includes(id);
 }
 
 function entry(id: ServerId, client: Client) {

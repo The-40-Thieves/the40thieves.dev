@@ -43,6 +43,7 @@ const showcases = defineCollection({ loader: showcaseLoader(sanity) });
 const guides = defineCollection({
   loader: mintlifyLoader,
   schema: snapshotSchema.safeExtend({
+    catalogNames: z.array(z.string().regex(/^[a-zA-Z0-9_-]+$/)).optional(),
     evidence: z.array(z.custom<EvidencePage>(validPage)).optional(),
   }),
 });
@@ -56,7 +57,7 @@ const atlasHistory = defineCollection({
         return [
           {
             id: 'verified',
-            pages: snapshot.pages.filter((p) => p.id.includes('/tools/reference/')),
+            pages: snapshot.pages.filter((p) => /^[\w-]+\/tools\/reference\/[\w-]+$/.test(p.id)),
           },
         ];
       } catch {

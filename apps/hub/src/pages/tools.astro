@@ -4,13 +4,13 @@ import Base from '../layouts/Base.astro';
 import { publication } from '../lib/publication';
 import { siteLd } from '../lib/json-ld';
 import { toolAtlas } from '../lib/tool-atlas';
-import { servers } from '../lib/stack';
+import { directory } from '../lib/stack';
 import ToolAtlas from '../components/ToolAtlas';
 import '../styles/tool-atlas.css';
 
-const { entries, guides } = await publication();
+const { entries, guides, catalogNames } = await publication();
 const history = await getEntry('atlasHistory', 'verified');
-const rows = toolAtlas(entries, guides, history?.data.pages ?? []);
+const rows = toolAtlas(entries, guides, history?.data.pages ?? [], catalogNames);
 const nodes = [
   [118, 176],
   [214, 91],
@@ -30,7 +30,11 @@ const description =
   title="Tool Atlas & Stack Builder | The 40 Thieves"
   {description}
   jsonLd={{
-    ...siteLd(entries, __BUILD_INFO__),
+    ...siteLd(
+      entries.filter((e) => rows.some((r) => r.id === e.slug)),
+      __BUILD_INFO__,
+    ),
+    description,
     '@type': 'CollectionPage',
     name: title,
     url: new URL('/tools/', Astro.site).href,
@@ -111,9 +115,19 @@ const description =
         <a href="/projects/">project pages</a>.
       </p>
       <ul>
-        {rows.map(({ id }) => (
+        {rows.map(({ id, tools, docs }) => (
           <li>
-            <a href={'/' + id + '/'}>{servers[id].name}</a>
+            <details>
+              <summary>
+                {directory[id].name} ({tools.length})
+              </summary>
+              <a href={'/' + id + '/'}>Project</a> · <a href={docs}>Documentation or source</a>
+              <ul>
+                {tools.map((t) => (
+                  <li>{t.href ? <a href={t.href}>{t.name}</a> : t.name}</li>
+                ))}
+              </ul>
+            </details>
           </li>
         ))}
       </ul>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import {
   ArrowUpRight,
   Check,
@@ -17,6 +17,10 @@ import {
 } from 'lucide-react';
 import {
   clients,
+  directory,
+  buildable,
+  localStackSchema,
+  type AtlasId,
   configuration,
   installLink,
   linkId,
@@ -30,7 +34,7 @@ import {
 import type { AtlasRow } from '../lib/tool-atlas';
 import { projectGlyph } from '../lib/project-glyph';
 
-function Glyph({ id }: { id: ServerId }) {
+function Glyph({ id }: { id: AtlasId }) {
   return (
     <span className="ta-mark" data-icon={id}>
       <svg
@@ -62,11 +66,12 @@ function DirectoryRow({
   client: Client;
 }) {
   const { id, tools, docs } = row;
-  const server = servers[id];
-  const [expanded, setExpanded] = useState(Boolean(query));
+  const server = directory[id];
+  const [manual, setExpanded] = useState<boolean>();
+  const expanded = manual ?? Boolean(query);
   const [limit, setLimit] = useState(12);
-  const install = installLink(id, client);
-  const http = 'url' in server.config;
+  const install = buildable(id) ? installLink(id, client) : undefined;
+  const http = 'config' in server && 'url' in server.config;
   return (
     <li className="ta-row" data-selected={selected}>
       <div className="ta-summary">
@@ -91,17 +96,25 @@ function DirectoryRow({
             {tools.length} {tools.length === 1 ? 'tool' : 'tools'}
           </span>
         </button>
-        <button
-          className="ta-add"
-          type="button"
-          aria-label={
-            (selected ? 'Remove ' : 'Add ') + server.name + (selected ? ' from stack' : ' to stack')
-          }
-          aria-pressed={selected}
-          onClick={toggle}
-        >
-          {selected ? <Check size={19} /> : <Plus size={19} />}
-        </button>
+        {buildable(id) ? (
+          <button
+            className="ta-add"
+            type="button"
+            aria-label={
+              (selected ? 'Remove ' : 'Add ') +
+              server.name +
+              (selected ? ' from stack' : ' to stack')
+            }
+            aria-pressed={selected}
+            onClick={toggle}
+          >
+            {selected ? <Check size={19} /> : <Plus size={19} />}
+          </button>
+        ) : (
+          <a className="ta-add" href={docs} aria-label={'Setup guide for ' + server.name}>
+            <ArrowUpRight size={18} />
+          </a>
+        )}
       </div>
       {expanded && (
         <div className="ta-extra">
@@ -187,16 +200,19 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
   const [category, setCategory] = useState('');
   const [stack, setStack] = useState<Stack>({ client: 'claude-code', servers: [] });
   const [status, setStatus] = useState('');
+  const revision = useRef(0);
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState('');
   const [ready, setReady] = useState(false);
   const [preview, setPreview] = useState(true);
   const { client, servers: chosen } = stack;
-  const active = rows.filter((row) => chosen.includes(row.id));
+  const active = rows.filter(
+    (row): row is AtlasRow & { id: ServerId } => buildable(row.id) && chosen.includes(row.id),
+  );
   const config = configuration(stack);
   const path = clients[client].path;
   const visible = rows.flatMap((row) => {
-    const server = servers[row.id];
+    const server = directory[row.id];
     if (category && category !== server.group) return [];
     if (
       !query ||
@@ -211,35 +227,50 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     const controller = new AbortController();
     async function open() {
       const id = new URLSearchParams(location.hash.slice(1)).get('stack');
-      try {
-        let value: unknown;
-        if (id !== null) {
-          if (!linkId.safeParse(id).success) throw Error();
-          const result = await fetch('/stacks.json?id=' + id, {
-            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
-          });
-          if (!result.ok) throw Error();
-          value = await result.json();
-        } else {
+      function local() {
+        try {
           const saved = localStorage.getItem(cache);
-          if (!saved) return;
-          value = JSON.parse(saved) as unknown;
+          if (!saved) return false;
+          const loaded = localStackSchema.parse(JSON.parse(saved) as unknown);
+          setStack({
+            ...loaded,
+            servers: loaded.servers.filter((key) => rows.some((r) => r.id === key)),
+          });
+          return true;
+        } catch {
+          return false;
         }
-        const loaded = stackSchema.parse(value);
+      }
+      try {
+        if (id === null) {
+          local();
+          return;
+        }
+        if (!linkId.safeParse(id).success) throw Error();
+        const result = await fetch('/stacks.json?id=' + id, {
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+        });
+        if (!result.ok) throw Error();
+        const loaded = stackSchema.parse(await result.json());
         if (!loaded.servers.every((key) => rows.some((r) => r.id === key))) throw Error();
         if (!controller.signal.aborted) {
           setStack(loaded);
-          if (id) setStatus('Shared stack loaded. Changes stay on this device.');
+          setStatus('Shared stack loaded. Changes stay on this device.');
         }
       } catch {
-        if (id !== null && !controller.signal.aborted)
-          setStatus('This stack could not be opened. Check the link or try again.');
+        if (!controller.signal.aborted)
+          setStatus(
+            local()
+              ? 'This link could not be opened. Your local selection is shown.'
+              : 'This stack could not be opened. Check the link or try again.',
+          );
       } finally {
         if (!controller.signal.aborted) setReady(true);
       }
     }
     function reload(event: HashChangeEvent) {
-      if ([event.oldURL, event.newURL].some((url) => new URL(url).hash.startsWith('#stack=')))
+      const hash = new URL(event.newURL).hash;
+      if (hash.startsWith('#stack=') || (!hash && new URL(event.oldURL).hash.startsWith('#stack=')))
         location.reload();
     }
     window.addEventListener('hashchange', reload);
@@ -262,14 +293,14 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
   }
 
   function update(next: Stack) {
+    revision.current++;
     setStack(next);
     setLink('');
     setStatus('');
     if (location.hash.startsWith('#stack='))
       history.replaceState(null, '', location.pathname + location.search);
     try {
-      if (next.servers.length) localStorage.setItem(cache, JSON.stringify(next));
-      else localStorage.removeItem(cache);
+      localStorage.setItem(cache, JSON.stringify(next));
     } catch {
       /* Storage is optional. */
     }
@@ -280,16 +311,18 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
       servers: chosen.includes(id) ? chosen.filter((k) => k !== id) : [...chosen, id],
     });
   }
-  async function copy(value: string, message: string) {
+  async function copy(value: string, message: string, version = revision.current) {
     try {
       await navigator.clipboard.writeText(value);
-      setStatus(message);
+      if (version === revision.current) setStatus(message);
     } catch {
+      if (version !== revision.current) return;
       setStatus('Copy unavailable. Select the text to copy it manually.');
       setPreview(true);
     }
   }
   async function share() {
+    const version = revision.current;
     setBusy(true);
     setStatus('');
     try {
@@ -303,10 +336,12 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
       const data: unknown = await res.json();
       if (!data || typeof data !== 'object' || !('id' in data)) throw Error();
       const url = location.origin + location.pathname + '#stack=' + linkId.parse(data.id);
+      if (version !== revision.current) return;
       setLink(url);
-      await copy(url, 'Stack link copied.');
+      await copy(url, 'Stack link copied.', version);
     } catch {
-      setStatus('Sharing is unavailable. You can still download the configuration.');
+      if (version === revision.current)
+        setStatus('Sharing is unavailable. You can still download the configuration.');
     } finally {
       setBusy(false);
     }
@@ -322,7 +357,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     }, 1000);
     setStatus('Save this configuration as ' + path + '.');
   }
-  const waiting = busy || !ready;
+  const waiting = !ready;
   return (
     <div className="ta-work shell">
       <section aria-label="Server directory" className="ta-directory">
@@ -349,7 +384,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
               }}
             >
               <option value="">All categories</option>
-              {[...new Set(rows.map((r) => servers[r.id].group))].sort().map((name) => (
+              {[...new Set(rows.map((r) => directory[r.id].group))].sort().map((name) => (
                 <option key={name}>{name}</option>
               ))}
             </select>
@@ -361,7 +396,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
             {visible.length} {visible.length === 1 ? 'server' : 'servers'} <b> / </b>{' '}
             {count(visible)} {count(visible) === 1 ? 'tool' : 'tools'}
           </span>
-          {search || category ? (
+          {query || category ? (
             <button
               aria-label="Reset filters"
               onClick={() => {
@@ -378,11 +413,11 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
         <ul inert={waiting} className="ta-rows">
           {visible.map((row) => (
             <DirectoryRow
-              key={row.id + query}
+              key={row.id}
               row={row}
-              selected={chosen.includes(row.id)}
+              selected={buildable(row.id) && chosen.includes(row.id)}
               toggle={() => {
-                toggle(row.id);
+                if (buildable(row.id)) toggle(row.id);
               }}
               query={query}
               client={client}
@@ -497,7 +532,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
                 <Download size={17} />
                 Download config
               </button>
-              <button disabled={waiting} onClick={() => void share()}>
+              <button disabled={waiting || busy} onClick={() => void share()}>
                 <Link2 size={17} />
                 {busy ? 'Saving…' : 'Share'}
               </button>

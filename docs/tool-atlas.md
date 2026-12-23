@@ -33,6 +33,8 @@ URLs and permissions before merging downloaded JSON into an existing file.
 The page never runs a server or sends credentials. Install links for individual
 servers open the chosen client only on request.
 
+SoundBoost.ai Toolkit is searchable using the 26 MCP registrations in its published source. The setup link points to the project guide. It has no shared launch recipe. Reliquary-TC names come from the verified Mintlify tool catalog with individual references layered on top. When the feed is unavailable, the Atlas lists the remaining verified references.
+
 ## Anonymous links
 
 The builder keeps the current selection in browser storage when available.
@@ -50,7 +52,7 @@ Neon branch. Use a dedicated unprivileged login with membership in
 through the Worker secret `NEON_STACKS_URL` or an ignored local
 `apps/hub/.dev.vars` for preview. Never use the publication writer or an
 owner login. Keep the `STACK_LIMIT` binding from `apps/hub/wrangler.jsonc`.
-A missing binding or unavailable database disables sharing. Links require
+Sharing is disabled on public PR previews to isolate them from the production database. A missing binding or unavailable database disables sharing. Links require
 the corresponding database and site origin, so preview links stay in preview.
 
 Before release, exercise Share in a browser, open the link in a fresh profile,

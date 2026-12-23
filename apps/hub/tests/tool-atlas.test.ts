@@ -1,3 +1,4 @@
+import { catalogTools } from '../src/loaders/mintlify.ts';
 import { expect, test, vi } from 'vitest';
 import { configuration, ids, installLink, stackSchema, type Stack } from '../src/lib/stack.ts';
 import { stackRequest } from '../src/lib/stack-api.ts';
@@ -38,8 +39,10 @@ test('configuration is deterministic, with client-specific HTTP and stdio entrie
   }
   expect(installLink('reliquary-tc', 'cursor')).toBeUndefined();
   expect(installLink('caravanserai', 'vscode')).toBeUndefined();
-  expect(installLink('agent-graph', 'cursor')).toMatch(/^cursor:/);
-  expect(installLink('codecalc', 'vscode')).toMatch(/^vscode:/);
+  expect(installLink('agent-graph', 'cursor')).toBeUndefined();
+  expect(installLink('alexandria-mcp', 'cursor')).toMatch(/^cursor:/);
+  expect(installLink('codecalc', 'vscode')).toBeUndefined();
+  expect(installLink('the40thieves-dev', 'vscode')).toMatch(/^vscode:/);
 });
 
 test('Neon history cannot revive a deleted guide, an old summary or a hidden server', () => {
@@ -100,4 +103,23 @@ test('invalid writes and lookups never reach the store', async () => {
   const result = await stackRequest(request, { ...store, get: () => Promise.resolve(stack) });
   expect(result.headers.get('cache-control')).toBe('no-store');
   expect(await result.json()).toEqual(stack);
+});
+
+test('the verified catalog supplies tools without dedicated references', () => {
+  const id = 'reliquary-tc/tools/tool-catalog';
+  const href = 'https://docs.the40thieves.dev/' + id;
+  const { catalogNames } = catalogTools(
+    '# Tool Catalog\nSource: ' + href + '\n\n| [`lookup`](example) | read |\n| `other` | write |',
+  );
+  expect(catalogNames).toEqual(['lookup', 'other']);
+  const rows = toolAtlas(
+    [{ listed: true, mcpb: null, slug: 'reliquary-tc', url: origin }],
+    [{ id, href, summary: 'Tools', title: 'Catalog', revision: 'b'.repeat(64) }],
+    [],
+    catalogNames,
+  );
+  expect(rows[0].tools).toEqual([
+    { name: 'lookup', href },
+    { name: 'other', href },
+  ]);
 });
