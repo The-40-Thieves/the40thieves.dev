@@ -144,11 +144,9 @@ test('a pending shared stack respects keyboard navigation on mobile', async ({ p
   await expect(page.locator('.ta-builder-title')).not.toBeInViewport();
 });
 
-for (const late of [false, true]) {
+for (const timing of ['direct', 'before scroll', 'after scroll']) {
   test(
-    'scrolling before hydration prevents a jump for a ' +
-      (late ? 'late' : 'direct') +
-      ' shared fragment',
+    'scrolling before hydration prevents a jump with stack fragment ' + timing,
     async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       const gate = Promise.withResolvers<boolean>();
@@ -161,17 +159,29 @@ for (const late of [false, true]) {
       });
       const script = page.waitForRequest(/\/ToolAtlas\.[^/]+\.js$/);
       const hash = '#stack=b80b20f8-2ff2-4448-bde9-ded892dea163';
-      await page.goto('/tools/' + (late ? '' : hash), { waitUntil: 'commit' });
+      await page.goto('/tools/' + (timing === 'direct' ? hash : ''), { waitUntil: 'commit' });
       await script;
       await expect(page.locator('.ta-rows')).toBeVisible();
       await expect(page.locator('.ta-target select')).toBeDisabled();
-      if (late)
-        await page.evaluate((value) => {
+      const setFragment = () =>
+        page.evaluate(async (value) => {
+          const changed = new Promise<void>((resolve) => {
+            window.addEventListener(
+              'hashchange',
+              () => {
+                resolve();
+              },
+              { once: true },
+            );
+          });
           location.hash = value;
+          await changed;
         }, hash);
+      if (timing === 'before scroll') await setFragment();
       await page.mouse.move(150, 500);
       await page.mouse.wheel(0, 420);
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(350);
+      if (timing === 'after scroll') await setFragment();
       gate.resolve(true);
       await expect(page.locator('.ta-status')).toContainText('Shared stack loaded');
       await expect(page.locator('.ta-target select')).toHaveValue('cursor');

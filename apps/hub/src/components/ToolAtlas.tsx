@@ -304,6 +304,8 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
 
   useEffect(() => {
     if (!ready) return;
+    // The head script atlas-intent.js captures wheel, touch, pointer and keyboard
+    // input from first paint through the shared stack fetch. Stop it on every load.
     document.dispatchEvent(new Event('atlas:ready'));
     if (
       location.hash.startsWith('#stack=') &&

@@ -5,7 +5,6 @@
   const gestures = new AbortController();
   const done = () => gestures.abort();
   const keepPosition = () => {
-    if (!location.hash.startsWith('#stack=')) return;
     document.documentElement.dataset.atlasInteracted = 'true';
     done();
   };
