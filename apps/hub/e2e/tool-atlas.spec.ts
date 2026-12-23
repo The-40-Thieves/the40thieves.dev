@@ -53,6 +53,10 @@ test('anonymous links restore only the selected client and IDs on a phone', asyn
   const link = await page.getByLabel('Stack link').inputValue();
   expect(link).toBe(page.url() + '#stack=' + id);
   await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await page.evaluate(() => {
+    window.scrollTo(0, 460);
+  });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await page.goto(link);
   await expect(page.locator('.ta-status')).toContainText('Shared stack loaded');
   await expect(page.locator('.ta-picked li')).toHaveCount(2);

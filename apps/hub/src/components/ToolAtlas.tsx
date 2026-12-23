@@ -202,7 +202,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
   const [stack, setStack] = useState<Stack>({ client: 'claude-code', servers: [] });
   const [status, setStatus] = useState('');
   const revision = useRef(0);
-  const skipped = useRef(false);
+  const interacted = useRef(false);
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState('');
   const [ready, setReady] = useState(false);
@@ -227,6 +227,18 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    // Browser-restored scroll is not a gesture in the new page. Only defer to
+    // input received while this shared stack is being opened.
+    const gestures = new AbortController();
+    if (location.hash.startsWith('#stack=')) {
+      const keepPosition = () => {
+        interacted.current = true;
+        gestures.abort();
+      };
+      for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
+        window.addEventListener(type, keepPosition, { passive: true, signal: gestures.signal });
+      }
+    }
     async function open() {
       const id = new URLSearchParams(location.hash.slice(1)).get('stack');
       function local() {
@@ -267,6 +279,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
               : 'This stack could not be opened. Check the link or try again.',
           );
       } finally {
+        gestures.abort();
         if (!controller.signal.aborted) setReady(true);
       }
     }
@@ -290,7 +303,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
       const main = document.getElementById('main-content');
       if (!main) return;
       event.preventDefault();
-      skipped.current = true;
+      interacted.current = true;
       main.focus({ preventScroll: true });
       main.scrollIntoView();
     }
@@ -298,6 +311,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     window.addEventListener('hashchange', reload);
     void open();
     return () => {
+      gestures.abort();
       controller.abort();
       window.removeEventListener('hashchange', reload);
     };
@@ -306,9 +320,8 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
   useEffect(() => {
     if (
       ready &&
-      !skipped.current &&
+      !interacted.current &&
       document.activeElement === document.body &&
-      window.scrollY === 0 &&
       location.hash.startsWith('#stack=') &&
       matchMedia('(max-width: 900px)').matches
     )
