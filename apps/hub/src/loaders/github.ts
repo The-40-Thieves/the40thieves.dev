@@ -451,14 +451,18 @@ export function githubLoader(options: GithubLoaderOptions) {
         readHubOverrides(options.overridesDir),
         new Date().toISOString(),
       );
-      store.clear();
       // Private runner artifact from this exact GraphQL read. Manifest source SHAs
       // can instead point to the hub's editorial overrides.
       const output = process.env.HUB_REPOSITORY_HEADS;
       if (output && !options.fixturePath) {
         const heads = entries.filter((p) => p.listed).map((p) => [p.url, p.head.sha]);
-        writeFileSync(output, JSON.stringify({ revision: repositoryRevision(entries), heads }));
+        try {
+          writeFileSync(output, JSON.stringify({ revision: repositoryRevision(entries), heads }));
+        } catch {
+          logger.warn('Could not stage repository heads for publication history');
+        }
       }
+      store.clear();
       for (const entry of entries) {
         // fetched_at changes every build; keep it out of the digest so unchanged repos stay cached.
         const stable: Partial<ProjectEntry> = { ...entry };

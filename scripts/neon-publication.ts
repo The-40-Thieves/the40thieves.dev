@@ -2,7 +2,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { neon } from '@neondatabase/serverless';
 import { snapshotSchema } from '../apps/hub/src/lib/mintlify.ts';
-import { guideRevision } from '../packages/manifest/src/publication.ts';
+import { guideRevision, listedGuides } from '../packages/manifest/src/publication.ts';
+import { toSlug } from '../packages/schemas/src/slug.ts';
 
 const sha = /^[a-f0-9]{40}$/;
 const repo = /^https:\/\/github\.com\/The-40-Thieves\/[\w.-]+$/;
@@ -12,6 +13,7 @@ export function deploymentRecord(
   index: unknown,
   siteSha: string,
   deployment: string,
+  receipt?: unknown,
 ) {
   const snapshot = snapshotSchema.parse(index);
   if (
@@ -46,6 +48,18 @@ export function deploymentRecord(
       throw new Error('Invalid repository head');
     heads[pair[0]] = pair[1];
   }
+  if (!snapshot.stale) {
+    const checked = snapshotSchema.parse(receipt);
+    const slugs = new Set(
+      Object.keys(heads).map((url) => toSlug(url.slice(url.lastIndexOf('/') + 1))),
+    );
+    if (
+      checked.stale ||
+      checked.verifiedAt !== snapshot.verifiedAt ||
+      guideRevision(listedGuides(checked.pages, slugs)) !== snapshot.revision
+    )
+      throw new Error('Missing matching three-feed verification');
+  }
   return { snapshot, heads, repositories: headFile.revision, siteSha, deployment };
 }
 
@@ -74,7 +88,7 @@ export async function record(url: string, entry: ReturnType<typeof deploymentRec
 export async function restore(url: string) {
   const sql = connect(url);
   const [row] =
-    await sql`SELECT revision, pages, verified_at, retained_ids FROM publication.recovery`;
+    await sql`SELECT revision, pages, verified_at, retained_ids, deployed_revision FROM publication.recovery`;
   if (!row) return;
   const snapshot = snapshotSchema.parse({
     version: 1,
@@ -86,7 +100,7 @@ export async function restore(url: string) {
     revision: row.revision as unknown,
     pages: row.pages as unknown,
   });
-  if (row.retained_ids === null) return snapshot;
+  if (row.retained_ids === null && row.deployed_revision === snapshot.revision) return snapshot;
   if (
     !Array.isArray(row.retained_ids) ||
     !row.retained_ids.every((id: unknown) => typeof id === 'string')
@@ -94,7 +108,9 @@ export async function restore(url: string) {
     throw new Error('Invalid retained guide list');
   const allowed = new Set(row.retained_ids);
   const pages = snapshot.pages.filter((p) => allowed.has(p.id));
-  return { ...snapshot, stale: true, pages, revision: guideRevision(pages) };
+  const revision = guideRevision(pages);
+  if (revision !== row.deployed_revision) throw new Error('Mismatched guide withdrawals');
+  return { ...snapshot, stale: true, pages, revision };
 }
 
 async function artifact(path: string): Promise<unknown> {
@@ -122,6 +138,7 @@ async function main() {
       await artifact('apps/hub/dist/client/guide-index.json'),
       process.env.GITHUB_SHA ?? '',
       [process.env.GITHUB_RUN_ID, process.env.GITHUB_RUN_ATTEMPT].join('-'),
+      await artifact(join(dir, 'verified-guides.json')).catch(() => undefined),
     );
     await record(url, entry);
     console.log(

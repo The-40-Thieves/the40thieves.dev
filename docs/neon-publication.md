@@ -8,9 +8,11 @@ Neon holds no guide bodies, search excerpts, private repository data or visitor 
 
 Before building, the production job stages a validated recovery file under the runner's temporary directory. Only the staging step receives the reader credential. A normal build still requires agreement between the Mintlify sitemap, index and full feed. The large feed has a 30-second deadline per attempt and one timeout retry.
 
-During an outage the loader can use the staged snapshot even if the public index is unreachable. A newer verified public index takes precedence. Otherwise the loader honors withdrawals from the public index and any current sitemap or agreeing feeds. It applies current catalog visibility, preserves the verification timestamp, marks the result stale and omits excerpts. When neither fallback validates, the build stops.
+The production workflow is responsible for checking Mintlify. The loader writes a private receipt only when all three sources agree. Before recording a fresh set, the recorder compares the receipt's timestamp and the digest of its listed guides with the deployed artifact. PostgreSQL cannot independently verify external feed agreement. Treat the insert-only recorder credential as trusted and keep it confined to the production recording step.
 
-Stale deployments record the remaining IDs and cannot certify a new guide set. The recovery view uses the last verified set and the most recent deployment's restrictions. The integration monitor continues to report stale data until a fresh publication succeeds.
+During an outage a newer verified public index takes precedence. Otherwise the loader honors withdrawals from the public index and any current sitemap or agreeing feeds. If the public index is unavailable, Neon recovery requires a valid sitemap or two agreeing feeds. Without visibility evidence the build stops and leaves the existing site in place.
+
+Stale deployments record the remaining IDs, preserve the verification timestamp and omit excerpts. The view requires a matching verification time. After applying withdrawals the reader checks the resulting digest against the last deployment. A mismatch prevents staging the backup. The integration monitor continues to report stale data until a fresh publication succeeds.
 
 ## Operations
 

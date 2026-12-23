@@ -63,12 +63,19 @@ function stageNeon(value: unknown) {
   };
 }
 
-test('Neon can recover when both the public artifact and Mintlify feeds fail', async ({
+test('Neon recovery requires current visibility when the public artifact is unavailable', async ({
   onTestFinished,
 }) => {
   onTestFinished(stageNeon(previous));
   mockFeeds(null);
-  expect(await loadSnapshot()).toEqual({ ...previous, stale: true });
+  await expect(loadSnapshot()).rejects.toThrow();
+  mockFeeds(null, { 'sitemap.xml': map(ids.slice(1)) });
+  expect(await loadSnapshot()).toEqual({
+    ...previous,
+    stale: true,
+    pages: pages.slice(1),
+    revision: guideRevision(pages.slice(1)),
+  });
 });
 
 test('Neon recovery honors public withdrawals and the current sitemap', async ({

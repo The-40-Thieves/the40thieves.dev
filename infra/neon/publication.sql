@@ -3,7 +3,7 @@ BEGIN;
 CREATE SCHEMA publication;
 REVOKE ALL ON SCHEMA publication FROM PUBLIC;
 
--- Only a successful three-feed comparison supplies a new recovery point.
+-- The production recorder is trusted to check the three-feed build receipt.
 -- Repeated deployments of identical guides share one copy of their metadata.
 CREATE TABLE publication.guides (
   revision text PRIMARY KEY CHECK (revision ~ '^[0-9a-f]{64}$'),
@@ -27,16 +27,16 @@ CREATE TABLE publication.deployments (
 CREATE INDEX deployments_latest ON publication.deployments (deployed_at DESC);
 
 -- Preserve withdrawals even if the public fallback is itself unavailable.
-CREATE VIEW publication.recovery AS
+CREATE OR REPLACE VIEW publication.recovery AS
 WITH latest AS (
   SELECT * FROM publication.deployments ORDER BY deployed_at DESC LIMIT 1
 ), verified AS (
   SELECT * FROM publication.deployments WHERE verified_revision IS NOT NULL
   ORDER BY deployed_at DESC LIMIT 1
 )
-SELECT g.revision, g.pages, v.verified_at, l.retained_ids
+SELECT g.revision, g.pages, v.verified_at, l.retained_ids, l.guide_revision AS deployed_revision
 FROM verified v JOIN publication.guides g ON g.revision = v.verified_revision
-CROSS JOIN latest l;
+JOIN latest l ON l.verified_at = v.verified_at;
 
 CREATE ROLE publication_reader NOLOGIN;
 CREATE ROLE publication_recorder NOLOGIN;

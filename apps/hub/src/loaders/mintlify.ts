@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import {
   digest,
   docsHome,
@@ -83,27 +83,37 @@ export async function loadSnapshot(
   ]);
   const { pages, visible, error } = readPublication(map, index, full);
   if (pages && full.status === 'fulfilled') {
-    return {
-      evidence: verifiedExcerpts(pages, full.value),
+    const snapshot: GuideSnapshot = {
       version: 1,
-      pages,
-      verifiedAt: now.toISOString(),
       stale: false,
       revision: guideRevision(pages),
+      verifiedAt: now.toISOString(),
+      pages,
     };
+    const receipt = process.env.HUB_VERIFIED_GUIDES;
+    if (receipt) {
+      // Only the successful live comparison emits this private runner artifact.
+      await writeFile(receipt, JSON.stringify(snapshot)).catch(() => {
+        console.warn('Could not stage the verified guide receipt');
+      });
+    }
+    return { ...snapshot, evidence: verifiedExcerpts(pages, full.value) };
   } else {
     console.warn(
       'Mintlify feeds unavailable or not yet consistent. Using the last verified public index.',
       error,
     );
-    const previous = await recoverySnapshot(suffix);
+    const previous = await recoverySnapshot(suffix, visible);
     const retained = visible ? previous.pages.filter((p) => visible.has(p.id)) : previous.pages;
     console.warn('Retained guides:', retained.length, 'last verified:', previous.verifiedAt);
     return { ...previous, pages: retained, stale: true, revision: guideRevision(retained) };
   }
 }
 
-async function recoverySnapshot(suffix: string): Promise<GuideSnapshot> {
+async function recoverySnapshot(
+  suffix: string,
+  visible: Set<string> | undefined,
+): Promise<GuideSnapshot> {
   // Only the production job stages this file. A database outage must not prevent
   // normal builds or disable the public fallback used by previews.
   const path = process.env.HUB_NEON_RECOVERY;
@@ -119,7 +129,9 @@ async function recoverySnapshot(suffix: string): Promise<GuideSnapshot> {
   try {
     live = snapshotSchema.parse(JSON.parse(await readIndex(publicationUrl + suffix)) as unknown);
   } catch (error) {
-    if (backup) return backup;
+    // Without a public index we need a current sitemap or an agreeing feed pair
+    // to constrain recovery. Otherwise leave the existing deployment in place.
+    if (backup && visible) return backup;
     throw error;
   }
   if (!backup || Date.parse(live.verifiedAt) > Date.parse(backup.verifiedAt)) return live;

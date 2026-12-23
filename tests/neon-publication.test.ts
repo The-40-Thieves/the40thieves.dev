@@ -36,20 +36,31 @@ test('rejects mixed builds, foreign or duplicate repository heads and invalid gu
     [['https://example.org/project', sha]],
     [...input.heads, ...input.heads],
   ]) {
-    expect(() => deploymentRecord({ ...input, heads }, index, sha, '1-1')).toThrow();
+    expect(() => deploymentRecord({ ...input, heads }, index, sha, '1-1', index)).toThrow();
   }
   for (const bad of [
     { repositories: 'd'.repeat(64) },
     { revision: '0'.repeat(64) },
     { pages: [], revision: guideRevision([]) },
   ]) {
-    expect(() => deploymentRecord(input, { ...index, ...bad }, sha, '1-1')).toThrow();
+    expect(() => deploymentRecord(input, { ...index, ...bad }, sha, '1-1', index)).toThrow();
+  }
+});
+
+test('fresh builds require a valid matching live feed receipt', () => {
+  for (const receipt of [
+    undefined,
+    { ...index, stale: true },
+    { ...index, verifiedAt: '2026-12-24T00:00:00.000Z' },
+    { ...index, pages: [], revision: guideRevision([]) },
+  ]) {
+    expect(() => deploymentRecord(input, index, sha, '1-1', receipt)).toThrow();
   }
 });
 
 test('a verified deployment commits guide metadata and heads in one transaction', async () => {
   sql.mockReturnValueOnce('guides').mockReturnValueOnce('deployment');
-  const entry = deploymentRecord(input, { ...index, evidence: ['not stored'] }, sha, '42-1');
+  const entry = deploymentRecord(input, { ...index, evidence: ['not stored'] }, sha, '42-1', index);
   await record('test', entry);
   expect(sql.transaction).toHaveBeenCalledWith(['guides', 'deployment']);
   expect(sql.mock.calls[0]?.[1]).toBe(revision);
@@ -73,13 +84,21 @@ test('a stale build records only an observation and retained IDs', async () => {
 });
 
 test('recovery verifies the original hash before honoring subsequent withdrawals', async () => {
-  const row = { verified_at: verifiedAt, revision, pages, retained_ids: ['agent-graph'] };
+  const row = {
+    verified_at: verifiedAt,
+    revision,
+    pages,
+    retained_ids: ['agent-graph'],
+    deployed_revision: guideRevision(pages.slice(0, 1)),
+  };
   sql
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([{ ...row, revision: '0'.repeat(64) }])
+    .mockResolvedValueOnce([{ ...row, deployed_revision: revision }])
     .mockResolvedValueOnce([row]);
   expect(await restore('test')).toBeUndefined();
   await expect(restore('test')).rejects.toThrow('Inconsistent documentation snapshot');
+  await expect(restore('test')).rejects.toThrow('Mismatched guide withdrawals');
   expect(await restore('test')).toEqual({
     version: 1,
     verifiedAt,
