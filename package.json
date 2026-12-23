@@ -36,8 +36,9 @@
   "devDependencies": {
     "@modelcontextprotocol/client": "catalog:",
     "@modelcontextprotocol/sdk": "catalog:",
-    "@the40thieves/config": "workspace:*",
+    "@neondatabase/serverless": "1.2.2",
     "@sentry/cli": "catalog:",
+    "@the40thieves/config": "workspace:*",
     "@the40thieves/github": "workspace:*",
     "@the40thieves/manifest": "workspace:*",
     "@the40thieves/schemas": "workspace:*",

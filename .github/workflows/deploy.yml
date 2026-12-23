@@ -87,8 +87,16 @@ jobs:
           repositories: the40thieves.dev
           permission-contents: read
           permission-metadata: read
+      - name: Stage the last verified Neon guide index
+        continue-on-error: true
+        run: node scripts/neon-publication.ts restore
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_PUBLICATION_READER }}
       - run: pnpm build
         env:
+          HUB_NEON_RECOVERY: ${{ runner.temp }}/neon-recovery.json
+          HUB_REPOSITORY_HEADS: ${{ runner.temp }}/repository-heads.json
+          HUB_VERIFIED_GUIDES: ${{ runner.temp }}/verified-guides.json
           # The GitHub loader reads the org's public repositories over GraphQL (one query, 1 point).
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           SANITY_READ_TOKEN: ${{ secrets.SANITY_READ_TOKEN }}
@@ -141,6 +149,12 @@ jobs:
         # The ssr class is what the middleware stamps (P2-02): /healthz is the health route and
         # /csp-report answers GET with 405, headers included.
         run: pnpm audit:headers --url https://the40thieves.dev --paths /healthz,/csp-report=405 --class ssr --retries 3 --retry-delay 10000
+      # The hub is live. A database outage must not block the README or MCP rollout.
+      - name: Record deployed GitHub heads and guide revisions in Neon
+        continue-on-error: true
+        run: node scripts/neon-publication.ts record
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_PUBLICATION_RECORDER }}
       # The org README (P2-10) is rendered from the manifest this build emitted and committed to
       # The-40-Thieves/.github as the App, only when its body changed. Contents write is scoped to
       # that one repository; the hub repository token above stays read-only.
