@@ -79,6 +79,7 @@ test('the manifest lists every repo, pages for the listed ones, and provenance e
     '/scoop-bucket/',
     '/suavecitos-soundboost-ai-toolkit/',
     '/the40thieves-dev/',
+    '/tools/',
   ]);
   const codecalc = manifest.projects.find((p) => p.slug === 'codecalc');
   expect(codecalc?.page).toBe('/codecalc/');

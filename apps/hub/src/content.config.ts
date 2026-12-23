@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
 
 import { defineCollection } from 'astro:content';
 import { z } from 'zod';
@@ -42,7 +43,37 @@ const showcases = defineCollection({ loader: showcaseLoader(sanity) });
 const guides = defineCollection({
   loader: mintlifyLoader,
   schema: snapshotSchema.safeExtend({
+    catalogNames: z.array(z.string().regex(/^[a-zA-Z0-9_-]+$/)).optional(),
     evidence: z.array(z.custom<EvidencePage>(validPage)).optional(),
   }),
 });
-export const collections = { guides, projects, spotlights, changelog, home, showcases };
+// Only current, public guides can make an earlier Neon reference visible.
+const atlasHistory = defineCollection({
+  loader: async () => {
+    const path = process.env.HUB_NEON_RECOVERY;
+    if (path) {
+      try {
+        const snapshot = snapshotSchema.parse(JSON.parse(await readFile(path, 'utf8')) as unknown);
+        return [
+          {
+            id: 'verified',
+            pages: snapshot.pages.filter((p) => /^[\w-]+\/tools\/reference\/[\w-]+$/.test(p.id)),
+          },
+        ];
+      } catch {
+        console.warn('Using the current build for tool references');
+      }
+    }
+    return [{ id: 'verified', pages: [] }];
+  },
+  schema: z.object({ pages: snapshotSchema.shape.pages }),
+});
+export const collections = {
+  guides,
+  projects,
+  spotlights,
+  changelog,
+  home,
+  showcases,
+  atlasHistory,
+};

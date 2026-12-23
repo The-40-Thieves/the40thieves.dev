@@ -4,6 +4,8 @@ import { getCollection } from 'astro:content';
 
 import { designLibrary } from './design-library.ts';
 import { projectGuides } from './mintlify.ts';
+import { toolAtlas } from './tool-atlas.ts';
+import { directory } from './stack.ts';
 import { publication } from './publication.ts';
 import { sourcesFile } from './sources.ts';
 import {
@@ -26,7 +28,7 @@ import {
  */
 export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[] }> {
   const build = __BUILD_INFO__;
-  const { entries, guides } = await publication();
+  const { entries, guides, catalogNames } = await publication();
   const posts = (await getCollection('changelog')).map((entry) => entry.data);
   const home = (await getCollection('home')).at(0)?.data;
   const showcases = new Map(
@@ -50,6 +52,26 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
     const path = twinPath(page);
     if (page === '/') return { path, markdown: indexTwin(entries, spotlight, build, home, posts) };
     if (page === '/projects/') return { path, markdown: projectsTwin(entries, build, showcases) };
+    if (page === '/tools/')
+      return {
+        path,
+        markdown: [
+          '# Tool Atlas | The 40 Thieves',
+          '',
+          'HTML version: ' + build.site + '/tools/',
+          '',
+          'Find MCP tools and combine servers in the Stack Builder for Claude Code, Cursor or VS Code. Review local paths and permissions before installing.',
+          '',
+          ...toolAtlas(entries, guides, [], catalogNames).flatMap(({ id, tools, docs }) => [
+            '## [' + directory[id].name + '](' + build.site + '/' + id + '/)',
+            '',
+            directory[id].summary + ' [Documentation or source](' + docs + ')',
+            '',
+            ...tools.map((t) => '- ' + (t.href ? '[' + t.name + '](' + t.href + ')' : t.name)),
+            '',
+          ]),
+        ].join('\n'),
+      };
     if (page === '/404/') return { path, markdown: notFoundTwin(build) };
     if (page === '/changelog/')
       return { path, markdown: changelogTwin(posts, listed, build, entries) };
