@@ -38,6 +38,7 @@ export async function GET(): Promise<Response> {
     ),
     '',
     `Releases feed: ${site}/releases.xml`,
+    `Tool Atlas and Stack Builder: ${site}/tools.md (HTML: ${site}/tools/)`,
     `Changelog: ${site}/changelog.md (HTML: ${site}/changelog/)`,
     `alexandria source routing matrix: ${site}/alexandria/sources.md (HTML: ${site}/alexandria/sources/, JSON: ${site}/alexandria/sources.json)`,
     `Try alexandria (keyless public search, optional cited answers): ${site}/alexandria/try.md (HTML: ${site}/alexandria/try/)`,

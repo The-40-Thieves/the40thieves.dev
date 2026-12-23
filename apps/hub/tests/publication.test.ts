@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import {
   docsHome,
   guideRevision,
@@ -47,6 +47,10 @@ function mockFeeds(previousData: unknown, inputs: Record<string, string> = {}) {
     }),
   );
 }
+beforeEach(() => {
+  // Only stageNeon should supply a snapshot to these fixture-based tests.
+  vi.stubEnv('HUB_NEON_RECOVERY', undefined);
+});
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();

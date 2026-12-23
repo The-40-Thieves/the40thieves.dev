@@ -4,6 +4,7 @@ import { getCollection } from 'astro:content';
 
 import { designLibrary } from './design-library.ts';
 import { projectGuides } from './mintlify.ts';
+import { ids, servers } from './stack.ts';
 import { publication } from './publication.ts';
 import { sourcesFile } from './sources.ts';
 import {
@@ -50,6 +51,32 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
     const path = twinPath(page);
     if (page === '/') return { path, markdown: indexTwin(entries, spotlight, build, home, posts) };
     if (page === '/projects/') return { path, markdown: projectsTwin(entries, build, showcases) };
+    if (page === '/tools/')
+      return {
+        path,
+        markdown: [
+          '# Tool Atlas | The 40 Thieves',
+          '',
+          'HTML version: ' + build.site + '/tools/',
+          '',
+          'Find MCP tools and combine servers in the Stack Builder for Claude Code, Cursor or VS Code. Review local paths and permissions before installing.',
+          '',
+          ...ids
+            .filter((id) => listed.has(id))
+            .map(
+              (id) =>
+                '- [' +
+                servers[id].name +
+                '](' +
+                build.site +
+                '/' +
+                id +
+                '/): ' +
+                servers[id].summary,
+            ),
+          '',
+        ].join('\n'),
+      };
     if (page === '/404/') return { path, markdown: notFoundTwin(build) };
     if (page === '/changelog/')
       return { path, markdown: changelogTwin(posts, listed, build, entries) };

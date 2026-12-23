@@ -48,6 +48,7 @@ const navigation = [
     href: '/projects/',
     active: pathname === '/projects/' || Boolean(Astro.props.project),
   },
+  { label: 'Tool Atlas', href: '/tools/', active: pathname === '/tools/' },
   {
     label: 'Playground',
     href: '/alexandria/try/',
@@ -256,6 +257,7 @@ if (Astro.csp) {
         (document.querySelector('.masthead[data-repository]') ||
           [
             '/projects/',
+            '/tools/',
             '/alexandria/try/',
             '/alexandria/sources/',
             '/design/library/',
@@ -310,6 +312,7 @@ if (Astro.csp) {
       <nav aria-label="Footer navigation">
         <a href="/projects/">Projects</a>
         <a href="/alexandria/try/">Playground</a>
+        <a href="/tools/">Tool Atlas</a>
         <a href="/design/library/">Design library</a>
         <a href={docsHome}>Docs</a>
         <a class="guide-link" href="/projects/#guide">

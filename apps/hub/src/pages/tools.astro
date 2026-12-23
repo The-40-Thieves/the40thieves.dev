@@ -1,0 +1,122 @@
+---
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { publication } from '../lib/publication';
+import { siteLd } from '../lib/json-ld';
+import { toolAtlas } from '../lib/tool-atlas';
+import { servers } from '../lib/stack';
+import ToolAtlas from '../components/ToolAtlas';
+import '../styles/tool-atlas.css';
+
+const { entries, guides } = await publication();
+const history = await getEntry('atlasHistory', 'verified');
+const rows = toolAtlas(entries, guides, history?.data.pages ?? []);
+const nodes = [
+  [118, 176],
+  [214, 91],
+  [317, 123],
+  [394, 52],
+  [480, 111],
+  [573, 69],
+  [696, 123],
+  [783, 68],
+];
+const title = 'Tool Atlas';
+const description =
+  'Explore MCP tools and build a configuration for Claude Code, Cursor or VS Code.';
+---
+
+<Base
+  title="Tool Atlas & Stack Builder | The 40 Thieves"
+  {description}
+  jsonLd={{
+    ...siteLd(entries, __BUILD_INFO__),
+    '@type': 'CollectionPage',
+    name: title,
+    url: new URL('/tools/', Astro.site).href,
+  }}
+  wide
+  analytics={false}
+>
+  <section class="ta-hero" aria-labelledby="atlas-title">
+    <div class="ta-sky" aria-hidden="true">
+      <svg viewBox="0 0 900 240" fill="none">
+        <g stroke="currentColor" stroke-width=".75">
+          <g transform="translate(513 132) rotate(-21)" opacity=".44">
+            <circle r="111" />
+            <circle r="117" stroke-dasharray="1 5" stroke-width="3" />
+            <circle r="140" stroke-dasharray="2 5" />
+            <circle r="159" />
+            {[21, 48, 74, 95, 108].map((rx) => (
+              <ellipse rx={rx} ry="111" />
+            ))}
+            {[-80, -49, -17, 17, 49, 80].map((cy) => (
+              <ellipse cy={cy} rx={Math.sqrt(111 * 111 - cy * cy)} ry="11" />
+            ))}
+            <path d="M-133 0H133M0 -136V136" />
+          </g>
+          <g opacity=".54">
+            <path d="M50 198 Q396 -68 884 168M92 222 Q495 -36 845 70" stroke-dasharray="3 5" />
+            <ellipse cx="513" cy="132" rx="269" ry="45" transform="rotate(-13 513 132)" />
+            <ellipse
+              cx="513"
+              cy="132"
+              rx="330"
+              ry="78"
+              transform="rotate(15 513 132)"
+              stroke-dasharray="1 4"
+            />
+          </g>
+          {Array.from({ length: 80 }, (_, i) => (
+            <circle
+              cx={100 + ((i * 133.32) % 790)}
+              cy={8 + ((i * i * 35.66) % 216)}
+              r={i % 6 === 0 ? 1.1 : 0.55}
+              opacity={0.25 + (i % 4) * 0.15}
+              fill="currentColor"
+            />
+          ))}
+          <polyline points={nodes.map((n) => n.join(',')).join(' ')} stroke-width="1.35" />
+          <path d="M214 91 260 167 394 52 573 69 630 171 783 68M480 111 630 171" opacity=".65" />
+          {nodes.map(([x, y], i) => (
+            <g transform={'translate(' + String(x) + ' ' + String(y) + ')'}>
+              <circle r="13" opacity=".48" stroke-dasharray="1 3" />
+              <circle r="7" fill="var(--background)" stroke-width="1.2" />
+              <circle r="3.5" stroke="none" class:list={[i % 3 === 1 ? 'ta-signal' : 'ta-star']} />
+            </g>
+          ))}
+          {[
+            [150, 56],
+            [306, 65],
+            [643, 39],
+            [736, 151],
+            [495, 176],
+          ].map(([x, y]) => (
+            <path transform={'translate(' + String(x) + ' ' + String(y) + ')'} d="M-5 0H5M0 -5V5" />
+          ))}
+        </g>
+      </svg>
+    </div>
+    <div class="shell">
+      <p class="ta-kicker">Model Context Protocol</p>
+      <h1 id="atlas-title">Tool Atlas</h1>
+      <p class="ta-deck">Find MCP tools and build a stack for your coding agent.</p>
+    </div>
+  </section>
+  <ToolAtlas {rows} client:load />
+  <noscript>
+    <div class="shell">
+      <p>
+        Enable JavaScript to combine servers. Installation instructions are available on the{' '}
+        <a href="/projects/">project pages</a>.
+      </p>
+      <ul>
+        {rows.map(({ id }) => (
+          <li>
+            <a href={'/' + id + '/'}>{servers[id].name}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </noscript>
+</Base>

@@ -20,6 +20,7 @@
     "@astrojs/rss": "catalog:",
     "@astrojs/sitemap": "catalog:",
     "@base-ui/react": "1.9.0",
+    "@neondatabase/serverless": "1.2.2",
     "@portabletext/to-html": "catalog:",
     "@portabletext/types": "catalog:",
     "@sentry/cloudflare": "catalog:",

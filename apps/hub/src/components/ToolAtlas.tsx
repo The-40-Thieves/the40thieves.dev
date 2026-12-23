@@ -1,0 +1,569 @@
+import { useEffect, useState } from 'react';
+import {
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Copy,
+  Download,
+  Layers3,
+  Link2,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  X,
+  FileJson2,
+  Globe2,
+  Terminal,
+} from 'lucide-react';
+import {
+  clients,
+  configuration,
+  installLink,
+  linkId,
+  needsSetup,
+  servers,
+  stackSchema,
+  type Client,
+  type ServerId,
+  type Stack,
+} from '../lib/stack';
+import type { AtlasRow } from '../lib/tool-atlas';
+import { projectGlyph } from '../lib/project-glyph';
+
+function Glyph({ id }: { id: ServerId }) {
+  return (
+    <span className="ta-mark" data-icon={id}>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 48 48"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      >
+        <path d={projectGlyph(id)} />
+      </svg>
+    </span>
+  );
+}
+
+function DirectoryRow({
+  row,
+  selected,
+  toggle,
+  query,
+  client,
+}: {
+  row: AtlasRow;
+  selected: boolean;
+  toggle: () => void;
+  query: string;
+  client: Client;
+}) {
+  const { id, tools, docs } = row;
+  const server = servers[id];
+  const [expanded, setExpanded] = useState(Boolean(query));
+  const [limit, setLimit] = useState(12);
+  const install = installLink(id, client);
+  const http = 'url' in server.config;
+  return (
+    <li className="ta-row" data-selected={selected}>
+      <div className="ta-summary">
+        <button
+          type="button"
+          className="ta-info"
+          aria-expanded={expanded}
+          onClick={() => {
+            setExpanded(!expanded);
+            setLimit(12);
+          }}
+        >
+          <Glyph id={id} />
+          <span className="ta-label">
+            <strong>
+              {server.name}
+              <ChevronDown size={15} />
+            </strong>
+            <span>{server.summary}</span>
+          </span>
+          <span className="ta-count">
+            {tools.length} {tools.length === 1 ? 'tool' : 'tools'}
+          </span>
+        </button>
+        <button
+          className="ta-add"
+          type="button"
+          aria-label={
+            (selected ? 'Remove ' : 'Add ') + server.name + (selected ? ' from stack' : ' to stack')
+          }
+          aria-pressed={selected}
+          onClick={toggle}
+        >
+          {selected ? <Check size={19} /> : <Plus size={19} />}
+        </button>
+      </div>
+      {expanded && (
+        <div className="ta-extra">
+          <p className="ta-note">
+            {http ? <Globe2 size={15} /> : <Terminal size={15} />} {http ? 'HTTP' : 'stdio'} ·{' '}
+            {server.note}
+          </p>
+          {row.verified > 0 && (
+            <p className="ta-note">{row.verified} references match the last verified deployment.</p>
+          )}
+          <div className="ta-tools">
+            {tools.slice(0, limit).map((t) =>
+              t.href ? (
+                <a href={t.href} key={t.name} title={t.summary}>
+                  {t.name}
+                  <ArrowUpRight size={12} />
+                </a>
+              ) : (
+                <span key={t.name} title={t.summary}>
+                  {t.name}
+                </span>
+              ),
+            )}
+          </div>
+          <div className="ta-more">
+            {tools.length > limit && (
+              <button
+                onClick={() => {
+                  setLimit(limit + 36);
+                }}
+              >
+                Show more ({tools.length - limit})
+              </button>
+            )}
+            <a href={'/' + id + '/'}>
+              Project <ArrowUpRight size={14} />
+            </a>
+            <a href={docs}>
+              {docs.startsWith('https://github.com/') ? 'Source' : 'Docs'}{' '}
+              <ArrowUpRight size={14} />
+            </a>
+            {install && (
+              <a href={install}>
+                Install in {clients[client].label} <ArrowUpRight size={14} />
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function Preview({ config }: { config: string }) {
+  return (
+    <pre tabIndex={0} aria-label="Configuration preview">
+      <code>
+        {config.split('\n').map((line, i) => (
+          <span className="ta-code-line" key={i}>
+            <span aria-hidden="true">{i + 1}</span>
+            {line.split(/("[^"]*")/g).map((part, k, parts) =>
+              k % 2 === 0 ? (
+                part
+              ) : (
+                <span key={k} className={parts[k + 1]?.startsWith(':') ? 'ta-key' : 'ta-value'}>
+                  {part}
+                </span>
+              ),
+            )}
+          </span>
+        ))}
+      </code>
+    </pre>
+  );
+}
+
+const cache = 'the40thieves.stack.v1';
+const count = (rows: AtlasRow[]) => rows.reduce((sum, r) => sum + r.tools.length, 0);
+const norm = (s: string) => s.toLowerCase().replace(/[_-]/g, ' ');
+export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
+  const [search, setSearch] = useState('');
+  const query = norm(search.trim());
+  const [category, setCategory] = useState('');
+  const [stack, setStack] = useState<Stack>({ client: 'claude-code', servers: [] });
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState('');
+  const [ready, setReady] = useState(false);
+  const [preview, setPreview] = useState(true);
+  const { client, servers: chosen } = stack;
+  const active = rows.filter((row) => chosen.includes(row.id));
+  const config = configuration(stack);
+  const path = clients[client].path;
+  const visible = rows.flatMap((row) => {
+    const server = servers[row.id];
+    if (category && category !== server.group) return [];
+    if (
+      !query ||
+      norm([row.id, server.name, server.summary, server.group].join(' ')).includes(query)
+    )
+      return [row];
+    const tools = row.tools.filter((t) => norm(t.name + ' ' + (t.summary ?? '')).includes(query));
+    return tools.length ? [{ ...row, tools }] : [];
+  });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function open() {
+      const id = new URLSearchParams(location.hash.slice(1)).get('stack');
+      try {
+        let value: unknown;
+        if (id !== null) {
+          if (!linkId.safeParse(id).success) throw Error();
+          const result = await fetch('/stacks.json?id=' + id, {
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+          });
+          if (!result.ok) throw Error();
+          value = await result.json();
+        } else {
+          const saved = localStorage.getItem(cache);
+          if (!saved) return;
+          value = JSON.parse(saved) as unknown;
+        }
+        const loaded = stackSchema.parse(value);
+        if (!loaded.servers.every((key) => rows.some((r) => r.id === key))) throw Error();
+        if (!controller.signal.aborted) {
+          setStack(loaded);
+          if (id) setStatus('Shared stack loaded. Changes stay on this device.');
+        }
+      } catch {
+        if (id !== null && !controller.signal.aborted)
+          setStatus('This stack could not be opened. Check the link or try again.');
+      } finally {
+        if (!controller.signal.aborted) setReady(true);
+      }
+    }
+    function reload(event: HashChangeEvent) {
+      if ([event.oldURL, event.newURL].some((url) => new URL(url).hash.startsWith('#stack=')))
+        location.reload();
+    }
+    window.addEventListener('hashchange', reload);
+    void open();
+    return () => {
+      controller.abort();
+      window.removeEventListener('hashchange', reload);
+    };
+  }, [rows]);
+
+  useEffect(() => {
+    if (ready && location.hash.startsWith('#stack=') && matchMedia('(max-width: 900px)').matches)
+      showBuilder();
+  }, [ready]);
+
+  function showBuilder() {
+    const el = document.getElementById('builder');
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: 'start' });
+  }
+
+  function update(next: Stack) {
+    setStack(next);
+    setLink('');
+    setStatus('');
+    if (location.hash.startsWith('#stack='))
+      history.replaceState(null, '', location.pathname + location.search);
+    try {
+      if (next.servers.length) localStorage.setItem(cache, JSON.stringify(next));
+      else localStorage.removeItem(cache);
+    } catch {
+      /* Storage is optional. */
+    }
+  }
+  function toggle(id: ServerId) {
+    update({
+      client,
+      servers: chosen.includes(id) ? chosen.filter((k) => k !== id) : [...chosen, id],
+    });
+  }
+  async function copy(value: string, message: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setStatus(message);
+    } catch {
+      setStatus('Copy unavailable. Select the text to copy it manually.');
+      setPreview(true);
+    }
+  }
+  async function share() {
+    setBusy(true);
+    setStatus('');
+    try {
+      const res = await fetch('/stacks.json', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(stack),
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!res.ok) throw Error();
+      const data: unknown = await res.json();
+      if (!data || typeof data !== 'object' || !('id' in data)) throw Error();
+      const url = location.origin + location.pathname + '#stack=' + linkId.parse(data.id);
+      setLink(url);
+      await copy(url, 'Stack link copied.');
+    } catch {
+      setStatus('Sharing is unavailable. You can still download the configuration.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  function download() {
+    const url = URL.createObjectURL(new Blob([config + '\n'], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = path.split('/').at(-1) ?? 'mcp.json';
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 1000);
+    setStatus('Save this configuration as ' + path + '.');
+  }
+  const waiting = busy || !ready;
+  return (
+    <div className="ta-work shell">
+      <section aria-label="Server directory" className="ta-directory">
+        <div className="ta-filters">
+          <label className="ta-search">
+            <Search size={19} />
+            <input
+              aria-label="Search servers and tools"
+              type="search"
+              placeholder="Search servers and tools…"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+              }}
+            />
+          </label>
+          <label className="ta-select">
+            <SlidersHorizontal size={16} />
+            <select
+              aria-label="Category"
+              value={category}
+              onChange={(e) => {
+                setCategory(e.target.value);
+              }}
+            >
+              <option value="">All categories</option>
+              {[...new Set(rows.map((r) => servers[r.id].group))].sort().map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+            <ChevronDown size={15} />
+          </label>
+        </div>
+        <div className="ta-caption" aria-live="polite">
+          <span>
+            {visible.length} {visible.length === 1 ? 'server' : 'servers'} <b> / </b>{' '}
+            {count(visible)} {count(visible) === 1 ? 'tool' : 'tools'}
+          </span>
+          {search || category ? (
+            <button
+              aria-label="Reset filters"
+              onClick={() => {
+                setSearch('');
+                setCategory('');
+              }}
+            >
+              {category ? category + ' ×' : 'Reset filters'}
+            </button>
+          ) : (
+            <span>Alphabetical</span>
+          )}
+        </div>
+        <ul inert={waiting} className="ta-rows">
+          {visible.map((row) => (
+            <DirectoryRow
+              key={row.id + query}
+              row={row}
+              selected={chosen.includes(row.id)}
+              toggle={() => {
+                toggle(row.id);
+              }}
+              query={query}
+              client={client}
+            />
+          ))}
+        </ul>
+        {!visible.length && (
+          <p className="ta-empty">No matching tools. Try a server name or clear the filters.</p>
+        )}
+        <p className="ta-provenance">
+          Counts reflect indexed tools. Installed versions and permissions can change availability.
+        </p>
+
+        <div className="ta-dock">
+          <button className="ta-jump" onClick={showBuilder}>
+            <Layers3 size={17} /> Stack Builder{' '}
+            <span>
+              {active.length} {active.length === 1 ? 'server' : 'servers'}
+            </span>
+          </button>
+        </div>
+      </section>
+      <aside tabIndex={-1} id="builder" className="ta-builder" aria-labelledby="builder-title">
+        <div className="ta-builder-title">
+          <Layers3 size={23} />
+          <h2 id="builder-title">Stack Builder</h2>
+          <button
+            disabled={waiting || !chosen.length}
+            onClick={() => {
+              update({ client, servers: [] });
+            }}
+          >
+            Clear
+          </button>
+        </div>
+        <label className="ta-target">
+          Client{' '}
+          <span className="ta-select">
+            <Terminal size={16} />
+            <select
+              value={client}
+              disabled={waiting}
+              onChange={(e) => {
+                update({ ...stack, client: e.target.value as Client });
+              }}
+            >
+              {Object.entries(clients).map(([key, value]) => (
+                <option key={key} value={key}>
+                  {value.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={16} />
+          </span>
+        </label>
+        {active.length ? (
+          <>
+            <ul className="ta-picked">
+              {active.map(({ id, tools }) => (
+                <li key={id}>
+                  <Glyph id={id} />
+                  <span>{servers[id].name}</span>
+                  <small>{tools.length} tools</small>
+                  <button
+                    disabled={waiting}
+                    aria-label={'Remove ' + servers[id].name}
+                    onClick={() => {
+                      toggle(id);
+                    }}
+                  >
+                    <X size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {active.some((r) => needsSetup(r.id)) && (
+              <div className="ta-warning">
+                <strong>Before use</strong>
+                {active
+                  .filter((r) => needsSetup(r.id))
+                  .map((r) => (
+                    <p key={r.id}>
+                      <a href={'/' + r.id + '/'}>{servers[r.id].name}</a> · {servers[r.id].note}
+                    </p>
+                  ))}
+              </div>
+            )}
+            <div className="ta-preview">
+              <div>
+                <button
+                  onClick={() => {
+                    setPreview(!preview);
+                  }}
+                  aria-expanded={preview}
+                >
+                  <FileJson2 size={15} />
+                  {path}
+                  <ChevronDown size={14} />
+                </button>
+                <button
+                  aria-label="Copy configuration"
+                  onClick={() => void copy(config, 'Configuration copied.')}
+                >
+                  <Copy size={16} />
+                  Copy
+                </button>
+              </div>
+              {preview && <Preview config={config} />}
+            </div>
+            <div className="ta-actions">
+              <button className="ta-download" onClick={download}>
+                <Download size={17} />
+                Download config
+              </button>
+              <button disabled={waiting} onClick={() => void share()}>
+                <Link2 size={17} />
+                {busy ? 'Saving…' : 'Share'}
+              </button>
+            </div>
+            <p className="ta-privacy">
+              Share saves only the client and server names. Anyone with the link can view this
+              stack.
+            </p>
+            {link && (
+              <input
+                aria-label="Stack link"
+                className="ta-link"
+                value={link}
+                readOnly
+                onFocus={(e) => {
+                  e.currentTarget.select();
+                }}
+              />
+            )}
+          </>
+        ) : (
+          <div className="ta-empty">
+            <svg
+              viewBox="0 0 208 100"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1"
+            >
+              <path
+                d="M4 48H204M104 0V100M36 16L172 84M36 84L172 16"
+                strokeDasharray="2 4"
+                opacity=".6"
+              />
+              {[0, 15, 30].map((y) => (
+                <path
+                  key={y}
+                  transform={'translate(0 ' + String(y) + ')'}
+                  d="M104 8 154 33 104 58 54 33Z"
+                  fill="var(--card)"
+                  fillOpacity=".4"
+                  opacity={1 - y / 55}
+                />
+              ))}
+            </svg>
+            <strong>{ready ? 'Your stack is empty' : 'Opening stack…'}</strong>
+            <p>
+              Use + to add servers, then download one configuration for {clients[client].label}.
+            </p>
+            {rows.some((r) => r.id === 'alexandria-mcp') &&
+              rows.some((r) => r.id === 'codecalc') && (
+                <button
+                  disabled={waiting}
+                  onClick={() => {
+                    update({ client, servers: ['alexandria-mcp', 'codecalc'] });
+                  }}
+                >
+                  Try a research stack <Plus size={15} />
+                </button>
+              )}
+          </div>
+        )}
+        <p role="status" className="ta-status">
+          {status}
+        </p>
+      </aside>
+    </div>
+  );
+}

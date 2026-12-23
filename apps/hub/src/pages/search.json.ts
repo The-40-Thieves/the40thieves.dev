@@ -58,6 +58,20 @@ export async function GET() {
     { title: 'The 40 Thieves', href: '/', kind: 'Home' },
     { title: 'All projects', href: '/projects/', kind: 'Catalog' },
     {
+      title: 'Tool Atlas',
+      href: '/tools/',
+      kind: 'Catalog',
+      tasks: [
+        'MCP servers',
+        'Stack Builder',
+        'Build a stack',
+        'Configure .mcp.json',
+        'Cursor',
+        'VS Code',
+        'Claude Code',
+      ],
+    },
+    {
       title: 'Project guide',
       href: '/projects/#guide',
       kind: 'Catalog',

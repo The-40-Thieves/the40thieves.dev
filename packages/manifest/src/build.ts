@@ -197,6 +197,7 @@ export const STATIC_PAGES = [
   '/codecalc/try/',
   '/design/library/',
   '/projects/',
+  '/tools/',
 ] as const;
 
 /**

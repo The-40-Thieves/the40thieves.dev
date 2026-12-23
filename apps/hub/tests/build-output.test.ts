@@ -269,7 +269,7 @@ test('every on-demand route is listed in assets.run_worker_first', () => {
     }
   };
   walk('src/pages');
-  expect(onDemand.sort()).toEqual(['/activity.json', '/csp-report', '/healthz']);
+  expect(onDemand.sort()).toEqual(['/activity.json', '/csp-report', '/healthz', '/stacks.json']);
   for (const route of onDemand) expect(listed).toContain(route);
   // The kill switch gate (P4-S5) needs the try page, with and without its trailing slash.
   expect(listed).toContain('/alexandria/try');
