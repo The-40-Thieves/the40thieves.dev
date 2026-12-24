@@ -1,0 +1,45 @@
+---
+import type { ProjectShowcase } from '@the40thieves/schemas';
+import { demoUrl, demoPoster } from '../lib/cloudinary.ts';
+
+interface Props {
+  item: NonNullable<ProjectShowcase['gallery']>[number];
+  deferPoster?: boolean;
+}
+const { item, deferPoster } = Astro.props;
+const still = demoPoster(item);
+---
+
+<video
+  controls
+  playsinline
+  muted
+  preload="none"
+  poster={deferPoster ? undefined : still}
+  data-poster={deferPoster ? still : undefined}
+  aria-label={item.alt}
+  width={item.width ?? undefined}
+  height={item.height ?? undefined}
+>
+  <source media="(max-width: 640px)" src={demoUrl(item, 640)} type="video/mp4" />
+  <source src={demoUrl(item)} type="video/mp4" />
+</video>
+<style>
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--ui-radius);
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  /* With scripting disabled the preceding noscript contains the native player. */
+  :global(noscript:has(video)) + video[data-poster] {
+    display: none;
+  }
+  @media (scripting: none) {
+    video[data-poster] {
+      display: none;
+    }
+  }
+</style>
