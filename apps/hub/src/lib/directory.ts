@@ -98,14 +98,9 @@ function recordLink(from: string, to: string, trip?: NativeTrip) {
 function locate(key: string) {
   const first = trips.findIndex((entry) => entry.key === key);
   if (first < 0) return -1;
-  // Without browser keys, two note visits with the same URL cannot
-  // identify a saved filter. Leave ambiguous jumps to native navigation.
-  if (trips.some((entry, i) => i > first && entry.key === key)) {
-    if (cursor < 1 || location.hash.startsWith('#note-')) return -1;
-    const prior = trips[cursor - 1];
-    if (prior.key === key && !prior.trip) return cursor - 1;
-    return -1;
-  }
+  // Without browser keys, repeated URLs cannot identify a saved filter
+  // or even distinguish Forward from Back. Respect the native destination.
+  if (trips.some((entry, i) => i > first && entry.key === key)) return -1;
   return first;
 }
 let pending: { event: MouseEvent; url: string; trip?: NativeTrip } | undefined;
@@ -164,6 +159,7 @@ window.addEventListener('hashchange', (event) => {
   revealNote();
 });
 window.addEventListener('popstate', (event) => {
+  if (pending?.event.defaultPrevented) pending = undefined;
   const state = event.state as NavigationState;
   const saved = state?.atlasReturn;
   const previous = currentVisit;

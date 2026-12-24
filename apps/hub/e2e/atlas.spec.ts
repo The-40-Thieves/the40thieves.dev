@@ -526,8 +526,9 @@ test('a late cancellation cannot turn Back into a fresh native visit', async ({ 
 
 for (const detour of [false, true]) {
   test(
-    'native skip links preserve the original return point ' +
-      (detour ? 'on a repeated fragment' : 'before the first note'),
+    detour
+      ? 'ambiguous skip destinations keep native Forward navigation'
+      : 'skip links before the first note preserve the return point',
     async ({ page }) => {
       await page.addInitScript(() => {
         Object.defineProperty(window, 'navigation', { value: { currentEntry: null } });
@@ -557,6 +558,11 @@ for (const detour of [false, true]) {
         await expect(page).toHaveURL(/#projects$/);
         await page.goBack();
         await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+        await page.goForward();
+        await expect(page).toHaveURL(/#projects$/);
+        await expect(page.locator('#projects')).toBeInViewport();
+        await expect(filter).toHaveValue('');
+        return;
       }
       await page.goBack();
       await expect(pin).toBeFocused();
@@ -564,6 +570,39 @@ for (const detour of [false, true]) {
     },
   );
 }
+
+test('a cancelled skip link does not obscure a same-fragment jump', async ({ page }) => {
+  await page.addInitScript(() => {
+    history.pushState = history.replaceState = () => {
+      throw new DOMException('Unavailable', 'SecurityError');
+    };
+  });
+  await page.goto('/');
+  const filter = page.locator('#repo-filter');
+  await filter.fill('missing-first');
+  for (const slug of ['agent-graph', 'codecalc', 'agent-graph']) {
+    await page.locator('.pin[href="#note-' + slug + '"]').press('Enter');
+    await expect(page.locator('#note-' + slug + ' summary')).toBeFocused();
+  }
+  await page.evaluate(() => {
+    window.addEventListener(
+      'click',
+      (e) => {
+        e.preventDefault();
+      },
+      { once: true },
+    );
+  });
+  await page.locator('.skip-points').press('Enter');
+  await page.evaluate(() => {
+    history.go(-2);
+  });
+  await page.waitForFunction(() => window.navigation.currentEntry?.index === 1);
+  await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+  await page.goBack();
+  await expect(page.locator('.pin[href="#note-agent-graph"]')).toBeFocused();
+  await expect(filter).toHaveValue('missing-first');
+});
 
 test('the project return link has a real target without scripts', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
