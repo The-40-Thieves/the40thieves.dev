@@ -296,6 +296,17 @@ for (const legacy of [true, false]) {
         await pin(slug).press('Enter');
         await expect(note(slug)).toBeFocused();
       }
+      await page.evaluate(() => {
+        history.go(-2);
+      });
+      await expect(note(first)).toBeFocused();
+      await page.goBack();
+      await expect(pin(first)).toBeFocused();
+      await expect(filter).toHaveValue('unmatched-project');
+      await page.evaluate(() => {
+        history.go(3);
+      });
+      await expect(note(last)).toBeFocused();
       await page.goBack();
       await expect(pin(last)).toBeFocused();
       await page.goBack();

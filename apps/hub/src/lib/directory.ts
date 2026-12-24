@@ -101,6 +101,11 @@ window.addEventListener('hashchange', (event) => {
     return;
   } else if (forward && key === forward.to && new URL(event.newURL).hash === forward.saved.source) {
     cursor++;
+  } else if (trips.length) {
+    // The browser history menu can skip several entries in either direction.
+    // Rejoin at the destination so the next single Back restores its origin.
+    const index = trips.findIndex((trip) => trip.to === key);
+    if (index >= 0 || key === trips[0].from) cursor = index + 1;
   }
   revealNote();
 });
@@ -111,6 +116,17 @@ window.addEventListener('popstate', (event) => {
   currentVisit = state?.atlasVisit;
   restoring = !!saved && saved.visit === previous;
   if (saved && restoring) restoreOrigin(saved);
+  // Traversing to another entry with the same hash emits no hashchange.
+  if (!restoring && !pending && cursor && trips[cursor - 1].saved.source === location.hash) {
+    const key = nativeKey();
+    const index = trips.findIndex((trip) => trip.to === key);
+    if (index >= 0 && index + 1 !== cursor) {
+      cursor = index + 1;
+      requestAnimationFrame(() => {
+        if (nativeKey() === key) revealNote();
+      });
+    }
+  }
 });
 
 function restoreOrigin(saved: AtlasReturn) {
