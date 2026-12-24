@@ -322,6 +322,54 @@ for (const legacy of [true, false]) {
   );
 }
 
+test('same-fragment jumps include the original note with history writes disabled', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    history.pushState = history.replaceState = () => {
+      throw new DOMException('Unavailable', 'SecurityError');
+    };
+  });
+  await page.goto('/#note-agent-graph');
+  const first = page.locator('#note-agent-graph summary');
+  const second = page.locator('#note-codecalc summary');
+  await expect(first).toBeFocused();
+  await page.locator('.pin[href="#note-codecalc"]').press('Enter');
+  await expect(second).toBeFocused();
+  await page.locator('.pin[href="#note-agent-graph"]').press('Enter');
+  await expect(first).toBeFocused();
+  await page.evaluate(() => {
+    history.go(-2);
+  });
+  await page.waitForFunction(() => window.navigation.currentEntry?.index === 0);
+  await expect(first).toBeFocused();
+  await page.goForward();
+  await expect(second).toBeFocused();
+});
+
+test('ambiguous native jumps without entry keys keep the destination note', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'navigation', { value: { currentEntry: null } });
+    history.replaceState = history.pushState = () => {
+      throw new DOMException('Unavailable', 'SecurityError');
+    };
+  });
+  await page.goto('/');
+  const note = (slug: string) => page.locator('#note-' + slug + ' summary');
+  for (const slug of ['agent-graph', 'codecalc', 'agent-graph', 'reliquary-tc', 'caravanserai']) {
+    await page.locator('.pin[href="#note-' + slug + '"]').press('Enter');
+    await expect(note(slug)).toBeFocused();
+  }
+  await page.evaluate(() => {
+    history.go(-2);
+  });
+  await expect(note('agent-graph')).toBeFocused();
+  await page.goBack();
+  await expect(note('codecalc')).toBeFocused();
+  await page.goBack();
+  await expect(note('agent-graph')).toBeFocused();
+});
+
 test('the project return link has a real target without scripts', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
   await page.goto('/agent-graph/');

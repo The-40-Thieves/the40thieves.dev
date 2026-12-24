@@ -1,38 +1,38 @@
 import { expect, test } from '@playwright/test';
 
-test('only the selected project title participates and its name is released after navigation', async ({
+test('directory navigation pairs two heading snapshots and releases them on arrival', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    window.addEventListener('pagereveal', (event) => {
+      const transition = event.viewTransition;
+      if (!transition) return;
+      void transition.ready.then(
+        () => {
+          const labels = document
+            .getAnimations()
+            .map((item) => (item.effect as KeyframeEffect | null)?.pseudoElement);
+          const layers = ['old', 'new'].filter((type) =>
+            labels.includes('::view-transition-' + type + '(project-heading)'),
+          );
+          document.documentElement.dataset.testPair = String(layers.length);
+        },
+        () => {},
+      );
+    });
+  });
   await page.goto('/projects/');
-  const links = page.locator('.repositories .project-link');
-  await expect(links.first()).toBeVisible();
-  for (const link of await links.all()) {
-    await link.evaluate((el) => {
-      el.scrollIntoView({ block: 'center', behavior: 'instant' });
-    });
-    const result = await link.evaluate(async (el) => {
-      const url = (el as HTMLAnchorElement).href;
-      const event = new Event('pageswap');
-      Object.assign(event, {
-        activation: { entry: { url } },
-        viewTransition: { finished: Promise.resolve() },
-      });
-      window.dispatchEvent(event);
-      const selected = document.querySelectorAll('[data-journey]');
-      const name = getComputedStyle(el.querySelector('.name') ?? el).viewTransitionName;
-      await Promise.resolve();
-      return [selected.length, name, document.querySelectorAll('[data-journey]').length];
-    });
-    expect(result, (await link.getAttribute('href')) ?? 'project').toEqual([
-      1,
-      'project-heading',
-      0,
-    ]);
-  }
+  await page.locator('#project-codecalc .project-link').click();
+  await expect(page).toHaveURL(/\/codecalc\/$/);
+  await expect(page.locator('html')).toHaveAttribute('data-test-pair', '2');
+  await expect(page.locator('[data-journey]')).toHaveCount(0);
+  await page.locator('.brand').click();
+  await expect(page.locator('html')).toHaveAttribute('data-test-pair', '0');
+  await expect(page.locator('[data-journey]')).toHaveCount(0);
 });
 
-test('mobile menu, field note and tools reveal once and stay still under reduced motion', async ({
+test('mobile menu, field note and tools use the reveal animation and stay still under reduced motion', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 820 });

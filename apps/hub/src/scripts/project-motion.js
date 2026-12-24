@@ -1,38 +1,58 @@
-// Bind just the visible project pair for this navigation. No click interception,
-// storage, or snapshots of the other rows. Restore the page before BFCache reuse.
+// Only animate a directory row into a project. Site navigation, fragment
+// links and history traversal keep their normal page transition.
 (() => {
   if (!('navigation' in window)) return;
-  const directory = (path) => path === '/' || path === '/projects/';
-  function connect(transition, url) {
-    if (
-      !transition ||
-      !url ||
-      !matchMedia('(min-width: 851px) and (prefers-reduced-motion: no-preference)').matches
-    )
-      return;
-    const other = new URL(url);
-    if (
-      other.origin !== location.origin ||
-      directory(other.pathname) === directory(location.pathname)
-    )
-      return;
-    const project = directory(location.pathname) ? other : location;
-    const route = /^\/([a-z0-9-]+)\/$/.exec(project.pathname);
-    if (!route) return;
-    const title = directory(location.pathname)
-      ? document.getElementById('project-' + route[1])?.querySelector('.project-link .name')
-      : document.querySelector('main[data-product] .stage h1');
-    if (!title) return;
-    const bounds = title.getBoundingClientRect();
-    if (bounds.bottom <= 0 || bounds.top >= innerHeight) return;
+  const key = 'the40thieves.project-transition';
+  const enabled = matchMedia('(min-width: 851px) and (prefers-reduced-motion: no-preference)');
+  function visible(el) {
+    const box = el?.getBoundingClientRect();
+    return box && box.bottom > 0 && box.top < innerHeight && box.width > 0;
+  }
+  function capture(transition, title) {
     title.setAttribute('data-journey', '');
     const clear = () => title.removeAttribute('data-journey');
     transition.finished.then(clear, clear);
   }
-  window.addEventListener('pageswap', (event) => {
-    connect(event.viewTransition, event.activation?.entry.url);
+  window.addEventListener('pageswap', ({ viewTransition, activation }) => {
+    if (
+      !viewTransition ||
+      !enabled.matches ||
+      !activation?.entry.url ||
+      activation.navigationType !== 'push'
+    )
+      return;
+    if (location.pathname !== '/' && location.pathname !== '/projects/') return;
+    const url = new URL(activation.entry.url);
+    const slug = /^\/([a-z0-9-]+)\/$/.exec(url.pathname)?.[1];
+    if (!slug || url.origin !== location.origin || url.hash) return;
+    const title = document.getElementById('project-' + slug)?.querySelector('.project-link .name');
+    const source = activation.from?.key;
+    if (!source || !visible(title)) return;
+    // Hand off only a browser-generated entry key and the public slug. No
+    // search, fragment or filter values. The next reveal consumes the marker.
+    try {
+      sessionStorage.setItem(key, source + '/' + slug);
+    } catch {
+      return;
+    }
+    capture(viewTransition, title);
   });
-  window.addEventListener('pagereveal', (event) => {
-    connect(event.viewTransition, window.navigation.activation?.from?.url);
+  window.addEventListener('pagereveal', ({ viewTransition }) => {
+    let marker;
+    try {
+      marker = sessionStorage.getItem(key);
+      if (marker) sessionStorage.removeItem(key);
+    } catch {
+      return;
+    }
+    const from = window.navigation.activation?.from?.key;
+    if (!viewTransition || !marker || !from || marker !== from + location.pathname.slice(0, -1))
+      return;
+    const title = document.querySelector('main[data-product] .stage h1');
+    if (!enabled.matches || !visible(title)) {
+      viewTransition.skipTransition();
+      return;
+    }
+    capture(viewTransition, title);
   });
 })();

@@ -81,6 +81,23 @@ const nativeKey = () =>
 type NativeTrip = { from: string; to: string; saved: AtlasReturn };
 const trips: NativeTrip[] = [];
 let cursor = 0;
+// A URL can identify several visits on browsers without entry keys. Never
+// silently select the first match. Include the initial entry at position 0.
+function rejoin(key: string) {
+  if (!trips.length) return;
+  const positions = [trips[0].from, ...trips.map((trip) => trip.to)];
+  const index = positions.indexOf(key);
+  if (index < 0 || index !== positions.lastIndexOf(key)) {
+    // The browser hasn't identified which copy was visited. Leave focus
+    // with the native destination and start a fresh chain on the next click.
+    trips.length = 0;
+    cursor = 0;
+    initialHash = location.hash;
+    return;
+  }
+  cursor = index;
+}
+let initialHash = location.hash;
 let pending: { from: string; url: string; saved: AtlasReturn } | undefined;
 window.addEventListener('hashchange', (event) => {
   const key = nativeKey();
@@ -95,6 +112,8 @@ window.addEventListener('hashchange', (event) => {
   if (click?.url === event.newURL) {
     trips.splice(cursor, trips.length - cursor, { from: click.from, to: key, saved: click.saved });
     cursor++;
+  } else if (back?.from === key && forward?.to === key) {
+    rejoin(key);
   } else if (back && key === back.from && new URL(event.oldURL).hash === back.saved.source) {
     cursor--;
     restoreOrigin(back.saved);
@@ -104,8 +123,7 @@ window.addEventListener('hashchange', (event) => {
   } else if (trips.length) {
     // The browser history menu can skip several entries in either direction.
     // Rejoin at the destination so the next single Back restores its origin.
-    const index = trips.findIndex((trip) => trip.to === key);
-    if (index >= 0 || key === trips[0].from) cursor = index + 1;
+    rejoin(key);
   }
   revealNote();
 });
@@ -117,15 +135,14 @@ window.addEventListener('popstate', (event) => {
   restoring = !!saved && saved.visit === previous;
   if (saved && restoring) restoreOrigin(saved);
   // Traversing to another entry with the same hash emits no hashchange.
-  if (!restoring && !pending && cursor && trips[cursor - 1].saved.source === location.hash) {
+  if (!restoring && !pending && trips.length) {
     const key = nativeKey();
-    const index = trips.findIndex((trip) => trip.to === key);
-    if (index >= 0 && index + 1 !== cursor) {
-      cursor = index + 1;
-      requestAnimationFrame(() => {
-        if (nativeKey() === key) revealNote();
-      });
-    }
+    const previousHash = cursor ? trips[cursor - 1].saved.source : initialHash;
+    if (previousHash !== location.hash) return;
+    rejoin(key);
+    requestAnimationFrame(() => {
+      if (nativeKey() === key) revealNote();
+    });
   }
 });
 
@@ -203,6 +220,7 @@ document.querySelectorAll<HTMLAnchorElement>('.dawn nav a').forEach((link) => {
       history.pushState({ atlasVisit: visit }, '', link.hash);
       currentVisit = visit;
     } catch {
+      if (!cursor) initialHash = location.hash;
       pending = { from: nativeKey(), url: link.href, saved: atlasReturn };
       return;
     }
