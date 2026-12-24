@@ -17,15 +17,40 @@ export function commitAtlas(projects: Pick<ProjectEntry, 'slug' | 'head'>[]) {
       y: Number((base + offset).toFixed(3)),
     };
   });
-  if (!points.length) return { points, path: '' };
+  const approaches: string[] = [];
+  if (!points.length) return { points, path: '', approaches };
   let path = 'M0 ' + String(points[0].y - 3);
   let previous = { x: 0, y: points[0].y - 3 };
   for (const point of [...points, { x: 100, y: points[points.length - 1].y - 2 }]) {
     const mid = (previous.x + point.x) / 2;
-    path += ' C' + [mid, previous.y, mid, point.y, point.x, point.y].join(' ');
+    const curve = ' C' + [mid, previous.y, mid, point.y, point.x, point.y].join(' ');
+    if (approaches.length < points.length)
+      approaches.push('M' + String(previous.x) + ' ' + String(previous.y) + curve);
+    path += curve;
     previous = point;
   }
-  return { points, path };
+  return { points, path, approaches };
+}
+
+// A small contour for each revision, with the outer slopes tapering to the baseline.
+export function revisionHeights(sha: string) {
+  return [
+    0,
+    ...Array.from(
+      sha.slice(0, 7),
+      (digit, i) =>
+        Math.round((100 + parseInt(digit, 16) * 15) * Math.sin(((i + 1) * Math.PI) / 8)) / 10,
+    ),
+    0,
+  ];
+}
+
+export function revisionRidge(sha: string) {
+  const heights = revisionHeights(sha);
+  return heights.slice(1).reduce((line, height, i) => {
+    const mid = String(8 + i * 16);
+    return line + ' C' + [mid, -heights[i], mid, -height, (i + 1) * 16, -height].join(' ');
+  }, 'M0 0');
 }
 
 export const notes: Partial<Record<string, { task: string; note: string; guide?: string }>> = {

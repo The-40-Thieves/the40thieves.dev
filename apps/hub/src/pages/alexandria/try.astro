@@ -1,7 +1,6 @@
 ---
 import AlexandriaNav from '../../components/AlexandriaNav.astro';
 import PageIntro from '../../components/PageIntro.astro';
-import Folio from '../../components/Folio.astro';
 import TryApp from '../../components/TryApp.tsx';
 import Base from '../../layouts/Base.astro';
 import { tryLd } from '../../lib/json-ld.ts';
@@ -30,20 +29,13 @@ const jsonLd = tryLd(__BUILD_INFO__);
   </script>
   <link slot="head" rel="manifest" href="/alexandria/try/manifest.webmanifest" />
   <link slot="head" rel="icon" href="/alexandria/try/icon.svg" type="image/svg+xml" />
-  <PageIntro slot="intro" title="Try" accent="Alexandria">
+  <PageIntro slot="intro" title="Try" accent="Alexandria" art="alexandria-mcp">
     <p slot="label" class="page-label">
       Research playground
     </p>
-    <p class="mt-4 text-lg">
-      Search papers, news and public records.
-      <br />
-      No API key needed to start.
-    </p>
-    <div slot="art" class="book">
-      <Folio />
-    </div>
-    <AlexandriaNav />
+    <p>Search papers, news and public records. No API key needed to start.</p>
   </PageIntro>
+  <AlexandriaNav />
   <TryApp client:idle />
   <p class="mt-6 text-sm text-muted-foreground">
     This page sends no analytics. See the{' '}
@@ -66,33 +58,3 @@ const jsonLd = tryLd(__BUILD_INFO__);
     </p>
   </noscript>
 </Base>
-<style>
-  @media (max-width: 800px) {
-    /* The title is the playground's only use of the display face. */
-    @font-face {
-      font-family: 'Thieves Incised Title';
-      font-weight: 490;
-      font-display: swap;
-      src: url('/fonts/ThievesIncised-490.woff2') format('woff2');
-    }
-    :global(.playground .page-intro) {
-      --display: 'Thieves Incised Title', Inter, sans-serif;
-    }
-  }
-  @media (max-width: 700px) and (forced-colors: none) {
-    :global(body.playground) {
-      --stock: url('/brand/grain-small.webp');
-    }
-    :global(.playground .page-intro .silk)::after {
-      background-image: var(--stock);
-    }
-    :global(.playground .page-intro .silk) {
-      --cloth: url('/brand/silk-night-small.webp');
-      --glint: url('/brand/glass-night-small.webp');
-    }
-    :global([data-theme='light'] .playground .page-intro .silk) {
-      --cloth: url('/brand/silk-day-small.webp');
-      --glint: url('/brand/glass-day-small.webp');
-    }
-  }
-</style>

@@ -1,6 +1,6 @@
 @theme {
-  --color-ink: #f5f2eb;
-  --color-paper: #080a0d;
+  --color-ink: #f6f4ee;
+  --color-paper: #090e14;
   --font-sans: Inter, 'Segoe UI', system-ui, sans-serif;
 }
 :root {
@@ -24,6 +24,7 @@
   --type-25: 25px;
   --type-26: 26px;
   --type-28: 28px;
+  --type-48: 48px;
   --type-editorial: clamp(27px, 2.4vw, 34px);
   --space-editorial: clamp(40px, 4.7vw, 68px);
   --space-columns: clamp(50px, 7vw, 110px);
@@ -35,7 +36,10 @@
   --type-hero: min(13.45cqi, 88px);
   --type-principle: clamp(26px, 3.1vw, 48px);
   --type-welcome: clamp(36px, 4.32vw, 96px);
-  --type-welcome-mobile: clamp(23px, 7.2vw, 50px);
+  --type-summit: clamp(42px, 5.18vw, 98px);
+  --type-welcome-mobile: min(10.25vw, 56px);
+  --type-index: clamp(30px, 3vw, 44px);
+  --type-19: 19px;
   --space-horizon: clamp(265px, 74vw, 385px);
   --space-welcome-actions: 38px;
   --obsidian-edge: 1px;
@@ -48,7 +52,15 @@
   --type-hero-compact: min(13.35cqi, 68px);
   --type-project-title-compact: clamp(15px, 4.4vw, 24px);
   --type-directory: clamp(2rem, 5.1vw, 4.5rem);
-  --type-page-title: clamp(1.75rem, 4vw, 3.375rem);
+  --type-page-title: clamp(2.25rem, 5vw, 5.5rem);
+  --type-intro-title: min(10cqi, var(--type-page-title));
+  --type-intro-compact: min(17cqi, var(--type-compact-title));
+  --type-project: min(14.6cqi, 5.75rem);
+  --type-compact-title: 4.25rem;
+  --type-project-long: min(10cqi, 4.5rem);
+  --track-display: -0.055em;
+  --track-heading: -0.04em;
+  --touch-target: 44px;
   --type-mobile-link: clamp(11px, 3.3vw, 14px);
 
   --space-2: 2px;
@@ -163,10 +175,20 @@
   --dial-glint: #ffefcb;
   --dial-ink: #dabb85;
   --motion-flow: 8s;
-  --display: 'Thieves Incised', Inter, sans-serif;
-  --accent: #e8c587;
+  --display: Inter, 'Segoe UI', system-ui, sans-serif;
+  --accent: #d7bd8a;
   --dial-shadow: #0009;
   --red: #d63046;
+  --folio: var(--color-paper);
+  --folio-ink: var(--color-ink);
+  --folio-gold: var(--accent);
+  --folio-line: #ffffff28;
+  --folio-muted: #b8bdc2;
+  --folio-mark: #ec4939;
+  --plate-face: #313943;
+  --plate-bevel: #616875;
+  --plate-recess: #101419;
+  --plate-shadow: #0008;
   --atlas-thread: #ff665b;
   --atlas-base: #0b0d11;
   --atlas-bar: #12151a;
@@ -175,10 +197,10 @@
   --muted: #aeb9c9;
   --line: #2b3442;
   --surface: #1b222d;
-  --header: #080a0d;
+  --header: var(--color-paper);
   --nav-text: #cbd4e0;
   --control-line: #435166;
-  --intro: #d8e0eb;
+  --intro: var(--folio-muted);
   --hero: radial-gradient(ellipse at 70% 48%, #202c3e, transparent 56%), #090c11;
   --card: #151a21;
   --panel-fill: linear-gradient(125deg, var(--surface), var(--card) 78%);
@@ -256,20 +278,27 @@
   --dial-shadow: #242d3a40;
   --dial-glint: #fff;
   --dial-ink: #70491b;
-  --color-paper: #f5f2eb;
-  --color-ink: #141b26;
-  --accent: #805008;
+  --color-paper: #f7f5ef;
+  --color-ink: #1b2023;
+  --accent: #815516;
   --red: #b51e33;
+  --folio-line: #17202b28;
+  --folio-muted: #4a5155;
+  --folio-mark: #b6261b;
+  --plate-face: #e2dfd8;
+  --plate-recess: #99958e;
+  --plate-bevel: #fffaf0;
+  --plate-shadow: #46311b45;
   --atlas-thread: #a5172c;
   --atlas-base: #f5f1e6;
   --atlas-bar: #ebe7dc;
   --muted: #4d5a6b;
   --line: #d9d6ce;
   --surface: #edece8;
-  --header: #fffefa;
+  --header: var(--color-paper);
   --nav-text: #353c45;
   --control-line: #c0c6cf;
-  --intro: var(--nav-text);
+  --intro: var(--folio-muted);
   --hero: radial-gradient(ellipse at 70% 48%, #e3e5e6, transparent 57%), #f9f8f4;
   --card: #ffffff;
   --panel-fill: linear-gradient(125deg, var(--card) 45%, #f4f5f8);
@@ -329,7 +358,7 @@
   --chart-3: var(--red);
   --chart-4: var(--intro);
   --chart-5: var(--secondary-line);
-  --radius: 0.625rem;
+  --radius: 0.375rem;
   --sidebar: var(--header);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);

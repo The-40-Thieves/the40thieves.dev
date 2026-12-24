@@ -17,20 +17,11 @@ const description =
   analytics={false}
   jsonLd={codecalcLd(__BUILD_INFO__, description)}
 >
-  <PageIntro slot="intro" title="CodeCalc" accent="playground">
+  <PageIntro slot="intro" title="CodeCalc" accent="playground" art="codecalc">
     <a slot="label" class="page-label" href="/codecalc/">
       ← CodeCalc
     </a>
-    <p class="mt-4 text-lg">Run Python, R and WebAssembly right in your browser.</p>
-    <div slot="art" class="matrix">
-      {[0x14, 0x28, 0x50, 0xa0].map((n) => (
-        <div>
-          {[7, 6, 5, 4, 3, 2, 1, 0].map((i) => (
-            <b class:list={{ on: n & (1 << i) }}>{(n >> i) & 1}</b>
-          ))}
-        </div>
-      ))}
-    </div>
+    <p>Run Python, R and WebAssembly right in your browser.</p>
   </PageIntro>
   <section class="bench" aria-label="CodeCalc calculator">
     <template>
@@ -74,6 +65,7 @@ const description =
     ?.content.querySelector('iframe');
   const status = document.querySelector<HTMLElement>('#loading');
   if (status && location.origin !== HUB) {
+    status.classList.add('standalone');
     status.textContent = 'This preview can’t embed the calculator. Use the standalone link below.';
   } else if (frame && status) {
     if ('serviceWorker' in navigator) {
@@ -110,43 +102,12 @@ const description =
   }
 </script>
 <style>
-  .matrix {
-    display: grid;
-    gap: var(--space-6);
-    transform: rotate(-9deg);
-    mask-image: linear-gradient(
-      100deg,
-      transparent,
-      currentColor 32%,
-      currentColor 85%,
-      transparent
-    );
-  }
-  .matrix div {
-    display: flex;
-    gap: var(--space-6);
-  }
-  .matrix b {
-    display: grid;
-    place-items: center;
-    width: clamp(24px, 3.1vw, 44px);
-    aspect-ratio: 1;
-    border-radius: 5px;
-    border: 1px solid var(--rule);
-    background: color-mix(in srgb, var(--background) 55%, transparent);
-    font: 500 medium var(--ui-mono);
-    color: var(--muted-foreground);
-  }
-  .matrix .on {
-    background: var(--accent);
-    color: var(--background);
-  }
-  .bench {
+  :global(.page-content) > .bench {
     padding: 0;
-    border: 1px solid var(--rule);
-    border-radius: 14px;
+    margin-top: var(--space-12);
+    border: 1px solid var(--folio-line);
+    border-radius: var(--radius);
     overflow: hidden;
-    box-shadow: 0 12px 38px color-mix(in srgb, var(--foreground) 7%, transparent);
     container-type: inline-size;
   }
   .bench iframe {
@@ -160,6 +121,9 @@ const description =
     padding: var(--space-32);
     min-height: 550px;
     margin: 0;
+  }
+  .bench #loading.standalone {
+    min-height: auto;
   }
   @media (scripting: none) {
     #loading {
@@ -196,12 +160,6 @@ const description =
     }
   }
   @media (max-width: 700px) {
-    .matrix {
-      transform: translateY(-12%) rotate(-9deg) scale(0.72);
-    }
-    .page-label ~ p {
-      max-width: 70%;
-    }
     .explain {
       grid-template-columns: 1fr;
       gap: var(--space-16);

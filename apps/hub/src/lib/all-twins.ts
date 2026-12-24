@@ -2,6 +2,7 @@ import { buildManifest, twinPath } from '@the40thieves/manifest';
 import type { Manifest } from '@the40thieves/schemas';
 import { getCollection } from 'astro:content';
 
+import { homeSpotlight } from './home-spotlight.ts';
 import { designLibrary } from './design-library.ts';
 import { projectGuides } from './mintlify.ts';
 import { toolAtlas } from './tool-atlas.ts';
@@ -43,11 +44,7 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
   );
   const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
   const listed = new Set(entries.filter((entry) => entry.listed).map((entry) => entry.slug));
-  const spotlight =
-    (await getCollection('spotlights'))
-      .map((entry) => entry.data)
-      .sort((a, b) => b.published_at.localeCompare(a.published_at))
-      .at(0) ?? null;
+  const spotlight = await homeSpotlight(entries);
   const twins = manifest.pages.map((page): Twin => {
     const path = twinPath(page);
     if (page === '/') return { path, markdown: indexTwin(entries, spotlight, build, home, posts) };

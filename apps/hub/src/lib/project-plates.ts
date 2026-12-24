@@ -1,0 +1,76 @@
+/** Each plate links to a real step on the page. The hero summary still comes
+ * from the publication, including changes published through Sanity. */
+interface Plate {
+  label: string;
+  lead?: string;
+  example?: { title: string; description: string };
+}
+
+export const plates: Partial<Record<string, Plate>> = {
+  'aetheris-rs': {
+    label: 'Check disk activity',
+    lead: 'How much does a model write to disk?',
+  },
+  'agent-graph': {
+    label: 'Trace a file',
+    example: {
+      title: 'Who edited the file?',
+      description:
+        'Choose a file to see who read it, who edited it, and in which order. The timeline uses sample coding sessions.',
+    },
+  },
+  'alexandria-mcp': {
+    label: 'Explore sources',
+    lead: 'Go from a question to a citation.',
+    example: {
+      title: 'Source selection',
+      description:
+        'Switch between papers, medicine, and news to see which libraries could answer each sample query.',
+    },
+  },
+  'audio-forge': {
+    label: 'Adjust gain',
+    lead: 'Is your track ready for release?',
+    example: {
+      title: 'Signal level',
+      description:
+        'Move the slider to see how gain changes the amplitude of a sample waveform. This preview is silent.',
+    },
+  },
+  caravanserai: {
+    label: 'Move a task',
+    example: {
+      title: 'Task handoff',
+      description:
+        'Advance a card through the three lanes. Reset the sample board to try a different order.',
+    },
+  },
+  codecalc: {
+    label: 'Convert a number',
+    lead: 'Check the answer your agent gives you.',
+    example: {
+      title: 'Number systems',
+      description:
+        'Enter a whole number from 0 to 65,535 to see the same value in hexadecimal and binary.',
+    },
+  },
+  'deepmind-math-ds': {
+    label: 'Choose a solver',
+    lead: 'Match the problem to a solver.',
+  },
+  github: {
+    label: 'Reporting guide',
+    lead: 'Where should a report go?',
+  },
+  'homebrew-tap': { label: 'Check a version' },
+  'own-the-house': { label: 'Prepare the host' },
+  'scoop-bucket': { label: 'Check commands' },
+  'suavecitos-soundboost-ai-toolkit': {
+    label: 'Audit a mix',
+    lead: 'Start with the audio on your machine.',
+  },
+  'the40thieves-dev': {
+    label: 'Trace a change',
+    lead: 'How does a commit reach this page?',
+  },
+};

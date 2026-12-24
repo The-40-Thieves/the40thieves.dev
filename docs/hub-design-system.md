@@ -20,13 +20,17 @@ The homepage at `/` introduces The 40 Thieves as one developer’s open-source w
 
 The Commit Atlas uses a fixed engraved landscape in two themes with smaller mobile crops. Each rebuild samples the ridge once per listed project and shifts each point by up to two percentage points using the first seven hexadecimal digits of that repository’s default branch commit. The numbers follow catalog order and stay fixed during filtering and sorting. A point links to a stable field note by slug. Preserve the ordinary project links, native disclosures and a static example without JavaScript. Keep the compass and logo still when reduced motion is requested.
 
-The page and header share [a seamless fibre tile](../apps/hub/public/brand/stock.webp). To reproduce it, run `node scripts/render-stock.ts` in `apps/hub` with Playwright Chromium installed. The header stretches the same tile horizontally. The [contour mask](../apps/hub/public/brand/contours.svg) takes its ink from the theme. Keep these details static under reduced motion, retain opaque navigation under reduced transparency and suppress decorative texture in forced colors.
+Use a flat page and masthead in both themes. Place the homepage copy before the compass on small screens. The landscape uses the day and night summit assets with a smaller crop on phones. Keep ornament in the artwork and leave headings, controls and tables unobstructed. The homepage uses a still render of the survey instrument. Explore the map → 3D loads the moving compass. Each project's 3D ridge opens an interactive relief using the seven samples in its commit stamp. These peaks describe an identifier, never a ranking. Drag or use the arrow keys to turn and tilt. The slider separates the case, sighting ring and bearing.
 
-Use the joined wordmark in the header and footer. Both reuse the same [brand asset](../apps/hub/public/brand/Joined-Wordmark-Ivory.svg) with theme-aware contrast. Reserve the stacked Veil for the homepage. Separate sections with thin gold rules. Use the bookmarked note, open book and swatches to connect each destination to its content. Use Thieves Incised for display headings, Inter for controls and reading, and monospace for commands and short metadata.
+[Blender source](../scripts/render-survey.py) generates the model and the transparent poster in an empty working directory with Blender's Python 4.5 LTS. Export with Z facing the camera and retain the Case, Limb and Bearing node names. The deployed files are `survey.glb` and a 576 px WebP derived from `survey.png` at quality 91. The poster and SVG profile remain usable without a GPU. Load the renderer and model only on request. Cancel pending downloads on close, dispose GPU resources, and draw only in response to input, resizing or theme changes. Keep the still frame usable under reduced motion, opaque navigation under reduced transparency and a readable alternative in forced colors.
+
+The shared [project introduction](../apps/hub/src/components/ProjectHero.astro) displays repository metadata, the project name, its purpose and available actions. Use the original project illustration on the right, or below the copy on phones. Reliquary-TC uses a working vault dial. Its decorative links suggest connections between notes. The actual sample graph is in the demo. Each [project illustration](../apps/hub/src/components/ProjectPlate.astro) has a [task label](../apps/hub/src/lib/project-plates.ts) and links to the example or the first task. Use a native link for both the illustration and its visible label. Keep interactive values in the demo controls and mirror them in decorative artwork only. New projects can use the repository glyph until their own illustration is ready. Keep the Atlas number stable while filtering or sorting and link the revision to the matching commit.
+
+Use the joined wordmark in the header and footer. Both reuse the same [brand asset](../apps/hub/public/brand/Joined-Wordmark-Ivory.svg) with theme-aware contrast. Reserve the stacked Veil for the homepage. Separate sections with thin gold rules. Use the bookmarked note, open book and swatches to connect each destination to its content. Use Inter for headings, controls and reading. Keep custom lettering in the brand and use monospace for commands and revisions.
 
 ## Shared styles
 
-[tokens.css](../apps/hub/src/styles/tokens.css) defines both palettes. [global.css](../apps/hub/src/styles/global.css) imports them and maps them to Tailwind and shadcn. Dark is the default. The theme switch saves the visitor's choice locally. Use ink on paper for body text, slate for secondary text, gold for links and focus, and red for primary actions or the active graph node.
+[tokens.css](../apps/hub/src/styles/tokens.css) defines both palettes. [global.css](../apps/hub/src/styles/global.css) imports them and maps them to Tailwind and shadcn. Dark is the default. The theme switch saves the visitor's choice locally. Use ink on paper for body text, slate for secondary text, gold for links and focus, and red for selected states and tool actions. The `.folio-actions` group uses the foreground color on the primary hero action and a plain secondary link.
 
 Use semantic variables such as `var(--primary-hover)` for component colors. Keep literal colors in `tokens.css`. Run `pnpm lint:styles` to check hub stylesheets and Astro style blocks. CI runs the same check through `pnpm lint`. The rule covers hex, named colors, system colors and common color functions including `device-cmyk()`. Define any forced-color overrides in the token file. It allows `transparent`, `currentColor` and `color-mix()` with tokens. Inline SVG attributes and JavaScript styles are outside this check.
 
@@ -65,7 +69,7 @@ Keep CSS animation and transition times in `tokens.css`. Use `--ui-fast` for col
 
 ## Mobile font delivery
 
-At widths up to 800px, the shared layout preloads compact copies of Thieves Incised and Inter. These retain the variable axes, common punctuation, arrows and the é in Bézier. The browser can fetch the full fonts for other characters. Wider screens preload the full pair.
+At widths up to 800px, the homepage and project pages preloads compact copies of Thieves Incised and Inter. These retain the variable axes, common punctuation, arrows and the é in Bézier. The browser can fetch the full fonts for other characters. Wider screens preload the full pair.
 
 After updating either source font, regenerate its subset from `apps/hub/public/fonts` with FontTools and Brotli. Keep the ranges in sync with the mobile faces in `global.css`. Check the full Inter face’s coverage if its symbols change.
 
@@ -74,18 +78,13 @@ pyftsubset ThievesIncised-Variable.woff2 --unicodes=U+0020-007E,U+00A0,U+00B7,U+
 pyftsubset inter-latin.woff2 --unicodes=U+0020-007E,U+00A0,U+00B7,U+00E9,U+2000-206F,U+2191,U+2193,U+2212 --layout-features='*' --flavor=woff2 --output-file=inter-core.woff2
 ```
 
-### Alexandria mobile assets
+### Secondary pages
 
-The playground uses the upright 490 weight of the display face for its title. Keep the preload in `Base.astro` paired with the mobile face in `alexandria/try.astro`. The small silk and glass files use the same artwork as the larger versions. The paper, masthead and silk share a single grain tile. Rebuild the variants from `apps/hub/public` with FontTools and ImageMagick.
+The [shared header](../apps/hub/src/components/PageIntro.astro) keeps the illustration beside the title on phones. Let the description run across the full width beneath it. Place search, filters and the editor immediately after the introduction. The Alexandria pages share a navigation row before the controls.
 
-```sh
-fonttools varLib.instancer fonts/ThievesIncised-core.woff2 wght=490 slnt=0 --output fonts/ThievesIncised-490.woff2
-magick brand/grain.webp -crop 64x64+0+0 +repage -quality 86 brand/grain-small.webp
-for theme in day night; do
-  magick "brand/silk-$theme-mobile.webp" -resize 288x -quality 55 "brand/silk-$theme-small.webp"
-  magick "brand/glass-$theme.webp" -resize 240x -quality 70 "brand/glass-$theme-small.webp"
-done
-```
+Use the [section illustrations](../apps/hub/src/components/SectionPlate.astro) for navigation and reference pages. The two playgrounds reuse their project illustrations. Both sets share the metal gradients and engraved tick marks in [Engraving](../apps/hub/src/components/Engraving.astro). Include one illustration per page so that each SVG definition has a unique ID. The illustrations are decorative. Keep headings, controls and instructions available when artwork is hidden.
+
+These pages preload Inter only. On phones, use the small summit image for the active theme. The Alexandria playground keeps analytics disabled. Preview the calculator with both local Workers and the origin mapping in the [sandbox test](../apps/hub/e2e/sandbox.spec.ts).
 
 ## Verification
 

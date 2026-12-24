@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { commitAtlas } from '../src/lib/atlas.ts';
+import { changesSince } from '../src/lib/atlas-changes.ts';
+import { commitAtlas, revisionRidge } from '../src/lib/atlas.ts';
 import { docsHome, parseGuides, projectGuides } from '../src/lib/mintlify.ts';
 
 function project(slug: string, digit = 'a') {
@@ -17,13 +18,40 @@ test('the atlas is deterministic and a revision affects only its own height', ()
   expect(changed.points[1].x).toBe(original.points[1].x);
   expect(changed.points.map((p) => p.number)).toEqual(['01', '02', '03']);
 });
+test('directory contours follow the seven commit digits shown in the atlas', () => {
+  const path = revisionRidge('abcdef0123');
+  expect(path).toEqual(revisionRidge('abcdef0456'));
+  expect(path).not.toEqual(revisionRidge('abcdef1123'));
+  expect(path).toMatch(/^M0 0 .*128 0$/);
+  expect(path).not.toContain('NaN');
+});
+
 test('empty, single and extended catalogs have finite coordinates', () => {
-  expect(commitAtlas([])).toEqual({ points: [], path: '' });
+  expect(commitAtlas([])).toEqual({ points: [], path: '', approaches: [] });
   expect(commitAtlas([project('only')]).points[0].x).toBe(50);
   const atlas = commitAtlas(Array.from({ length: 24 }, (_, i) => project(String(i))));
   expect(atlas.points).toHaveLength(24);
+  expect(atlas.approaches).toHaveLength(atlas.points.length);
+  atlas.points.forEach(({ x, y }, i) => {
+    expect(atlas.approaches[i].endsWith(' ' + String(x) + ' ' + String(y))).toBe(true);
+  });
   expect(atlas.points.every((p) => p.x > 0 && p.x < 100 && p.y >= 60 && p.y <= 91)).toBe(true);
 });
+test('activity labels require a baseline and a changed public revision', () => {
+  const current = { head: 'b', release: 'v2', guides: 'new' };
+  expect(changesSince(undefined, current, false)).toEqual([]);
+  expect(changesSince(undefined, current, true)).toEqual(['New project']);
+  expect(changesSince(current, current, true)).toEqual([]);
+  expect(changesSince({ ...current, guides: null }, current, true)).toEqual([]);
+  expect(changesSince({ ...current, guides: '' }, current, true)).toEqual(['Docs updated']);
+  expect(changesSince(current, { ...current, release: '', guides: '' }, true)).toEqual([]);
+  expect(changesSince({ head: 'a', release: 'v1', guides: 'old' }, current, true)).toEqual([
+    'New commit',
+    'New release',
+    'Docs updated',
+  ]);
+});
+
 test.each([
   ['aetheris-rs', 'ssd-writes'],
   ['deepmind-math-ds', 'first-graph'],

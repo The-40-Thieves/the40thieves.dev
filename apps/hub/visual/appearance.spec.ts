@@ -21,6 +21,17 @@ for (const theme of ['dark', 'light']) {
     await expect(page.locator('.destination-preview h3')).toHaveText('Agent Graph');
     await expect(page.locator('#search-dialog')).toHaveScreenshot('search-' + theme + '.png');
   });
+  test('project introduction in ' + theme, async ({ page }) => {
+    await page.goto('/reliquary-tc/');
+    if (theme === 'light') await page.locator('#theme-toggle').click();
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 960 });
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator('.stage')).toHaveScreenshot(
+        'reliquary-' + theme + '-' + String(width) + '.png',
+      );
+    }
+  });
   test('compact header and the sample decision in ' + theme, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/reliquary-tc/#sample-vault-search');

@@ -5,13 +5,14 @@ import type { ProjectEntry } from '@the40thieves/schemas';
 interface Props {
   entries: ProjectEntry[];
   limit?: number;
+  timeline?: boolean;
 }
-const { entries, limit } = Astro.props;
+const { entries, limit, timeline = false } = Astro.props;
 const releases = latestReleases(entries).slice(0, limit);
 ---
 
 {releases.length > 0 ? (
-  <ul class="release-list">
+  <ul class:list={['release-list', { timeline }]}>
     {releases.map(({ entry, release }) => (
       <li>
         <a href={release.url} rel="noopener">
@@ -64,6 +65,58 @@ const releases = latestReleases(entries).slice(0, limit);
     color: var(--accent);
   }
 
+  .timeline a {
+    position: relative;
+    padding-block: var(--space-22);
+  }
+  .timeline a::before {
+    content: '';
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    background: var(--folio);
+    z-index: 1;
+  }
+  .timeline li:first-child a::before {
+    background: var(--folio-mark);
+    border-color: var(--folio-mark);
+  }
+  .timeline a::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    inset-block: 0;
+    width: 1px;
+    background: var(--control-line);
+  }
+  .timeline li:first-child a::after {
+    top: 50%;
+  }
+  .timeline li:last-child a::after {
+    bottom: 50%;
+  }
+  .timeline li {
+    border: 0;
+  }
+  .timeline li + li {
+    background: linear-gradient(var(--folio-line), var(--folio-line)) right top/calc(100% - 24px)
+      1px no-repeat;
+  }
+  .timeline a:is(:hover, :focus-visible)::before {
+    background: var(--accent);
+  }
+  @media (max-width: 680px) {
+    .timeline a > div {
+      display: grid;
+      gap: var(--space-4);
+      padding-left: var(--space-6);
+    }
+    .timeline a time {
+      font-size: var(--type-11);
+    }
+  }
   .empty-releases {
     color: var(--muted);
     font-size: var(--type-14);

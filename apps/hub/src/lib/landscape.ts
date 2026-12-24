@@ -23,12 +23,14 @@ for (const stage of document.querySelectorAll<HTMLElement>('[data-landscape]')) 
     dial?.style.removeProperty('--drift-x');
     dial?.style.removeProperty('--drift-y');
     dial?.style.removeProperty('--bearing');
+    dial?.dispatchEvent(new Event('dial-change'));
   }
 
   stage.addEventListener('pointermove', ({ pointerType, clientX, clientY, target }) => {
     if (
       pointerType === 'touch' ||
       !motion.matches ||
+      stage.hasAttribute('data-paused') ||
       (target instanceof Element && target.closest('dialog'))
     )
       return;
@@ -50,8 +52,10 @@ for (const stage of document.querySelectorAll<HTMLElement>('[data-landscape]')) 
       dial.style.setProperty('--drift-y', clamp(y / (face.height / 2)).toFixed(3));
       if (Math.hypot(x, y) > 8)
         dial.style.setProperty('--bearing', Math.atan2(y, x).toFixed(4) + 'rad');
+      dial.dispatchEvent(new Event('dial-change'));
     });
   });
+  stage.addEventListener('landscape-pause', rest);
   stage.addEventListener('pointerleave', rest);
   stage.addEventListener('pointercancel', rest);
   hero.querySelector('dialog')?.addEventListener('focusin', rest);

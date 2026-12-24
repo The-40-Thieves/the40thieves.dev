@@ -4,17 +4,18 @@ import type { Guide } from '@the40thieves/manifest/publication';
 import { publishedDocs } from '@the40thieves/manifest';
 import { projectGlyph } from '../lib/project-glyph';
 import { projectName, projectSummary } from '../lib/catalog';
-import { notes } from '../lib/atlas';
+import { notes, revisionRidge } from '../lib/atlas';
 import { projectGuides } from '../lib/mintlify';
 import AgentTrace from './AgentTrace.astro';
 
 interface Props {
   projects: ProjectEntry[];
   guides: Guide[];
+  atlas?: boolean;
   summaries?: ReadonlyMap<string, string | undefined>;
 }
 
-const { projects, guides, summaries } = Astro.props;
+const { projects, guides, summaries, atlas = false } = Astro.props;
 ---
 
 <ul class="repositories" role="list">
@@ -39,10 +40,48 @@ const { projects, guides, summaries } = Astro.props;
               stroke-linecap="round"
             />
           </svg>
-          <span class="name">{name}</span>
+          <span class="name" id={atlas ? 'atlas-' + slug : undefined}>
+            {name}
+          </span>
           <span class="summary">
             {(summaries ? summaries.get(slug) : entry?.task) ?? projectSummary(project)}
           </span>
+          {atlas && (
+            <svg
+              class="ridge"
+              viewBox="0 0 128 52"
+              fill="none"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <defs>
+                <path id={'ridge-' + slug} d={revisionRidge(head.sha)} />
+              </defs>
+              {/* The outer profile matches the map. Each pass recedes toward
+                 the baseline with a small horizontal offset, like a relief print. */}
+              {[1, 0.88, 0.75, 0.63, 0.51, 0.39, 0.27, 0.15].map((scale, layer) => (
+                <use
+                  href={'#ridge-' + slug}
+                  transform={
+                    'translate(' +
+                    String(layer * 4) +
+                    ' 35) scale(' +
+                    String(1 - layer * 0.045) +
+                    ' ' +
+                    String(scale) +
+                    ')'
+                  }
+                  stroke-width={1 / scale}
+                  opacity={1 - layer * 0.085}
+                />
+              ))}
+              <path d="M0 35h128" stroke-width=".5" opacity=".6" />
+              <path d="M0 44h29m70 0h29" stroke-width=".6" opacity=".45" />
+              <text text-anchor="middle" x="64" y="48" fill="currentColor" stroke="none">
+                {head.sha.slice(0, 7)}
+              </text>
+            </svg>
+          )}
         </a>
         <details id={'note-' + slug}>
           <summary>
@@ -80,65 +119,23 @@ const { projects, guides, summaries } = Astro.props;
     position: relative;
     border-top: 1px solid var(--rule);
   }
-  .repositories::before,
-  .repositories::after {
-    content: '';
-    position: absolute;
-    pointer-events: none;
-    inset: -125px 0 auto;
-    aspect-ratio: 0.9;
-    z-index: -1;
-    background: linear-gradient(90deg, var(--plate-ink), transparent 75%);
-    mask:
-      var(--contours) 0 0 / 100% auto no-repeat,
-      linear-gradient(
-          180deg,
-          transparent,
-          var(--mask-opaque) 12%,
-          var(--mask-opaque) 68%,
-          transparent
-        )
-        0 0 / 100% 100% no-repeat;
-    mask-composite: intersect;
-    width: min(460px, 47vw);
-    opacity: calc(var(--plate-strength) * 0.56);
-  }
-  .repositories::before {
-    left: calc((100% - 100vw) / 2);
-  }
-  .repositories::after {
-    right: calc((100% - 100vw) / 2 + 10px);
-    left: auto;
-    transform: scaleX(-1);
-    top: 18%;
-    background: linear-gradient(90deg, transparent, var(--plate-ink) 14%, transparent 73%);
-  }
-  @media (max-width: 700px) {
-    .repositories::after {
-      display: none;
-    }
-    .repositories::before {
-      opacity: calc(var(--plate-strength) * 0.35);
-    }
-  }
-  li:has(details[open])::before,
-  li:focus-within::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    background: var(--engraving);
-    mask: linear-gradient(
+  li:has(details[open]),
+  li:focus-within {
+    background: linear-gradient(
       90deg,
-      var(--mask-opaque),
-      transparent 26%,
-      transparent 78%,
-      var(--mask-opaque)
+      transparent,
+      color-mix(in srgb, var(--folio-gold) 5%, transparent),
+      transparent
     );
   }
   @media (hover: hover) {
     li:hover {
-      background: linear-gradient(90deg, var(--hatch-ink), transparent 49%);
+      background: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in srgb, var(--folio-gold) 5%, transparent),
+        transparent
+      );
     }
   }
   .project-link {
@@ -146,9 +143,46 @@ const { projects, guides, summaries } = Astro.props;
     align-items: center;
     grid-template-columns: 28px 24px minmax(0, 1fr) minmax(0, 2fr);
     gap: var(--space-16);
-    min-height: 78px;
+    min-height: 92px;
     padding-block: var(--space-18);
-    margin-right: calc(var(--space-96) + var(--space-24));
+    margin-right: calc(var(--space-96) + var(--space-40));
+  }
+  .ridge text {
+    font: 450 var(--type-11) var(--ui-mono);
+    letter-spacing: 0.07em;
+  }
+  .ridge {
+    display: none;
+  }
+  @media (min-width: 1100px) {
+    .project-link:has(.ridge) {
+      grid-template-columns: 28px 24px minmax(0, 1fr) minmax(0, 1.6fr) minmax(110px, 12%);
+    }
+    .ridge {
+      display: block;
+      color: var(--folio-gold);
+      opacity: 0.85;
+      max-width: 142px;
+      justify-self: end;
+    }
+    li:is(:hover, :focus-within, :has(details[open])) .ridge {
+      opacity: 1;
+    }
+    li:is(:hover, :focus-within, :has(details[open])) .ridge use:first-of-type {
+      stroke: var(--folio-mark);
+      stroke-width: 2;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .ridge {
+        transition: opacity var(--motion-control);
+      }
+      .ridge use {
+        transition: translate var(--motion-illustration);
+      }
+      li:is(:hover, :focus-within, :has(details[open])) .ridge use:first-of-type {
+        translate: 0 -3px;
+      }
+    }
   }
   .number {
     font: var(--type-11) var(--code-family);
@@ -159,8 +193,8 @@ const { projects, guides, summaries } = Astro.props;
     color: var(--accent);
   }
   .name {
-    font: 550 var(--type-18)/1.28 var(--font-sans);
-    letter-spacing: -0.02em;
+    font: 510 var(--type-19)/1.28 var(--font-sans);
+    letter-spacing: -0.03em;
     overflow-wrap: anywhere;
   }
   .summary,
@@ -174,14 +208,14 @@ const { projects, guides, summaries } = Astro.props;
     position: absolute;
     top: 0;
     right: 0;
-    height: 78px;
+    height: 92px;
     min-width: 44px;
     display: flex;
     gap: var(--space-12);
     align-items: center;
     justify-content: flex-end;
     list-style: none;
-    font-size: var(--type-14);
+    font-size: var(--type-13);
     cursor: pointer;
   }
   summary::-webkit-details-marker {
@@ -189,8 +223,8 @@ const { projects, guides, summaries } = Astro.props;
   }
   summary::after {
     content: '+';
-    color: var(--accent);
-    font-size: var(--type-22);
+    color: var(--folio-gold);
+    font-size: var(--type-18);
   }
   details[open] summary::after {
     content: '−';
@@ -240,15 +274,17 @@ const { projects, guides, summaries } = Astro.props;
   }
   @media (max-width: 850px) {
     .project-link {
-      grid-template-columns: 20px 1fr;
+      grid-template-columns: 22px minmax(0, 1fr);
       gap: var(--space-4) var(--space-8);
       margin-right: var(--space-48);
       padding-block: var(--space-14);
     }
     .name {
-      font-size: var(--type-16);
+      font-size: var(--type-18);
     }
     .number {
+      align-self: start;
+      line-height: 2;
       grid-row: 1/3;
     }
     .summary {
@@ -256,11 +292,29 @@ const { projects, guides, summaries } = Astro.props;
       font-size: var(--type-14);
       line-height: 1.4;
     }
+    .project-link:has(.ridge) {
+      grid-template-columns: 22px minmax(0, 1fr) min(17vw, 96px);
+    }
+    .project-link:has(.ridge) .summary {
+      grid-column: 2/-1;
+    }
+    .project-link .ridge {
+      display: block;
+      grid-column: 3;
+      grid-row: 1;
+      color: var(--folio-gold);
+      opacity: 0.84;
+    }
+    .ridge text,
+    .ridge path:not([id]) {
+      display: none;
+    }
     svg,
     summary span:first-child {
       display: none;
     }
     summary {
+      height: 56px;
       justify-content: center;
     }
     .note {

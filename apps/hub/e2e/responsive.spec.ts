@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { plates } from '../src/lib/project-plates.ts';
 
 test('mobile navigation is collapsed before deferred scripts run', async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 823 });
@@ -140,12 +141,24 @@ for (const width of [320, 768, 1440]) {
       '/audio-forge/',
       '/alexandria-mcp/',
       '/changelog/',
+      '/tools/',
+      '/codecalc/try/',
+      '/404',
       '/alexandria/try/',
       '/alexandria/sources/',
       '/design/library/',
     ]) {
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      const intro = page.locator('.page-intro');
+      if (await intro.count()) {
+        const title = intro.getByRole('heading', { level: 1 });
+        await expect(title).toHaveCSS('font-family', /Inter/);
+        const art = intro.locator('.emblem svg:last-child');
+        await expect(art).toBeVisible();
+        const [textBox, artBox] = await Promise.all([title.boundingBox(), art.boundingBox()]);
+        expect(textBox && artBox && textBox.x + textBox.width <= artBox.x + 1, path).toBe(true);
+      }
       const navigation = page.getByRole('navigation', { name: 'Main navigation' });
       const menu = page.getByRole('button', { name: 'Menu', exact: true });
       if (width <= 960) {
@@ -190,7 +203,7 @@ for (const [route, title] of [
   ['/', 'The 40 Thieves'],
   ['/projects/', 'Projects'],
 ] as const) {
-  test(`mobile 4G loads the header and Incised first and reuses the wordmark in the footer on ${route}`, async ({
+  test(`mobile 4G loads the header and editorial title and reuses the wordmark in the footer on ${route}`, async ({
     page,
   }) => {
     // Chromium chooses the native lazy-load distance using the effective network type.
@@ -225,7 +238,7 @@ for (const [route, title] of [
         page.getByText('I build open-source tools for coding agents.', { exact: true }),
       ).toBeVisible();
     } else {
-      await expect(heading).toHaveCSS('font-family', /Thieves Incised/);
+      await expect(heading).toHaveCSS('font-family', /Inter/);
     }
     await expect(heading).toHaveAccessibleName(title);
     await marks.last().scrollIntoViewIfNeeded();
@@ -260,6 +273,30 @@ test('the vault draws its engraving without downloading a texture', async ({ pag
   await page.setViewportSize({ width: 801, height: 900 });
   await expect(engraving).toBeVisible();
   expect(requests.has('/brand/dune-cuts.webp')).toBe(false);
+});
+
+test('Reliquary keeps its dial and sample distinct during theme changes', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/reliquary-tc/');
+  await expect(page.locator('.stage h1')).toHaveCSS('font-family', /Inter/);
+  await expect(page.locator('.unlock')).toBeEnabled();
+  for (const theme of ['light', 'dark']) {
+    await page.locator('#theme-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await page.evaluate(() => document.activeViewTransition?.finished);
+    await expect(page.locator('.dial .metal')).toHaveCSS(
+      'background-image',
+      theme === 'dark' ? /vault-900/ : /vault-light-900/,
+    );
+  }
+  expect(errors).toEqual([]);
+  await page.getByRole('button', { name: 'Open vault to explore sample notes' }).press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.unlock')).toBeFocused();
 });
 
 test('the Reliquary title and vault labels fit without overlap', async ({ page }) => {
@@ -503,7 +540,7 @@ test('theme choice updates the artwork and survives navigation and reload', asyn
   await expect(marks.first()).toHaveCSS('filter', 'none');
   await light.press('Enter');
   await expect(dark).toBeFocused();
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(245, 242, 235)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(247, 245, 239)');
   await expect(marks).toHaveCount(3);
   for (const mark of await marks.all()) {
     await expect(mark).toHaveAttribute('src', /-Ivory\.svg$/);
@@ -526,6 +563,39 @@ test('theme choice updates the artwork and survives navigation and reload', asyn
   await expect(marks.first()).toHaveCSS('filter', 'none');
 });
 
+test('each illustrated project links to its own example or first task by keyboard', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  await page.goto('/projects/');
+  const links = await page
+    .locator('.project-link')
+    .evaluateAll((anchors) => anchors.map((a) => a.getAttribute('href')));
+  expect(links).toContain('/agent-graph/');
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  for (const href of links) {
+    if (!href || !plates[href.split('/')[1]]) continue;
+    await page.goto(href);
+    const instrument = page.locator('.stage .instrument');
+    await expect(instrument).toBeVisible();
+    await expect(instrument).toHaveAccessibleName(/\w/);
+    await expect(instrument.locator('svg')).toBeVisible();
+    const id = (await page.locator('#demo').count()) ? '#demo' : '#first-task';
+    await expect(instrument).toHaveAttribute('href', id);
+    await instrument.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator(id)).toBeInViewport();
+    expect(new URL(page.url()).hash).toBe(id);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+  }
+  expect(errors).toEqual([]);
+});
+
 test('project links open interactive demos on their own pages', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/projects/');
@@ -537,16 +607,23 @@ test('project links open interactive demos on their own pages', async ({ page })
   const gain = page.getByRole('slider', { name: 'Preview gain' });
   await gain.scrollIntoViewIfNeeded();
   await expect(gain).toBeInViewport();
+  const signal = page.locator('[data-gain]');
+  await expect(signal).toHaveAttribute('transform', 'scale(1 1)');
   await gain.press('ArrowLeft');
+  await expect(signal).toHaveAttribute('transform', /^scale\(1 0\./);
   await expect(gain).toHaveAttribute('aria-valuetext', '-1 dB');
   await page.goto('/projects/');
   await page.locator('#project-codecalc > a').click();
   await page.getByRole('spinbutton', { name: 'Decimal' }).fill('255');
-  await expect(page.getByText('0xFF', { exact: true })).toBeVisible();
+  await expect(page.locator('.conversion output')).toContainText('0xFF');
+  await expect(page.locator('[data-hex]')).toHaveText('0xFF');
+  await expect(page.locator('[data-bit][fill="url(#ruby)"]')).toHaveCount(8);
   await expect(page).toHaveURL(/\/codecalc\/$/);
   await page.getByRole('spinbutton', { name: 'Decimal' }).fill('65536');
   await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page.getByText('0x28', { exact: true })).toBeHidden();
+  await expect(page.locator('.conversion output')).toBeHidden();
+  await expect(page.locator('[data-hex]')).toHaveText('—');
+  await expect(page.locator('[data-bit][fill="url(#ruby)"]')).toHaveCount(0);
 });
 
 test('library filters combine, reset and link to categories', async ({ page }) => {

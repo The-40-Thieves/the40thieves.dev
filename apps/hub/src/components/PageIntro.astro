@@ -1,32 +1,50 @@
 ---
-import Silk from './Silk.astro';
+import SectionPlate from './SectionPlate.astro';
+import ProjectPlate from './ProjectPlate.astro';
 
 interface Props {
   title: string;
-  directory?: boolean;
   accent?: string;
+  art: 'atlas' | 'alexandria-mcp' | 'codecalc' | 'index' | 'library' | 'clock' | 'map';
 }
-const { title, accent, directory = false } = Astro.props;
+const { title, accent, art } = Astro.props;
 ---
 
-<header class:list={['page-intro', { catalog: directory }]} data-landscape>
-  <Silk />
+<header class="page-intro" data-landscape>
+  <div class="peaks" aria-hidden="true"></div>
   <div class="shell inner">
-    <div class="copy">
+    <div class="heading">
       <slot name="label" />
-      <h1 id="page-title">
+      <h1 id={art === 'atlas' ? 'atlas-title' : 'page-title'}>
         {title}
-        {accent && (
-          <>
-            {' '}
-            <span>{accent}</span>
-          </>
-        )}
+        {accent && <span> {accent}</span>}
       </h1>
-      <slot />
     </div>
     <div class="emblem" aria-hidden="true">
-      <slot name="art" />
+      <svg viewBox="-230 -180 460 360" fill="none" stroke="currentColor" class="coordinates">
+        <g opacity=".65" stroke-width=".9">
+          <path d="M-192 0h32m320 0h32M0 -180v22M0 158v22" />
+          <circle r="168" stroke-dasharray="1 5" />
+          <path d="M-182 48A188 188 0 0 1 -73 -173 M115 -149A188 188 0 0 1 113 150" />
+          <path d="M-219 34L-180 -45L-148 -70M138 73L189 41L216 -58" />
+        </g>
+        {[
+          [-219, 34],
+          [-180, -45],
+          [189, 41],
+          [216, -58],
+        ].map(([x, y]) => (
+          <circle cx={x} cy={y} r="3" fill="var(--folio)" />
+        ))}
+      </svg>
+      {art === 'alexandria-mcp' || art === 'codecalc' ? (
+        <ProjectPlate slug={art} />
+      ) : (
+        <SectionPlate kind={art} />
+      )}
+    </div>
+    <div class="copy">
+      <slot />
     </div>
   </div>
 </header>
@@ -38,124 +56,169 @@ const { title, accent, directory = false } = Astro.props;
     isolation: isolate;
     position: relative;
     overflow: clip;
-    border-bottom: 1px solid var(--rule);
-    background: var(--background);
+    border-bottom: 1px solid var(--folio-line);
+    background: var(--folio);
+  }
+  .peaks {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url('/brand/summit-night.webp') right 66% / 87% auto no-repeat;
+    mask-image:
+      linear-gradient(
+        90deg,
+        transparent 25%,
+        color-mix(in srgb, var(--mask-opaque) 18%, transparent) 46%,
+        var(--mask-opaque) 66%
+      ),
+      linear-gradient(transparent, var(--mask-opaque) 46%, var(--mask-opaque) 80%, transparent 106%);
+    mask-composite: intersect;
+    pointer-events: none;
+  }
+  :global(html[data-theme='light']) .peaks {
+    background-image: url('/brand/summit-day.webp');
   }
   .inner {
-    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: center;
-    padding-block: var(--space-48);
-
-    min-height: clamp(290px, 24vw, 380px);
+    grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+    align-content: center;
+    padding-block: var(--space-40);
+    column-gap: var(--space-24);
+    row-gap: var(--space-16);
+    grid-template-rows: auto auto;
+    min-height: clamp(300px, 25vw, 374px);
   }
-  .copy {
+  .heading {
+    align-self: end;
+    container-type: inline-size;
     overflow-wrap: anywhere;
-    color: var(--intro);
-  }
-  .page-intro:not(.catalog) :global(.silk) {
-    mask-image: linear-gradient(90deg, transparent 43%, var(--mask-opaque) 72%);
   }
   h1 {
-    font: 490 var(--type-page-title)/1.14 var(--display);
-    color: var(--foreground);
-    letter-spacing: -0.025em;
+    font: 510 var(--type-intro-title)/1.06 var(--display);
+    letter-spacing: var(--track-display);
     text-wrap: balance;
-    margin-top: var(--space-14);
+    margin-top: var(--space-16);
   }
   h1 span {
     color: var(--accent);
   }
-  .copy > :global(p:not(.page-label)) {
-    max-width: 56ch;
-  }
-  .catalog h1 {
-    font-size: var(--type-directory);
+  .copy {
+    color: var(--intro);
+    font: 430 var(--type-hero-description)/1.55 var(--font-sans);
+    text-wrap: pretty;
+    max-width: min(48ch, 90%);
+    overflow-wrap: anywhere;
   }
   .emblem {
+    grid-column: 2;
+    grid-row: 1/3;
     position: relative;
-    width: min(81%, 300px);
+    align-self: center;
     justify-self: center;
-    filter: drop-shadow(var(--obsidian-drop));
+    width: min(20vw, 292px);
+    aspect-ratio: 1;
+    height: 0;
+    display: grid;
+    place-items: center;
+    isolation: isolate;
   }
-  .page-intro:not(.catalog) .emblem:not(:has(:global(.seal)))::before {
-    content: '';
+  .coordinates {
     position: absolute;
+    width: 148%;
+    max-width: none;
+    color: var(--accent);
     z-index: -1;
-    width: 95%;
-    aspect-ratio: 1.16;
-    border-radius: 50%;
-    inset: 50% auto auto 50%;
-    translate: -50% -50%;
-    rotate: -26deg;
-    background: var(--glass-reflection), var(--obsidian-pane);
-    border: 1px solid var(--glass-rim);
-    box-shadow: var(--glass-lip), var(--glass-depth);
-    outline: 1px solid var(--rule);
-    outline-offset: 5px;
+    opacity: 0.84;
+    pointer-events: none;
   }
-  .catalog .emblem {
-    width: min(88%, 375px);
+  .emblem::before {
+    content: '';
+    z-index: -2;
     position: absolute;
-    left: 78%;
-    translate: -50%;
-    max-width: 29vw;
+    width: 160%;
+    aspect-ratio: 1;
+    background: radial-gradient(closest-side, var(--folio) 33%, transparent);
+  }
+  .emblem :global(.project-artwork),
+  .emblem :global(.illustration) {
+    position: absolute;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .emblem {
-      transition: transform var(--motion-reflection) var(--ease-glass);
+    .emblem,
+    .coordinates,
+    .peaks {
+      transition: transform var(--motion-scene) var(--ease-glass);
     }
     .tracking .emblem {
       transform: perspective(1000px) rotateY(calc(var(--wind) * 9deg))
-        rotateX(calc(var(--lift) * -7deg)) translate(calc(var(--wind) * 3%), calc(var(--lift) * 2%));
+        rotateX(calc(var(--lift) * -7deg));
+    }
+    .tracking .coordinates {
+      transform: rotate(calc(var(--wind) * -5deg));
+    }
+    .tracking .peaks {
+      transform: scale(1.02) translateX(calc(var(--wind) * -0.7%));
     }
   }
-  @media (max-width: 700px) {
-    .inner,
-    .catalog .inner {
-      display: block;
+  @media (max-width: 1050px) {
+    .peaks {
+      background-size: 100% 116%;
+    }
+  }
+  @media (max-width: 760px) {
+    .inner {
       min-height: 0;
-      padding-block: var(--space-36);
+      grid-template-columns: minmax(0, 1fr) min(31%, 150px);
+      column-gap: var(--space-10);
+      row-gap: var(--space-16);
+      padding-block: var(--space-24);
     }
-    .emblem,
-    .catalog .emblem {
-      position: absolute;
-      left: auto;
-      right: 0;
-      top: var(--space-16);
-      translate: 0;
-      width: min(29%, 112px);
+    .emblem {
+      grid-row: 1;
+      width: 100%;
+      height: auto;
     }
-    .catalog .emblem {
-      width: 38%;
-      max-width: 155px;
-      right: -2%;
+    .heading {
+      align-self: center;
+    }
+    .heading :global(.page-label) {
+      font-size: var(--type-11);
+      letter-spacing: 0.06em;
+      gap: var(--space-6);
+    }
+    .heading :global(.page-label)::before {
+      width: 14px;
+      flex-shrink: 0;
     }
     h1 {
-      width: 70%;
-      margin-bottom: var(--space-24);
+      font-size: var(--type-intro-compact);
+      margin-top: var(--space-10);
     }
-    .catalog h1 {
-      width: 60%;
+    .copy {
+      grid-column: 1/-1;
+      max-width: 52ch;
     }
-    .copy :global(.page-label) {
-      max-width: 68%;
-      font-size: var(--type-11);
+    .peaks {
+      inset: 0 0 auto;
+      height: min(54vw, 240px);
+      background-image: url('/brand/summit-night-small.webp');
+      background-size: auto 105%;
+      background-position: right bottom;
+      mask-image:
+        linear-gradient(90deg, transparent 50%, var(--mask-opaque) 94%),
+        linear-gradient(transparent, var(--mask-opaque) 42%, transparent 72%);
     }
-    .page-intro :global(.silk),
-    .page-intro:not(.catalog) :global(.silk) {
-      bottom: auto;
-      height: 148px;
-      mask-image: radial-gradient(ellipse 47% 82% at 93% 8%, var(--mask-opaque) 38%, transparent);
-    }
-    .catalog :global(.silk) {
-      height: 185px;
+    :global(html[data-theme='light']) .peaks {
+      background-image: url('/brand/summit-day-small.webp');
     }
   }
   @media (forced-colors: active) {
-    .emblem {
+    .emblem,
+    .peaks {
       display: none;
+    }
+    .inner {
+      grid-template-columns: 1fr;
     }
   }
 </style>

@@ -1,0 +1,53 @@
+<defs>
+  <linearGradient id="brass" x2=".9" y2=".48">
+    {['#654124', '#deb675', '#fff4d1', '#ac7938', '#ffe9b1', '#bd9258', '#74512c'].map(
+      (tone, i) => (
+        <stop offset={i / 6} stop-color={tone} />
+      ),
+    )}
+  </linearGradient>
+  <linearGradient id="rim" x2=".45" y2="1">
+    {['#1f2329', '#ede7d9', '#505458', '#b1ada7', '#272c32', '#747579', '#d9cec1', '#191e25'].map(
+      (tone, i) => (
+        <stop offset={i / 7} stop-color={tone} />
+      ),
+    )}
+  </linearGradient>
+  <linearGradient id="enamel" x1=".1" x2=".87" y2="1">
+    <stop stop-color="var(--plate-bevel)" />
+    <stop offset=".36" stop-color="var(--plate-face)" />
+    <stop offset=".72" stop-color="var(--plate-recess)" />
+    <stop offset="1" stop-color="var(--plate-bevel)" />
+  </linearGradient>
+  <radialGradient id="ruby" cx=".3" cy=".21" r=".85">
+    <stop stop-color="#ffd4bd" />
+    <stop offset=".3" stop-color="#ea4c36" />
+    <stop offset=".85" stop-color="#9b2017" />
+    <stop offset="1" stop-color="#471411" />
+  </radialGradient>
+  <radialGradient id="glass" cx=".35" cy="0" r="1.1">
+    <stop stop-color="#545861" />
+    <stop offset=".46" stop-color="#181e25" />
+    <stop offset=".91" stop-color="#0b1017" />
+    <stop offset="1" stop-color="#303338" />
+  </radialGradient>
+  <pattern
+    id="cut"
+    width="3"
+    height="3"
+    patternUnits="userSpaceOnUse"
+    patternTransform="rotate(35)"
+  >
+    <path d="M0 0V3" stroke="currentColor" opacity=".24" stroke-width=".8" />
+  </pattern>
+  <g id="bolt">
+    <circle r="5" fill="url(#rim)" stroke="var(--plate-recess)" />
+    <path d="M-2 2L2 -2" stroke="#1f252b" stroke-width="1.5" />
+  </g>
+</defs>
+<g stroke="currentColor">
+  <circle r="151" stroke-dasharray=".8 4.47" stroke-width="5" opacity=".66" />
+  <circle r="148" stroke-width=".6" opacity=".55" />
+  <path d="M-144 -35A148 148 0 0 1 -45 -141M134 63A148 148 0 0 1 73 129" stroke-width="2" />
+  <path d="M0 -157v13M-157 0h13M157 0h-13M0 157v-13" />
+</g>
