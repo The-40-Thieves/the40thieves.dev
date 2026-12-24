@@ -78,31 +78,16 @@ let restoring = false;
 // without those keys can still walk sequential notes by their fragments.
 const nativeKey = () =>
   ('navigation' in window ? window.navigation.currentEntry?.key : null) ?? location.href;
-type NativeTrip = { from: string; to: string; saved: AtlasReturn };
-const trips: NativeTrip[] = [];
-let cursor = 0;
-// A URL can identify several visits on browsers without entry keys. Never
-// silently select the first match. Include the initial entry at position 0.
-function rejoin(key: string) {
-  if (!trips.length) return;
-  const positions = [trips[0].from, ...trips.map((trip) => trip.to)];
-  const index = positions.indexOf(key);
-  if (index < 0 || index !== positions.lastIndexOf(key)) {
-    // The browser hasn't identified which copy was visited. Leave focus
-    // with the native destination and start a fresh chain on the next click.
-    trips.length = 0;
-    cursor = 0;
-    initialHash = location.hash;
-    return;
-  }
-  cursor = index;
-}
-let initialHash = location.hash;
+// Record each native link separately. A detour through #projects or a history
+// menu jump changes the active entry without deleting earlier return points.
+type NativeTrip = { from: string; saved: AtlasReturn };
+const trips = new Map<string, NativeTrip | null | undefined>();
+const position = () => ({ key: nativeKey(), url: location.href });
+let active = position();
 let pending: { from: string; url: string; saved: AtlasReturn } | undefined;
 window.addEventListener('hashchange', (event) => {
-  const key = nativeKey();
-  const back = cursor ? trips.at(cursor - 1) : undefined;
-  const forward = trips.at(cursor);
+  const previous = active;
+  active = position();
   const click = pending;
   pending = undefined;
   if (restoring) {
@@ -110,20 +95,22 @@ window.addEventListener('hashchange', (event) => {
     return;
   }
   if (click?.url === event.newURL) {
-    trips.splice(cursor, trips.length - cursor, { from: click.from, to: key, saved: click.saved });
-    cursor++;
-  } else if (back?.from === key && forward?.to === key) {
-    rejoin(key);
-  } else if (back && key === back.from && new URL(event.oldURL).hash === back.saved.source) {
-    cursor--;
-    restoreOrigin(back.saved);
-    return;
-  } else if (forward && key === forward.to && new URL(event.newURL).hash === forward.saved.source) {
-    cursor++;
-  } else if (trips.length) {
-    // The browser history menu can skip several entries in either direction.
-    // Rejoin at the destination so the next single Back restores its origin.
-    rejoin(key);
+    // Without entry keys a repeated URL may represent either direction.
+    // Leave ambiguous visits to the browser instead of guessing a filter.
+    if (!trips.has(click.from)) trips.set(click.from, undefined);
+    trips.set(active.key, trips.has(active.key) ? null : click);
+  } else {
+    const back = trips.get(previous.key);
+    if (
+      back &&
+      previous.url === event.oldURL &&
+      back.from === active.key &&
+      trips.get(active.key) !== null &&
+      trips.get(active.key)?.from !== previous.key
+    ) {
+      restoreOrigin(back.saved);
+      return;
+    }
   }
   revealNote();
 });
@@ -135,14 +122,15 @@ window.addEventListener('popstate', (event) => {
   restoring = !!saved && saved.visit === previous;
   if (saved && restoring) restoreOrigin(saved);
   // Traversing to another entry with the same hash emits no hashchange.
-  if (!restoring && !pending && trips.length) {
-    const key = nativeKey();
-    const previousHash = cursor ? trips[cursor - 1].saved.source : initialHash;
-    if (previousHash !== location.hash) return;
-    rejoin(key);
-    requestAnimationFrame(() => {
-      if (nativeKey() === key) revealNote();
-    });
+  if (active.url === location.href) {
+    active = position();
+    restoring = false;
+    if (trips.size && !pending) {
+      const key = active.key;
+      requestAnimationFrame(() => {
+        if (nativeKey() === key) revealNote();
+      });
+    }
   }
 });
 
@@ -219,8 +207,8 @@ document.querySelectorAll<HTMLAnchorElement>('.dawn nav a').forEach((link) => {
       history.replaceState({ ...(history.state as NavigationState), atlasReturn }, '');
       history.pushState({ atlasVisit: visit }, '', link.hash);
       currentVisit = visit;
+      active = position();
     } catch {
-      if (!cursor) initialHash = location.hash;
       pending = { from: nativeKey(), url: link.href, saved: atlasReturn };
       return;
     }

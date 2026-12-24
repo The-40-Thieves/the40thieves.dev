@@ -103,6 +103,7 @@ if (Astro.csp) {
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#090e14" />
     <script is:inline set:html={themeScript}></script>
+    <script is:inline set:html={motionScript}></script>
     {atlasScript && <script is:inline set:html={atlasScript}></script>}
     {!playground && <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64 128x128" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
@@ -278,7 +279,6 @@ if (Astro.csp) {
       }
     </script>
     <script is:inline set:html={menuScript}></script>
-    <script is:inline set:html={motionScript}></script>
     <main
       data-product={Astro.props.project}
       id="main-content"

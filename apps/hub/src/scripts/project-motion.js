@@ -4,6 +4,24 @@
   if (!('navigation' in window)) return;
   const key = 'the40thieves.project-transition';
   const enabled = matchMedia('(min-width: 851px) and (prefers-reduced-motion: no-preference)');
+  // On a streamed page, wait for the destination heading before taking
+  // its snapshot. Direct visits have no marker and never wait.
+  try {
+    const from = window.navigation.activation?.from?.key;
+    if (
+      enabled.matches &&
+      from &&
+      sessionStorage.getItem(key) === from + location.pathname.slice(0, -1)
+    ) {
+      const heading = document.createElement('link');
+      heading.rel = 'expect';
+      heading.href = location.pathname === '/reliquary-tc/' ? '#hero-title' : '#page-title';
+      heading.setAttribute('blocking', 'render');
+      document.head.append(heading);
+    }
+  } catch {
+    // Storage is optional.
+  }
   function visible(el) {
     const box = el?.getBoundingClientRect();
     return box && box.bottom > 0 && box.top < innerHeight && box.width > 0;

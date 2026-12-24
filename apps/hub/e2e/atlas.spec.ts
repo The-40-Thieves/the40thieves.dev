@@ -370,6 +370,31 @@ test('ambiguous native jumps without entry keys keep the destination note', asyn
   await expect(note('agent-graph')).toBeFocused();
 });
 
+test('a detour through the project directory preserves earlier native return points', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    history.pushState = history.replaceState = () => {
+      throw new DOMException('Unavailable', 'SecurityError');
+    };
+  });
+  await page.goto('/');
+  await page.locator('.pin[href="#note-agent-graph"]').press('Enter');
+  await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+  const filter = page.locator('#repo-filter');
+  await filter.fill('unmatched-project');
+  const pin = page.locator('.pin[href="#note-codecalc"]');
+  await pin.press('Enter');
+  await expect(page.locator('#note-codecalc summary')).toBeFocused();
+  await page.locator('.skip-points').press('Enter');
+  await expect(page).toHaveURL(/#projects$/);
+  await page.goBack();
+  await expect(page.locator('#note-codecalc summary')).toBeFocused();
+  await page.goBack();
+  await expect(pin).toBeFocused();
+  await expect(filter).toHaveValue('unmatched-project');
+});
+
 test('the project return link has a real target without scripts', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
   await page.goto('/agent-graph/');

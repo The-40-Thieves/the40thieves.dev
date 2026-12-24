@@ -23,7 +23,12 @@ test('directory navigation pairs two heading snapshots and releases them on arri
     });
   });
   await page.goto('/projects/');
-  await page.locator('#project-codecalc .project-link').click();
+  const link = page.locator('#project-codecalc .project-link');
+  await link.evaluate((el) => {
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+  });
+  await expect(link).toBeInViewport();
+  await link.click();
   await expect(page).toHaveURL(/\/codecalc\/$/);
   await expect(page.locator('html')).toHaveAttribute('data-test-pair', '2');
   await expect(page.locator('[data-journey]')).toHaveCount(0);
