@@ -147,6 +147,47 @@ test('build emits the changelog page, linked from the home page and llms.txt', (
   expect(readFileSync(`${dist}/llms.txt`, 'utf8')).toContain('/changelog/');
 });
 
+test('listed projects advertise a release feed scoped to their own latest release', () => {
+  const manifest = JSON.parse(readFileSync(dist + '/manifest.json', 'utf8')) as {
+    projects: { slug: string; listed: boolean; release: { url: string } | null }[];
+  };
+  for (const { slug, listed, release } of manifest.projects) {
+    const path = '/' + slug + '/releases.xml';
+    expect(existsSync(dist + path), slug).toBe(listed);
+    if (!listed) continue;
+    const feed = readFileSync(dist + path, 'utf8');
+    expect(feed).toContain('<link>https://the40thieves.dev/' + slug + '/</link>');
+    expect(feed.match(/<item>/g) ?? []).toHaveLength(release ? 1 : 0);
+    if (release) expect(feed).toContain('<link>' + release.url + '</link>');
+    const page = readFileSync(dist + '/' + slug + '/index.html', 'utf8');
+    expect(page).toContain('href="' + path + '"');
+    expect(page).toContain('Release RSS');
+    expect(readFileSync(dist + '/' + slug + '.md', 'utf8')).toContain(
+      'https://the40thieves.dev' + path,
+    );
+  }
+});
+
+test('Summit previews supply local JPEGs when there is no editorial image', () => {
+  for (const [path, file] of [
+    ['', 'home'],
+    ['projects/', 'projects'],
+    ['tools/', 'tools'],
+    ['scoop-bucket/', 'scoop-bucket'],
+    ['reliquary-tc/benchmarks/', 'reliquary-benchmarks'],
+    ['alexandria-mcp/benchmarks/', 'alexandria-benchmarks'],
+  ] as const) {
+    const page = readFileSync(dist + '/' + path + 'index.html', 'utf8');
+    const src = '/og/summit/' + file + '.jpg';
+    const url = /property="og:image" content="([^"]+)"/.exec(page)?.[1];
+    expect(url, path).toBeTruthy();
+    if (!url?.startsWith('https://res.cloudinary.com/'))
+      expect(url).toBe('https://the40thieves.dev' + src);
+    expect(page).toContain('name="twitter:image" content="' + String(url) + '"');
+    expect(readFileSync(dist + src).readUInt16BE(0)).toBe(0xffd8);
+  }
+});
+
 test('build emits the sitemap, the releases feed and a generated llms.txt', () => {
   expect(existsSync(`${dist}/sitemap-index.xml`)).toBe(true);
   const feed = readFileSync(`${dist}/releases.xml`, 'utf8');

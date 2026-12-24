@@ -86,6 +86,19 @@ Use the [section illustrations](../apps/hub/src/components/SectionPlate.astro) f
 
 These pages preload Inter only. On phones, use the small summit image for the active theme. The Alexandria playground keeps analytics disabled. Preview the calculator with both local Workers and the origin mapping in the [sandbox test](../apps/hub/e2e/sandbox.spec.ts).
 
+## Sharing and release feeds
+
+For Home, Projects, Tool Atlas, Scoop and the two benchmark reports, the default social image is a
+1200 × 630 JPEG in `apps/hub/public/og/summit/`. Editorial images and existing Cloudinary cards take
+priority. To refresh the artwork, build the hub, run `pnpm --filter hub exec node scripts/render-summit-cards.mjs`,
+review the six images, then build again to include the new files. The renderer uses local fonts, the
+Summit landscape and the site's existing illustrations. It runs offline.
+
+Every listed project links its own `/<slug>/releases.xml` in the repository links, page metadata
+and Markdown. Each feed uses the latest release in the catalog and stays empty until the first release.
+The global `/releases.xml` keeps one latest release per listed project. A new deployment refreshes
+both from the same snapshot. These feeds do not require an account or an email address.
+
 ## Verification
 
 [Lighthouse CI](../lighthouserc.cjs) runs five desktop loads each for the homepage, Projects, Reliquary-TC, CodeCalc and the Alexandria playground. A separate run with `HUB_LIGHTHOUSE_MOBILE=1` measures five mobile loads each for the homepage, Projects, Reliquary-TC and the Alexandria playground. CI saves the reports as `lighthouse` and `lighthouse-mobile`.
@@ -99,6 +112,10 @@ The [reduced-motion checks](../apps/hub/e2e/reduced-motion.spec.ts) visit repres
 Run the hub build before the unit and Playwright suites. [Product experience tests](../apps/hub/e2e/product-experience.spec.ts) cover search, graph navigation and sample data. [Accessibility tests](../apps/hub/e2e/a11y.spec.ts) check both themes.
 
 ## Visual comparisons
+
+Use the recorded catalog for comparisons. The builder, project map and benchmark score lines have
+paired dark and light baselines. The benchmark tests also check the unit stays beside the score at
+the 660 px layout switch, on tablets and on wide displays.
 
 After building the hub, run `pnpm --filter hub visual` on Windows with Playwright Chromium. It compares the landing artwork, repository list, workflow, site search, compact header and vault in both themes against [the reviewed captures](../apps/hub/visual/baselines/win32). The comparison uses reduced motion to keep the frames stable. The baselines use the recorded GitHub catalog and Windows reduced transparency. Review differences before intentionally updating with `pnpm --filter hub visual --update-snapshots`. Other platforms need their own baseline because fonts and system rendering vary.
 

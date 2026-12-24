@@ -231,6 +231,7 @@ export function projectTwin(
     `Repository: ${project.url}`,
     '',
   ];
+  if (project.listed) lines.push(`Release feed: ${page}releases.xml`, '');
   if (report)
     lines.push(taskLink('Benchmark and method', new URL(twinPath(report), build.site)), '');
   if (project.slug === 'codecalc') lines.push(`Run Python, R or WebAssembly: ${page}try.md`, '');

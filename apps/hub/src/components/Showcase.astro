@@ -1,6 +1,7 @@
 ---
 import type { ProjectShowcase } from '@the40thieves/schemas';
-import { imageUrl, imageSources, demoUrl, demoPoster } from '../lib/cloudinary.ts';
+import { imageUrl, imageSources } from '../lib/cloudinary.ts';
+import ShowcaseVideo from './ShowcaseVideo.astro';
 import { renderPortableText } from '../lib/portable-text.ts';
 interface Props {
   data: ProjectShowcase;
@@ -25,19 +26,12 @@ const gallery = data.gallery ?? [];
         {gallery.map((item, i) => (
           <figure>
             {item.kind === 'video' ? (
-              <video
-                controls
-                playsinline
-                muted
-                preload="none"
-                poster={demoPoster(item)}
-                aria-label={item.alt}
-                width={item.width ?? undefined}
-                height={item.height ?? undefined}
-              >
-                <source media="(max-width: 640px)" src={demoUrl(item, 640)} type="video/mp4" />
-                <source src={demoUrl(item)} type="video/mp4" />
-              </video>
+              <>
+                <noscript>
+                  <ShowcaseVideo {item} />
+                </noscript>
+                <ShowcaseVideo {item} deferPoster />
+              </>
             ) : (
               <a href={imageUrl(item, 1920)} title="Open larger image">
                 <img
@@ -72,6 +66,28 @@ const gallery = data.gallery ?? [];
     )}
   </section>
 ) : null}
+<script>
+  function showPoster(video: HTMLVideoElement) {
+    if (video.dataset.poster && !video.currentTime) video.poster = video.dataset.poster;
+  }
+  const posters =
+    typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver(
+          (entries, observer) => {
+            for (const { target, isIntersecting } of entries) {
+              if (!isIntersecting || !(target instanceof HTMLVideoElement)) continue;
+              observer.unobserve(target);
+              showPoster(target);
+            }
+          },
+          { rootMargin: '480px' },
+        )
+      : null;
+  for (const video of document.querySelectorAll<HTMLVideoElement>('video[data-poster]')) {
+    if (posters) posters.observe(video);
+    else showPoster(video);
+  }
+</script>
 <style>
   .walkthrough {
     padding-block: var(--space-ecosystem);
@@ -119,8 +135,7 @@ const gallery = data.gallery ?? [];
     display: block;
     cursor: zoom-in;
   }
-  img,
-  video {
+  img {
     display: block;
     width: 100%;
     height: auto;

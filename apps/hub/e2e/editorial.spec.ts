@@ -40,6 +40,35 @@ test('published team and article entries appear on the homepage and in the chang
   await expect(page.locator('#showcase')).toHaveCount(0);
 });
 
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the gallery still offers a video poster and native playback', async ({ page }) => {
+    await page.route('https://res.cloudinary.com/dlju18kt4/{image,video}/upload/**', (route) =>
+      route.fulfill({ path: 'public/brand/icon-180.png' }),
+    );
+    await page.goto('/reliquary-tc/');
+    const video = page.locator('video:visible');
+    await expect(video).toHaveCount(1);
+    await expect(video).toBeVisible();
+    await expect(video).toHaveAttribute('poster', /sample-walkthrough\.jpg$/);
+    await expect(video).toHaveAttribute('controls');
+    await expect(video).toHaveAttribute('preload', 'none');
+  });
+});
+
+test('the native poster loads immediately without an intersection observer', async ({ page }) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, 'IntersectionObserver');
+  });
+  await page.route('https://res.cloudinary.com/dlju18kt4/{image,video}/upload/**', (route) =>
+    route.fulfill({ path: 'public/brand/icon-180.png' }),
+  );
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto('/reliquary-tc/');
+  await expect(page.locator('video')).toHaveAttribute('poster', /sample-walkthrough\.jpg$/);
+});
+
 test('project gallery uses a responsive Cloudinary source and click-to-play video alongside the native demo', async ({
   page,
 }) => {
@@ -48,6 +77,8 @@ test('project gallery uses a responsive Cloudinary source and click-to-play vide
   );
   await page.setViewportSize({ width: 360, height: 760 });
   await page.goto('/reliquary-tc/');
+  await expect(page.locator('video')).toHaveAttribute('data-poster', /sample-walkthrough\.jpg$/);
+  await expect(page.locator('video')).not.toHaveAttribute('poster');
   await page.getByRole('link', { name: 'How it works', exact: true }).click();
   await expect(
     page.getByText('Follow the connections between notes in a sample vault.'),
@@ -63,6 +94,7 @@ test('project gallery uses a responsive Cloudinary source and click-to-play vide
   await expect(page.locator('video')).toHaveAttribute('preload', 'none');
   await expect(page.locator('video source').first()).toHaveAttribute('src', /w_640\/v1721358900\//);
   await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content', '630');
+  await page.locator('video').scrollIntoViewIfNeeded();
   await expect(page.locator('video')).toHaveAttribute('poster', /sample-walkthrough\.jpg$/);
   await expect(page.locator('video')).not.toHaveAttribute('autoplay');
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(

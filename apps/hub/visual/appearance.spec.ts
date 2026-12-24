@@ -21,6 +21,28 @@ for (const theme of ['dark', 'light']) {
     await expect(page.locator('.destination-preview h3')).toHaveText('Agent Graph');
     await expect(page.locator('#search-dialog')).toHaveScreenshot('search-' + theme + '.png');
   });
+  test('project discovery and measured results in ' + theme, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1100 });
+    await page.goto('/tools/');
+    if (theme === 'light') await page.locator('#theme-toggle').click();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByRole('combobox', { name: 'Client', exact: true })).toBeEnabled();
+    await expect(page.locator('#builder')).toContainText('Your stack is empty');
+    await expect(page.locator('#builder')).toHaveScreenshot('builder-' + theme + '.png');
+    await page.goto('/projects/');
+    await page.locator('#project-map summary').click();
+    await expect(page.locator('#project-map')).toHaveScreenshot('map-' + theme + '.png');
+    await page.setViewportSize({ width: 768, height: 960 });
+    await page.goto('/alexandria-mcp/benchmarks/');
+    await expect(page.locator('article .reading')).toHaveScreenshot(
+      'benchmark-tablet-' + theme + '.png',
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/reliquary-tc/benchmarks/');
+    await expect(page.locator('article .reading')).toHaveScreenshot(
+      'benchmark-mobile-' + theme + '.png',
+    );
+  });
   test('project introduction in ' + theme, async ({ page }) => {
     await page.goto('/reliquary-tc/');
     if (theme === 'light') await page.locator('#theme-toggle').click();

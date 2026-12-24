@@ -128,11 +128,16 @@ const jsonLd = {
     margin-block: var(--space-20);
   }
   .reading strong {
+    flex-shrink: 0;
+    white-space: nowrap;
+    letter-spacing: var(--track-heading);
     font-size: var(--type-hero);
     color: var(--accent);
     line-height: 1.1;
   }
   .reading span {
+    margin-inline-start: var(--space-4);
+    letter-spacing: normal;
     font-size: var(--type-26);
   }
   p {
