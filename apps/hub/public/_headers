@@ -13,6 +13,8 @@
   Link: </index.md>; rel="alternate"; type="text/markdown"
 /:page/
   Link: </:page.md>; rel="alternate"; type="text/markdown"
+/:project/benchmarks/
+  Link: </:project/benchmarks.md>; rel="alternate"; type="text/markdown"
 /alexandria/:page/
   Link: </alexandria/:page.md>; rel="alternate"; type="text/markdown"
 /codecalc/try/

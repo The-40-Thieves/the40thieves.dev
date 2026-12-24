@@ -1,3 +1,4 @@
+import { reports, reportText } from './benchmarks.ts';
 import { buildManifest, twinPath } from '@the40thieves/manifest';
 import type { Manifest } from '@the40thieves/schemas';
 import { getCollection } from 'astro:content';
@@ -45,6 +46,7 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
   const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
   const listed = new Set(entries.filter((entry) => entry.listed).map((entry) => entry.slug));
   const spotlight = await homeSpotlight(entries);
+  const benchmarks = reports(entries);
   const twins = manifest.pages.map((page): Twin => {
     const path = twinPath(page);
     if (page === '/') return { path, markdown: indexTwin(entries, spotlight, build, home, posts) };
@@ -69,6 +71,8 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
           ]),
         ].join('\n'),
       };
+    const benchmark = benchmarks.find((item) => item.path === page);
+    if (benchmark) return { path, markdown: reportText(benchmark.slug, build.site) };
     if (page === '/404/') return { path, markdown: notFoundTwin(build) };
     if (page === '/changelog/')
       return { path, markdown: changelogTwin(posts, listed, build, entries) };

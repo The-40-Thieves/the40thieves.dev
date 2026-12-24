@@ -1,4 +1,6 @@
+import { verifyDownload } from './verify-download.ts';
 import {
+  benchmarkPath,
   HUB_REPO,
   hubProvenance,
   publishedDocs,
@@ -218,6 +220,7 @@ export function projectTwin(
     : null;
   const published = publishedDocs(project, build.site, guides?.overview?.href);
   const docsUrl = published ?? docsSource;
+  const report = benchmarkPath(project);
   const start = reading[project.slug];
   const lines = [
     `# ${project.name}`,
@@ -228,6 +231,8 @@ export function projectTwin(
     `Repository: ${project.url}`,
     '',
   ];
+  if (report)
+    lines.push(taskLink('Benchmark and method', new URL(twinPath(report), build.site)), '');
   if (project.slug === 'codecalc') lines.push(`Run Python, R or WebAssembly: ${page}try.md`, '');
   if (start) {
     lines.push('## ' + start.title, '', start.task, '');
@@ -316,6 +321,19 @@ export function projectTwin(
       lines.push('- Download: ' + taskLink(asset.name, new URL(asset.url)));
     for (const asset of project.releaseEvidence ?? [])
       lines.push('- ' + asset.kind + ': ' + taskLink(asset.name, new URL(asset.url)));
+    const verification = verifyDownload(project);
+    if (verification)
+      lines.push(
+        '',
+        '### ' + verification.title,
+        '',
+        verification.instructions,
+        '',
+        '```sh',
+        verification.command,
+        '```',
+        '',
+      );
     const notes = untrustedMarkdown(release.body, release.url);
     if (notes) {
       lines.push(

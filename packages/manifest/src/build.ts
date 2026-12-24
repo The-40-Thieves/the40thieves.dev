@@ -56,6 +56,12 @@ export function hubProvenance(entry: ProjectEntry, build: BuildInfo): Provenance
   return { repo: `${ORG}/${entry.name}`, path: 'README.md', sha: entry.head.sha };
 }
 
+export function benchmarkPath(entry: Pick<ProjectEntry, 'slug' | 'listed'>): string | null {
+  return entry.listed && (entry.slug === 'alexandria-mcp' || entry.slug === 'reliquary-tc')
+    ? '/' + entry.slug + '/benchmarks/'
+    : null;
+}
+
 export function pagePath(entry: Pick<ProjectEntry, 'slug' | 'listed'>): string | null {
   return entry.listed ? `/${entry.slug}/` : null;
 }
@@ -213,7 +219,11 @@ export function buildManifest(
 ): Manifest {
   const overviews = new Map(guides.map(({ id, href }) => [id, href]));
   const sorted = [...entries].sort((a, b) => a.slug.localeCompare(b.slug));
-  const pages = [...STATIC_PAGES, ...sorted.map(pagePath).filter((p): p is string => p !== null)];
+  const pages = [
+    ...STATIC_PAGES,
+    ...sorted.map(benchmarkPath).filter((p): p is string => p !== null),
+    ...sorted.map(pagePath).filter((p): p is string => p !== null),
+  ];
   const manifest: Manifest = {
     version: 1,
     generated_at: build.generatedAt,

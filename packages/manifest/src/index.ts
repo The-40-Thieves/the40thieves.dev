@@ -1,4 +1,6 @@
+export { codecalcRepo, checksumFile, provenanceArgs, versionTag } from './release-verification.ts';
 export {
+  benchmarkPath,
   buildManifest,
   HUB_REPO,
   hubProvenance,

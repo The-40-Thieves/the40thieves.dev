@@ -1,3 +1,4 @@
+import { reports } from '../lib/benchmarks.ts';
 import { getCollection } from 'astro:content';
 import { publishedDocs } from '@the40thieves/manifest';
 import { projectTasks } from '@the40thieves/manifest/project-lookup';
@@ -83,6 +84,12 @@ export async function GET() {
       kind: 'Search',
       tasks: ['Search papers', 'Try', 'Research', 'Find a paper'],
     },
+    ...reports(projects).map(({ report, path }) => ({
+      title: report.name + ' benchmarks',
+      kind: 'Reference',
+      href: path,
+      text: report.summary,
+    })),
     { title: 'Alexandria source directory', href: '/alexandria/sources/', kind: 'Reference' },
     {
       title: 'CodeCalc playground',
