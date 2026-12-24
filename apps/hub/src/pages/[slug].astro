@@ -1,5 +1,6 @@
 ---
 import { plates } from '../lib/project-plates.ts';
+import { verifyDownload } from '../lib/verify-download.ts';
 import ReleaseFiles from '../components/ReleaseFiles.astro';
 import ProjectHero from '../components/ProjectHero.astro';
 import VaultNote from '../components/VaultNote.astro';
@@ -12,7 +13,7 @@ import {
   readmeIntro,
 } from '../lib/catalog.ts';
 import DecisionTrail from '../components/DecisionTrail.astro';
-import { hubProvenance, publishedDocs } from '@the40thieves/manifest';
+import { benchmarkPath, hubProvenance, publishedDocs } from '@the40thieves/manifest';
 import { reading } from '../lib/reading.ts';
 import { INSTALL_CLIENTS, type ProjectEntry } from '@the40thieves/schemas';
 import { getCollection } from 'astro:content';
@@ -73,6 +74,7 @@ const summary = showcase?.summary ?? projectSummary(project);
 const intro = hub ? [] : readmeIntro(project, summary);
 const build = __BUILD_INFO__;
 const source = hubProvenance(project, build);
+const reportPath = benchmarkPath(project);
 const notes = renderReleaseNotes(project.release?.body ?? null);
 const docsSource = hub?.docs
   ? `${project.url}/tree/${project.default_branch}/${hub.docs.replace(/\/$/, '')}`
@@ -251,6 +253,15 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
             </a>
             {' · '}
             {hub.claim.measured_on}
+            {reportPath && (
+              <>
+                {' '}
+                ·{' '}
+                <a class="underline underline-offset-2" href={reportPath}>
+                  Benchmark and method →
+                </a>
+              </>
+            )}
           </span>
         </p>
       </section>
@@ -401,6 +412,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
           Latest release
         </h2>
         <ReleaseFiles
+          verification={verifyDownload(project)}
           release={project.release}
           downloads={project.downloads}
           evidence={project.releaseEvidence}

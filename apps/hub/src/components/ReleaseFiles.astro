@@ -4,10 +4,11 @@ import type { ProjectEntry } from '@the40thieves/schemas';
 interface Props {
   release: NonNullable<ProjectEntry['release']>;
   date: string;
+  verification: { title: string; instructions: string; command: string } | undefined;
   downloads: ProjectEntry['downloads'];
   evidence: ProjectEntry['releaseEvidence'];
 }
-const { release, date, downloads = [], evidence = [] } = Astro.props;
+const { verification, release, date, downloads = [], evidence = [] } = Astro.props;
 const groups = [
   { label: 'Download release files', files: downloads },
   ...(['Checksums', 'Software bill of materials', 'Signatures', 'Attestations'] as const).map(
@@ -60,12 +61,34 @@ function fileSize(bytes: number) {
         </ul>
       </details>
     ))}
+    {verification && (
+      <div class="verify">
+        <h3>{verification.title}</h3>
+        <p>{verification.instructions}</p>
+        <code>{verification.command}</code>
+      </div>
+    )}
     <a class="all" href={release.url}>
       All files on GitHub <span aria-hidden="true">↗</span>
     </a>
   </div>
 </div>
 <style>
+  .verify {
+    padding-block: var(--space-20);
+    color: var(--intro);
+    font-size: var(--type-15);
+    line-height: 1.6;
+  }
+  .verify code {
+    display: block;
+    background: var(--surface);
+    padding: var(--space-16);
+    margin-top: var(--space-12);
+    font: var(--type-14)/1.5 var(--code-family);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
   .edition {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);

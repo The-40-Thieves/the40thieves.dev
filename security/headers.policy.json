@@ -70,6 +70,12 @@
       "path": "/:page/"
     },
     {
+      "name": "Link",
+      "value": "</:project/benchmarks.md>; rel=\"alternate\"; type=\"text/markdown\"",
+      "classes": ["static"],
+      "path": "/:project/benchmarks/"
+    },
+    {
       "$comment": "The nested alexandria pages (P4-S1): Cloudflare's :page placeholder spans one path segment, so /alexandria/sources/ needs its own Link rule to reach /alexandria/sources.md.",
       "name": "Link",
       "value": "</alexandria/:page.md>; rel=\"alternate\"; type=\"text/markdown\"",

@@ -1,3 +1,4 @@
+import { reports } from '../lib/benchmarks.ts';
 import { getCollection } from 'astro:content';
 import { catalog, projectSummary } from '../lib/catalog.ts';
 
@@ -37,6 +38,17 @@ export async function GET(): Promise<Response> {
       ),
     ),
     '',
+    ...reports(projects).map(
+      ({ report, path }) =>
+        report.name +
+        ' benchmarks: ' +
+        site +
+        path.slice(0, -1) +
+        '.md (HTML: ' +
+        site +
+        path +
+        ')',
+    ),
     `Releases feed: ${site}/releases.xml`,
     `Tool Atlas and Stack Builder: ${site}/tools.md (HTML: ${site}/tools/)`,
     `Changelog: ${site}/changelog.md (HTML: ${site}/changelog/)`,

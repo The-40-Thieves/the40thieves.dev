@@ -18,6 +18,7 @@
     "gen:design": "node scripts/gen-design.ts",
     "check:design": "node scripts/gen-design.ts --check",
     "audit:headers": "node scripts/audit-headers.ts",
+    "verify:release": "node scripts/verify-release.ts",
     "check:actions": "node scripts/check-pinned-actions.ts",
     "mcp:smoke": "node scripts/mcp-smoke.ts",
     "agent-stack": "node scripts/agent-stack.ts",

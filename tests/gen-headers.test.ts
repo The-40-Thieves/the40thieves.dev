@@ -95,6 +95,11 @@ test('the committed policy links every HTML page to its Markdown twin and types 
     ['/', '</index.md>; rel="alternate"; type="text/markdown"', ['static']],
     ['/:page/', '</:page.md>; rel="alternate"; type="text/markdown"', ['static']],
     [
+      '/:project/benchmarks/',
+      '</:project/benchmarks.md>; rel="alternate"; type="text/markdown"',
+      ['static'],
+    ],
+    [
       '/alexandria/:page/',
       '</alexandria/:page.md>; rel="alternate"; type="text/markdown"',
       ['static'],
