@@ -20,7 +20,7 @@ export function verifyDownload({
   return {
     title: 'Verify a download',
     instructions:
-      'Download SHA256SUMS and your package into the same folder. Use GitHub CLI to check the signed checksum list, then compare your file’s SHA-256 digest with its entry.',
+      'Sign in to GitHub CLI with gh auth login if needed. Download SHA256SUMS and your package into the same folder. Run this command there to verify the signed list, then compare your file’s SHA-256 digest with its entry.',
     command: ['gh', 'attestation', 'verify', checksumFile, ...provenanceArgs(release.tag)].join(
       ' ',
     ),

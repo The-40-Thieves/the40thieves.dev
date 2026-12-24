@@ -64,7 +64,8 @@ export const benchmarks = {
     caveat:
       'This baseline describes a small, seeded vault. Indexing speed depends on hardware and workload. The linked record contains aggregate metrics and calibration data.',
     command: 'bun run perf:isolated',
-    setup: 'After installing dependencies, run from packages/server.',
+    setup:
+      'Check out commit 97b937482863, the measuredAtSha in Run metadata. Install dependencies, then run this command from packages/server.',
     files: [
       ['Method and setup', 'packages/server/eval/perf/README.md'],
       ['Baseline JSON', 'packages/server/eval/perf/baseline.small.json'],
