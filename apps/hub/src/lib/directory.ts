@@ -81,35 +81,35 @@ const nativeKey = () =>
 // Record each native link separately. A detour through #projects or a history
 // menu jump changes the active entry without deleting earlier return points.
 type NativeTrip = { from: string; saved: AtlasReturn };
-const trips = new Map<string, NativeTrip | null | undefined>();
-// Only retain recent restoration points in this document. The links
-// themselves work even after a browser has discarded their history entries.
-// Map order follows native links. Prune only when branching from a known
-// position, regardless of how many entries a single traversal crossed.
+// Store visits in order, including skip links before the first note.
+// Only a fresh link discards the entries ahead of its origin.
+type NativeEntry = { key: string; trip?: NativeTrip };
+const trips: NativeEntry[] = [];
+let cursor = -1;
 function recordLink(from: string, to: string, trip?: NativeTrip) {
-  if (!trips.has(from)) trips.set(from, undefined);
-  if (trips.get(from) !== null) {
-    let after = false;
-    for (const key of trips.keys()) {
-      if (after) trips.delete(key);
-      if (key === from) after = true;
-    }
-  }
-  // Repeated fragments are ambiguous on browsers without entry keys.
-  trips.set(to, trips.has(to) ? null : trip);
-  trimTrips();
+  if (trips[cursor]?.key !== from) {
+    trips.length = 0;
+    trips.push({ key: from });
+  } else trips.length = cursor + 1;
+  trips.push({ key: to, trip });
+  if (trips.length > 64) trips.shift();
+  cursor = trips.length - 1;
 }
-function trimTrips() {
-  while (trips.size > 64) {
-    const oldest = trips.keys().next().value;
-    if (oldest === undefined) break;
-    trips.delete(oldest);
+function locate(key: string) {
+  const first = trips.findIndex((entry) => entry.key === key);
+  if (first < 0) return -1;
+  // Without browser keys, two note visits with the same URL cannot
+  // identify a saved filter. Leave ambiguous jumps to native navigation.
+  if (trips.some((entry, i) => i > first && entry.key === key)) {
+    const prior = trips[cursor - 1];
+    if (prior?.key === key && !prior.trip && !location.hash.startsWith('#note-')) return cursor - 1;
+    return -1;
   }
+  return first;
 }
 let pending: { event: MouseEvent; url: string; trip?: NativeTrip } | undefined;
 document.addEventListener('click', (event) => {
   if (
-    !trips.size ||
     pending?.event === event ||
     event.defaultPrevented ||
     event.button !== 0 ||
@@ -141,23 +141,24 @@ window.addEventListener('hashchange', (event) => {
   pending = undefined;
   // A later handler (including one on window) can cancel a native link.
   const fresh = click?.url === event.newURL && !click.event.defaultPrevented;
+  const before = cursor;
   if (fresh) recordLink(click.trip?.from ?? previous.key, active.key, click.trip);
+  else cursor = locate(active.key);
   if (restoring) {
     restoring = false;
     return;
   }
-  if (!fresh) {
-    const back = trips.get(previous.key);
-    if (
-      back &&
-      previous.url === event.oldURL &&
-      back.from === active.key &&
-      trips.get(active.key) !== null &&
-      trips.get(active.key)?.from !== previous.key
-    ) {
-      restoreOrigin(back.saved);
-      return;
-    }
+  const back = trips[before]?.trip;
+  if (
+    !fresh &&
+    cursor >= 0 &&
+    before === cursor + 1 &&
+    back?.from === active.key &&
+    previous.url === event.oldURL &&
+    trips[before]?.key === previous.key
+  ) {
+    restoreOrigin(back.saved);
+    return;
   }
   revealNote();
 });
@@ -172,7 +173,8 @@ window.addEventListener('popstate', (event) => {
   if (active.url === location.href) {
     active = position();
     restoring = false;
-    if (trips.size && !pending) {
+    if (trips.length && !pending) {
+      cursor = locate(active.key);
       const key = active.key;
       requestAnimationFrame(() => {
         if (nativeKey() === key) revealNote();

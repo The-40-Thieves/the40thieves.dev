@@ -524,6 +524,47 @@ test('a late cancellation cannot turn Back into a fresh native visit', async ({ 
   await expect(pin).toBeFocused();
 });
 
+for (const detour of [false, true]) {
+  test(
+    'native skip links preserve the original return point ' +
+      (detour ? 'on a repeated fragment' : 'before the first note'),
+    async ({ page }) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(window, 'navigation', { value: { currentEntry: null } });
+        history.pushState = history.replaceState = () => {
+          throw new DOMException('Unavailable', 'SecurityError');
+        };
+      });
+      await page.goto(detour ? '/#projects' : '/');
+      const pin = page.locator('.pin[href="#note-agent-graph"]');
+      const filter = page.locator('#repo-filter');
+      const skip = page.locator('.skip-points');
+      if (!detour) {
+        await skip.press('Enter');
+        await expect(page).toHaveURL(/#projects$/);
+        await pin.press('Enter');
+        await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+        await page.goBack();
+        await expect(pin).toBeFocused();
+        await page.goBack();
+        await expect(page).toHaveURL(/\/$/);
+      }
+      await filter.fill('missing-revisit');
+      await pin.press('Enter');
+      await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+      if (detour) {
+        await skip.press('Enter');
+        await expect(page).toHaveURL(/#projects$/);
+        await page.goBack();
+        await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+      }
+      await page.goBack();
+      await expect(pin).toBeFocused();
+      await expect(filter).toHaveValue('missing-revisit');
+    },
+  );
+}
+
 test('the project return link has a real target without scripts', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
   await page.goto('/agent-graph/');
