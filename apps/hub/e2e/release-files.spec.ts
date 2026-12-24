@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
 
+function normalizeLink(href: string) {
+  return href.replaceAll('(', '%28').replaceAll(')', '%29');
+}
+
 test('release groups open without scripts and have matching Markdown links', async ({
   browser,
 }) => {
@@ -26,8 +30,8 @@ test('release groups open without scripts and have matching Markdown links', asy
           ?.split('> Release notes as written')[0] ?? '';
       expect(md.split('\n')).toContain('[All files on GitHub](' + release + ')');
       const published = Array.from(
-        md.matchAll(/^- [^:\n]+: \[.*\]\((https:\/\/[^)\s]+)\)$/gm),
-        (m) => m[1],
+        md.matchAll(/^- [^:\n]+: \[.*\]\((https:\/\/[^\s]+)\)$/gm),
+        (m) => normalizeLink(m[1]),
       );
       const rendered: string[] = [];
       const groups = section.locator('details');
@@ -42,7 +46,7 @@ test('release groups open without scripts and have matching Markdown links', asy
           links.map((link) => link.getAttribute('href') ?? ''),
         )) {
           expect(link.startsWith(base + 'download/' + encodeURIComponent(tag) + '/')).toBe(true);
-          rendered.push(link.replaceAll('(', '%28').replaceAll(')', '%29'));
+          rendered.push(normalizeLink(link));
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       }

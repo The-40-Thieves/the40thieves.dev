@@ -14,12 +14,11 @@ const groups = [
     (label) => ({ label, files: evidence.filter((file) => file.kind === label) }),
   ),
 ].filter((group) => group.files.length);
-const fileSize = (bytes: number) =>
-  bytes < 1024
-    ? String(bytes) + ' B'
-    : Math.ceil(bytes / 1024) < 1024
-      ? String(Math.ceil(bytes / 1024)) + ' KiB'
-      : (bytes / 1048576).toFixed(1) + ' MiB';
+function fileSize(bytes: number) {
+  if (bytes < 1024) return String(bytes) + ' B';
+  const kib = Number((bytes / 1024).toFixed(1));
+  return kib < 1024 ? String(kib) + ' KiB' : (bytes / 1048576).toFixed(1) + ' MiB';
+}
 ---
 
 <div class="edition">
@@ -54,7 +53,7 @@ const fileSize = (bytes: number) =>
             <li>
               <a href={file.url}>
                 {file.name}
-                <small>{fileSize(file.size)}</small>
+                <small title={String(file.size) + ' bytes'}>{fileSize(file.size)}</small>
               </a>
             </li>
           ))}
