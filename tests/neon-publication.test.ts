@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { deploymentRecord, record, restore } from '../scripts/neon-publication.ts';
-import { docsHome, guideRevision } from '../packages/manifest/src/publication.ts';
+import { catalogRevision, docsHome, guideRevision } from '../packages/manifest/src/publication.ts';
 
 const sql = vi.hoisted(() => Object.assign(vi.fn(), { transaction: vi.fn() }));
 vi.mock('@neondatabase/serverless', () => ({ neon: () => sql }));
@@ -106,4 +106,51 @@ test('recovery verifies the original hash before honoring subsequent withdrawals
     pages: pages.slice(0, 1),
     revision: guideRevision(pages.slice(0, 1)),
   });
+});
+
+test('the Neon receipt, stored pages and restored Atlas agree on catalog-only names', async () => {
+  const id = 'reliquary-tc/tools/tool-catalog';
+  const catalog = {
+    title: 'Tool catalog',
+    summary: 'Tools',
+    catalogBodyRevision: 'd'.repeat(64),
+    revision: catalogRevision('d'.repeat(64), ['catalog_only']),
+    id,
+    href: docsHome + id,
+    catalogNames: ['catalog_only'],
+  };
+  const guides = [...pages, catalog];
+  const verified = { ...index, pages: guides, revision: guideRevision(guides) };
+  const heads = {
+    ...input,
+    heads: [...input.heads, ['https://github.com/The-40-Thieves/reliquary-tc', sha]],
+  };
+  const other = [
+    ...pages,
+    {
+      ...catalog,
+      catalogNames: ['different'],
+      revision: catalogRevision(catalog.catalogBodyRevision, ['different']),
+    },
+  ];
+  expect(() =>
+    deploymentRecord(heads, verified, sha, '43-1', {
+      ...verified,
+      pages: other,
+      revision: guideRevision(other),
+    }),
+  ).toThrow('Missing matching three-feed verification');
+  await record('test', deploymentRecord(heads, verified, sha, '43-1', verified));
+  const stored: unknown = JSON.parse(String(sql.mock.calls[0]?.[2]));
+  expect(stored).toEqual(guides);
+  sql.mockResolvedValueOnce([
+    {
+      verified_at: verifiedAt,
+      revision: verified.revision,
+      pages: stored,
+      retained_ids: null,
+      deployed_revision: verified.revision,
+    },
+  ]);
+  expect((await restore('test'))?.pages).toEqual(guides);
 });

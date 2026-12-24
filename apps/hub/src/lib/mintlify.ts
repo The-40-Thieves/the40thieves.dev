@@ -1,8 +1,10 @@
 import type { ProjectEntry } from '@the40thieves/schemas';
 import {
+  catalogRevision,
   docsHome,
   guideRevision,
   listedGuides,
+  toolCatalogId,
   type Guide,
   type PublishedGuide,
 } from '@the40thieves/manifest/publication';
@@ -25,8 +27,19 @@ export const snapshotSchema = z
           href: z.string(),
           summary: z.string(),
           revision: sha,
+          catalogNames: z.array(z.string().regex(/^[\w.-]+$/)).optional(),
+          catalogBodyRevision: sha.optional(),
         })
-        .refine((p) => p.href === docsHome + p.id),
+        .refine(
+          (p) =>
+            p.href === docsHome + p.id &&
+            (p.catalogNames === undefined
+              ? p.catalogBodyRevision === undefined
+              : p.id === toolCatalogId &&
+                p.catalogBodyRevision !== undefined &&
+                new Set(p.catalogNames).size === p.catalogNames.length &&
+                catalogRevision(p.catalogBodyRevision, p.catalogNames) === p.revision),
+        ),
     ),
   })
   .refine(

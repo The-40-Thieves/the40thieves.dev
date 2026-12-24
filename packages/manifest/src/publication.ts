@@ -65,7 +65,12 @@ export interface Guide {
   summary: string;
 }
 
-export type PublishedGuide = Guide & { revision: string };
+export const toolCatalogId = 'reliquary-tc/tools/tool-catalog';
+export type PublishedGuide = Guide & {
+  revision: string;
+  catalogNames?: string[] | undefined;
+  catalogBodyRevision?: string | undefined;
+};
 
 export function parseGuides(source: string): Guide[] {
   const pages = new Map<string, Guide>();
@@ -126,6 +131,12 @@ export function guideBodies(full: string) {
   return bodies;
 }
 
+// Bind the derived names to this page without changing the v1 guide index
+// format. Older readers discard the extra fields and still verify the index.
+export function catalogRevision(bodyRevision: string, names: string[]) {
+  return digest(JSON.stringify([bodyRevision, names]));
+}
+
 export function publishedGuides(
   index: string,
   full: string,
@@ -139,7 +150,21 @@ export function publishedGuides(
     const body = bodies.get(page.id);
     if (!body || (sitemap && !sitemap.has(page.id)))
       throw new Error('Documentation feeds disagree');
-    return { ...page, revision: digest(body) };
+    const published = { ...page, revision: digest(body) };
+    if (page.id !== toolCatalogId) return published;
+    // Keep the inventory on its verified page so visibility filtering and
+    // recovery remove or restore the catalog and its names together.
+    const names = Array.from(
+      body.matchAll(/^\|\s*\[?`([\w.-]+)`(?:\]|\s*\|)/gm),
+      (m) => m[1],
+    ).filter((name) => name !== undefined);
+    const catalogNames = [...new Set(names)].sort(compare);
+    return {
+      ...page,
+      catalogNames,
+      catalogBodyRevision: published.revision,
+      revision: catalogRevision(published.revision, catalogNames),
+    };
   });
 }
 

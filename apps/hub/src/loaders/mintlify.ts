@@ -3,7 +3,6 @@ import {
   digest,
   docsHome,
   guideRevision,
-  guideBodies,
   parseGuides,
   publishedGuides,
   publicationUrl,
@@ -34,21 +33,13 @@ export async function readIndex(url: string) {
   }
 }
 
-// Read identifiers only from the same verified Mintlify feed as the guides.
-export function catalogTools(full: string) {
-  const body = guideBodies(full).get('reliquary-tc/tools/tool-catalog');
-  if (!body) return {};
-  const catalogNames = Array.from(body.matchAll(/^\|\s*\[?`([\w-]+)`(?:\]|\s*\|)/gm), (m) => m[1]);
-  return { catalogNames };
-}
-
 export async function mintlifyLoader() {
   return [{ id: 'published', ...(await loadSnapshot()) }];
 }
 
 export async function loadSnapshot(
   now = new Date(),
-): Promise<GuideSnapshot & { evidence?: EvidencePage[]; catalogNames?: string[] }> {
+): Promise<GuideSnapshot & { evidence?: EvidencePage[] }> {
   const fixture =
     process.env.HUB_DOCS_FIXTURE ??
     (process.env.HUB_GITHUB_FIXTURE
@@ -66,7 +57,6 @@ export async function loadSnapshot(
         verifiedAt: now.toISOString(),
         stale: false,
         revision: guideRevision(pages),
-        ...catalogTools(full),
         evidence: verifiedExcerpts(pages, full),
       };
     }
@@ -109,7 +99,6 @@ export async function loadSnapshot(
     }
     return {
       ...snapshot,
-      ...catalogTools(full.value),
       evidence: verifiedExcerpts(pages, full.value),
     };
   } else {

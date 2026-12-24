@@ -1,4 +1,4 @@
-import { catalogTools } from '../src/loaders/mintlify.ts';
+import { publishedGuides } from '@the40thieves/manifest/publication';
 import { expect, test, vi } from 'vitest';
 import { configuration, ids, installLink, stackSchema, type Stack } from '../src/lib/stack.ts';
 import { stackRequest } from '../src/lib/stack-api.ts';
@@ -108,18 +108,21 @@ test('invalid writes and lookups never reach the store', async () => {
 test('the verified catalog supplies tools without dedicated references', () => {
   const id = 'reliquary-tc/tools/tool-catalog';
   const href = 'https://docs.the40thieves.dev/' + id;
-  const { catalogNames } = catalogTools(
-    '# Tool Catalog\nSource: ' + href + '\n\n| [`lookup`](example) | read |\n| `other` | write |',
+  const guides = publishedGuides(
+    '- [Catalog](' + href + '.md)',
+    '# Tool Catalog\nSource: ' +
+      href +
+      '\n\n| [`lookup`](example) | read |\n| `other.item` | write |',
+    undefined,
   );
-  expect(catalogNames).toEqual(['lookup', 'other']);
+  expect(guides[0].catalogNames).toEqual(['lookup', 'other.item']);
   const rows = toolAtlas(
     [{ listed: true, mcpb: null, slug: 'reliquary-tc', url: origin }],
-    [{ id, href, summary: 'Tools', title: 'Catalog', revision: 'b'.repeat(64) }],
+    guides,
     [],
-    catalogNames,
   );
   expect(rows[0].tools).toEqual([
     { name: 'lookup', href },
-    { name: 'other', href },
+    { name: 'other.item', href },
   ]);
 });

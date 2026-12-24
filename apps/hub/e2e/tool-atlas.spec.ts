@@ -143,3 +143,61 @@ test('a pending shared stack respects keyboard navigation on mobile', async ({ p
   await expect(page.locator('#main-content')).toBeFocused();
   await expect(page.locator('.ta-builder-title')).not.toBeInViewport();
 });
+
+for (const timing of ['direct', 'before scroll', 'after scroll']) {
+  test(
+    'scrolling before hydration prevents a jump with stack fragment ' + timing,
+    async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const gate = Promise.withResolvers<boolean>();
+      await page.route(/\/ToolAtlas\.[^/]+\.js$/, async (route) => {
+        await gate.promise;
+        await route.continue();
+      });
+      await page.route('**/stacks.json*', async (route) => {
+        await route.fulfill({ json: { client: 'cursor', servers: ['agent-graph'] } });
+      });
+      const script = page.waitForRequest(/\/ToolAtlas\.[^/]+\.js$/);
+      const hash = '#stack=b80b20f8-2ff2-4448-bde9-ded892dea163';
+      await page.goto('/tools/' + (timing === 'direct' ? hash : ''), { waitUntil: 'commit' });
+      await script;
+      await expect(page.locator('.ta-rows')).toBeVisible();
+      await expect(page.locator('.ta-target select')).toBeDisabled();
+      const setFragment = () =>
+        page.evaluate(async (value) => {
+          const changed = new Promise<void>((resolve) => {
+            window.addEventListener(
+              'hashchange',
+              () => {
+                resolve();
+              },
+              { once: true },
+            );
+          });
+          location.hash = value;
+          await changed;
+        }, hash);
+      if (timing === 'before scroll') await setFragment();
+      await page.mouse.move(150, 500);
+      await page.mouse.wheel(0, 420);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(350);
+      if (timing === 'after scroll') await setFragment();
+      gate.resolve(true);
+      await expect(page.locator('.ta-status')).toContainText('Shared stack loaded');
+      await expect(page.locator('.ta-target select')).toHaveValue('cursor');
+      await page.evaluate(
+        () =>
+          new Promise<boolean>((resolve) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                resolve(true);
+              }),
+            ),
+          ),
+      );
+      await expect(page.locator('#builder')).not.toBeFocused();
+      await expect(page.locator('.ta-builder-title')).not.toBeInViewport();
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(350);
+    },
+  );
+}

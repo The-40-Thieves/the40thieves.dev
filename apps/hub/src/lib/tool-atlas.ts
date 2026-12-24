@@ -1,5 +1,5 @@
 import { HUB_MCP_TOOLS } from '@the40thieves/manifest';
-import type { PublishedGuide } from '@the40thieves/manifest/publication';
+import { toolCatalogId, type PublishedGuide } from '@the40thieves/manifest/publication';
 import type { ProjectEntry } from '@the40thieves/schemas';
 import { directory, type AtlasId } from './stack.ts';
 
@@ -27,7 +27,6 @@ export function toolAtlas(
   projects: Pick<ProjectEntry, 'listed' | 'slug' | 'mcpb' | 'url'>[],
   guides: PublishedGuide[],
   history: PublishedGuide[],
-  catalogNames: string[] = [],
 ): AtlasRow[] {
   const previous = new Map(history.map((p) => [p.id, p]));
   return (Object.keys(directory) as AtlasId[])
@@ -39,8 +38,9 @@ export function toolAtlas(
       if (!project.mcpb?.tools?.length)
         for (const name of inventory[id]?.split(' ') ?? []) tools.set(name, { name });
       if (id === 'reliquary-tc') {
-        const catalog = guides.find((p) => p.id === 'reliquary-tc/tools/tool-catalog');
-        if (catalog) for (const name of catalogNames) tools.set(name, { name, href: catalog.href });
+        const catalog = guides.find((p) => p.id === toolCatalogId);
+        if (catalog?.catalogNames)
+          for (const name of catalog.catalogNames) tools.set(name, { name, href: catalog.href });
       }
       if (id === 'the40thieves-dev')
         for (const t of HUB_MCP_TOOLS) tools.set(t.name, { name: t.name, summary: t.description });
