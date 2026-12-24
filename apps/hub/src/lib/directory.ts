@@ -82,6 +82,42 @@ const nativeKey = () =>
 // menu jump changes the active entry without deleting earlier return points.
 type NativeTrip = { from: string; saved: AtlasReturn };
 const trips = new Map<string, NativeTrip | null | undefined>();
+// Only retain recent restoration points in this document. The links
+// themselves work even after a browser has discarded their history entries.
+const forwardKeys = new Set<string>();
+function trimTrips() {
+  while (trips.size > 64) {
+    const oldest = trips.keys().next().value;
+    if (oldest === undefined) break;
+    trips.delete(oldest);
+    forwardKeys.delete(oldest);
+  }
+}
+let fragmentClick: string | undefined;
+document.addEventListener('click', (event) => {
+  if (
+    !trips.size ||
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    !(event.target instanceof Element)
+  )
+    return;
+  const anchor = event.target.closest('a');
+  if (!(anchor instanceof HTMLAnchorElement) || anchor.target || anchor.hasAttribute('download'))
+    return;
+  if (
+    anchor.hash &&
+    anchor.origin === location.origin &&
+    anchor.pathname === location.pathname &&
+    anchor.search === location.search &&
+    anchor.hash !== location.hash
+  )
+    fragmentClick = anchor.href;
+});
 const position = () => ({ key: nativeKey(), url: location.href });
 let active = position();
 let pending: { from: string; url: string; saved: AtlasReturn } | undefined;
@@ -90,6 +126,14 @@ window.addEventListener('hashchange', (event) => {
   active = position();
   const click = pending;
   pending = undefined;
+  const fresh = fragmentClick === event.newURL;
+  fragmentClick = undefined;
+  if (fresh || click?.url === event.newURL) {
+    // A fresh link replaces the browser's Forward branch, even when it
+    // revisits a URL which was just discarded.
+    for (const key of forwardKeys) trips.delete(key);
+    forwardKeys.clear();
+  } else forwardKeys.delete(active.key);
   if (restoring) {
     restoring = false;
     return;
@@ -99,7 +143,8 @@ window.addEventListener('hashchange', (event) => {
     // Leave ambiguous visits to the browser instead of guessing a filter.
     if (!trips.has(click.from)) trips.set(click.from, undefined);
     trips.set(active.key, trips.has(active.key) ? null : click);
-  } else {
+    trimTrips();
+  } else if (!fresh) {
     const back = trips.get(previous.key);
     if (
       back &&
@@ -108,6 +153,7 @@ window.addEventListener('hashchange', (event) => {
       trips.get(active.key) !== null &&
       trips.get(active.key)?.from !== previous.key
     ) {
+      forwardKeys.add(previous.key);
       restoreOrigin(back.saved);
       return;
     }

@@ -395,6 +395,41 @@ test('a detour through the project directory preserves earlier native return poi
   await expect(filter).toHaveValue('unmatched-project');
 });
 
+test('new native links replace discarded Forward entries and keep the skip link working', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'navigation', { value: { currentEntry: null } });
+    history.pushState = history.replaceState = () => {
+      throw new DOMException('Unavailable', 'SecurityError');
+    };
+  });
+  await page.goto('/');
+  const skip = page.locator('.skip-points');
+  await skip.press('Enter');
+  await expect(page).toHaveURL(/#projects$/);
+  const pin = page.locator('.pin[href="#note-codecalc"]');
+  const filter = page.locator('#repo-filter');
+  for (const value of ['missing-one', 'missing-two']) {
+    await filter.fill(value);
+    await pin.press('Enter');
+    await expect(page.locator('#note-codecalc summary')).toBeFocused();
+    await page.goBack();
+    await expect(pin).toBeFocused();
+    await expect(filter).toHaveValue(value);
+  }
+  await page.goForward();
+  await expect(page.locator('#note-codecalc summary')).toBeFocused();
+  await page.locator('.skip-link').first().press('Enter');
+  await expect(page).toHaveURL(/#main-content$/);
+  await page.goBack();
+  await expect(page.locator('#note-codecalc summary')).toBeFocused();
+  await skip.press('Enter');
+  await expect(page).toHaveURL(/#projects$/);
+  await expect(page.locator('#projects')).toBeInViewport();
+  await expect(filter).toHaveValue('');
+});
+
 test('the project return link has a real target without scripts', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
   await page.goto('/agent-graph/');
