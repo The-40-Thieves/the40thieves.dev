@@ -1,3 +1,5 @@
+import { projectTasks } from '@the40thieves/manifest/project-lookup';
+
 function required<T extends Element>(element: T | null): T {
   if (!element) throw new Error('Missing directory control');
   return element;
@@ -14,7 +16,11 @@ const normalize = (s: string) =>
     .trim();
 const index = rows.map((row) =>
   normalize(
-    (row.dataset.project ?? '') + ' ' + (row.querySelector('.project-link')?.textContent ?? ''),
+    [
+      row.dataset.project,
+      row.querySelector('.project-link')?.textContent,
+      ...projectTasks(row.dataset.project ?? ''),
+    ].join(' '),
   ),
 );
 function update() {
@@ -25,7 +31,9 @@ function update() {
     if (!row.hidden) matches++;
   });
   empty.hidden = matches !== 0;
-  count.textContent = String(matches) + (matches === 1 ? ' repository' : ' repositories');
+  count.textContent = count.classList.contains('project-count')
+    ? '(' + (query ? String(matches) + ' of ' : '') + String(rows.length) + ')'
+    : String(matches) + (matches === 1 ? ' repository' : ' repositories');
 }
 required(document.querySelector<HTMLElement>('#filter-label')).hidden = false;
 filter.addEventListener('input', update);
@@ -41,8 +49,10 @@ function revealNote() {
   if (!/^#note-[a-z0-9-]+$/.test(location.hash)) return;
   const note = document.getElementById(location.hash.slice(1));
   if (!(note instanceof HTMLDetailsElement)) return;
-  filter.value = '';
-  update();
+  if (note.closest('[data-project]')?.hasAttribute('hidden')) {
+    filter.value = '';
+    update();
+  }
   for (const panel of document.querySelectorAll<HTMLDetailsElement>('.legend details'))
     panel.open = false;
   note.open = true;
@@ -51,12 +61,68 @@ function revealNote() {
   trigger.focus({ preventScroll: true });
   trigger.scrollIntoView({ block: 'center' });
 }
-window.addEventListener('hashchange', revealNote);
+// Native fragment navigation creates the note entry. Remember the route back on
+// the outgoing entry, including searches which don't match the chosen note.
+interface AtlasReturn {
+  source: string;
+  query: string;
+  top: number;
+  mobile: boolean;
+}
+type NavigationState = { atlasReturn?: AtlasReturn } | null;
+window.addEventListener('hashchange', () => {
+  if (!(history.state as NavigationState)?.atlasReturn) revealNote();
+});
+window.addEventListener('popstate', (event) => {
+  const saved = (event.state as NavigationState)?.atlasReturn;
+  if (!saved) return;
+  // Browsers restore form values and scroll offsets after popstate.
+  requestAnimationFrame(() => {
+    filter.value = saved.query;
+    update();
+    const candidates = Array.from(document.querySelectorAll<HTMLAnchorElement>('.dawn nav a'));
+    const origin = candidates.find(
+      (link) => link.hash === saved.source && Boolean(link.closest('.mobile')) === saved.mobile,
+    );
+    const menu = origin?.closest('details');
+    if (menu) menu.open = true;
+    const target = origin?.getClientRects().length
+      ? origin
+      : document.querySelector<HTMLElement>('.atlas-choice');
+    target?.focus({ preventScroll: true });
+    window.scrollTo({ top: saved.top, behavior: 'instant' });
+  });
+});
+
 window.addEventListener('pageshow', revealNote);
 document.querySelectorAll<HTMLAnchorElement>('.dawn nav a').forEach((link) => {
-  link.addEventListener('click', () => {
-    if (location.hash === link.hash) revealNote();
+  link.addEventListener('click', (event) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    if (location.hash === link.hash) {
+      event.preventDefault();
+      revealNote();
+      return;
+    }
+    const atlasReturn: AtlasReturn = {
+      source: link.hash,
+      query: filter.value,
+      top: window.scrollY,
+      mobile: Boolean(link.closest('.mobile')),
+    };
+    history.replaceState({ ...(history.state as NavigationState), atlasReturn }, '');
   });
+});
+document.addEventListener('focusin', (event) => {
+  const panel = document.querySelector<HTMLDetailsElement>('.legend details[open]');
+  if (panel && event.target instanceof Node && !panel.contains(event.target)) panel.open = false;
 });
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;

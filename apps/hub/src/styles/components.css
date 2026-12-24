@@ -6,7 +6,7 @@
 .studio-dialog,
 .tool-panel {
   color: var(--color-ink);
-  background: var(--enamel);
+  background: var(--card);
   border: 1px solid var(--edge);
   border-radius: calc(var(--radius) * 1.4);
   box-shadow: var(--relief);
@@ -15,7 +15,6 @@
   font: var(--type-14)/1.55 var(--font-sans);
 }
 .studio-dialog {
-  background: var(--enamel);
   margin: auto;
   position: fixed;
   width: min(800px, calc(100vw - 28px));
@@ -139,10 +138,9 @@ html:has(dialog[open]) {
 }
 
 .research-panel {
-  background: var(--enamel);
-  border: 1px solid var(--glass-rim);
-  box-shadow: var(--glass-lip), var(--glass-depth);
-  border-radius: calc(2 * var(--radius));
+  background: color-mix(in srgb, var(--card) 60%, var(--background));
+  border: 1px solid var(--folio-line);
+  border-radius: var(--radius);
 }
 .research-panel .research-options {
   border-top: 1px solid var(--border);
@@ -222,7 +220,7 @@ a.release-version:hover {
   border-color: var(--accent);
 }
 
-/* Keep the shadcn anchor variants consistent across both hero layouts. */
+/* Shared action sizing for shadcn anchors and provider controls. */
 .hero-action {
   height: auto;
   min-height: 52px;
@@ -302,6 +300,59 @@ a.release-version:hover {
     box-shadow:
       var(--glass-lip),
       0 6px 26px color-mix(in oklch, var(--crimson-lit) 24%, transparent);
+  }
+}
+/* The home and repository introductions use the same high-contrast actions. */
+.folio-actions .hero-action {
+  min-height: 46px;
+  padding-inline: var(--space-19);
+  border-radius: var(--radius);
+  border: 0;
+  box-shadow: none;
+  font: 540 var(--type-14) var(--font-sans);
+  gap: var(--space-10);
+  letter-spacing: -0.015em;
+}
+.folio-actions .hero-action.button-primary {
+  background: var(--foreground);
+  color: var(--background);
+  gap: var(--space-18);
+}
+.folio-actions .hero-action.button-primary:is(:hover, :focus-visible) {
+  background: var(--folio-gold);
+}
+.folio-actions .hero-action::before,
+.folio-actions .hero-action::after {
+  display: none;
+}
+.folio-actions .hero-action.button-secondary {
+  background: transparent;
+  padding: 0;
+  color: var(--foreground);
+}
+.folio-actions .hero-action.button-secondary:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.folio-actions span {
+  font-size: var(--type-18);
+}
+
+.folio-actions .hero-action.button-primary:is(:hover, :focus-visible) {
+  box-shadow: none;
+}
+@media (max-width: 850px) {
+  .folio-actions .hero-action {
+    font-size: var(--type-13);
+  }
+}
+@media (max-width: 380px) {
+  .folio-actions .hero-action {
+    font-size: var(--type-12);
+    padding-inline: var(--space-10);
+    gap: var(--space-6);
+  }
+  .folio-actions .hero-action.button-primary {
+    gap: var(--space-8);
   }
 }
 @media (prefers-reduced-transparency: reduce) {

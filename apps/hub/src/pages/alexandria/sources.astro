@@ -1,7 +1,6 @@
 ---
 import AlexandriaNav from '../../components/AlexandriaNav.astro';
 import PageIntro from '../../components/PageIntro.astro';
-import Folio from '../../components/Folio.astro';
 import { SOURCE_ROUTES } from '@the40thieves/schemas';
 
 import Base from '../../layouts/Base.astro';
@@ -30,18 +29,15 @@ const shortCommit = file.upstream.commit.slice(0, 7);
   description="Which of alexandria-mcp's sources a browser may call directly, which go through the relay, and which stay MCP-only."
   jsonLd={jsonLd}
 >
-  <PageIntro slot="intro" title="Alexandria" accent="sources">
-    <div slot="art" class="page-plate">
-      <Folio />
-    </div>
+  <PageIntro slot="intro" title="Alexandria" accent="sources" art="index">
     <p slot="label" class="page-label">
       Source directory
     </p>
-    <p class="mt-4 text-lg text-ink/80">
+    <p>
       Some sources work directly in your browser. Others use the relay or require an MCP client.
     </p>
-    <AlexandriaNav />
   </PageIntro>
+  <AlexandriaNav />
   <nav id="source-index" aria-label="Browse source groups">
     <h2>Browse by topic</h2>
     <div>
@@ -142,29 +138,29 @@ const shortCommit = file.upstream.commit.slice(0, 7);
 
 <style>
   #source-index {
-    padding-block: var(--space-18);
+    padding-block: var(--space-16);
   }
   #source-index h2 {
-    font: 490 var(--type-project-title)/1.25 var(--display);
+    font: 510 var(--type-section-title)/1.15 var(--display);
   }
   #source-index div {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-8);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 226px), 1fr));
+    column-gap: var(--space-32);
     margin-top: var(--space-20);
   }
   #source-index a {
     display: flex;
+    justify-content: space-between;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--touch-target);
     gap: var(--space-10);
-    padding-inline: var(--space-14);
-    font-size: var(--type-14);
-    border-radius: var(--radius);
-    border: 1px solid var(--glass-rim);
-    background: var(--enamel);
+    padding-block: var(--space-10);
+    font-size: var(--type-15);
+    border-top: 1px solid var(--folio-line);
+    font-weight: 490;
   }
-  #source-index a:hover {
+  #source-index a:is(:hover, :focus-visible) {
     border-color: var(--accent);
   }
   #source-index span,
@@ -180,6 +176,15 @@ const shortCommit = file.upstream.commit.slice(0, 7);
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+  }
+  @media (min-width: 360px) and (max-width: 760px) {
+    #source-index div {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-20);
+    }
+    #source-index a {
+      font-size: var(--type-14);
+    }
   }
   @media (max-width: 760px) {
     section table,

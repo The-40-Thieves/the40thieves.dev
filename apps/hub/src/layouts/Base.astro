@@ -99,21 +99,17 @@ if (Astro.csp) {
     {playground && <meta name="referrer" content="no-referrer" />}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#080a0d" />
+    <meta name="theme-color" content="#090e14" />
     <script is:inline set:html={themeScript}></script>
     {atlasScript && <script is:inline set:html={atlasScript}></script>}
     {!playground && <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64 128x128" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
     <link rel="apple-touch-icon" href="/brand/icon-180.png" />
     {[
-      [
-        '(max-width: 800px)',
-        playground ? 'ThievesIncised-490' : 'ThievesIncised-core',
-        'inter-core',
-      ],
+      ['(max-width: 800px)', 'ThievesIncised-core', 'inter-core'],
       ['not all and (max-width: 800px)', 'ThievesIncised-Variable', 'inter-latin'],
     ].map(([media, display, body]) =>
-      [display, body].map((file) => (
+      (hasIntro || pathname === '/tools/' ? [body] : [display, body]).map((file) => (
         <link
           rel="preload"
           href={`/fonts/${file}.woff2`}

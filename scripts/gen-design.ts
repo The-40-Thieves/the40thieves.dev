@@ -15,6 +15,8 @@ const palette = {
   'on-primary': 'primary-foreground',
   'primary-hover': 'primary-hover',
   gold: 'accent',
+  marker: 'folio-mark',
+  supporting: 'folio-muted',
   'graph-ink': 'graph-ink',
   'board-ink': 'board-ink',
 };
@@ -77,6 +79,11 @@ export function designTokens(css: string) {
         backgroundColor: color('primary-hover'),
         textColor: color('on-primary'),
       },
+      [theme + 'hero-action']: {
+        backgroundColor: color('on-background'),
+        textColor: color('background'),
+        rounded: '{rounded.control}',
+      },
       [theme + 'file-history']: { textColor: color('graph-ink') },
       [theme + 'handoff']: { textColor: color('board-ink') },
     };
@@ -95,7 +102,7 @@ export function designTokens(css: string) {
     description: 'Open-source tools for coding agents, built by one developer.',
     colors: { ...colors(''), ...colors('light-') },
     typography: {
-      display: { fontFamily: family('display'), fontWeight: 490, lineHeight: 1.15 },
+      display: { fontFamily: family('display'), fontWeight: 510, lineHeight: 1.1 },
       body: { fontFamily: family('font-sans'), fontSize: token('type-16') },
       label: { fontFamily: family('ui-mono'), fontSize: token('type-12'), lineHeight: 1.5 },
     },

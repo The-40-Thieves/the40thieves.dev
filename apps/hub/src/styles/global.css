@@ -98,7 +98,7 @@ body {
   isolation: isolate;
 }
 body.bg-paper {
-  background-image: linear-gradient(var(--stock-cover) 0 0), var(--stock);
+  background-color: var(--background);
 }
 ::selection {
   background: var(--accent);
@@ -162,20 +162,9 @@ pre {
   position: sticky;
   top: 0;
   z-index: 10;
-  --header-fill: var(--glass-reflection), color-mix(in srgb, var(--header) 84%, transparent);
+  --header-fill: var(--header);
   background: var(--header-fill);
-  backdrop-filter: blur(22px) saturate(1.5);
-  border-bottom: 1px solid var(--glass-rim);
-  box-shadow: var(--glass-lip);
-}
-.masthead:not(.compact)::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  background: var(--stock) left top / 740px 80px;
-  opacity: calc(var(--stock-strength) * 0.54);
+  border-bottom: 1px solid var(--folio-line);
 }
 .return-demo,
 .menu-toggle,
@@ -216,8 +205,8 @@ pre {
   .note-art {
     view-transition-name: saved-note;
   }
-  .hero:not(.detail) .memory {
-    view-transition-name: saved-note;
+  .hero .memory {
+    view-transition-name: vault-demo;
   }
   .mini-fan,
   .fan {
@@ -235,6 +224,7 @@ pre {
   ::view-transition-group(site-navigation) {
     z-index: 10;
   }
+  ::view-transition-group(atlas-signature),
   ::view-transition-group(saved-note),
   ::view-transition-group(swatch-fan),
   ::view-transition-group(engraving),
@@ -501,13 +491,13 @@ html[data-theme='light'] :is(.brand img, .footer-brand img, .hero-logo) {
 .page-content > section > h2,
 .page-content > ol > li > h2 {
   font-family: var(--display);
-  font-style: oblique 6deg;
+  font-style: normal;
   font-size: var(--type-project-title);
   line-height: 1.25;
   font-weight: 480;
 }
 .page-content h2 {
-  letter-spacing: -0.025em;
+  letter-spacing: var(--track-heading);
 }
 .page-content > p {
   max-width: 76ch;
@@ -581,14 +571,6 @@ html[data-theme='light'] :is(.brand img, .footer-brand img, .hero-logo) {
   list-style: disc;
   padding-left: var(--space-list-indent);
 }
-.site-footer::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 6px;
-  background: var(--engraving);
-  pointer-events: none;
-}
 .site-footer::before {
   content: '';
   pointer-events: none;
@@ -631,7 +613,7 @@ html[data-theme='light'] :is(.brand img, .footer-brand img, .hero-logo) {
 .site-footer nav a {
   display: flex;
   align-items: center;
-  min-height: 36px;
+  min-height: var(--touch-target);
   width: fit-content;
 }
 @media (max-width: 700px) {
@@ -800,6 +782,50 @@ html[data-theme='light'] :is(.brand img, .footer-brand img, .hero-logo) {
     flex-wrap: wrap;
   }
 }
+body:has(.directory, .project-head, .page-intro) {
+  --stock: none;
+  --contours: none;
+  --etch: none;
+  --atlas-base: var(--folio);
+  --atlas-bar: var(--folio);
+}
+.masthead:not(.compact) .site-header {
+  .brand {
+    width: 176px;
+  }
+  .header-actions {
+    gap: 0;
+  }
+  .header-actions :is(.header-github, #search-toggle, #theme-toggle),
+  .menu-toggle {
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    color: var(--foreground);
+  }
+  .header-actions :is(.header-github, #search-toggle, #theme-toggle):hover,
+  .menu-toggle:hover {
+    color: var(--accent);
+  }
+  .header-actions :is(.header-github, #search-toggle, #theme-toggle)::before,
+  .menu-toggle::before {
+    display: none;
+  }
+  @media (min-width: 1101px) {
+    .site-nav a {
+      color: var(--intro);
+      font-weight: 460;
+    }
+    .site-nav a:is([aria-current], :hover, :focus-visible) {
+      color: var(--foreground);
+    }
+  }
+  @media (max-width: 850px) {
+    .brand {
+      width: 136px;
+    }
+  }
+}
 @media (prefers-reduced-transparency: reduce) {
   .masthead {
     --header-fill: var(--header);
@@ -828,6 +854,14 @@ html[data-theme='light'] :is(.brand img, .footer-brand img, .hero-logo) {
   }
   ::view-transition-new(root) {
     animation-name: illuminate;
+  }
+  ::view-transition-group(atlas-landscape) {
+    animation-duration: var(--motion-reflection);
+  }
+  ::view-transition-old(atlas-landscape),
+  ::view-transition-new(atlas-landscape) {
+    animation-duration: var(--motion-reflection);
+    animation-timing-function: var(--ease-glass);
   }
   @keyframes illuminate {
     from {

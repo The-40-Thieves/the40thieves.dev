@@ -35,6 +35,7 @@ test('the small-screen atlas opens a field note in one tap and leaves the projec
 }) => {
   const page = await browser.newPage({ hasTouch: true, viewport: { width: 375, height: 812 } });
   await page.goto('/');
+  await page.locator('.map-toggle').tap();
   await page.locator('.mobile summary.key').tap();
   await page.locator('.mobile a[href="#note-aetheris-rs"]').tap();
   await expect(page.locator('#note-aetheris-rs .links')).toBeVisible();
@@ -50,4 +51,159 @@ test('field notes and their example remain readable without scripts', async ({ b
   await expect(page.locator('#note-agent-graph pre')).toContainText('+ pnpm install');
   await expect(page.locator('#repo-filter')).toBeHidden();
   await page.close();
+});
+
+test('task aliases, visible counts and the compass agree on Agent Graph', async ({ page }) => {
+  await page.goto('/');
+  const filter = page.locator('#repo-filter');
+  const total = await page.locator('.pin').count();
+  await filter.fill('file history');
+  await expect(page.locator('.project-count')).toHaveText('(1 of ' + String(total) + ')');
+  await expect(page.locator('[data-project]:visible')).toHaveAttribute(
+    'data-project',
+    'agent-graph',
+  );
+  const pin = page.locator('.pin[href="#note-agent-graph"]');
+  await pin.focus();
+  await expect(page.locator('.atlas-choice')).toHaveValue('agent-graph');
+  await expect(page.locator('.task')).toContainText('Trace a file');
+  await expect(page.locator('.engraving span')).toHaveText(
+    (await pin.getAttribute('data-revision')) ?? 'missing',
+  );
+  await expect(page.locator('.engraving use').first()).toHaveAttribute(
+    'href',
+    '#ridge-agent-graph',
+  );
+  await expect(page.locator('.open-project')).toHaveAttribute('href', /\/agent-graph\/$/);
+  await pin.press('Enter');
+  await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+  await expect(filter).toHaveValue('file history');
+  await page.goBack();
+  await expect(pin).toBeFocused();
+  await expect(pin).toBeInViewport();
+  await filter.fill('no-such-name-here');
+  await expect(page.locator('.project-count')).toHaveText('(0 of ' + String(total) + ')');
+  await pin.press('Enter');
+  await expect(filter).toHaveValue('');
+  await page.goBack();
+  await expect(filter).toHaveValue('no-such-name-here');
+  await expect(pin).toBeFocused();
+});
+
+test('atlas panels yield to the keyboard and secondary links have 44px targets', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.locator('.map-toggle').press('Enter');
+  for (const width of [1440, 851, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const help = page.locator('.explain summary');
+    await help.press('Enter');
+    await expect(page.locator('.explain p')).toBeVisible();
+    await help.press('Tab');
+    await expect(page.locator('.explain p')).toBeHidden();
+    await expect(page.locator('#repo-filter')).toBeFocused();
+    if (width < 850) {
+      await page.locator('.mobile summary').press('Enter');
+      await page.locator('.mobile nav a').last().press('Tab');
+      await expect(page.locator('.mobile nav')).toBeHidden();
+    }
+    for (const link of await page.locator('.browse a,.release-links a,.library-card a').all()) {
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+  await page.locator('.skip-points').press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#repo-filter')).toBeFocused();
+});
+
+test('the compass works without WebGL and respects pause and reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto('/');
+  await expect(page.locator('.atlas-choice')).toBeHidden();
+  await expect(page.locator('.mist')).toBeHidden();
+  await expect(page.locator('.motes')).toBeHidden();
+  expect(
+    await page.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .some((entry) => entry.name.includes('compass-optics')),
+    ),
+  ).toBe(false);
+  await page.locator('.map-toggle').click();
+  await expect(page.locator('.atlas-choice')).toBeVisible();
+  await page
+    .locator('.optic')
+    .evaluate((canvas) => Object.defineProperty(canvas, 'getContext', { value: () => null }));
+  await page.locator('.live').click();
+  await expect(page.locator('.live')).toHaveText('2D');
+  await expect(page.locator('.bezel')).toBeVisible();
+  await expect(page.locator('.optic')).toBeHidden();
+  await page.locator('.atlas-choice').selectOption('agent-graph');
+  await page.getByRole('button', { name: 'Next project', exact: true }).click();
+  await expect(page.locator('.task')).toContainText('citation');
+  await page.getByRole('button', { name: 'Previous project', exact: true }).click();
+  await expect(page.locator('.atlas-choice')).toHaveValue('agent-graph');
+  await page.locator('.pause').click();
+  await expect(page.locator('.mist')).toHaveCSS('animation-play-state', 'paused');
+  await page.locator('.pause').click();
+  await expect(page.locator('.mist')).toHaveCSS('animation-play-state', 'running');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.mist')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.pause')).toBeHidden();
+  await page.locator('.atlas-choice').focus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.map-toggle')).toBeFocused();
+  await expect(page.locator('.atlas-choice')).toBeHidden();
+});
+
+test('changed builds trace only real deltas and keep the same ridge across pages', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const agent = page.locator('.pin[href="#note-agent-graph"]');
+  const choice = page.locator('.atlas-choice');
+  await page.locator('.map-toggle').click();
+  await expect(choice).toBeVisible();
+  await expect(page.locator('.pin[data-changes]')).toHaveCount(0);
+  await page.evaluate(() => {
+    const key = 'the40thieves.atlas.v1';
+    const record = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<
+      string,
+      { head: string; release: string; guides: string }
+    >;
+    record['agent-graph'].head = 'old';
+    record['agent-graph'].guides = 'old';
+    const released = document.querySelector<HTMLAnchorElement>('.pin[data-release]');
+    if (released) record[released.hash.slice(6)].release = 'previous-release';
+    delete record['the40thieves-dev'];
+    localStorage.setItem(key, JSON.stringify(record));
+  });
+  await page.reload();
+  if (!(await choice.isVisible())) await page.locator('.map-toggle').click();
+  await expect(agent).toHaveAttribute('data-changes', /New commit/);
+  if (await agent.getAttribute('data-guides'))
+    await expect(agent).toHaveAttribute('data-changes', /Docs updated/);
+  await expect(page.locator('.approach.changed')).toHaveCount(1);
+  await expect(page.locator('.pin.released')).toHaveCount(1);
+  await expect(page.locator('.pin[href="#note-the40thieves-dev"]')).toHaveAttribute(
+    'data-changes',
+    'New project',
+  );
+  await choice.selectOption('agent-graph');
+  const id = await agent.getAttribute('data-head');
+  const ridge = await page.locator('#ridge-agent-graph').getAttribute('d');
+  await expect(page.locator('.approach.selected')).toHaveCount(1);
+  await page.locator('.open-project').click();
+  await expect(page.locator('.stamp')).toHaveAttribute(
+    'href',
+    'https://github.com/The-40-Thieves/agent-graph/commit/' + String(id),
+  );
+  await expect(page.locator('.stamp path').first()).toHaveAttribute('d', ridge ?? 'missing');
+  await page.locator('.atlas-return a').first().click();
+  await expect(choice).toBeVisible();
+  await expect(choice).toHaveValue('agent-graph');
+  await expect(agent).toHaveAttribute('aria-current', 'true');
 });

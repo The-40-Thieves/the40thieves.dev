@@ -1,6 +1,5 @@
 ---
 import PageIntro from '../../components/PageIntro.astro';
-import Swatches from '../../components/Swatches.astro';
 import { badgeVariants } from '../../components/ui/badge';
 import Base from '../../layouts/Base.astro';
 import {
@@ -24,14 +23,11 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
   description="Design, motion and graphics resources the studio works from, each with whether it can ship in paid work, its licence and the terms page that was read."
   jsonLd={jsonLd}
 >
-  <PageIntro slot="intro" title="Design resource" accent="library">
-    <div slot="art" class="fan">
-      <Swatches />
-    </div>
+  <PageIntro slot="intro" title="Design" accent="library" art="library">
     <p slot="label" class="page-label">
-      {file.items.length} resources <span aria-hidden="true">/</span> {groups.length} categories
+      {file.items.length} resources · {groups.length} categories
     </p>
-    <p class="mt-4 text-ink/80">
+    <p>
       Find tools and references for design, motion and video. Links and licence terms last checked
       on <time datetime={file.verified}>{file.verified}</time>.
     </p>
@@ -365,12 +361,8 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     align-items: end;
     gap: var(--space-12);
     margin: var(--space-12) 0 var(--space-20);
-    padding: var(--space-library-search);
-    clear: both;
-    background: var(--enamel);
-    border: 1px solid var(--line);
-    box-shadow: var(--relief);
-    border-radius: calc(var(--radius) * 1.4);
+    padding-bottom: var(--space-10);
+    border-bottom: 1px solid var(--folio-line);
   }
   label {
     min-width: 0;
@@ -385,14 +377,16 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     border: 1px solid;
     border-radius: var(--radius);
     margin-top: var(--space-8);
-    font: 400 var(--type-14) var(--font-sans);
+    font: 400 var(--type-16) var(--font-sans);
+    min-height: var(--touch-target);
   }
   button {
     font-size: var(--type-13);
     font-weight: 550;
   }
   button[data-reset] {
-    border: 1px solid var(--muted);
+    border: 1px solid var(--control-line);
+    min-height: var(--touch-target);
     padding: 0 var(--space-16);
     border-radius: var(--radius);
   }
@@ -476,6 +470,9 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     }
     .category summary h2 {
       font-size: var(--type-17);
+    }
+    .shortcuts {
+      row-gap: 0;
     }
     .library-count {
       letter-spacing: 0.04em;

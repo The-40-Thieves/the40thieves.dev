@@ -1,7 +1,6 @@
 ---
 import ReleaseList from '../components/ReleaseList.astro';
 import PageIntro from '../components/PageIntro.astro';
-import VaultNote from '../components/VaultNote.astro';
 import { getCollection } from 'astro:content';
 
 import Base from '../layouts/Base.astro';
@@ -22,23 +21,18 @@ const day = (iso: string) => iso.slice(0, 10);
   description="What changed on the40thieves.dev and in its tools."
   jsonLd={jsonLd}
 >
-  <PageIntro slot="intro" title="Changelog">
-    <div slot="art" class="page-plate">
-      <VaultNote />
-    </div>
+  <PageIntro slot="intro" title="Changelog" art="clock">
     <p slot="label" class="page-label">
       Releases &amp; field notes
     </p>
-    <p class="mt-4 text-lg text-ink/80">
-      The latest release from each project, with links to the full notes on GitHub.
-    </p>
+    <p>The latest release from each project, with links to the full notes on GitHub.</p>
   </PageIntro>
   <section class="latest" aria-labelledby="latest-releases">
     <div class="release-heading">
       <h2 id="latest-releases">Latest releases</h2>
       <a href="/releases.xml">Releases feed ↗</a>
     </div>
-    <ReleaseList {entries} />
+    <ReleaseList {entries} timeline />
   </section>
   {posts.length > 0 && (
     <ol class="mt-4 space-y-10">
@@ -83,7 +77,7 @@ const day = (iso: string) => iso.slice(0, 10);
     border-bottom: 1px solid var(--line);
   }
   h2 {
-    font: 490 var(--type-project-title)/1.2 var(--display);
+    font: 510 var(--type-section-title)/1.15 var(--display);
   }
   .release-heading a {
     font: var(--type-13) var(--code-family);

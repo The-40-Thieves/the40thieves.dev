@@ -1,66 +1,8 @@
-.ta-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-bottom: 1px solid var(--line);
-  background: linear-gradient(105deg, transparent 15%, var(--accent-soft));
-}
-.ta-hero .shell {
-  padding-block: var(--space-editorial);
-  position: relative;
-}
-.ta-sky {
-  position: absolute;
-  inset: 0 0 0 30%;
-  pointer-events: none;
-  z-index: -1;
-  background: url('/brand/atlas-night.webp') center 62% / cover no-repeat;
-  mask-image: linear-gradient(90deg, transparent 15%, var(--foreground) 55%);
-  color: var(--accent);
-}
-[data-theme='light'] .ta-sky {
-  background-image: url('/brand/atlas-day.webp');
-}
-.ta-sky svg {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
-  width: 100%;
-  min-width: 760px;
-}
-.ta-star {
-  fill: currentColor;
-}
-.ta-signal {
-  fill: var(--red);
-}
-.ta-kicker,
 .ta-caption {
   font: 600 var(--type-11)/1.6 var(--ui-mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--accent);
-}
-.ta-kicker {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-}
-.ta-kicker::before {
-  content: '';
-  width: 30px;
-  height: 1px;
-  background: currentColor;
-}
-.ta-hero h1 {
-  font: 490 var(--type-page-title)/1.13 var(--display);
-  margin: var(--space-13) 0;
-}
-.ta-deck {
-  font-size: var(--type-hero-description);
-  color: var(--muted);
-  max-width: 52%;
 }
 .ta-work {
   display: grid;
@@ -212,15 +154,9 @@
   width: 48px;
   height: 48px;
   justify-content: center;
-  border-radius: 13px;
-  color: var(--accent);
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, currentColor 14%, var(--card)),
-    var(--card)
-  );
-  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-  box-shadow: inset 0 1px 0 var(--glass-rim);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  border: 1px solid var(--folio-line);
 }
 .ta-mark svg {
   width: 90%;
@@ -352,10 +288,9 @@
   position: sticky;
   top: 94px;
   min-width: 0;
-  background: var(--panel-fill);
-  border: 1px solid var(--edge);
-  border-radius: 18px;
-  box-shadow: var(--glass-lip), var(--panel-shadow);
+  background: color-mix(in srgb, var(--card) 62%, var(--folio));
+  border: 1px solid var(--folio-line);
+  border-radius: var(--radius);
   padding: 0 var(--space-24) var(--space-22);
 }
 .ta-builder-title {
@@ -476,14 +411,14 @@
   padding: 0 var(--space-16);
 }
 .ta-builder .ta-actions .ta-download {
-  color: var(--primary-foreground);
-  background: var(--primary);
+  background: var(--foreground);
+  color: var(--background);
   border-color: transparent;
   flex: 1;
 }
 .ta-builder .ta-actions .ta-download:hover {
-  color: var(--primary-foreground);
-  background: var(--primary-hover);
+  color: var(--background);
+  background: var(--accent);
 }
 .ta-link {
   padding: 0 var(--space-12);
@@ -526,14 +461,6 @@
   display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ta-signal {
-    animation: ta-pulse var(--motion-flow) ease-in-out infinite;
-  }
-  @keyframes ta-pulse {
-    50% {
-      opacity: 0.55;
-    }
-  }
   .ta-mark,
   .ta-label svg {
     transition: transform var(--motion-control) ease;
@@ -553,9 +480,6 @@
   .ta-info,
   .ta-row .ta-summary {
     gap: var(--space-10);
-  }
-  .ta-sky {
-    left: 34%;
   }
 }
 @media (max-width: 900px) {
@@ -610,39 +534,8 @@
   .ta-info {
     scroll-margin-top: 90px;
   }
-  .ta-hero .shell {
-    padding-block: var(--space-32);
-  }
-  .ta-sky svg {
-    right: -115px;
-  }
 }
 @media (max-width: 620px) {
-  .ta-hero h1 {
-    font-size: var(--type-welcome);
-    margin: var(--space-10) 0;
-  }
-  .ta-deck {
-    font-size: var(--type-15);
-    max-width: 70%;
-    color: var(--foreground);
-  }
-  .ta-kicker {
-    font-size: var(--type-11);
-    letter-spacing: 0.07em;
-  }
-  .ta-kicker::before {
-    width: 17px;
-  }
-  .ta-sky {
-    left: 18%;
-    mask-image: linear-gradient(90deg, transparent 38%, var(--foreground) 94%);
-  }
-  .ta-sky svg {
-    min-width: 610px;
-    right: -215px;
-    opacity: 0.7;
-  }
   .ta-filters input,
   .ta-select select {
     font-size: var(--type-16);
@@ -673,7 +566,7 @@
   .ta-info .ta-mark {
     width: 36px;
     height: 36px;
-    border-radius: 10px;
+    border-radius: var(--radius);
     align-self: start;
     grid-row: span 2;
   }
@@ -727,15 +620,9 @@
   .ta-picked button {
     margin-left: auto;
   }
-  .ta-deck {
-    max-width: 75%;
-  }
   .ta-actions button {
     width: 100%;
     flex: auto;
-  }
-  .ta-hero h1 {
-    font-size: var(--type-directory);
   }
 }
 

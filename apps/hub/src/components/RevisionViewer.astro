@@ -1,0 +1,280 @@
+---
+import { revisionRidge } from '../lib/atlas';
+
+interface Props {
+  sha: string;
+  title: string;
+}
+const { sha, title } = Astro.props;
+---
+
+<button type="button" class="inspect" aria-haspopup="dialog" hidden>
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    fill="none"
+    stroke-width="1.5"
+    aria-hidden="true"
+  >
+    <path d="m2 15 6-9 4 6 3-4 7 9H2zM2 20h20" />
+  </svg>
+  3D ridge
+</button>
+<dialog aria-labelledby="ridge-title" data-sha={sha.slice(0, 7)}>
+  <div class="legend">
+    <span>Commit Atlas / {sha.slice(0, 7)}</span>
+    <form method="dialog">
+      <button aria-label="Close 3D ridge">Close ×</button>
+    </form>
+  </div>
+  <h2 id="ridge-title">{title}</h2>
+  <div class="map">
+    <div class="poster">
+      <svg viewBox="0 0 128 40" aria-hidden="true">
+        <path
+          d={revisionRidge(sha)}
+          transform="translate(0 36)"
+          fill="none"
+          stroke="currentColor"
+        />
+      </svg>
+    </div>
+    <canvas
+      hidden
+      aria-label="Commit relief. Use arrow keys to rotate and tilt."
+      tabindex="0"
+    ></canvas>
+  </div>
+  <p role="status">Loading the 3D ridge…</p>
+  <div class="controls" hidden>
+    <label>
+      Separate layers <input type="range" min="0" max="100" value="0" />
+    </label>
+    <button type="button" class="reset">
+      Reset
+    </button>
+  </div>
+  <p class="caption">
+    The first seven characters of this commit ID shape the peaks. Height doesn’t measure activity.
+  </p>
+</dialog>
+<script>
+  import type { createOptics } from '../lib/compass-optics';
+  const dialog = document.querySelector<HTMLDialogElement>('dialog[data-sha]');
+  const button = dialog?.previousElementSibling;
+  if (dialog && button instanceof HTMLButtonElement && typeof dialog.showModal === 'function') {
+    const canvas = dialog.querySelector('canvas')!;
+    const still = dialog.querySelector<HTMLElement>('.poster')!;
+    const status = dialog.querySelector('p')!;
+    const controls = dialog.querySelector<HTMLElement>('.controls')!;
+    const slider = dialog.querySelector('input')!;
+    let turn = 0,
+      tilt = 0,
+      frame = 0;
+    let pending: AbortController | undefined;
+    let scene: Awaited<ReturnType<typeof createOptics>> | undefined;
+    function draw() {
+      if (!scene || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        try {
+          scene?.render(turn, tilt, Math.PI / 2 - turn, Number(slider.value) / 100);
+        } catch {
+          fallback();
+        }
+      });
+    }
+    function reset() {
+      turn = -0.26;
+      tilt = 0.87;
+      slider.value = '0';
+      draw();
+    }
+    function stop() {
+      pending?.abort();
+      pending = undefined;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      scene?.dispose();
+      scene = undefined;
+      canvas.hidden = controls.hidden = true;
+      still.hidden = false;
+    }
+    function fallback() {
+      stop();
+      status.textContent = '3D unavailable. Showing the commit profile.';
+    }
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      stop();
+      pending = new AbortController();
+      const { signal } = pending;
+      dialog.showModal();
+      status.textContent = 'Loading the 3D ridge…';
+      try {
+        const { createOptics } = await import('../lib/compass-optics');
+        signal.throwIfAborted();
+        const ready = await createOptics(canvas, signal, dialog.dataset.sha);
+        if (signal.aborted || !dialog.open) {
+          ready.dispose();
+          return;
+        }
+        scene = ready;
+        still.hidden = true;
+        canvas.hidden = controls.hidden = false;
+        status.textContent = 'Drag or use arrow keys to turn and tilt.';
+        reset();
+        canvas.focus({ preventScroll: true });
+      } catch {
+        if (!signal.aborted) fallback();
+      }
+    });
+    dialog.addEventListener('close', () => {
+      if (!dialog.open) stop();
+    });
+    canvas.addEventListener('webglcontextlost', fallback);
+    window.addEventListener('pagehide', () => {
+      stop();
+      dialog.close();
+    });
+    new ResizeObserver(draw).observe(canvas);
+    dialog.querySelector('.reset')!.addEventListener('click', reset);
+    slider.addEventListener('input', draw);
+    function move(x: number, y: number) {
+      turn += x;
+      tilt = Math.max(0, Math.min(1.42, tilt + y));
+      draw();
+    }
+    canvas.addEventListener('keydown', (event) => {
+      const i = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(event.key);
+      if (i < 0) return;
+      event.preventDefault();
+      move([0.14, -0.14, 0, 0][i], [0, 0, 0.1, -0.1][i]);
+    });
+    let x = 0,
+      y = 0;
+    canvas.addEventListener('pointerdown', (event) => {
+      if (!event.isPrimary) return;
+      canvas.setPointerCapture(event.pointerId);
+      x = event.clientX;
+      y = event.clientY;
+    });
+    canvas.addEventListener('pointermove', (event) => {
+      if (!event.isPrimary || !canvas.hasPointerCapture(event.pointerId)) return;
+      move((x - event.clientX) * 0.012, (y - event.clientY) * 0.008);
+      x = event.clientX;
+      y = event.clientY;
+    });
+  }
+</script>
+<style>
+  button {
+    min-height: var(--touch-target);
+    cursor: pointer;
+    color: var(--accent);
+    font: 500 var(--type-13)/1.4 var(--font-sans);
+  }
+  .inspect:not([hidden]),
+  .legend,
+  .controls:not([hidden]),
+  label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+  }
+  button:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  dialog {
+    width: min(94vw, 650px);
+    max-height: 94dvh;
+    margin: auto;
+    padding: var(--space-16) var(--space-24) var(--space-24);
+    border: 1px solid var(--folio-line);
+    border-radius: var(--radius);
+    color: var(--foreground);
+    text-align: center;
+    background:
+      radial-gradient(ellipse at 50% 44%, var(--folio-line), transparent 70%), var(--folio);
+    font: 480 var(--type-14)/1.5 var(--font-sans);
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    background: color-mix(in srgb, var(--atlas-ink) 78%, transparent);
+  }
+  .legend {
+    font: 480 var(--type-12)/1.5 var(--ui-mono);
+    color: var(--intro);
+  }
+  h2 {
+    font: 520 var(--type-section-title)/1.14 var(--font-sans);
+    letter-spacing: var(--track-display);
+    overflow-wrap: anywhere;
+  }
+  .map {
+    width: min(100%, 52dvh);
+    aspect-ratio: 1;
+    position: relative;
+    margin: var(--space-8) auto;
+  }
+  .poster,
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .poster {
+    background: url('/brand/survey.webp') center/90% no-repeat;
+    color: var(--accent);
+  }
+  .poster svg {
+    position: absolute;
+    width: 56%;
+    top: 41%;
+    left: 22%;
+  }
+  canvas {
+    outline-offset: -4px;
+    filter: drop-shadow(var(--obsidian-drop));
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas:active {
+    cursor: grabbing;
+  }
+  .controls {
+    margin-block: var(--space-12);
+    border-block: 1px solid var(--folio-line);
+  }
+  label {
+    flex: 1;
+    min-height: var(--touch-target);
+  }
+  input {
+    width: 50%;
+    min-width: 0;
+    accent-color: var(--accent);
+  }
+  .caption {
+    color: var(--intro);
+    font-size: var(--type-13);
+    max-width: 48ch;
+    margin-inline: auto;
+  }
+  @media (max-width: 420px) {
+    .inspect svg {
+      display: none;
+    }
+    .controls {
+      font-size: var(--type-12);
+    }
+    input {
+      width: 40%;
+    }
+  }
+</style>

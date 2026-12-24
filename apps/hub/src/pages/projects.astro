@@ -68,7 +68,7 @@ const summaries = new Map(
           <span> A – Z </span>
         </button>
       </div>
-      <RepositoryList {projects} {summaries} {guides} />
+      <RepositoryList {projects} {summaries} {guides} atlas />
       <p hidden id="no-results">
         No repositories match. <button type="button">Clear filter</button>
       </p>
@@ -110,6 +110,34 @@ const summaries = new Map(
   window.addEventListener('hashchange', resolveBookmark);
 </script>
 <style>
+  /* Crop the same summit to a shallow horizon between the title and filter. */
+  .intro {
+    position: relative;
+    isolation: isolate;
+  }
+  .intro::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    height: calc(100% + 52px);
+    pointer-events: none;
+    z-index: -1;
+    background: url('/brand/summit-night-small.webp') 50% 68% / cover no-repeat;
+    mask: radial-gradient(ellipse 41% 49% at 46% 50%, var(--folio-ink) 8%, transparent 96%);
+    opacity: 0.68;
+    filter: saturate(0.45);
+  }
+  :global(html[data-theme='light']) .intro::before {
+    background-image: url('/brand/summit-day-small.webp');
+    opacity: 0.82;
+  }
+  @media (max-width: 900px) {
+    .intro::before {
+      height: 112px;
+      background-position: 36% 64%;
+      mask: radial-gradient(ellipse 31% 49% at 69% 50%, var(--folio-ink), transparent);
+    }
+  }
   .intro {
     display: flex;
     flex-wrap: wrap;
@@ -119,7 +147,8 @@ const summaries = new Map(
     padding-top: var(--space-56);
   }
   h1 {
-    font: 490 var(--type-principle)/1.15 var(--display);
+    font: 500 var(--type-directory)/1.1 var(--font-sans);
+    letter-spacing: -0.055em;
   }
   .intro label {
     margin: 0;
@@ -165,7 +194,7 @@ const summaries = new Map(
     justify-content: space-between;
     min-height: 78px;
     color: var(--muted);
-    font: 500 var(--type-13)/1.4 var(--code-family);
+    font: 470 var(--type-14)/1.4 var(--font-sans);
   }
   #order {
     min-height: 44px;

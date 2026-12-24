@@ -1,13 +1,21 @@
 ---
 import type { ProjectEntry } from '@the40thieves/schemas';
 import { buttonVariants } from './ui/button';
-import { commitAtlas } from '../lib/atlas';
+import { commitAtlas, notes } from '../lib/atlas';
+import { guideRevision, type PublishedGuide } from '@the40thieves/manifest/publication';
 import { projectName } from '../lib/catalog';
 interface Props {
   projects: ProjectEntry[];
+  guides: PublishedGuide[];
+  stale: boolean;
 }
-const { projects } = Astro.props;
-const { points, path } = commitAtlas(projects);
+const { projects, guides, stale } = Astro.props;
+const { points, path, approaches } = commitAtlas(projects);
+function guideStamp(slug: string) {
+  if (stale) return undefined;
+  const pages = guides.filter((page) => page.id === slug || page.id.startsWith(slug + '/'));
+  return pages.length ? guideRevision(pages) : '';
+}
 ---
 
 <section
@@ -16,8 +24,26 @@ const { points, path } = commitAtlas(projects);
   aria-labelledby="site-name"
 >
   <div class="scene">
-    <div class="horizon" aria-hidden="true"></div>
-    <div class="seal">
+    <div class="horizon" aria-hidden="true">
+      <div class="mist"></div>
+      <div class="foothill"></div>
+      <div class="foreground"></div>
+      <div class="survey-lines"></div>
+      <svg class="motes" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice">
+        {Array.from({ length: 48 }, (_, i) => (
+          <circle
+            cx={(i * 431) % 1200}
+            cy={24 + ((i * i * 71) % 364)}
+            r={i % 5 === 0 ? 1.45 : 0.78}
+            opacity={0.35 + (i % 4) * 0.18}
+          />
+        ))}
+      </svg>
+    </div>
+    <div class="sunlight" aria-hidden="true"></div>
+    <div class="seal dial">
+      <div class="bezel" aria-hidden="true"></div>
+      <canvas class="optic" hidden aria-hidden="true"></canvas>
       <svg
         class="compass"
         viewBox="0 0 480 480"
@@ -25,45 +51,15 @@ const { points, path } = commitAtlas(projects);
         fill="none"
         stroke="currentColor"
       >
-        <defs>
-          <!-- A pair of interlaced cuts spanning one 15-degree sector. -->
-          <path
-            id="compass-cut"
-            d="M240 51 Q253 39 264.67 52.62 T288.92 57.44 M240 51 Q251 64 264.67 52.62 T288.92 57.44"
-          />
-        </defs>
-        <g stroke-width=".68" opacity=".52">
+        <g stroke-width=".7">
           <circle cx="240" cy="240" r="181" />
-          {Array.from({ length: 24 }, (_, i) => (
-            <use href="#compass-cut" transform={'rotate(' + String(i * 15) + ' 240 240)'} />
-          ))}
-        </g>
-        <g opacity=".48" stroke-width=".65">
           <circle cx="240" cy="240" r="233" stroke-dasharray="1 5" />
-          <circle cx="240" cy="240" r="226" />
-          <circle cx="240" cy="240" r="221" />
-          <circle cx="240" cy="240" r="201" />
-          <circle cx="240" cy="240" r="197" />
+          <circle cx="240" cy="240" r="224" />
         </g>
-        <circle
-          cx="240"
-          cy="240"
-          r="218"
-          stroke-width="6"
-          stroke-dasharray=".6 7.01"
-          opacity=".45"
-        />
-        <circle
-          cx="240"
-          cy="240"
-          r="215"
-          stroke-width="12"
-          stroke-dasharray=".8 36.725"
-          opacity=".65"
-        />
-        <path d="M0 240h39M441 240h39M240 7v32M129 48l10 17M351 48l-10 17" />
-        <path d="M240 0l5 17-5-3-5 3z" fill="var(--atlas-thread)" stroke="none" />
+        <circle cx="240" cy="240" r="218" stroke-width="7" stroke-dasharray=".85 6.76" />
+        <circle cx="240" cy="240" r="216" stroke-width="14" stroke-dasharray="1.4 36.3" />
       </svg>
+      <div class="bearing" aria-hidden="true"></div>
       <h1 id="site-name">
         <img
           class="hero-logo"
@@ -74,22 +70,26 @@ const { points, path } = commitAtlas(projects);
           fetchpriority="high"
         />
       </h1>
-    </div>
-    <div class="north" aria-hidden="true">
-      N
-      <svg viewBox="0 0 20 32" fill="none" stroke="currentColor">
-        <path d="M10 2 1 30l9-7 9 7Z" />
-        <path d="M10 2 1 30l9-7Z" fill="currentColor" />
-      </svg>
+      <div class="engraving" aria-hidden="true" hidden>
+        <svg viewBox="0 0 128 40" fill="none" stroke="currentColor">
+          {[1, 0.8, 0.6, 0.4, 0.2].map((scale) => (
+            <use
+              transform={'translate(0 36) scale(1 ' + String(scale) + ')'}
+              stroke-width={1.35 / scale}
+            />
+          ))}
+        </svg>
+        <span></span>
+      </div>
     </div>
     <div class="welcome">
       <div class="label">
         Independent developer <span>/</span> Suavecito
       </div>
       <p>
-        I build <span>open-source tools</span> for <strong>coding agents.</strong>
+        I build <span>open-source</span> <span class="second">tools</span> for coding agents<i>.</i>
       </p>
-      <div class="paths">
+      <div class="paths folio-actions">
         <a
           class={buttonVariants({ size: 'lg', class: 'hero-action button-primary' })}
           href="/projects/"
@@ -104,77 +104,177 @@ const { points, path } = commitAtlas(projects);
           })}
           href="https://github.com/The-40-Thieves"
         >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.24c-3.34.73-4.04-1.42-4.04-1.42-.54-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.47-1.34-5.47-5.95 0-1.31.47-2.39 1.24-3.23-.12-.31-.54-1.53.12-3.19 0 0 1.01-.32 3.3 1.23a11.56 11.56 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.19a4.66 4.66 0 0 1 1.24 3.23c0 4.63-2.82 5.64-5.5 5.94.44.38.82 1.11.82 2.24v3.33c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z" />
+          </svg>
           GitHub <span aria-hidden="true">↗</span>
         </a>
       </div>
     </div>
 
     {points.length > 0 && (
-      <nav class="trail" aria-label="Commit Atlas">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path
-            d={path}
-            stroke="currentColor"
-            stroke-width="1.5"
-            vector-effect="non-scaling-stroke"
-            fill="none"
-          />
-        </svg>
-        {points.map(({ slug, x, y, number }, i) => (
-          <a href={'#note-' + slug} class="pin" data-x={x} data-y={y}>
-            <span>{number}</span>
-            <b>
-              {projectName(projects[i])} · {projects[i].head.sha.slice(0, 7)}
-            </b>
-          </a>
-        ))}
-      </nav>
+      <>
+        <a class="skip-points" href="#projects">
+          Skip map to project directory
+        </a>
+        <div class="beam" aria-hidden="true"></div>
+        <nav class="trail" aria-label="Commit Atlas">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              d={path}
+              stroke="currentColor"
+              stroke-width="1.1"
+              vector-effect="non-scaling-stroke"
+              fill="none"
+            />
+            {approaches.map((d) => (
+              <path d={d} class="approach" pathLength="100" vector-effect="non-scaling-stroke" />
+            ))}
+          </svg>
+          {points.map(({ slug, x, y, number }, i) => (
+            <a
+              href={'#note-' + slug}
+              class="pin"
+              data-revision={projects[i].head.sha.slice(0, 7)}
+              data-head={projects[i].head.sha}
+              data-release={projects[i].release?.tag}
+              data-guides={guideStamp(slug)}
+              data-x={x}
+              data-y={y}
+            >
+              <span>{number}</span>
+              <b>
+                {projectName(projects[i])} · {projects[i].head.sha.slice(0, 7)}
+                <em class="annotation">{notes[slug]?.task}</em>
+                <small></small>
+              </b>
+            </a>
+          ))}
+        </nav>
+      </>
     )}
   </div>
   {points.length > 0 && (
-    <div class="legend">
-      <div class="shell">
-        <span class="key">Commit atlas</span>
-        <span class="hint">Select a point to explore a project.</span>
-        <details name="legend" class="mobile">
-          <summary class="key">Commit atlas</summary>
-          <nav aria-label="Commit Atlas">
-            {points.map(({ slug, number }, i) => (
-              <a href={'#note-' + slug}>
-                <span>{number}</span>
-                {projectName(projects[i])}
-              </a>
-            ))}
-          </nav>
-        </details>
-        <details name="legend" class="explain">
-          <summary>
-            How it’s drawn <span aria-hidden="true">?</span>
-          </summary>
-          <p>
-            Each project gets one point in alphabetical order. The first seven digits of its Git
-            commit ID shift that point up or down along a fixed mountain engraving when the site
-            rebuilds. Height has no connection to popularity or activity. Open a field note to
-            inspect the commit.
-          </p>
-        </details>
+    <details class="map-panel">
+      <summary class="shell map-toggle">
+        <span class="map-title">
+          <svg
+            width="32"
+            height="17"
+            viewBox="0 0 32 17"
+            fill="none"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M0 14L8 8L12 11L22 2L32 14M7 15L12 11L16 14L24 7L31 15" />
+          </svg>
+          Commit Atlas <span>{points.length} projects mapped by their latest commits</span>
+        </span>
+        <span class="map-action">
+          <span>Explore the map</span>
+          <span>Close the map</span>
+        </span>
+      </summary>
+      <div class="legend">
+        <div class="shell">
+          <span class="hint">Select a point to open its field note.</span>
+          <div class="explorer" hidden>
+            <div class="picker">
+              <button type="button" aria-label="Previous project">
+                ←
+              </button>
+              <select class="atlas-choice" aria-label="Choose an atlas project">
+                <option value="">Choose a project</option>
+                {points.map(({ slug, number }, i) => (
+                  <option value={slug}>
+                    {number} · {projectName(projects[i])}
+                  </option>
+                ))}
+              </select>
+              <button type="button" aria-label="Next project">
+                →
+              </button>
+            </div>
+            <p class="task" aria-live="polite">
+              Explore {points.length} projects A–Z. Commit IDs shape the ridge.
+            </p>
+            <a class="open-project" href="#projects">
+              Directory ↓
+            </a>
+          </div>
+          <details name="legend" class="mobile">
+            <summary class="key">Field notes</summary>
+            <nav aria-label="Commit Atlas">
+              {points.map(({ slug, number }, i) => (
+                <a href={'#note-' + slug}>
+                  <span>{number}</span>
+                  {projectName(projects[i])}
+                </a>
+              ))}
+            </nav>
+          </details>
+          <div class="effects" hidden>
+            <button
+              type="button"
+              class="live"
+              aria-pressed="false"
+              aria-label="3D compass and live reflections"
+              title="3D compass and live reflections"
+            >
+              3D
+            </button>
+            <button
+              type="button"
+              class="pause"
+              aria-label="Pause landscape motion"
+              title="Pause landscape motion"
+            >
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+              >
+                <path d="M3 2h3v12H3zm7 0h3v12h-3z" />
+              </svg>
+            </button>
+          </div>
+          <details name="legend" class="explain">
+            <summary>
+              How it’s drawn <span aria-hidden="true">?</span>
+            </summary>
+            <p>
+              {points.length} projects, A–Z. The first seven characters of each commit ID adjust the
+              height of its point along the mountain and draw the miniature ridge. Heights don’t
+              measure activity or popularity. Choose a project to see its task and revision, or
+              follow a point to its field note. A gold ring marks a release and a flash follows a
+              changed commit. The picker also labels new projects and updated guides. Changes
+              compare this build with the last visit saved on this device. Turn on 3D to steer the
+              inner ring and see the light move across the case.
+            </p>
+          </details>
+        </div>
       </div>
-    </div>
+    </details>
   )}
 </section>
 <script>
   import '../lib/landscape.ts';
+  import '../lib/compass.ts';
 </script>
 <style>
   .dawn {
     position: relative;
     isolation: isolate;
-    background: var(--atlas-base);
+    --summit: url('/brand/summit-night.webp');
+    --route-edge: var(--folio);
+    background: var(--folio);
   }
   .scene {
     position: relative;
     overflow: hidden;
-    height: clamp(535px, 44.5vw, 960px);
+    height: clamp(545px, 44vw, 830px);
   }
   .horizon,
   .trail,
@@ -186,11 +286,13 @@ const { points, path } = commitAtlas(projects);
     height: 100%;
     pointer-events: none;
   }
-  .horizon {
-    background: url('/brand/atlas-night.webp') center / 100% 100% no-repeat;
+  :global(html[data-theme='light']) .dawn {
+    --summit: url('/brand/summit-day.webp');
   }
-  :global(html[data-theme='light']) .horizon {
-    background-image: url('/brand/atlas-day.webp');
+  /* Keep the paper colour in the sky. Only tint the rock faces below the snow line. */
+  .horizon {
+    background: var(--summit) center bottom / 100% 100% no-repeat;
+    filter: saturate(0.52);
   }
   .horizon::before,
   .horizon::after {
@@ -200,30 +302,57 @@ const { points, path } = commitAtlas(projects);
     pointer-events: none;
   }
   .horizon::before {
-    background: var(--stock);
-    opacity: calc(var(--stock-strength) * 0.65);
+    background:
+      linear-gradient(180deg, var(--folio), transparent 48%, transparent 64%, var(--folio)),
+      linear-gradient(112deg, var(--folio), transparent 64%);
   }
   .horizon::after {
-    background: radial-gradient(ellipse 33% 71% at 0% 0%, var(--plate-ink), transparent 97%);
-    mask: var(--contours) left top / clamp(400px, 43vw, 925px) auto no-repeat;
-    opacity: calc(var(--plate-strength) * 0.84);
+    background:
+      radial-gradient(ellipse 15% 18% at 52% 53%, var(--dial-glint), transparent),
+      radial-gradient(ellipse 24% 17% at 96% 66%, var(--dial-glint), transparent);
+    mix-blend-mode: soft-light;
+    opacity: 0.62;
   }
   .seal {
     position: absolute;
-    left: 74%;
-    top: 41%;
+    left: min(77.5%, 50% + 550px);
+    top: 36%;
     transform: translate(-50%, -50%);
-    width: min(33.3vw, 720px);
+    width: min(22vw, 425px);
     aspect-ratio: 1;
-    color: var(--accent);
+    color: var(--folio-gold);
     pointer-events: none;
   }
+  .bezel,
+  .bearing {
+    position: absolute;
+    inset: 0;
+  }
+  .bezel {
+    inset: 5%;
+    background: url('/brand/survey.webp') center / contain no-repeat;
+    filter: drop-shadow(var(--obsidian-drop));
+  }
   .compass {
-    mask-image: linear-gradient(var(--mask-opaque) 50%, transparent 85%);
+    opacity: 0.76;
+  }
+
+  .bearing {
+    transform: rotate(var(--project-bearing, var(--bearing, -90deg)));
+  }
+  .bearing::after {
+    content: '';
+    position: absolute;
+    width: 5%;
+    height: 3.6%;
+    right: 0;
+    top: 48.2%;
+    clip-path: polygon(0 0, 100% 50%, 0 100%, 22% 50%);
+    background: var(--folio-mark);
   }
   h1 {
     position: absolute;
-    inset: 23% 14% auto;
+    inset: 31% 22% auto;
     filter: drop-shadow(var(--obsidian-drop));
   }
   .hero-logo {
@@ -239,113 +368,58 @@ const { points, path } = commitAtlas(projects);
     background: var(--glass-logo) 50% 50% / 125% 100%;
   }
 
-  h1::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    mask: url('/brand/Veil-Stacked-Ivory.svg') center / contain no-repeat;
-    background: var(--stock) center / 560px 84px;
-    opacity: calc(var(--stock-strength) * 1.45);
-  }
-  .north {
-    position: absolute;
-    right: 2.4%;
-    top: 7%;
-    text-align: center;
-    color: var(--accent);
-    font: var(--type-11) var(--code-family);
-  }
-  .north svg {
-    width: 20px;
-    margin-top: var(--space-12);
-  }
-  .north::after {
-    content: '';
-    display: block;
-    height: 90px;
-    width: 1px;
-    background: linear-gradient(currentColor, transparent);
-    margin: var(--space-16) auto;
-  }
   .welcome {
     position: absolute;
-    top: 16%;
-    left: 7.5%;
+    top: 12.5%;
+    left: max(6.4%, 50% - 870px);
   }
   .label,
   .key {
     display: flex;
-    gap: var(--space-12);
+    gap: var(--space-9);
     align-items: center;
-    text-transform: uppercase;
-    letter-spacing: 0.085em;
-    font: 500 var(--type-11)/1.5 var(--code-family);
-    color: var(--accent);
+    font: 500 var(--type-12)/1.5 var(--font-sans);
+    letter-spacing: 0.01em;
+    color: var(--intro);
   }
   .label {
-    margin-bottom: var(--space-32);
+    margin-bottom: var(--space-26);
   }
   .label span {
     opacity: 0.65;
   }
   .label::before {
     content: '';
-    width: 28px;
-    height: 1px;
-    background: currentColor;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--folio-mark);
   }
   .welcome p {
-    font: 490 var(--type-welcome)/1.15 var(--display);
-    letter-spacing: -0.018em;
+    font: 510 var(--type-summit)/1.035 var(--font-sans);
+    letter-spacing: var(--track-display);
+    word-spacing: 0.02em;
   }
-  .welcome p span {
-    display: block;
+  .second::before {
+    content: '\A';
+    white-space: pre;
   }
-  strong {
-    font-weight: inherit;
-    color: var(--accent);
+  .welcome i {
+    color: var(--folio-mark);
+    font-style: normal;
   }
   .paths {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-14);
-    margin-top: var(--space-welcome-actions);
-  }
-  .paths a {
-    min-height: 48px;
-    padding-inline: var(--space-23);
-    border-radius: var(--radius);
-    font-weight: 550;
-    gap: var(--space-10);
-  }
-  .paths .button-primary {
-    gap: var(--space-18);
-    background: var(--etch), var(--primary);
-    border-color: transparent;
-  }
-  .paths .button-primary:is(:hover, :focus-visible) {
-    background-color: var(--primary-hover);
-  }
-  .paths .button-primary::before {
-    opacity: 0.2;
-  }
-
-  .paths .button-secondary {
-    border: 0;
-    background: none;
-    box-shadow: none;
-    padding-inline: var(--space-12);
-  }
-  .paths .button-secondary:is(:hover, :focus-visible),
-  .paths .button-secondary span {
-    color: var(--accent);
-  }
-  .paths span {
-    font-size: var(--type-18);
+    gap: var(--space-24);
+    margin-top: var(--space-36);
   }
   .trail {
-    color: var(--atlas-thread);
+    color: var(--foreground);
+  }
+  .trail svg {
+    opacity: 0.82;
+    filter: drop-shadow(0 1px 1px var(--route-edge));
   }
   .pin {
     left: calc(attr(data-x type(<number>)) * 1%);
@@ -362,29 +436,33 @@ const { points, path } = commitAtlas(projects);
   }
   .pin::before {
     content: '';
-    width: 10px;
-    height: 10px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    border: 2px solid currentColor;
-    background: var(--atlas-ink);
-    box-shadow: 0 0 4px var(--atlas-ink);
+    background: var(--foreground);
+    box-shadow: 0 0 0 1px var(--background);
   }
   .pin span {
+    opacity: 0;
     position: absolute;
-    top: calc(50% + 10px);
-    text-shadow:
-      0 1px 3px var(--atlas-ink),
-      0 0 3px var(--atlas-ink);
+    top: calc(50% + 11px);
+    font-size: var(--type-12);
+    padding: var(--space-4);
+    line-height: 1;
+    border-radius: calc(var(--radius) / 2);
+    background: color-mix(in srgb, var(--atlas-ink) 76%, transparent);
   }
-  :global(html[data-theme='light']) .pin span {
+  :global(html[data-theme='light']) .pin:not([aria-current='true']) span {
     color: var(--atlas-ink);
-    text-shadow:
-      0 0 3px var(--atlas-paper),
-      0 0 3px var(--atlas-paper);
+    background: color-mix(in srgb, var(--atlas-paper) 87%, transparent);
+  }
+  .pin:is(:hover, :focus-visible, [aria-current='true']) span {
+    opacity: 1;
   }
   .pin b {
     position: absolute;
     bottom: 95%;
+    border-radius: var(--radius);
     width: max-content;
     padding: var(--space-8) var(--space-12);
     color: var(--foreground);
@@ -403,54 +481,67 @@ const { points, path } = commitAtlas(projects);
   .pin:is(:hover, :focus-visible) {
     z-index: 1;
   }
-  .pin:is(:hover, :focus-visible)::before {
+  .pin:is(:hover, :focus-visible, [aria-current='true'])::before {
     background: var(--atlas-thread);
-    outline: 1px solid currentColor;
+    outline: 1px solid var(--foreground);
     outline-offset: 4px;
   }
   .pin:is(:hover, :focus-visible) b {
     opacity: 1;
   }
+  .map-panel {
+    border-bottom: 1px solid var(--folio-line);
+  }
+  .map-panel .map-toggle {
+    min-height: 64px;
+    justify-content: space-between;
+    color: var(--foreground);
+    font: 510 var(--type-14)/1.4 var(--font-sans);
+  }
+  .map-title,
+  .map-action {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+  }
+  .map-title svg {
+    color: var(--folio-gold);
+  }
+  .map-title span {
+    color: var(--intro);
+    font-weight: 430;
+    border-left: 1px solid var(--folio-line);
+    padding-left: var(--space-12);
+  }
+  .map-action::after {
+    content: '+';
+    color: var(--folio-mark);
+    font-size: var(--type-18);
+  }
+  .map-panel[open] .map-action::after {
+    content: '−';
+  }
+  .map-panel[open] .map-action span:first-child,
+  .map-panel:not([open]) .map-action span:last-child {
+    display: none;
+  }
+  .map-toggle:is(:hover, :focus-visible) .map-action {
+    color: var(--accent);
+  }
   .legend {
-    border-block: 1px solid var(--rule);
     position: relative;
-    background: var(--atlas-bar);
+    background: var(--folio);
   }
-  .legend::before,
-  .legend::after {
-    content: '';
-    inset: 0;
-    position: absolute;
-    pointer-events: none;
-  }
-  .legend::before {
-    background: var(--stock) left center / 720px 100px;
-    opacity: calc(var(--stock-strength) * 0.62);
-  }
-  .legend::after {
-    bottom: auto;
-    height: 7px;
-    background:
-      repeating-linear-gradient(90deg, var(--plate-edge) 0 1px, transparent 1px 40px),
-      repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 8px) 0 0 / 100% 3px
-        no-repeat;
-    opacity: calc(var(--plate-strength) * 1.65);
+  .legend .shell {
+    border-top: 1px solid var(--folio-line);
   }
   .shell {
     position: relative;
     display: flex;
-    align-items: baseline;
-    gap: var(--space-18);
+    align-items: center;
+    gap: var(--space-14);
     font-size: var(--type-13);
     color: var(--intro);
-  }
-  .key::before {
-    content: '';
-    width: 29px;
-    height: 10px;
-    background:
-      radial-gradient(circle, var(--atlas-bar) 2px, var(--foreground) 3px, transparent 4px),
-      linear-gradient(var(--atlas-thread) 0 0) center / 100% 1px no-repeat;
   }
   summary {
     display: flex;
@@ -466,6 +557,7 @@ const { points, path } = commitAtlas(projects);
   }
   .explain {
     margin-left: auto;
+    flex-shrink: 0;
   }
   .explain summary span {
     height: 18px;
@@ -531,7 +623,202 @@ const { points, path } = commitAtlas(projects);
   .mobile a:hover {
     color: var(--accent);
   }
+  .skip-points {
+    position: absolute;
+    bottom: var(--space-8);
+    left: var(--space-16);
+    z-index: 2;
+    color: var(--foreground);
+    background: var(--atlas-base);
+    padding: var(--space-12);
+    transform: translateY(150%);
+  }
+  .skip-points:focus {
+    transform: none;
+  }
+  .optic {
+    position: absolute;
+    inset: 5%;
+    width: 90%;
+    height: 90%;
+  }
+  .dial:has(.optic:not([hidden])) .bezel {
+    visibility: hidden;
+  }
+  .engraving:not([hidden]) {
+    position: absolute;
+    top: 69%;
+    left: 36%;
+    width: 28%;
+    display: grid;
+    justify-items: center;
+    font: 500 var(--type-11)/1.2 var(--code-family);
+    letter-spacing: 0.085em;
+  }
+  .engraving svg {
+    width: 70%;
+  }
+  .trail .pin[aria-current='true'] span {
+    background: var(--atlas-thread);
+    color: var(--atlas-base);
+  }
+  .explorer:not([hidden]) {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    gap: var(--space-14);
+    padding-block: var(--space-14);
+  }
+  .shell:has(.explorer:not([hidden])) .hint {
+    display: none;
+  }
+  .picker,
+  .effects:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .picker {
+    border: 1px solid var(--folio-line);
+    border-radius: 6px;
+  }
+  .legend button,
+  .atlas-choice {
+    min-height: 44px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--folio);
+    color: var(--foreground);
+    cursor: pointer;
+  }
+  .atlas-choice {
+    width: clamp(168px, 16vw, 245px);
+    padding-inline: var(--space-8);
+  }
+  .legend button {
+    width: 44px;
+    display: grid;
+    place-items: center;
+    font-size: var(--type-18);
+  }
+  .legend button:is(:hover, :focus-visible),
+  .atlas-choice:hover {
+    color: var(--accent);
+  }
+  .effects .live {
+    font: 600 var(--type-13) var(--code-family);
+  }
+  .effects button[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--atlas-base);
+  }
+  .effects button:disabled {
+    cursor: default;
+    color: var(--muted);
+  }
+  .task {
+    flex: 1;
+    font-size: var(--type-14);
+    line-height: 1.45;
+    color: var(--foreground);
+  }
+  .open-project {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .open-project:hover {
+    text-decoration: underline;
+  }
+  .motes,
+  .mist {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .motes {
+    width: 100%;
+    height: 100%;
+    fill: var(--accent);
+    opacity: 0.32;
+  }
+  .mist {
+    inset: 50% -12% 5%;
+    background:
+      radial-gradient(ellipse 27% 9% at 24% 63%, var(--vapor), transparent),
+      radial-gradient(ellipse 35% 14% at 45% 47%, var(--vapor), transparent),
+      radial-gradient(ellipse 19% 9% at 55% 64%, var(--vapor), transparent),
+      radial-gradient(ellipse 25% 14% at 85% 38%, var(--vapor), transparent);
+    --vapor: color-mix(in srgb, var(--atlas-paper) 16%, transparent);
+  }
+  :global(html[data-theme='light']) .mist {
+    --vapor: color-mix(in srgb, var(--atlas-paper) 65%, transparent);
+  }
+  @keyframes valley-fog {
+    0% {
+      transform: translate(-5%, 2%);
+      opacity: 0.5;
+    }
+    55% {
+      opacity: 1;
+    }
+    100% {
+      transform: translate(6%, -4%);
+      opacity: 0.72;
+    }
+  }
+  @keyframes dust {
+    from {
+      transform: translate(-1%, 2%);
+      opacity: 0.36;
+    }
+    to {
+      transform: translate(1%, -3%);
+      opacity: 0.85;
+    }
+  }
+  @media (min-width: 851px) and (max-width: 1200px) {
+    .shell > .key {
+      display: none;
+    }
+    .shell,
+    .explorer:not([hidden]) {
+      gap: var(--space-8);
+    }
+    .task {
+      font-size: var(--type-13);
+    }
+  }
+  @media (max-width: 1000px) {
+    .engraving {
+      font-size: var(--type-11);
+    }
+    .engraving svg {
+      width: 55%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .effects .pause {
+      display: none;
+    }
+  }
   @media (prefers-reduced-motion: no-preference) {
+    .dawn[data-moving]:where(:has(.map-panel[open])) .mist {
+      animation: valley-fog calc(2 * var(--motion-flow)) ease-in-out infinite alternate;
+    }
+    .dawn[data-moving]:where(:has(.map-panel[open])) .motes {
+      animation: dust var(--motion-flow) ease-in-out infinite alternate;
+    }
+    .dawn[data-moving]:is([data-paused], [data-resting]) :is(.mist, .motes) {
+      animation-play-state: paused;
+    }
+    .dawn:not([data-paused]) .bearing {
+      transition: transform var(--motion-dial) ease-out;
+    }
+
     h1,
     .compass {
       transition: transform var(--motion-dial);
@@ -566,83 +853,401 @@ const { points, path } = commitAtlas(projects);
       display: block;
     }
   }
-  @media (forced-colors: active) {
-    .compass use {
-      display: none;
-    }
-  }
   @media (max-width: 850px) {
-    .scene {
-      height: auto;
-      padding-bottom: var(--space-32);
-    }
+    .map-toggle .map-title span,
     .trail,
-    .north,
     .hint,
-    .shell > .key,
-    .label::before {
+    .label::before,
+    .dawn:not([data-awake]) :is(.mist, .motes) {
       display: none;
+    }
+    .map-panel .map-toggle {
+      font-size: var(--type-13);
+      gap: var(--space-6);
+    }
+    .map-title,
+    .map-action {
+      gap: var(--space-6);
+    }
+    .map-action {
+      white-space: nowrap;
     }
     .mobile {
       display: block;
     }
-    .horizon::after {
-      background: linear-gradient(90deg, var(--plate-ink), transparent 26%);
-      mask-size: 300px auto;
-    }
-    .horizon {
-      height: min(86vw, 430px);
-      background-image: url('/brand/atlas-night-mobile.webp');
-      background-size: cover;
-      mask-image:
-        linear-gradient(var(--mask-opaque) 62%, transparent),
-        radial-gradient(ellipse 43% 26% at 50% 54%, transparent 46%, var(--mask-opaque));
-      mask-composite: intersect;
-    }
-    :global(html[data-theme='light']) .horizon {
-      background-image: url('/brand/atlas-day-mobile.webp');
-    }
-    .seal {
-      position: relative;
-      transform: none;
-      left: auto;
-      top: auto;
-      margin: auto;
-      width: min(79vw, 390px);
+    .scene {
+      height: auto;
     }
     .welcome {
       position: relative;
-      left: auto;
       top: auto;
-      text-align: center;
-      margin-top: var(--space-12);
-    }
-    .label {
-      justify-content: center;
-      margin-bottom: var(--space-16);
-      font-size: var(--type-11);
+      left: auto;
+      width: 88%;
+      margin: var(--space-40) auto 0;
     }
     .welcome p {
       font-size: var(--type-welcome-mobile);
+      line-height: 1.06;
+      letter-spacing: -0.05em;
+    }
+    .second::before {
+      content: none;
+    }
+    .welcome p span:first-child::before,
+    .second::after {
+      content: '\A';
+      white-space: pre;
+    }
+    .label {
+      margin-bottom: var(--space-18);
     }
     .paths {
+      gap: var(--space-20);
       margin-top: var(--space-24);
-      justify-content: center;
-      gap: var(--space-6);
     }
-    .paths a {
-      padding-inline: var(--space-14);
-      font-size: var(--type-14);
+
+    .seal {
+      top: auto;
+      bottom: min(19vw, 100px);
+      left: 48%;
+      width: min(40vw, 220px);
+      transform: translateX(-50%);
     }
-    .paths .button-primary {
-      gap: var(--space-10);
+    .horizon {
+      inset: auto 0 0;
+      height: min(69vw, 365px);
+      background-position: 29% 65%;
+      background-size: cover;
+      filter: none;
+    }
+    .horizon::before {
+      background: linear-gradient(var(--folio), transparent 58%, var(--folio));
+    }
+    .horizon::after {
+      display: none;
+    }
+    .mist {
+      bottom: 14%;
+    }
+    .dawn {
+      --summit: url('/brand/summit-night-small.webp');
+    }
+    :global(html[data-theme='light']) .dawn {
+      --summit: url('/brand/summit-day-small.webp');
+    }
+    h1 {
+      filter: none;
+    }
+    .scene::after {
+      content: '';
+      display: block;
+      height: min(67vw, 372px);
+      pointer-events: none;
+    }
+    .engraving:not([hidden]) {
+      left: 28%;
+      width: 44%;
+      top: 70%;
+      font-size: var(--type-11);
+    }
+    .engraving svg {
+      display: none;
     }
     .shell {
+      flex-wrap: wrap;
+      justify-content: space-between;
       gap: var(--space-6);
       font-size: var(--type-12);
     }
-    .key {
-      gap: var(--space-8);
+  }
+  @media (max-width: 850px) {
+    .explorer:not([hidden]) {
+      width: 100%;
+      flex: 0 0 100%;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: var(--space-6) var(--space-10);
+      padding-bottom: 0;
+    }
+    .task {
+      min-height: 3em;
+    }
+    .picker {
+      grid-column: 1/-1;
+    }
+    .atlas-choice {
+      flex: auto;
+      width: 0;
+      min-width: 0;
+      font-size: var(--type-16);
+    }
+    .explain {
+      margin-left: 0;
+    }
+    .effects {
+      margin-left: auto;
+    }
+    .mobile .key {
+      letter-spacing: 0.02em;
+    }
+    .mobile .key::before {
+      display: none;
+    }
+    .explain summary {
+      gap: var(--space-4);
+    }
+  }
+  @media (max-width: 360px) {
+    .shell {
+      gap: var(--space-4);
+    }
+    .explain summary span {
+      display: none;
+    }
+    .explain summary {
+      font-size: var(--type-11);
+    }
+    .task {
+      font-size: var(--type-13);
+    }
+  }
+  /* The engraved slopes share a single texture. Thin strips follow the near
+     silhouettes, masking the valley mist while the distant range stays still. */
+  @media (min-width: 851px) {
+    .foothill,
+    .foreground,
+    .survey-lines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .foothill,
+    .foreground {
+      background: var(--summit) center bottom / 100% 100% no-repeat;
+    }
+    .foothill {
+      clip-path: polygon(
+        0 70%,
+        4% 73%,
+        9% 76%,
+        14% 77%,
+        19% 79%,
+        26% 72%,
+        31% 69%,
+        35% 73%,
+        40% 72%,
+        45% 68%,
+        50% 65%,
+        53% 61%,
+        58% 66%,
+        64% 75%,
+        69% 78%,
+        76% 74%,
+        82% 72%,
+        89% 62%,
+        94% 56%,
+        100% 51%,
+        100% 100%,
+        0 100%
+      );
+    }
+    .foothill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 38% 6% at 23% 86%, var(--haze), transparent),
+        radial-gradient(ellipse 34% 8% at 70% 81%, var(--haze), transparent);
+    }
+    .foreground {
+      clip-path: polygon(
+        0 79%,
+        5% 85%,
+        10% 88%,
+        17% 92%,
+        26% 86%,
+        33% 81%,
+        38% 85%,
+        44% 80%,
+        47% 79%,
+        52% 71%,
+        57% 75%,
+        63% 82%,
+        70% 85%,
+        77% 80%,
+        84% 73%,
+        92% 68%,
+        100% 60%,
+        100% 100%,
+        0 100%
+      );
+      background-image:
+        linear-gradient(transparent 61%, color-mix(in srgb, var(--route-edge) 38%, transparent)),
+        var(--summit);
+    }
+    /* Etched hatching on the shaded faces follows the foreground cut. */
+    .survey-lines {
+      opacity: 0.36;
+      background: repeating-linear-gradient(117deg, transparent 0 3px, var(--folio-line) 3px 4px);
+      mask: linear-gradient(transparent 58%, var(--folio-ink) 76%, transparent 97%);
+      clip-path: polygon(0 65%, 25% 79%, 54% 57%, 73% 74%, 100% 50%, 100% 100%, 0 100%);
+    }
+    .beam {
+      position: absolute;
+      width: min(42vw, 680px);
+      aspect-ratio: 1.9;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      background: radial-gradient(
+        closest-side,
+        color-mix(in srgb, var(--dial-glint) 23%, transparent),
+        transparent
+      );
+      opacity: 0;
+    }
+    .scene:has(.pin[aria-current]) .beam {
+      opacity: 1;
+    }
+    .horizon {
+      --haze: color-mix(in srgb, var(--atlas-paper) 14%, transparent);
+    }
+    :global(html[data-theme='light']) .horizon {
+      --haze: color-mix(in srgb, var(--atlas-paper) 60%, transparent);
+    }
+    .horizon::before {
+      z-index: 1;
+    }
+    .horizon::after {
+      z-index: 1;
+    }
+    .dawn.tracking .survey-lines {
+      opacity: 0.54;
+    }
+  }
+  @media (min-width: 851px) and (prefers-reduced-motion: no-preference) {
+    .engraving:not([hidden]) {
+      view-transition-name: atlas-signature;
+    }
+    .foothill,
+    .foreground {
+      transition: transform var(--motion-scene) var(--ease-glass);
+    }
+    .tracking .foothill {
+      transform: translate(calc(var(--wind) * -0.28%), calc(var(--lift) * -0.12%));
+    }
+    .tracking .foreground {
+      transform: translate(calc(var(--wind) * -0.85%), calc(var(--lift) * -0.46%));
+    }
+    .survey-lines {
+      transition: opacity var(--motion-scene);
+    }
+    .beam {
+      transition:
+        opacity var(--motion-control),
+        left var(--motion-dial) var(--ease-glass),
+        top var(--motion-dial) var(--ease-glass);
+    }
+  }
+  .approach {
+    opacity: 0;
+    stroke: var(--folio-mark);
+    stroke-width: 2.5;
+    fill: none;
+    vector-effect: non-scaling-stroke;
+  }
+  .approach.selected {
+    opacity: 1;
+  }
+  @keyframes survey {
+    from {
+      stroke-dashoffset: 100;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dawn:not([data-paused]) .approach:is(.changed, .selected) {
+      stroke-dasharray: 100;
+      animation: survey var(--motion-connection) var(--ease-glass) both;
+    }
+    .dawn:not([data-paused]) .approach.changed:not(.selected) {
+      opacity: 1;
+      animation:
+        survey var(--motion-crossing) var(--ease-glass),
+        fade-trace var(--motion-connection) var(--motion-crossing) forwards;
+    }
+  }
+  @keyframes fade-trace {
+    to {
+      opacity: 0;
+    }
+  }
+  .pin.released::before {
+    background: var(--folio-gold);
+    outline: 1px solid var(--dial-ink);
+    outline-offset: 3px;
+  }
+  .pin[data-changes]::after {
+    content: '';
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--dial-glint);
+    right: 6px;
+    top: 5px;
+    box-shadow: 0 0 0 1px var(--atlas-ink);
+  }
+  .pin .annotation {
+    display: block;
+    font: 400 var(--type-12)/1.4 var(--font-sans);
+    color: var(--intro);
+    margin-top: var(--space-4);
+  }
+  .pin b small:not(:empty) {
+    display: block;
+    color: var(--accent);
+    margin-top: var(--space-6);
+  }
+  .pin b {
+    max-width: min(275px, 32vw);
+    line-height: 1.5;
+    border-left: 2px solid var(--atlas-thread);
+    box-shadow: var(--panel-shadow);
+  }
+  .pin:nth-child(-n + 4) b {
+    left: 0;
+  }
+  .pin:nth-last-child(-n + 4) b {
+    right: 0;
+  }
+  .task:after {
+    content: attr(data-update);
+    display: block;
+    color: var(--accent);
+    font: 500 var(--type-11)/1.4 var(--code-family);
+  }
+  .sunlight {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      113deg,
+      transparent 29%,
+      color-mix(in srgb, var(--dial-glint) 20%, transparent) 52%,
+      transparent 72%
+    );
+  }
+  @media (max-width: 850px) {
+    .sunlight {
+      height: min(92vw, 455px);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (min-width: 851px) {
+    .dawn:not([data-paused]) .horizon {
+      view-transition-name: atlas-landscape;
     }
   }
 </style>

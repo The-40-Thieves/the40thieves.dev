@@ -7,7 +7,7 @@
   let light = root.dataset.theme === 'light';
   function apply() {
     root.dataset.theme = light ? 'light' : 'dark';
-    tint.content = light ? '#fffefa' : '#080a0d';
+    tint.content = light ? '#f7f5ef' : '#090e14';
   }
   function restore() {
     try {

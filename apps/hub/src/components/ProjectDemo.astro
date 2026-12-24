@@ -19,9 +19,11 @@ const searches = [
 ];
 ---
 
-{slug === 'caravanserai' && <BoardPreview client:visible />}
+{slug === 'caravanserai' && <BoardPreview client:visible={{ rootMargin: '240px 0px' }} />}
 {slug === 'reliquary-tc' && <MemoryDemo />}
-{slug === 'agent-graph' && <AgentHistory handoff={Astro.props.handoff} client:visible />}
+{slug === 'agent-graph' && (
+  <AgentHistory handoff={Astro.props.handoff} client:visible={{ rootMargin: '240px 0px' }} />
+)}
 
 {slug === 'alexandria-mcp' && (
   <fieldset class="demo routing">
@@ -115,6 +117,7 @@ const searches = [
 )}
 
 <script>
+  const scope = document.querySelector('[data-gain]');
   const gain = document.querySelector<HTMLInputElement>('#gain');
   const wave = document.querySelector('.waveform g');
   const level = document.querySelector<HTMLOutputElement>('.waveform output');
@@ -123,6 +126,7 @@ const searches = [
       const value = gain.valueAsNumber;
       const scale = 10 ** (value / 20);
       wave.setAttribute('transform', `translate(0 60) scale(1 ${String(scale)}) translate(0 -60)`);
+      scope?.setAttribute('transform', `scale(1 ${String(scale)})`);
       level.value = `${value > 0 ? '+' : ''}${gain.value} dB`;
       gain.setAttribute('aria-valuetext', level.value);
     };
@@ -130,6 +134,8 @@ const searches = [
     draw();
   }
   const decimal = document.querySelector<HTMLInputElement>('#decimal');
+  const display = document.querySelector('[data-hex]');
+  const bits = document.querySelectorAll('[data-bit]');
   const results = document.querySelector<HTMLOutputElement>('.conversion output');
   const error = document.querySelector<HTMLElement>('.conversion p');
   if (decimal && results && error) {
@@ -140,8 +146,14 @@ const searches = [
       decimal.setAttribute('aria-invalid', String(!valid));
       results.hidden = !valid;
       error.hidden = valid;
+      const hexValue = valid ? '0x' + value.toString(16).toUpperCase() : '—';
+      if (display) display.textContent = hexValue;
+      bits.forEach((bit, i) => {
+        const lit = valid && (value & (1 << (15 - i))) !== 0;
+        bit.setAttribute('fill', lit ? 'url(#ruby)' : 'url(#glass)');
+      });
       if (valid) {
-        hex.textContent = '0x' + value.toString(16).toUpperCase();
+        hex.textContent = hexValue;
         binary.textContent = value
           .toString(2)
           .padStart(16, '0')

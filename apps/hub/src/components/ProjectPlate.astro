@@ -1,110 +1,250 @@
 ---
 import { projectGlyph } from '../lib/project-glyph.ts';
-import ProjectArt from './ProjectArt.astro';
-import Folio from './Folio.astro';
+import Engraving from './Engraving.astro';
+import Meter from './Meter.astro';
+import StackPlate from './StackPlate.astro';
 
 interface Props {
   slug: string;
 }
 const { slug } = Astro.props;
-const audio = slug === 'audio-forge';
+const meters = ['aetheris-rs', 'audio-forge', 'codecalc', 'suavecitos-soundboost-ai-toolkit'];
+const layers = ['caravanserai', 'own-the-house', 'scoop-bucket', 'homebrew-tap'];
+const graph = slug === 'agent-graph';
+const math = slug === 'deepmind-math-ds';
+const globe = slug === 'the40thieves-dev';
+const book = slug === 'alexandria-mcp';
+const policies = slug === 'github';
+const sequence = (length: number) => Array.from({ length }, (_, i) => i);
+const nodes = [
+  [-106, 38],
+  [-62, -57],
+  [-64, 78],
+  [38, -119],
+  [102, -52],
+  [96, 78],
+  [0, 0],
+];
 ---
 
-{slug === 'agent-graph' || slug === 'caravanserai' ? (
-  <div class="project-artwork plate graph">
-    <ProjectArt slug={slug} />
-  </div>
-) : slug === 'alexandria-mcp' ? (
-  <div class="project-artwork plate">
-    <Folio />
-  </div>
-) : audio || slug === 'codecalc' ? (
-  <div class="project-artwork plate">
-    <svg viewBox="0 0 300 188" fill="none" aria-hidden="true">
-      <g stroke="var(--sand-ink)" stroke-width=".8" opacity=".72">
-        <path d="M12 94H288M150 6V182" />
-        <path
-          stroke-dasharray="2 5"
-          d="M32 30H268V158H32ZM91 16V172M209 16V172M16 62H284M16 126H284"
-        />
-        <path d="M26 30h12m-6-6v12M262 30h12m-6-6v12M26 158h12m-6-6v12M262 158h12m-6-6v12" />
+<svg
+  class="project-artwork"
+  aria-hidden="true"
+  viewBox="-170 -170 340 340"
+  fill="none"
+  stroke-linejoin="round"
+>
+  <Engraving />
+  {meters.includes(slug) ? (
+    <Meter {slug} />
+  ) : layers.includes(slug) ? (
+    <StackPlate {slug} />
+  ) : graph ? (
+    <g transform="rotate(-12)">
+      <defs>
+        <g id="joint">
+          <circle r="20" stroke="url(#rim)" stroke-width="3" fill="url(#glass)" />
+          <circle r="16" stroke="url(#brass)" stroke-dasharray="1 2" stroke-width="3" />
+          <circle r="10" stroke="url(#brass)" fill="url(#enamel)" stroke-width="3" />
+          <circle r="3" fill="url(#brass)" />
+        </g>
+      </defs>
+      <g stroke="currentColor" stroke-width=".8">
+        <path d="M-106 38L-62 -57L38 -119L102 -52L96 78L-64 78Z" stroke-dasharray="2 4" />
+        <ellipse rx="158" ry="66" transform="rotate(28)" />
+        <ellipse rx="154" ry="69" transform="rotate(-57)" />
       </g>
-      {audio ? (
-        <g stroke-linecap="round">
-          {Array.from({ length: 81 }, (_, i) => {
-            const x = 10 + i * 3.5;
-            const y =
-              3 +
-              Math.sin((i * Math.PI) / 80) ** 2 *
-                (28 + Math.sin(i * 0.48) * 19 + Math.cos(i * 0.17) * 15 + Math.cos(i * 2.4) * 9);
-            return (
+      {[
+        'M-64 78C-64 26 0 65 0 0S38 -61 38 -119',
+        'M-106 38C-25 38 -79 -57 -62 -57C-22 -57 -50 0 0 0S38 -52 102 -52',
+        'M0 0C72 0 32 78 96 78',
+      ].map((d, i) => (
+        <g>
+          <path d={d} stroke="url(#rim)" stroke-width="11" />
+          <path d={d} stroke="url(#glass)" stroke-width="8" />
+          <path d={d} stroke={i === 0 ? 'var(--ribbon)' : 'url(#brass)'} stroke-width="3" />
+          <path class="trace" d={d} stroke="#fff4cf" stroke-width="2" stroke-dasharray="4 14" />
+        </g>
+      ))}
+      {nodes.map(([x, y], i) => (
+        <use
+          href="#joint"
+          transform={`translate(${String(x)} ${String(y)}) scale(${String(i === 6 ? 1.9 : i % 2 ? 0.84 : 1.12)})`}
+        />
+      ))}
+      <circle r="18" fill="url(#ruby)" stroke="url(#rim)" stroke-width="2" />
+      <circle r="6" fill="url(#brass)" />
+    </g>
+  ) : book ? (
+    <g transform="rotate(-10) skewY(4)">
+      {[-1, 1].map((side) => (
+        <g transform={side === 1 ? 'scale(1)' : 'scale(-1 1)'}>
+          <path
+            d="M0 -76Q48 -116 148 -100V98Q62 79 0 118Z"
+            fill="url(#glass)"
+            stroke="url(#brass)"
+            stroke-width="6"
+          />
+          {sequence(9).map((i) => (
+            <path
+              transform={`translate(${String(-i * 2)} ${String(-i * 3)}) skewX(-4)`}
+              d="M10 -57Q72 -107 131 -81V86Q58 71 10 106Z"
+              fill="url(#enamel)"
+              stroke="url(#brass)"
+              stroke-width="1.5"
+            />
+          ))}
+          <path
+            d="M0 -81Q34 -131 111 -111V57Q44 45 0 91Z"
+            fill="url(#paper)"
+            stroke="url(#brass)"
+            stroke-width="2"
+          />
+          <g stroke="#774c2a">
+            <path d="M15 -72Q44 -106 99 -96M15 -67Q44 -101 99 -91" stroke-width="1.6" />
+            {sequence(16).map((i) => (
               <path
-                class="sample"
-                d={['M', x, (94 - y).toFixed(1), 'V', (94 + y).toFixed(1)].join(' ')}
-                stroke={i % 10 === 0 ? 'var(--ribbon)' : 'var(--accent)'}
-                stroke-width="1.85"
+                transform={`translate(0 ${String(7 * i)})`}
+                d="M16 -50Q42 -82 96 -74"
+                stroke-width={i % 5 === 0 ? 2 : 0.9}
+                opacity={i % 5 === 4 ? 0.2 : 0.66}
+              />
+            ))}
+          </g>
+        </g>
+      ))}
+      <defs>
+        <linearGradient id="paper">
+          <stop stop-color="#886640" />
+          <stop offset=".28" stop-color="#e2cda9" />
+          <stop offset=".68" stop-color="#fff8e3" />
+          <stop offset="1" stop-color="#caba9f" />
+        </linearGradient>
+      </defs>
+      <path
+        class="ribbon"
+        d="M20 -99Q30 -107 43 -109L43 120L32 109L20 132Z"
+        fill="url(#ruby)"
+        stroke="#711c19"
+      />
+    </g>
+  ) : math || globe ? (
+    <g transform={globe ? 'rotate(16)' : 'rotate(-32)'}>
+      {globe ? (
+        <g>
+          <circle r="120" fill="url(#enamel)" stroke="url(#rim)" stroke-width="6" />
+          <circle r="116" fill="url(#cut)" stroke="currentColor" />
+          <g stroke="currentColor" opacity=".84">
+            {sequence(8).map((i) => (
+              <ellipse rx={116 * Math.sin((i * Math.PI) / 16)} ry="116" />
+            ))}
+            {[-96, -72, -48, -24, 0, 24, 48, 72, 96].map((y) => (
+              <ellipse cy={y} rx={Math.sqrt(116 ** 2 - y ** 2)} ry={12 * (1 - Math.abs(y) / 116)} />
+            ))}
+          </g>
+          <ellipse rx="160" ry="49" stroke="url(#brass)" stroke-width="3" transform="rotate(-36)" />
+          <g transform="rotate(-16)">
+            <circle r="54" fill="url(#glass)" stroke="url(#brass)" stroke-width="4" />
+            <path
+              d={projectGlyph(slug)}
+              transform="translate(-38 -38) scale(1.58)"
+              stroke="url(#brass)"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </g>
+          <circle cx="116" cy="-98" r="9" fill="url(#ruby)" stroke="url(#brass)" />
+        </g>
+      ) : (
+        <g class="surface">
+          <path
+            d="M-156 0H156M0 -145V145M-110 -106L110 106"
+            stroke="currentColor"
+            stroke-dasharray="4 4"
+          />
+          {sequence(50).map((i) => {
+            const angle = (i * Math.PI) / 25;
+            const y = 73 * Math.sin(angle);
+            return (
+              <ellipse
+                cx={98 * Math.cos(angle)}
+                cy={y}
+                rx={36 + 16 * Math.sin(3 * angle)}
+                ry={51 - 14 * Math.sin(3 * angle)}
+                transform={`rotate(${String(i * 10.8)} ${String(98 * Math.cos(angle))} ${String(y)})`}
+                stroke={i % 10 === 0 ? 'var(--ribbon)' : 'url(#brass)'}
+                stroke-width="2"
+                fill="url(#enamel)"
+                fill-opacity=".64"
               />
             );
           })}
-        </g>
-      ) : (
-        <g stroke="var(--accent)" transform="translate(150 94)">
-          {Array.from({ length: 28 }, (_, i) => (
-            <ellipse
-              rx="99"
-              ry="42"
-              transform={`rotate(${String(i * 3 - 40)})`}
-              stroke-width=".9"
-              opacity={0.35 + i * 0.022}
-            />
-          ))}
+          <circle cx="0" cy="-143" r="6" fill="url(#ruby)" />
         </g>
       )}
-      <circle cx={audio ? 150 : 249} cy="94" r="5" fill="var(--red)" stroke="var(--pg-base)" />
-    </svg>
-  </div>
-) : (
-  <svg class="project-artwork seal" viewBox="0 0 64 64" fill="none" stroke="currentColor">
-    <circle cx="32" cy="32" r="30" stroke-width=".25" />
-    <circle cx="32" cy="32" r="28" stroke-width=".7" stroke-dasharray=".22 1.15" />
-    <circle cx="32" cy="32" r="25" stroke-width=".2" fill="var(--glass-tint)" />
-    <path
-      transform="translate(8 8)"
-      d={projectGlyph(slug)}
-      stroke-width="1.25"
-      stroke-linejoin="round"
-      stroke-linecap="round"
-    />
-    <circle cx="32" cy="4" r="1.45" fill="var(--red)" stroke="none" />
-  </svg>
-)}
+    </g>
+  ) : policies ? (
+    <g transform="rotate(-9) skewY(4)">
+      <path
+        id="crest"
+        d="M0 -140Q42 -102 112 -93V-8Q112 89 0 140Q-112 89 -112 -8V-93Q-42 -102 0 -140Z"
+        fill="url(#enamel)"
+        stroke="url(#rim)"
+        stroke-width="6"
+      />
+      <use href="#crest" transform="translate(-6 -6)" />
+      <path
+        d="M-6 -132Q30 -98 94 -88V-12Q94 70 -6 120Q-106 70 -106 -12V-88Q-42 -98 -6 -132Z"
+        fill="url(#cut)"
+        stroke="url(#brass)"
+        stroke-width="5"
+      />
+      <path
+        d="M-6 -126V114Q-102 64 -102 -11V-83Q-40 -92 -6 -126Z"
+        fill="url(#glass)"
+        opacity=".6"
+      />
+      <circle cx="-6" cy="-6" r="61" stroke="url(#brass)" stroke-dasharray="2 3" stroke-width="7" />
+      <circle cx="-6" cy="-6" r="52" fill="url(#glass)" stroke="url(#rim)" stroke-width="3" />
+      <path
+        d="M-35 -6L-14 15L23 -26"
+        stroke="url(#brass)"
+        stroke-linecap="round"
+        stroke-width="12"
+      />
+      <circle cy="87" cx="-6" r="8" fill="url(#ruby)" stroke="url(#brass)" />
+    </g>
+  ) : (
+    <g transform="translate(-96 -96) scale(4)" stroke="currentColor" stroke-width="1.2">
+      <path d={projectGlyph(slug)} />
+    </g>
+  )}
+</svg>
 <style>
-  .plate {
-    background: radial-gradient(ellipse closest-side, var(--illustration-wash), transparent);
-  }
-  .graph {
-    width: 80%;
-    margin-inline: auto;
-    --ui-panel: var(--color-paper);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .sample {
-      transform-origin: center;
-      transition: scale var(--motion-illustration);
-    }
-    .plate:hover .sample:nth-child(odd) {
-      scale: 1 0.65;
-    }
-    .plate:hover .sample:nth-child(even) {
-      scale: 1 1.2;
-    }
-  }
-  .seal {
+  .project-artwork {
     color: var(--accent);
-    width: 70%;
-    margin-inline: auto;
-    border-radius: 50%;
-    background: var(--glass-reflection), var(--panel-fill);
-    box-shadow: var(--glass-lip);
+    width: 100%;
+    display: block;
+    overflow: visible;
+    filter: drop-shadow(0 10px 9px var(--plate-shadow));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .trace,
+    .ribbon,
+    .surface {
+      transition:
+        transform var(--motion-connection) var(--ease-glass),
+        stroke-dashoffset var(--motion-connection);
+    }
+    :global(.instrument:is(:hover, :focus-visible)) .trace {
+      stroke-dashoffset: -36;
+    }
+    :global(.instrument:is(:hover, :focus-visible)) .ribbon {
+      transform: skewX(-4deg);
+    }
+    :global(.instrument:is(:hover, :focus-visible)) .surface {
+      transform: rotate(12deg);
+    }
   }
 </style>

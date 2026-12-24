@@ -1,7 +1,9 @@
 ---
+import { plates } from '../lib/project-plates.ts';
 import ProjectHero from '../components/ProjectHero.astro';
 import VaultNote from '../components/VaultNote.astro';
 import {
+  catalog,
   externalHomepage,
   githubLinks,
   projectName,
@@ -62,14 +64,8 @@ const peers = workflow.filter((p) => p.listed && related[project.slug]?.includes
 const hasTrail = ['agent-graph', 'reliquary-tc', 'caravanserai'].every((slug) =>
   workflow.some((p) => p.slug === slug && p.listed),
 );
-const hasDemo = [
-  'caravanserai',
-  'reliquary-tc',
-  'agent-graph',
-  'alexandria-mcp',
-  'audio-forge',
-  'codecalc',
-].includes(project.slug);
+const example = plates[project.slug]?.example;
+const hasDemo = detail || Boolean(example);
 const title = projectName(project);
 const hub = project.hub;
 const summary = showcase?.summary ?? projectSummary(project);
@@ -82,6 +78,7 @@ const docsSource = hub?.docs
   : null;
 // The docs published on the hub (P2-07) once the repo's docs-deploy workflow runs; the
 // source tree until then. A project whose docs live elsewhere (the docs hub) names the URL.
+const atlasIndex = catalog(workflow).findIndex((entry) => entry.slug === project.slug);
 const guides = projectGuides(project.slug, pages);
 const published = publishedDocs(project, '', guides.overview?.href);
 const docsUrl = published ?? docsSource;
@@ -117,7 +114,15 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     id={detail ? 'project-reliquary-tc' : undefined}
     aria-labelledby={detail ? 'hero-title' : 'page-title'}
   >
-    <ProjectHero {project} {title} {summary} {docsUrl} hasInstall={installs.length > 0} {hasDemo} />
+    <ProjectHero
+      {project}
+      {atlasIndex}
+      {title}
+      {summary}
+      {docsUrl}
+      hasInstall={installs.length > 0}
+      {hasDemo}
+    />
     <nav class="shell sections" aria-label="Project sections">
       {hasDemo && <a href="#demo">Demo</a>}
       {project.slug === 'codecalc' && <a href="/codecalc/try/">Playground</a>}
@@ -155,15 +160,37 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     )}
   </section>
   <div class="shell product">
-    {hasDemo && !detail && (
-      <div id="demo">
-        <ProjectDemo slug={project.slug} handoff={hasTrail} />
+    {example && (
+      <div class:list={['example', { board: project.slug === 'caravanserai' }]} id="demo">
+        <div class="sample-intro">
+          <h2>{example.title}</h2>
+          <p>{example.description}</p>
+          {project.slug === 'codecalc' && <a href="/codecalc/try/">Open the playground →</a>}
+        </div>
+        <div class="experiment">
+          <ProjectDemo slug={project.slug} handoff={hasTrail} />
+        </div>
       </div>
     )}
 
     {hasTrail && detail && <DecisionTrail step={1} />}
     {hasTrail && project.slug === 'agent-graph' && <DecisionTrail step={2} />}
     {hasTrail && project.slug === 'caravanserai' && <DecisionTrail step={3} />}
+    {start && (
+      <section aria-labelledby="first-task" class:list={{ instruction: !detail }}>
+        <h2 id="first-task" class="text-xl font-semibold">
+          {start.title}
+        </h2>
+        <div>
+          <p class="max-w-prose">{start.task}</p>
+          {next && (
+            <a class="mt-2 inline-block underline underline-offset-4" href={next.href}>
+              {next.label} ↗
+            </a>
+          )}
+        </div>
+      </section>
+    )}
     {!hub && (
       <section class="mt-10" aria-labelledby="overview">
         <h2 id="overview" class="text-xl font-semibold">
@@ -201,19 +228,6 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
       </section>
     )}
     {showcase && <Showcase data={showcase} split={detail} />}
-    {start && (
-      <section aria-labelledby="first-task" class="mt-10">
-        <h2 id="first-task" class="text-xl font-semibold">
-          {start.title}
-        </h2>
-        <p class="mt-2 max-w-prose">{start.task}</p>
-        {next && (
-          <a class="mt-2 inline-block underline underline-offset-4" href={next.href}>
-            {next.label} ↗
-          </a>
-        )}
-      </section>
-    )}
     {guides.links.length > 0 && (
       <nav class="guides" aria-label="Documentation">
         {guides.links.map(({ href, title }) => (
@@ -503,8 +517,48 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   .hero .sections {
     border-bottom: 1px solid var(--rule);
   }
-  .product > #demo {
-    padding-block: var(--space-40);
+  .example {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: var(--space-40);
+    padding-block: var(--space-editorial);
+    border-bottom: 1px solid var(--folio-line);
+  }
+  .experiment {
+    min-width: 0;
+  }
+  .product .sample-intro h2,
+  .product .instruction h2 {
+    font: 510 var(--type-index)/1.12 var(--display);
+    letter-spacing: var(--track-heading);
+  }
+  .product .instruction {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: var(--space-40);
+    align-items: start;
+  }
+  .instruction h2 {
+    text-wrap: balance;
+  }
+  .instruction p {
+    color: var(--intro);
+    line-height: 1.65;
+  }
+  .instruction a {
+    color: var(--accent);
+  }
+  @media (max-width: 1050px) {
+    .example.board {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 800px) {
+    .example,
+    .product .instruction {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-24);
+    }
   }
   .vault-sample {
     display: grid;
@@ -514,22 +568,24 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     align-items: start;
   }
   .sample-intro {
-    padding-top: var(--space-16);
+    padding-top: var(--space-10);
   }
   .note-art {
-    max-width: 200px;
+    max-width: 154px;
     margin-top: var(--space-32);
   }
   .sample-intro p {
     margin-block: var(--space-14);
     max-width: 40ch;
+    color: var(--intro);
     line-height: 1.6;
   }
   .sample-intro h2::before {
     display: none;
   }
   .sample-intro h2 {
-    font: 500 var(--type-editorial)/1.2 var(--display);
+    font: 510 var(--type-index)/1.12 var(--display);
+    letter-spacing: var(--track-heading);
   }
   .sample-intro a,
   dd a {
@@ -589,7 +645,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     flex-wrap: wrap;
     gap: 0 var(--space-32);
     font-size: var(--type-14);
-    font-weight: 550;
+    font-weight: 480;
     color: var(--nav-text);
   }
   .sections a {
@@ -604,7 +660,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   }
   .sections .source {
     margin-left: auto;
-    color: var(--accent);
+    color: var(--foreground);
   }
   .sections a:is(:hover, :focus-visible) {
     border-color: var(--red);
@@ -625,9 +681,8 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     color: var(--accent);
   }
   section[aria-labelledby='claim'] {
-    background: var(--enamel);
-    border-radius: 0 var(--radius) var(--radius) 0;
-    box-shadow: var(--relief);
+    background: color-mix(in srgb, var(--accent) 4%, var(--background));
+    border-radius: var(--radius);
     padding: var(--space-claim);
     border-left: 2px solid var(--accent);
     line-height: 1.8;
@@ -650,7 +705,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     font-size: var(--type-section-title);
     font-style: normal;
     font-weight: 500;
-    letter-spacing: -0.015em;
+    letter-spacing: var(--track-heading);
     line-height: 1.25;
   }
   .product h2::before {
@@ -684,7 +739,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
     grid-template-columns: minmax(190px, 26%) minmax(0, 1fr);
     gap: var(--space-24);
     border-block: 1px solid var(--line);
-    border-left: 3px solid var(--accent);
+    border-left: 2px solid var(--accent);
     align-items: center;
   }
   .product #claim::after {

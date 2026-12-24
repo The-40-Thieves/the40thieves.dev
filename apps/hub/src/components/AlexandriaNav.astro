@@ -18,38 +18,35 @@ const links = [
   nav {
     display: flex;
     flex-wrap: wrap;
-    width: fit-content;
-    margin-top: var(--space-24);
-    gap: var(--space-4);
-    border: 1px solid var(--glass-rim);
-    background: var(--glass-reflection), var(--obsidian-pane);
-    box-shadow: var(--glass-lip);
-    border-radius: var(--radius);
-    padding: var(--space-4);
+    gap: 0 var(--space-32);
+    border-bottom: 1px solid var(--folio-line);
+    margin-top: calc(-1 * var(--space-24));
+    margin-bottom: var(--space-24);
   }
   a {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding-inline: var(--space-16);
-    font-size: var(--type-14);
-    font-weight: 550;
-    border-radius: calc(var(--radius) - 3px);
-    color: var(--foreground);
+    min-height: 58px;
+    border-bottom: 2px solid transparent;
+    color: var(--intro);
+    font: 490 var(--type-14)/1.35 var(--font-sans);
   }
   a[aria-current] {
-    color: var(--primary-foreground);
-    background: var(--primary);
+    color: var(--foreground);
+    border-color: var(--folio-mark);
   }
   a:not([aria-current]):is(:hover, :focus-visible) {
     color: var(--accent);
-    background: var(--accent-soft);
+    border-color: var(--accent);
   }
-  @media (max-width: 780px) {
+  @media (max-width: 520px) {
+    nav {
+      justify-content: space-between;
+      gap: 0 var(--space-6);
+    }
     a {
-      font-size: var(--type-12);
-      padding-inline: var(--space-6);
+      font-size: var(--type-13);
+      min-height: 52px;
     }
   }
 </style>

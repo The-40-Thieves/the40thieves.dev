@@ -426,12 +426,12 @@ export default function TryApp() {
 
   return (
     <div className="research space-y-6">
-      <div className="research-panel flex flex-col gap-4 overflow-hidden p-5 text-sm text-card-foreground ring-1 ring-foreground/10 sm:p-8">
+      <div className="research-panel flex flex-col gap-4 overflow-hidden p-5 text-sm text-card-foreground sm:p-8">
         <form onSubmit={(event) => void search(event)} aria-label="Search public sources">
           <label className="block text-base font-semibold" htmlFor="question">
             Question or keywords
           </label>
-          <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+          <div className="folio-actions mt-3 flex flex-col gap-3 sm:flex-row">
             <input
               id="question"
               ref={question}
