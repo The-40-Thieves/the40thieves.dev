@@ -349,31 +349,67 @@ html[data-theme='light'] :is(.brand img, .footer-brand img, .hero-logo) {
 .header-github span:last-child {
   color: var(--accent);
 }
-#theme-toggle:hover {
-  background: var(--surface);
-}
 #theme-toggle {
   display: grid;
   place-items: center;
-  width: 44px;
   touch-action: manipulation;
   color: var(--accent);
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
 }
-@media (max-width: 800px), (any-pointer: coarse) {
-  html[data-theme='light'] #theme-toggle svg {
-    rotate: 0.5turn;
+.theme-track {
+  width: 54px;
+  height: 34px;
+  padding: var(--space-4);
+  background: var(--soft-base);
+  box-shadow: var(--soft-well);
+  border-radius: inherit;
+}
+.theme-track svg {
+  width: 26px;
+  height: 26px;
+  padding: var(--space-4);
+  border-radius: 50%;
+  background: var(--soft-face);
+  box-shadow: var(--soft-key);
+  transform: translateX(20px);
+}
+html[data-theme='light'] .theme-track svg {
+  transform: translateX(0);
+}
+/* Rotate the glyph alone so the light on the thumb stays put. */
+.theme-track path {
+  transform-origin: center;
+}
+html[data-theme='light'] .theme-track path {
+  transform: rotate(0.5turn);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .theme-track svg,
+  .theme-track path {
+    transition: transform var(--motion-arrival) var(--ease-glass);
   }
-  @media (prefers-reduced-motion: no-preference) {
-    #theme-toggle svg {
-      transition: rotate var(--motion-arrival) var(--ease-glass);
-    }
+}
+@media (forced-colors: active) {
+  .theme-track,
+  .theme-track svg {
+    outline: 1px solid currentColor;
   }
 }
 .header-github {
   color: var(--color-ink);
   padding: var(--space-10) var(--space-16);
   gap: var(--space-10);
+  border-radius: var(--radius-pill);
+}
+.masthead .site-header :is(.header-github, .menu-toggle, #search-toggle) {
+  border: 0;
+  background: var(--soft-face);
+  box-shadow: var(--soft-key);
+}
+.masthead
+  .site-header
+  :is(.header-github, .menu-toggle, #search-toggle):is(:active, [aria-expanded='true']) {
+  box-shadow: var(--soft-well);
 }
 /* Leave the header's flow height intact so crossing the hero never moves the page. */
 @media (min-width: 1100px) {
@@ -457,15 +493,11 @@ html[data-theme='light'] :is(.brand img, .footer-brand img, .hero-logo) {
     display: none;
   }
   .masthead .header-github,
-  .masthead .header-actions #search-toggle:not([hidden]),
-  .masthead .header-actions #theme-toggle {
+  .masthead .header-actions #search-toggle:not([hidden]) {
     width: 44px;
     padding: 0;
     justify-content: center;
-    border: 1px solid var(--glass-rim);
     border-radius: 50%;
-    box-shadow: none;
-    background: transparent;
   }
 }
 
@@ -546,6 +578,15 @@ html[data-theme='light'] :is(.brand img, .footer-brand img, .hero-logo) {
   border-radius: var(--radius);
   border-color: var(--input);
   color: var(--color-ink);
+}
+.page-content
+  :is(.research, .tool-panel)
+  :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select) {
+  background-color: var(--soft-base);
+  box-shadow: var(--soft-well);
+}
+#filter-label input {
+  background: transparent;
 }
 .page-content input::placeholder,
 .page-content textarea::placeholder {
@@ -686,10 +727,7 @@ html[data-theme='light'] :is(.brand img, .footer-brand img, .hero-logo) {
     place-items: center;
     width: 44px;
     order: 2;
-    border: 1px solid var(--glass-rim);
     border-radius: 50%;
-    background: var(--glass-reflection);
-    box-shadow: var(--glass-lip);
   }
   .menu-toggle:is(:hover, [aria-expanded='true']) {
     border-color: var(--accent);
@@ -764,7 +802,9 @@ html[data-theme='light'] :is(.brand img, .footer-brand img, .hero-logo) {
     column-gap: var(--space-6);
   }
   .brand {
-    width: min(132px, calc(100% - 160px));
+    /* Leave room for search, the track, the menu and three 6px gaps. */
+    max-width: calc(100% - 160px);
+    width: 132px;
   }
   .header-github {
     display: none;
@@ -798,24 +838,7 @@ body:has(.directory, .project-head, .page-intro) {
   .brand {
     width: 176px;
   }
-  .header-actions {
-    gap: 0;
-  }
-  .header-actions :is(.header-github, #search-toggle, #theme-toggle),
-  .menu-toggle {
-    background: transparent;
-    box-shadow: none;
-    border: 0;
-    color: var(--foreground);
-  }
-  .header-actions :is(.header-github, #search-toggle, #theme-toggle):hover,
-  .menu-toggle:hover {
-    color: var(--accent);
-  }
-  .header-actions :is(.header-github, #search-toggle, #theme-toggle)::before,
-  .menu-toggle::before {
-    display: none;
-  }
+
   @media (min-width: 1101px) {
     .site-nav a {
       color: var(--intro);

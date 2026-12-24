@@ -673,15 +673,16 @@ function guideStamp(slug: string) {
     gap: var(--space-4);
   }
   .picker {
-    border: 1px solid var(--folio-line);
-    border-radius: var(--radius);
+    border-radius: var(--radius-pill);
+    background: var(--soft-base);
+    box-shadow: var(--soft-well);
   }
   .legend button,
   .atlas-choice {
     min-height: 44px;
     border: 0;
-    border-radius: var(--radius);
-    background: var(--folio);
+    border-radius: var(--radius-pill);
+    background: transparent;
     color: var(--foreground);
     cursor: pointer;
   }
@@ -690,6 +691,8 @@ function guideStamp(slug: string) {
     padding-inline: var(--space-8);
   }
   .legend button {
+    background: var(--soft-face);
+    box-shadow: var(--soft-key);
     width: 44px;
     display: grid;
     place-items: center;
@@ -701,6 +704,10 @@ function guideStamp(slug: string) {
   }
   .effects .live {
     font: 600 var(--type-13) var(--code-family);
+  }
+  .legend button:not(:disabled):active,
+  .effects button[aria-pressed='true'] {
+    box-shadow: var(--soft-well);
   }
   .effects button[aria-pressed='true'] {
     background: var(--accent);

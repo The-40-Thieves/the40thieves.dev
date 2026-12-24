@@ -202,13 +202,23 @@ const { sha, title } = Astro.props;
     margin: auto;
     padding: var(--space-16) var(--space-24) var(--space-24);
     border: 1px solid var(--folio-line);
-    border-radius: var(--radius);
+    border-radius: var(--soft-radius);
+    box-shadow: var(--soft-panel), var(--dialog-shadow);
     color: var(--foreground);
     text-align: center;
     background:
       radial-gradient(ellipse at 50% 44%, var(--folio-line), transparent 70%), var(--folio);
     font: 480 var(--type-14)/1.5 var(--font-sans);
     overscroll-behavior: contain;
+  }
+  dialog button {
+    background: var(--soft-face);
+    padding-inline: var(--space-12);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--soft-key);
+  }
+  dialog button:active {
+    box-shadow: var(--soft-well);
   }
   dialog::backdrop {
     background: color-mix(in srgb, var(--atlas-ink) 78%, transparent);

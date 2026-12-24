@@ -197,6 +197,12 @@
   --muted: #aeb9c9;
   --line: #2b3442;
   --surface: #1b222d;
+  /* Soft relief is lit from the upper left, including in the dark theme. */
+  --soft-base: #171d25;
+  --soft-light: #42526552;
+  --soft-shade: #010408c9;
+  --soft-glint: #d6e8ff17;
+  --soft-low: #0104083d;
   --header: var(--color-paper);
   --nav-text: #cbd4e0;
   --control-line: #435166;
@@ -295,6 +301,11 @@
   --muted: #4d5a6b;
   --line: #d9d6ce;
   --surface: #edece8;
+  --soft-base: #f1efe9;
+  --soft-light: #ffffff;
+  --soft-shade: #51463438;
+  --soft-glint: #ffffffcf;
+  --soft-low: #64533914;
   --header: var(--color-paper);
   --nav-text: #353c45;
   --control-line: #c0c6cf;
@@ -340,6 +351,18 @@
     radial-gradient(ellipse 85% 90% at 98% 0%, var(--illustration-wash), transparent),
     var(--glass-reflection), var(--panel-fill);
   --relief: var(--glass-lip), var(--panel-shadow);
+  --soft-face:
+    linear-gradient(145deg, var(--soft-glint), transparent 44%, var(--soft-low)), var(--soft-base);
+  --soft-key:
+    inset 1px 1px 1px var(--soft-glint), inset -1px -1px 1px var(--soft-low),
+    -3px -3px 7px var(--soft-light), 3px 4px 8px var(--soft-shade);
+  --soft-well:
+    inset 3px 3px 7px var(--soft-shade), inset -3px -3px 7px var(--soft-light),
+    0 1px 1px var(--soft-glint);
+  --soft-panel:
+    inset 1px 1px 2px var(--soft-glint), -6px -6px 16px var(--soft-light),
+    7px 10px 22px var(--soft-shade);
+  --soft-radius: 1.375rem;
   --ease-glass: cubic-bezier(0.22, 0.78, 0.19, 1);
   --motion-scene: 520ms;
   --dialog-shadow: 0 16px 70px #0004;

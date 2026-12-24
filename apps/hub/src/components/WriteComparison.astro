@@ -98,11 +98,9 @@ const readings = [
     min-width: 0;
     padding: var(--space-demo);
     border: 1px solid var(--folio-line);
-    border-radius: var(--radius-panel);
-    background:
-      var(--glass-reflection), linear-gradient(115deg, var(--accent-soft), transparent 48%),
-      var(--card);
-    box-shadow: var(--glass-lip);
+    border-radius: var(--soft-radius);
+    background: var(--soft-base);
+    box-shadow: var(--soft-panel);
     color: var(--foreground);
   }
   .heading,
@@ -123,25 +121,50 @@ const readings = [
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-block: var(--space-20);
-    border-block: 1px solid var(--folio-line);
+    position: relative;
+    padding: var(--space-6);
+    border-radius: var(--soft-radius);
+    box-shadow: var(--soft-well);
+  }
+  /* Keep the selection on the native radio, even without scripting. */
+  .options::before {
+    content: '';
+    position: absolute;
+    inset: var(--space-6);
+    width: calc((100% - 2 * var(--space-6)) / 3);
+    border-radius: var(--radius-panel);
+    background: var(--soft-face);
+    box-shadow: var(--soft-key);
+    pointer-events: none;
+  }
+  .options:has([value='idle']:checked)::before {
+    transform: translateX(100%);
+  }
+  .options:has([value='extra']:checked)::before {
+    transform: translateX(200%);
   }
   label {
+    position: relative;
+    border-radius: var(--radius-panel);
     text-align: center;
     padding-block: var(--space-12);
     cursor: pointer;
     color: var(--intro);
     font-size: var(--type-14);
   }
-  label + label {
-    border-left: 1px solid var(--folio-line);
-  }
   label:hover,
   label:has(:checked) {
-    background: var(--accent-soft);
     color: var(--foreground);
   }
-  label:has(:checked) {
-    box-shadow: inset 0 -3px var(--folio-mark);
+  label:has(:checked)::after {
+    content: '';
+    position: absolute;
+    bottom: var(--space-6);
+    left: calc(50% - 8px);
+    width: 16px;
+    height: 3px;
+    border-radius: var(--radius-pill);
+    background: var(--folio-mark);
   }
   label:has(:focus-visible) {
     outline: 2px solid var(--focus-ring);
@@ -198,6 +221,9 @@ const readings = [
     visibility: visible;
   }
   @media (prefers-reduced-motion: no-preference) {
+    .options::before {
+      transition: transform var(--motion-arrival) var(--ease-glass);
+    }
     g {
       transition: opacity var(--motion-control) var(--ease-glass);
     }

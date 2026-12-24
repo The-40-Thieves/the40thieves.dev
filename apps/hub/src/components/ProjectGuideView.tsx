@@ -252,7 +252,7 @@ function ProjectGuideView({ projects, dialog }: Props) {
             maxLength={240}
             autoComplete="off"
             required
-            placeholder="What does inferred mean in Agent Graph?"
+            placeholder="Agent Graph setup"
           />
         </label>
         <button type="submit" className="quiet-action" disabled={busy}>
