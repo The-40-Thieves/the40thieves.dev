@@ -17,7 +17,7 @@ const groups = [
 const fileSize = (bytes: number) =>
   bytes < 1024
     ? String(bytes) + ' B'
-    : bytes < 1048576
+    : Math.ceil(bytes / 1024) < 1024
       ? String(Math.ceil(bytes / 1024)) + ' KiB'
       : (bytes / 1048576).toFixed(1) + ' MiB';
 ---
