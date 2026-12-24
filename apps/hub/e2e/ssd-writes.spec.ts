@@ -19,6 +19,17 @@ test('the Aetheris instrument opens a keyboard-operated example', async ({ page 
   await expect(demo.getByText(/with the model off/)).toBeHidden();
 });
 
+test('the comparison links to the guide only when it is published', async ({ page, request }) => {
+  const response = await request.get('/guide-index.json');
+  expect(response.ok()).toBe(true);
+  const { pages } = (await response.json()) as { pages: { id: string; href: string }[] };
+  const guide = pages.find(({ id }) => id === 'aetheris-rs/ssd-writes');
+  await page.goto('/aetheris-rs/');
+  const link = page.locator('#demo').getByRole('link', { name: 'Compare your own readings' });
+  if (guide) await expect(link).toHaveAttribute('href', guide.href);
+  else await expect(link).toHaveCount(0);
+});
+
 test.describe('static project page', () => {
   test.use({ javaScriptEnabled: false });
   test('switching readings works without scripts on small screens', async ({ page }) => {
@@ -39,10 +50,6 @@ test.describe('static project page', () => {
     );
     expect(heights).toHaveLength(5);
     expect(new Set(heights).size).toBe(1);
-    await expect(demo.getByRole('link', { name: 'Compare your own readings' })).toHaveAttribute(
-      'href',
-      'https://docs.the40thieves.dev/aetheris-rs/ssd-writes',
-    );
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       320,
     );

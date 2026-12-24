@@ -1,3 +1,7 @@
+- [Aetheris Telemetry](https://docs.the40thieves.dev/aetheris-rs/index.md)
+- [Compare SSD writes](https://docs.the40thieves.dev/aetheris-rs/ssd-writes.md)
+- [DeepMind Math DS](https://docs.the40thieves.dev/deepmind-math-ds/index.md)
+- [SoundBoost.ai Toolkit](https://docs.the40thieves.dev/suavecitos-soundboost-ai-toolkit/index.md)
 - [Codecalc](https://docs.the40thieves.dev/codecalc/index.md)
 - [Alexandria](https://docs.the40thieves.dev/alexandria-mcp/index.md)
 - [Audio Forge](https://docs.the40thieves.dev/audio-forge/index.md)
