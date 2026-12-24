@@ -61,21 +61,29 @@ function revealNote() {
   trigger.focus({ preventScroll: true });
   trigger.scrollIntoView({ block: 'center' });
 }
-// Native fragment navigation creates the note entry. Remember the route back on
-// the outgoing entry, including searches which don't match the chosen note.
+// Pair each visit with its outgoing entry. A note can itself lead to another
+// note, so its saved return point is only relevant when coming back from that visit.
 interface AtlasReturn {
+  visit: string;
   source: string;
   query: string;
   top: number;
   mobile: boolean;
 }
-type NavigationState = { atlasReturn?: AtlasReturn } | null;
+type NavigationState = { atlasReturn?: AtlasReturn; atlasVisit?: string } | null;
+let currentVisit = (history.state as NavigationState)?.atlasVisit;
+let restoring = false;
 window.addEventListener('hashchange', () => {
-  if (!(history.state as NavigationState)?.atlasReturn) revealNote();
+  if (!restoring) revealNote();
+  restoring = false;
 });
 window.addEventListener('popstate', (event) => {
-  const saved = (event.state as NavigationState)?.atlasReturn;
-  if (!saved) return;
+  const state = event.state as NavigationState;
+  const saved = state?.atlasReturn;
+  const previous = currentVisit;
+  currentVisit = state?.atlasVisit;
+  restoring = !!saved && saved.visit === previous;
+  if (!saved || !restoring) return;
   // Browsers restore form values and scroll offsets after popstate.
   requestAnimationFrame(() => {
     filter.value = saved.query;
@@ -84,13 +92,25 @@ window.addEventListener('popstate', (event) => {
     const origin = candidates.find(
       (link) => link.hash === saved.source && Boolean(link.closest('.mobile')) === saved.mobile,
     );
-    const menu = origin?.closest('details');
-    if (menu) menu.open = true;
-    const target = origin?.getClientRects().length
-      ? origin
-      : document.querySelector<HTMLElement>('.atlas-choice');
+    // Closed details can still report layout boxes. Only a visible scene pin
+    // can be focused directly. Otherwise reveal its named picker first.
+    const visibleOrigin = candidates.find(
+      (link) =>
+        link.matches('.pin') && link.hash === saved.source && link.getClientRects().length > 0,
+    );
+    const picker = document.querySelector('select.atlas-choice');
+    const select = picker instanceof HTMLSelectElement ? picker : null;
+    if (!visibleOrigin && select) {
+      const panel = select.closest('details');
+      if (panel) panel.open = true;
+      select.value = saved.source.slice('#note-'.length);
+      select.dispatchEvent(new Event('change'));
+    }
+    const target = visibleOrigin ?? select;
     target?.focus({ preventScroll: true });
-    window.scrollTo({ top: saved.top, behavior: 'instant' });
+    if (visibleOrigin && visibleOrigin === origin)
+      window.scrollTo({ top: saved.top, behavior: 'instant' });
+    else target?.scrollIntoView({ block: 'center', behavior: 'instant' });
   });
 });
 
@@ -111,13 +131,19 @@ document.querySelectorAll<HTMLAnchorElement>('.dawn nav a').forEach((link) => {
       revealNote();
       return;
     }
+    event.preventDefault();
+    const visit = crypto.randomUUID();
     const atlasReturn: AtlasReturn = {
+      visit,
       source: link.hash,
       query: filter.value,
       top: window.scrollY,
       mobile: Boolean(link.closest('.mobile')),
     };
     history.replaceState({ ...(history.state as NavigationState), atlasReturn }, '');
+    history.pushState({ atlasVisit: visit }, '', link.hash);
+    currentVisit = visit;
+    revealNote();
   });
 });
 document.addEventListener('focusin', (event) => {

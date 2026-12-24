@@ -248,10 +248,10 @@ function guideStamp(slug: string) {
               {points.length} projects, A–Z. The first seven characters of each commit ID adjust the
               height of its point along the mountain and draw the miniature ridge. Heights don’t
               measure activity or popularity. Choose a project to see its task and revision, or
-              follow a point to its field note. A gold ring marks a release and a flash follows a
-              changed commit. The picker also labels new projects and updated guides. Changes
-              compare this build with the last visit saved on this device. Turn on 3D to steer the
-              inner ring and see the light move across the case.
+              follow a point to its field note. A gold ring marks a new release since your last
+              visit and a flash follows a changed commit. The picker also labels new projects and
+              updated guides. Changes compare this build with the last visit saved on this device.
+              Turn on 3D to steer the inner ring and see the light move across the case.
             </p>
           </details>
         </div>
@@ -470,13 +470,6 @@ function guideStamp(slug: string) {
     border: 1px solid var(--rule);
     opacity: 0;
     pointer-events: none;
-  }
-  .pin:nth-child(2) b,
-  .pin:nth-child(3) b {
-    left: 0;
-  }
-  .pin:nth-last-child(-n + 2) b {
-    right: 0;
   }
   .pin:is(:hover, :focus-visible) {
     z-index: 1;
@@ -1216,10 +1209,10 @@ function guideStamp(slug: string) {
     border-left: 2px solid var(--atlas-thread);
     box-shadow: var(--panel-shadow);
   }
-  .pin:nth-child(-n + 4) b {
+  .pin:nth-of-type(-n + 4) b {
     left: 0;
   }
-  .pin:nth-last-child(-n + 4) b {
+  .pin:nth-last-of-type(-n + 4) b {
     right: 0;
   }
   .task:after {

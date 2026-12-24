@@ -101,7 +101,7 @@ const sequence = (length: number) => Array.from({ length }, (_, i) => i);
           {sequence(16).map((i) => (
             <rect
               data-bit
-              x={-113 + 14 * i + Math.floor(i / 4) * 3}
+              x={-114 + 14 * i + Math.floor(i / 4) * 3}
               y="2"
               width="9"
               height="12"
@@ -202,7 +202,9 @@ const sequence = (length: number) => Array.from({ length }, (_, i) => i);
                 stroke-width="10"
                 stroke-dasharray="1.2 3"
               />
-              <path class="needle" d="M0 24L-19 -14" stroke="#f35340" stroke-width="2" />
+              <g transform="translate(0 21)">
+                <path class="needle" d="M0 0L-19 -35" stroke="#f35340" stroke-width="2" />
+              </g>
               <circle cy="21" r="6" fill="url(#rim)" />
             </g>
           ))}

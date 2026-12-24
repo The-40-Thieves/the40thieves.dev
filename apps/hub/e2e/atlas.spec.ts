@@ -207,3 +207,34 @@ test('changed builds trace only real deltas and keep the same ridge across pages
   await expect(choice).toHaveValue('agent-graph');
   await expect(agent).toHaveAttribute('aria-current', 'true');
 });
+
+test('forward revisits the right note and mobile Back restores the picker', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const first = page.locator('.pin[href="#note-agent-graph"]');
+  const second = page.locator('.pin[href="#note-codecalc"]');
+  await first.press('Enter');
+  await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+  await second.press('Enter');
+  await expect(page.locator('#note-codecalc summary')).toBeFocused();
+  await page.goBack();
+  await expect(second).toBeFocused();
+  await page.goBack();
+  await expect(first).toBeFocused();
+  await page.goForward();
+  await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goBack();
+  const select = page.locator('.atlas-choice');
+  await expect(select).toBeFocused();
+  await expect(select).toHaveValue('agent-graph');
+  await expect(select).toBeInViewport();
+});
+
+test('the project return link has a real target without scripts', async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.goto('/agent-graph/');
+  await page.locator('.atlas-return a').first().click();
+  await expect(page.locator('#atlas-agent-graph')).toBeInViewport();
+  await page.close();
+});

@@ -82,8 +82,53 @@ test('inspect the live commit terrain, reset and reopen', async ({ page }) => {
   await page.keyboard.press('Escape');
   await launch.click();
   await expect(surface).toBeVisible();
-  await surface.dispatchEvent('webglcontextlost');
+  expect(
+    await surface.evaluate(
+      (el) => !el.dispatchEvent(new Event('webglcontextlost', { cancelable: true })),
+    ),
+  ).toBe(true);
   await expect(modal.getByRole('status')).toContainText('3D unavailable');
   await modal.getByRole('button', { name: 'Close 3D ridge' }).click();
   await expect(launch).toBeFocused();
+});
+
+test('a closed map cancels pending rendering and the compass can retry after a network error', async ({
+  page,
+}) => {
+  await page.goto('/');
+  test.skip(
+    !(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))),
+    'No WebGL2 on this runner',
+  );
+  await page.evaluate(() => {
+    const request = window.fetch.bind(window);
+    let n = 0;
+    window.fetch = async (input, init) => {
+      if (input !== '/brand/survey.glb' || ++n > 2) return request(input, init);
+      if (n === 2) return new Response(null, { status: 503 });
+      document.body.dataset.model = 'loading';
+      return new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener(
+          'abort',
+          () => {
+            document.body.dataset.model = 'cancelled';
+            reject(new DOMException('Closed', 'AbortError'));
+          },
+          { once: true },
+        );
+      });
+    };
+  });
+  const toggle = page.locator('.map-toggle');
+  const live = page.locator('.live');
+  await toggle.click();
+  await live.click();
+  await expect(page.locator('body')).toHaveAttribute('data-model', 'loading');
+  await toggle.click();
+  await expect(page.locator('body')).toHaveAttribute('data-model', 'cancelled');
+  await toggle.click();
+  await live.click();
+  await expect(live).toHaveText('2D');
+  await live.click();
+  await expect(live).toHaveAttribute('aria-pressed', 'true', { timeout: 15000 });
 });

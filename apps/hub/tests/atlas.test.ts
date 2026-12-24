@@ -42,6 +42,8 @@ test('activity labels require a baseline and a changed public revision', () => {
   expect(changesSince(undefined, current, false)).toEqual([]);
   expect(changesSince(undefined, current, true)).toEqual(['New project']);
   expect(changesSince(current, current, true)).toEqual([]);
+  expect(changesSince({ ...current, guides: null }, current, true)).toEqual([]);
+  expect(changesSince({ ...current, guides: '' }, current, true)).toEqual(['Docs updated']);
   expect(changesSince(current, { ...current, release: '', guides: '' }, true)).toEqual([]);
   expect(changesSince({ head: 'a', release: 'v1', guides: 'old' }, current, true)).toEqual([
     'New commit',

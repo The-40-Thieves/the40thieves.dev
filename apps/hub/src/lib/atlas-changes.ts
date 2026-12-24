@@ -2,7 +2,7 @@
 export interface AtlasRecord {
   head: string;
   release: string;
-  guides: string;
+  guides: string | null;
 }
 type Snapshot = Record<string, AtlasRecord>;
 const key = 'the40thieves.atlas.v1';
@@ -23,7 +23,7 @@ function previousVisit(): Snapshot | undefined {
           'release' in item &&
           typeof item.release === 'string' &&
           'guides' in item &&
-          typeof item.guides === 'string',
+          (item.guides === null || typeof item.guides === 'string'),
       )
     )
       return;
@@ -42,7 +42,8 @@ export function changesSince(
   const labels: string[] = [];
   if (current.head !== last.head) labels.push('New commit');
   if (current.release && current.release !== last.release) labels.push('New release');
-  if (current.guides && current.guides !== last.guides) labels.push('Docs updated');
+  if (last.guides !== null && current.guides && current.guides !== last.guides)
+    labels.push('Docs updated');
   return labels;
 }
 
@@ -57,7 +58,7 @@ export function markChanges(stage: HTMLElement, pins: HTMLAnchorElement[]) {
     const last = previous && Object.hasOwn(previous, slug) ? previous[slug] : undefined;
     const { head = '', release = '', guides } = pin.dataset;
     // A stale recovery build cannot establish a new docs baseline.
-    const snapshot = { head, release, guides: guides ?? last?.guides ?? '' };
+    const snapshot = { head, release, guides: guides ?? last?.guides ?? null };
     current[slug] = snapshot;
     const changes = changesSince(last, snapshot, Boolean(previous));
     if (!changes.length) return;

@@ -40,7 +40,9 @@ const { projects, guides, summaries, atlas = false } = Astro.props;
               stroke-linecap="round"
             />
           </svg>
-          <span class="name">{name}</span>
+          <span class="name" id={atlas ? 'atlas-' + slug : undefined}>
+            {name}
+          </span>
           <span class="summary">
             {(summaries ? summaries.get(slug) : entry?.task) ?? projectSummary(project)}
           </span>
@@ -177,7 +179,7 @@ const { projects, guides, summaries, atlas = false } = Astro.props;
       .ridge use {
         transition: translate var(--motion-illustration);
       }
-      li:is(:hover, :focus-within) .ridge use:first-of-type {
+      li:is(:hover, :focus-within, :has(details[open])) .ridge use:first-of-type {
         translate: 0 -3px;
       }
     }
@@ -292,7 +294,6 @@ const { projects, guides, summaries, atlas = false } = Astro.props;
     }
     .project-link:has(.ridge) {
       grid-template-columns: 22px minmax(0, 1fr) min(17vw, 96px);
-      margin-right: var(--space-40);
     }
     .project-link:has(.ridge) .summary {
       grid-column: 2/-1;

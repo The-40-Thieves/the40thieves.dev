@@ -8,6 +8,8 @@ function required<T>(item: T | null): T {
 
 function enableReflections(stage: HTMLElement, dial: HTMLElement) {
   const button = required(stage.querySelector<HTMLButtonElement>('.live'));
+  const panel = required(stage.querySelector<HTMLDetailsElement>('.map-panel'));
+  const label = button.title;
   const canvas = required(dial.querySelector<HTMLCanvasElement>('canvas'));
   let optics: Awaited<ReturnType<typeof createOptics>> | undefined;
   let pending: AbortController | undefined;
@@ -23,6 +25,8 @@ function enableReflections(stage: HTMLElement, dial: HTMLElement) {
     pending = undefined;
     button.disabled = false;
     button.textContent = '3D';
+    button.title = label;
+    button.setAttribute('aria-label', label);
     canvas.hidden = true;
     button.setAttribute('aria-pressed', 'false');
     optics?.dispose();
@@ -30,9 +34,8 @@ function enableReflections(stage: HTMLElement, dial: HTMLElement) {
   }
   function fallback() {
     stop();
-    button.disabled = true;
     button.textContent = '2D';
-    button.title = '3D compass unavailable';
+    button.title = '3D compass unavailable. Retry 3D';
     button.setAttribute('aria-label', button.title);
   }
   button.addEventListener('click', () => {
@@ -40,6 +43,7 @@ function enableReflections(stage: HTMLElement, dial: HTMLElement) {
     else void start();
   });
   async function start() {
+    stop();
     pending = new AbortController();
     const { signal } = pending;
     button.disabled = true;
@@ -48,7 +52,7 @@ function enableReflections(stage: HTMLElement, dial: HTMLElement) {
       const { createOptics } = await import('./compass-optics');
       signal.throwIfAborted();
       const ready = await createOptics(canvas, signal);
-      if (signal.aborted) {
+      if (signal.aborted || !panel.open) {
         ready.dispose();
         return;
       }
@@ -62,7 +66,13 @@ function enableReflections(stage: HTMLElement, dial: HTMLElement) {
       if (!signal.aborted) fallback();
     }
   }
-  canvas.addEventListener('webglcontextlost', fallback);
+  panel.addEventListener('toggle', () => {
+    if (!panel.open && pending && !optics) stop();
+  });
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    fallback();
+  });
   dial.addEventListener('dial-change', draw);
   new MutationObserver(draw).observe(document.documentElement, {
     attributes: true,
@@ -174,10 +184,13 @@ function initCompass(stage: HTMLElement) {
   new ResizeObserver(orient).observe(dial);
   window.addEventListener('resize', orient);
   function restoreSelection() {
-    const index = pins.findIndex((p) => location.hash === '#atlas-' + p.hash.slice(6));
+    const index = pins.findIndex(
+      (p) => location.hash === '#atlas-' + p.hash.slice('#note-'.length),
+    );
     if (index >= 0) {
       panel.open = true;
       choose(index);
+      stage.scrollIntoView({ block: 'start', behavior: 'instant' });
       if (pins[index].getClientRects().length) pins[index].focus({ preventScroll: true });
       else select.focus({ preventScroll: true });
     } else syncSelection();

@@ -29,7 +29,9 @@ const { sha, title } = Astro.props;
       <button aria-label="Close 3D ridge">Close ×</button>
     </form>
   </div>
-  <h2 id="ridge-title">{title}</h2>
+  <h2 id="ridge-title" tabindex="-1" autofocus>
+    {title}
+  </h2>
   <div class="map">
     <div class="poster">
       <svg viewBox="0 0 128 40" aria-hidden="true">
@@ -126,7 +128,8 @@ const { sha, title } = Astro.props;
         canvas.hidden = controls.hidden = false;
         status.textContent = 'Drag or use arrow keys to turn and tilt.';
         reset();
-        canvas.focus({ preventScroll: true });
+        if (document.activeElement === dialog.querySelector('#ridge-title'))
+          canvas.focus({ preventScroll: true });
       } catch {
         if (!signal.aborted) fallback();
       }
@@ -134,7 +137,10 @@ const { sha, title } = Astro.props;
     dialog.addEventListener('close', () => {
       if (!dialog.open) stop();
     });
-    canvas.addEventListener('webglcontextlost', fallback);
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      fallback();
+    });
     window.addEventListener('pagehide', () => {
       stop();
       dialog.close();

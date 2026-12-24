@@ -3,6 +3,7 @@ import RepositoryList from '../components/RepositoryList.astro';
 import Swatches from '../components/Swatches.astro';
 import { getCollection } from 'astro:content';
 
+import { homeSpotlight } from '../lib/home-spotlight.ts';
 import Dawn from '../components/Dawn.astro';
 import '../styles/collection.css';
 import Base from '../layouts/Base.astro';
@@ -24,19 +25,8 @@ const stories = (await getCollection('changelog'))
 const jsonLd = siteLd(entries, __BUILD_INFO__);
 const listed = catalog(entries);
 const day = (iso: string) => iso.slice(0, 10);
-const latestSpotlight = (await getCollection('spotlights'))
-  .map((entry) => entry.data)
-  .sort((a, b) => b.published_at.localeCompare(a.published_at))
-  .at(0);
-// Retire the one-time launch announcement once the site has newer work to show.
 const website = listed.find((project) => project.slug === 'the40thieves-dev');
-const spotlight =
-  latestSpotlight &&
-  ['the-hub-is-live', 'hub-live'].includes(latestSpotlight.slug) &&
-  website &&
-  Date.parse(website.head.committed_at) > Date.parse(latestSpotlight.published_at)
-    ? undefined
-    : latestSpotlight;
+const spotlight = await homeSpotlight(entries);
 const listedSlugs = new Set(listed.map((project) => project.slug));
 const spotlightHref =
   spotlight?.link ??

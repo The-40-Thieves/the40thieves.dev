@@ -30,7 +30,7 @@ metal('Pearl', (.88, .81, .64), .27, .26)
 parts = {}
 
 
-def shell(name, material, profile, count=128, offset=0, arc=tau):
+def shell(name, material, profile, count=96, offset=0, arc=tau):
     """Turn a counterclockwise section around Z, welding closed sweeps."""
     vertices, faces, indices = parts.setdefault(name, ([], [], []))
     k = list(materials).index(material)
@@ -103,6 +103,10 @@ for name, (verts, faces, indices) in parts.items():
         mesh.materials.append(m)
     mesh.polygons.foreach_set('material_index', indices)
     mesh.update()
+    # Smooth circular facets only, preserving the stepped machined edges.
+    mesh.set_sharp_from_angle(angle=math.radians(18))
+    for face in mesh.polygons:
+        face.use_smooth = True
     obj.select_set(True)
 
 bpy.ops.export_scene.gltf(filepath=str(out / 'survey.glb'), export_format='GLB',
@@ -118,7 +122,9 @@ camera = bpy.data.objects.new('Front', bpy.data.cameras.new('Orthographic'))
 camera.data.type = 'ORTHO'
 camera.data.ortho_scale = 2.04
 aim(camera, (0, 0, 5))
+camera.rotation_euler = (0, 0, 0)
 scene.camera = camera
+bpy.data.objects['Bearing'].rotation_euler.z = tau/4
 for name, location, rgb, power, size in [
     ('Silk', (-2.1, 2.4, 3.6), (1,.91,.75), 430, 2.5),
     ('Ice', (2.4, .4, 1.7), (.54,.73,1), 220, 1.1),
@@ -137,5 +143,5 @@ scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = 'PNG'
 scene.render.image_settings.color_mode = 'RGBA'
 scene.render.filepath = str(out / 'survey.png')
-bpy.ops.wm.save_as_mainfile(filepath=str(out / 'Atlas.blend'), compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(out / 'Atlas.blend'), compress=False)
 bpy.ops.render.render(write_still=True)
