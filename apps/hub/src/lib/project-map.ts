@@ -1,8 +1,64 @@
-import type { ProjectEntry } from '@the40thieves/schemas';
+import { INSTALL_CLIENTS, type ProjectEntry } from '@the40thieves/schemas';
 import { identity } from './identity.ts';
 import type { AtlasRow } from './tool-atlas.ts';
 
 type Entry = Pick<ProjectEntry, 'slug' | 'name' | 'listed' | 'hub'>;
+
+// A published package can be the project's only installation route.
+export function projectInstallation(project: Entry, entries: Entry[]) {
+  const installs = INSTALL_CLIENTS.flatMap((client) => {
+    const snippet = project.hub?.install[client];
+    return snippet ? [{ client, snippet }] : [];
+  });
+  const distributors = projectMap(entries, []).routes.filter(({ projects }) =>
+    projects.some(({ slug }) => slug === project.slug),
+  );
+  return { installs, distributors, hasInstall: installs.length > 0 || distributors.length > 0 };
+}
+
+function packageCommand(slug: string) {
+  if (slug === 'homebrew-tap') return /^brew install the-40-thieves\/tap\/([a-z0-9-]+)$/;
+  if (slug === 'scoop-bucket') return /^scoop install the-40-thieves\/([a-z0-9-]+)$/;
+}
+
+const scoopSetup = 'scoop bucket add the-40-thieves https://github.com/The-40-Thieves/scoop-bucket';
+
+// Split only complete, recognized routes. Keep the original shell block intact
+// if the publisher adds a prerequisite or a destination isn't in the catalog.
+export function packageSteps(source: Entry, entries: Entry[]) {
+  const pattern = packageCommand(source.slug);
+  if (!pattern || !source.listed || !source.hub) return [];
+  const lines =
+    source.hub.install.shell
+      ?.split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean) ?? [];
+  const scoop = source.slug === 'scoop-bucket';
+  if (scoop && (lines[0] !== scoopSetup || lines.length < 2)) return [];
+  const steps: { command: string; slug: string; title: string; purpose: string }[] = [];
+  for (const command of lines) {
+    if (scoop && !steps.length) {
+      steps.push({
+        command,
+        slug: source.slug,
+        title: 'Bucket setup',
+        purpose: 'Run once in PowerShell on Windows x64.',
+      });
+      continue;
+    }
+    const target = pattern.exec(command)?.[1];
+    const project = entries.find((p) => p.listed && p.slug === target);
+    if (
+      !project ||
+      project.slug === source.slug ||
+      steps.some((step) => step.slug === project.slug)
+    )
+      return [];
+    const { name, summary } = identity(project.slug, project.name, project.hub?.tagline ?? '');
+    steps.push({ command, slug: project.slug, title: name, purpose: summary });
+  }
+  return steps;
+}
 
 // Only draw distribution links explicitly present in published install commands.
 // An MCP client or a shared topic isn't evidence of a package dependency.
@@ -18,12 +74,7 @@ export function projectMap(entries: Entry[], atlas: Pick<AtlasRow, 'id' | 'tools
     }));
   const included = new Set<string>();
   const routes = nodes.flatMap((source) => {
-    const command =
-      source.slug === 'homebrew-tap'
-        ? /^brew install the-40-thieves\/tap\/([a-z0-9-]+)$/
-        : source.slug === 'scoop-bucket'
-          ? /^scoop install the-40-thieves\/([a-z0-9-]+)$/
-          : undefined;
+    const command = packageCommand(source.slug);
     if (!command) return [];
     const targets = new Set(
       source.install.split('\n').map((line) => command.exec(line.trim())?.[1]),
