@@ -78,14 +78,16 @@ let restoring = false;
 // without those keys can still walk sequential notes by their fragments.
 const nativeKey = () =>
   ('navigation' in window ? window.navigation.currentEntry?.key : null) ?? location.href;
-type NativeTrip = { from: string; to: string; saved: AtlasReturn };
-const trips: NativeTrip[] = [];
-let cursor = 0;
+// Record each native link separately. A detour through #projects or a history
+// menu jump changes the active entry without deleting earlier return points.
+type NativeTrip = { from: string; saved: AtlasReturn };
+const trips = new Map<string, NativeTrip | null | undefined>();
+const position = () => ({ key: nativeKey(), url: location.href });
+let active = position();
 let pending: { from: string; url: string; saved: AtlasReturn } | undefined;
 window.addEventListener('hashchange', (event) => {
-  const key = nativeKey();
-  const back = cursor ? trips.at(cursor - 1) : undefined;
-  const forward = trips.at(cursor);
+  const previous = active;
+  active = position();
   const click = pending;
   pending = undefined;
   if (restoring) {
@@ -93,14 +95,22 @@ window.addEventListener('hashchange', (event) => {
     return;
   }
   if (click?.url === event.newURL) {
-    trips.splice(cursor, trips.length - cursor, { from: click.from, to: key, saved: click.saved });
-    cursor++;
-  } else if (back && key === back.from && new URL(event.oldURL).hash === back.saved.source) {
-    cursor--;
-    restoreOrigin(back.saved);
-    return;
-  } else if (forward && key === forward.to && new URL(event.newURL).hash === forward.saved.source) {
-    cursor++;
+    // Without entry keys a repeated URL may represent either direction.
+    // Leave ambiguous visits to the browser instead of guessing a filter.
+    if (!trips.has(click.from)) trips.set(click.from, undefined);
+    trips.set(active.key, trips.has(active.key) ? null : click);
+  } else {
+    const back = trips.get(previous.key);
+    if (
+      back &&
+      previous.url === event.oldURL &&
+      back.from === active.key &&
+      trips.get(active.key) !== null &&
+      trips.get(active.key)?.from !== previous.key
+    ) {
+      restoreOrigin(back.saved);
+      return;
+    }
   }
   revealNote();
 });
@@ -111,6 +121,17 @@ window.addEventListener('popstate', (event) => {
   currentVisit = state?.atlasVisit;
   restoring = !!saved && saved.visit === previous;
   if (saved && restoring) restoreOrigin(saved);
+  // Traversing to another entry with the same hash emits no hashchange.
+  if (active.url === location.href) {
+    active = position();
+    restoring = false;
+    if (trips.size && !pending) {
+      const key = active.key;
+      requestAnimationFrame(() => {
+        if (nativeKey() === key) revealNote();
+      });
+    }
+  }
 });
 
 function restoreOrigin(saved: AtlasReturn) {
@@ -186,6 +207,7 @@ document.querySelectorAll<HTMLAnchorElement>('.dawn nav a').forEach((link) => {
       history.replaceState({ ...(history.state as NavigationState), atlasReturn }, '');
       history.pushState({ atlasVisit: visit }, '', link.hash);
       currentVisit = visit;
+      active = position();
     } catch {
       pending = { from: nativeKey(), url: link.href, saved: atlasReturn };
       return;

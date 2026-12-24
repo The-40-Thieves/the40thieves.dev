@@ -9,6 +9,7 @@ import { shareCard } from '../lib/share-cards.ts';
 
 import { activeTrialTokens, TRIAL_ENTRIES } from '../lib/origin-trials.ts';
 import atlasIntent from '../scripts/atlas-intent.js?raw';
+import projectMotion from '../scripts/project-motion.js?raw';
 import menuSource from '../scripts/menu.js?raw';
 import themeSource from '../scripts/theme.js?raw';
 import '../styles/global.css';
@@ -77,9 +78,10 @@ const pageTools = webmcpToolsFor(pathname);
 // Run before first paint. Astro only hashes bundled scripts automatically.
 const themeScript = themeSource.replaceAll('\r\n', '\n').trim();
 const menuScript = menuSource.replaceAll('\r\n', '\n').trim();
+const motionScript = projectMotion.replaceAll('\r\n', '\n').trim();
 const atlasScript = pathname === '/tools/' ? atlasIntent.replaceAll('\r\n', '\n').trim() : '';
 if (Astro.csp) {
-  for (const script of [themeScript, menuScript, atlasScript].filter(Boolean)) {
+  for (const script of [themeScript, menuScript, atlasScript, motionScript].filter(Boolean)) {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(script));
     Astro.csp.insertScriptHash(`sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}`);
   }
@@ -101,6 +103,7 @@ if (Astro.csp) {
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#090e14" />
     <script is:inline set:html={themeScript}></script>
+    <script is:inline set:html={motionScript}></script>
     {atlasScript && <script is:inline set:html={atlasScript}></script>}
     {!playground && <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64 128x128" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />

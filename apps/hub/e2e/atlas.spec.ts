@@ -296,6 +296,17 @@ for (const legacy of [true, false]) {
         await pin(slug).press('Enter');
         await expect(note(slug)).toBeFocused();
       }
+      await page.evaluate(() => {
+        history.go(-2);
+      });
+      await expect(note(first)).toBeFocused();
+      await page.goBack();
+      await expect(pin(first)).toBeFocused();
+      await expect(filter).toHaveValue('unmatched-project');
+      await page.evaluate(() => {
+        history.go(3);
+      });
+      await expect(note(last)).toBeFocused();
       await page.goBack();
       await expect(pin(last)).toBeFocused();
       await page.goBack();
@@ -310,6 +321,79 @@ for (const legacy of [true, false]) {
     },
   );
 }
+
+test('same-fragment jumps include the original note with history writes disabled', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    history.pushState = history.replaceState = () => {
+      throw new DOMException('Unavailable', 'SecurityError');
+    };
+  });
+  await page.goto('/#note-agent-graph');
+  const first = page.locator('#note-agent-graph summary');
+  const second = page.locator('#note-codecalc summary');
+  await expect(first).toBeFocused();
+  await page.locator('.pin[href="#note-codecalc"]').press('Enter');
+  await expect(second).toBeFocused();
+  await page.locator('.pin[href="#note-agent-graph"]').press('Enter');
+  await expect(first).toBeFocused();
+  await page.evaluate(() => {
+    history.go(-2);
+  });
+  await page.waitForFunction(() => window.navigation.currentEntry?.index === 0);
+  await expect(first).toBeFocused();
+  await page.goForward();
+  await expect(second).toBeFocused();
+});
+
+test('ambiguous native jumps without entry keys keep the destination note', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'navigation', { value: { currentEntry: null } });
+    history.replaceState = history.pushState = () => {
+      throw new DOMException('Unavailable', 'SecurityError');
+    };
+  });
+  await page.goto('/');
+  const note = (slug: string) => page.locator('#note-' + slug + ' summary');
+  for (const slug of ['agent-graph', 'codecalc', 'agent-graph', 'reliquary-tc', 'caravanserai']) {
+    await page.locator('.pin[href="#note-' + slug + '"]').press('Enter');
+    await expect(note(slug)).toBeFocused();
+  }
+  await page.evaluate(() => {
+    history.go(-2);
+  });
+  await expect(note('agent-graph')).toBeFocused();
+  await page.goBack();
+  await expect(note('codecalc')).toBeFocused();
+  await page.goBack();
+  await expect(note('agent-graph')).toBeFocused();
+});
+
+test('a detour through the project directory preserves earlier native return points', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    history.pushState = history.replaceState = () => {
+      throw new DOMException('Unavailable', 'SecurityError');
+    };
+  });
+  await page.goto('/');
+  await page.locator('.pin[href="#note-agent-graph"]').press('Enter');
+  await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+  const filter = page.locator('#repo-filter');
+  await filter.fill('unmatched-project');
+  const pin = page.locator('.pin[href="#note-codecalc"]');
+  await pin.press('Enter');
+  await expect(page.locator('#note-codecalc summary')).toBeFocused();
+  await page.locator('.skip-points').press('Enter');
+  await expect(page).toHaveURL(/#projects$/);
+  await page.goBack();
+  await expect(page.locator('#note-codecalc summary')).toBeFocused();
+  await page.goBack();
+  await expect(pin).toBeFocused();
+  await expect(filter).toHaveValue('unmatched-project');
+});
 
 test('the project return link has a real target without scripts', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });

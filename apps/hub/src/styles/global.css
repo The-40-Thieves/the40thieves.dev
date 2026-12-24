@@ -217,9 +217,17 @@ pre {
   .page-plate {
     view-transition-name: engraving;
   }
-  [data-project='agent-graph'] .project-name,
-  [data-product='agent-graph'] h1 {
-    view-transition-name: graph-heading;
+  [data-journey] {
+    view-transition-name: project-heading;
+  }
+  ::view-transition-group(project-heading) {
+    animation-duration: var(--motion-branch);
+    animation-timing-function: var(--ease-glass);
+    pointer-events: none;
+  }
+  ::view-transition-old(project-heading),
+  ::view-transition-new(project-heading) {
+    animation-duration: var(--motion-project-title);
   }
   ::view-transition-group(site-navigation) {
     z-index: 10;
@@ -228,10 +236,7 @@ pre {
   ::view-transition-group(saved-note),
   ::view-transition-group(swatch-fan),
   ::view-transition-group(engraving),
-  ::view-transition-group(horizon),
-  ::view-transition-group(reliquary),
-  ::view-transition-group(vault),
-  ::view-transition-group(graph-heading) {
+  ::view-transition-group(vault) {
     animation-duration: var(--motion-scene);
     animation-timing-function: cubic-bezier(0.2, 0.78, 0.25, 1);
   }
@@ -862,6 +867,58 @@ body:has(.directory, .project-head, .page-intro) {
   ::view-transition-new(atlas-landscape) {
     animation-duration: var(--motion-reflection);
     animation-timing-function: var(--ease-glass);
+  }
+  /* Keep moving surfaces inside their final hit targets. The first frame
+     and the scroll position of surrounding content stay unchanged. */
+  .repositories details[open] > .note,
+  .ta-extra,
+  .map-panel[open] > .legend,
+  .menu-toggle[aria-expanded='true'] + nav {
+    animation: unfold var(--motion-note) var(--ease-glass);
+  }
+  @keyframes unfold {
+    from {
+      opacity: 0.55;
+      translate: 0 -4px;
+    }
+  }
+  dialog[data-sha][open] {
+    animation: raise-panel var(--motion-arrival) var(--ease-glass);
+  }
+  dialog[open]::backdrop {
+    animation: dim-room var(--motion-control) ease-out;
+  }
+  @keyframes dim-room {
+    from {
+      opacity: 0;
+    }
+  }
+  .ta-add[aria-pressed],
+  .project-link .name,
+  .legend button {
+    transition:
+      color var(--ui-fast),
+      background-color var(--ui-fast),
+      scale var(--ui-fast) var(--ease-glass);
+  }
+  .ta-add[aria-pressed]:active,
+  .legend button:active:not(:disabled) {
+    scale: 0.96;
+  }
+  .project-link > svg:not(.ridge),
+  .ta-add[aria-pressed] svg {
+    transition:
+      translate var(--motion-note) var(--ease-glass),
+      scale var(--motion-note) var(--ease-glass);
+  }
+  .project-link:focus-visible > svg:not(.ridge),
+  .ta-add[aria-pressed='true'] svg {
+    scale: 1.12;
+  }
+  @media (hover: hover) {
+    .project-link:hover > svg:not(.ridge) {
+      scale: 1.12;
+    }
   }
   @keyframes illuminate {
     from {
