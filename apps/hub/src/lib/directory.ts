@@ -101,8 +101,9 @@ function locate(key: string) {
   // Without browser keys, two note visits with the same URL cannot
   // identify a saved filter. Leave ambiguous jumps to native navigation.
   if (trips.some((entry, i) => i > first && entry.key === key)) {
+    if (cursor < 1 || location.hash.startsWith('#note-')) return -1;
     const prior = trips[cursor - 1];
-    if (prior?.key === key && !prior.trip && !location.hash.startsWith('#note-')) return cursor - 1;
+    if (prior.key === key && !prior.trip) return cursor - 1;
     return -1;
   }
   return first;
