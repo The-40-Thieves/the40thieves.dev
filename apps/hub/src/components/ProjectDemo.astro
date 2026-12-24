@@ -1,5 +1,6 @@
 ---
 import BoardPreview from './BoardPreview.tsx';
+import WriteComparison from './WriteComparison.astro';
 import MemoryDemo from './MemoryDemo.astro';
 import AgentHistory from './AgentHistory.tsx';
 
@@ -19,6 +20,7 @@ const searches = [
 ];
 ---
 
+{slug === 'aetheris-rs' && <WriteComparison />}
 {slug === 'caravanserai' && <BoardPreview client:visible={{ rootMargin: '240px 0px' }} />}
 {slug === 'reliquary-tc' && <MemoryDemo />}
 {slug === 'agent-graph' && (
