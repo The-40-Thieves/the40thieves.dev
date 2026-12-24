@@ -184,6 +184,10 @@
   color: var(--muted);
   opacity: 0.8;
 }
+.ta-info:target {
+  scroll-margin-block-start: var(--space-96);
+  box-shadow: inset 2px 0 var(--folio-gold);
+}
 .ta-info:hover strong,
 .ta-builder button:hover:not(:disabled),
 .ta-more a:hover {

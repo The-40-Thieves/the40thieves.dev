@@ -1,0 +1,120 @@
+---
+import { projectGlyph } from '../lib/project-glyph';
+interface Props {
+  node: { slug: string; name: string; tools: number };
+  maximum: number;
+}
+const { node, maximum } = Astro.props;
+---
+
+<div class="station">
+  <a class="project" href={'/' + node.slug + '/'}>
+    <svg aria-hidden="true" viewBox="0 0 48 48" width="32" height="32">
+      <path d={projectGlyph(node.slug)} />
+    </svg>
+    {node.name}
+  </a>
+  {node.tools > 0 && (
+    <a
+      class="tools"
+      href={'/tools/#server-' + node.slug}
+      aria-label={
+        node.name +
+        ' in Tool Atlas, ' +
+        String(node.tools) +
+        (node.tools === 1 ? ' tool' : ' tools')
+      }
+    >
+      <svg class="gauge" aria-hidden="true" width="82" height="14" viewBox="0 0 82 14">
+        <path
+          d="M0 7H82"
+          stroke="currentColor"
+          stroke-width="12"
+          stroke-dasharray="2 3"
+          opacity=".25"
+        />
+        <path
+          d={'M0 7H' + String(Math.max(2, (82 * node.tools) / maximum))}
+          stroke="currentColor"
+          stroke-width="12"
+          stroke-dasharray="2 3"
+        />
+      </svg>
+      {node.tools} {node.tools === 1 ? 'tool' : 'tools'} <span aria-hidden="true">↗</span>
+    </a>
+  )}
+</div>
+<style>
+  .station,
+  .project,
+  .tools {
+    display: flex;
+    align-items: center;
+  }
+  .station {
+    position: relative;
+    gap: var(--space-8);
+    justify-content: space-between;
+    border-bottom: 1px solid var(--folio-line);
+    min-height: 60px;
+  }
+  .station::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--folio-mark);
+  }
+  a {
+    min-height: 44px;
+  }
+  .project {
+    padding-left: var(--space-8);
+    font-size: var(--type-15);
+    font-weight: 550;
+    gap: var(--space-6);
+    overflow-wrap: anywhere;
+  }
+  .project svg {
+    flex: none;
+    fill: none;
+    stroke: var(--folio-gold);
+    stroke-width: 2.4;
+    stroke-linejoin: round;
+  }
+  .tools {
+    color: var(--folio-gold);
+    gap: var(--space-8);
+    font: var(--type-12) var(--ui-mono);
+    white-space: nowrap;
+  }
+  .tools:hover {
+    text-decoration: underline;
+  }
+  .project:is(:hover, :focus-visible) {
+    color: var(--folio-gold);
+  }
+  .station:is(:hover, :focus-within)::before {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--folio-mark) 18%, transparent);
+  }
+  @media (max-width: 1080px) {
+    .gauge {
+      display: none;
+    }
+  }
+  @media (max-width: 480px) {
+    .project {
+      font-size: var(--type-14);
+      gap: 0;
+    }
+    .project svg {
+      width: 26px;
+    }
+    .tools {
+      font-size: var(--type-11);
+      gap: var(--space-4);
+    }
+  }
+</style>

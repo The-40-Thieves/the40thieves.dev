@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import ProjectMap from '../components/ProjectMap.astro';
 import ProjectGuide from '../components/ProjectGuide.astro';
 import RepositoryList from '../components/RepositoryList.astro';
 import Base from '../layouts/Base.astro';
@@ -68,6 +69,7 @@ const summaries = new Map(
           <span> A – Z </span>
         </button>
       </div>
+      {projects.length > 0 && <ProjectMap {projects} {guides} />}
       <RepositoryList {projects} {summaries} {guides} atlas />
       <p hidden id="no-results">
         No repositories match. <button type="button">Clear filter</button>

@@ -79,6 +79,7 @@ function DirectoryRow({
         <button
           type="button"
           className="ta-info"
+          id={'server-' + id}
           aria-expanded={expanded}
           onClick={() => {
             setExpanded(!expanded);
