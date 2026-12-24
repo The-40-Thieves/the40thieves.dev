@@ -1,8 +1,20 @@
-import type { ProjectEntry } from '@the40thieves/schemas';
+import { INSTALL_CLIENTS, type ProjectEntry } from '@the40thieves/schemas';
 import { identity } from './identity.ts';
 import type { AtlasRow } from './tool-atlas.ts';
 
 type Entry = Pick<ProjectEntry, 'slug' | 'name' | 'listed' | 'hub'>;
+
+// A published package can be the project's only installation route.
+export function projectInstallation(project: Entry, entries: Entry[]) {
+  const installs = INSTALL_CLIENTS.flatMap((client) => {
+    const snippet = project.hub?.install[client];
+    return snippet ? [{ client, snippet }] : [];
+  });
+  const distributors = projectMap(entries, []).routes.filter(({ projects }) =>
+    projects.some(({ slug }) => slug === project.slug),
+  );
+  return { installs, distributors, hasInstall: installs.length > 0 || distributors.length > 0 };
+}
 
 function packageCommand(slug: string) {
   if (slug === 'homebrew-tap') return /^brew install the-40-thieves\/tap\/([a-z0-9-]+)$/;

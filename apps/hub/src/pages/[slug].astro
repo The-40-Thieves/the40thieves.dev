@@ -1,5 +1,5 @@
 ---
-import { packageSteps, projectMap } from '../lib/project-map.ts';
+import { packageSteps, projectInstallation } from '../lib/project-map.ts';
 import InstallSnippet from '../components/InstallSnippet.astro';
 import { plates } from '../lib/project-plates.ts';
 import { verifyDownload } from '../lib/verify-download.ts';
@@ -17,7 +17,7 @@ import {
 import DecisionTrail from '../components/DecisionTrail.astro';
 import { benchmarkPath, hubProvenance, publishedDocs } from '@the40thieves/manifest';
 import { reading } from '../lib/reading.ts';
-import { INSTALL_CLIENTS, type ProjectEntry } from '@the40thieves/schemas';
+import type { ProjectEntry } from '@the40thieves/schemas';
 import { getCollection } from 'astro:content';
 
 import InstallTabs from '../components/InstallTabs.tsx';
@@ -100,15 +100,9 @@ const checkLabels = {
 };
 const homepage = externalHomepage(project, build.site, published);
 const day = (iso: string) => iso.slice(0, 10);
-const installs = INSTALL_CLIENTS.flatMap((client) => {
-  const snippet = hub?.install[client];
-  return snippet ? [{ client, snippet }] : [];
-});
+const { installs, distributors, hasInstall } = projectInstallation(project, workflow);
 const steps =
   installs.length === 1 && installs[0].client === 'shell' ? packageSteps(project, workflow) : [];
-const distributors = projectMap(workflow, []).routes.filter(({ projects }) =>
-  projects.some(({ slug }) => slug === project.slug),
-);
 ---
 
 <Base
@@ -126,15 +120,7 @@ const distributors = projectMap(workflow, []).routes.filter(({ projects }) =>
     id={detail ? 'project-reliquary-tc' : undefined}
     aria-labelledby={detail ? 'hero-title' : 'page-title'}
   >
-    <ProjectHero
-      {project}
-      {atlasIndex}
-      {title}
-      {summary}
-      {docsUrl}
-      hasInstall={installs.length > 0}
-      {hasDemo}
-    />
+    <ProjectHero {project} {atlasIndex} {title} {summary} {docsUrl} {hasInstall} {hasDemo} />
     <nav class="shell sections" aria-label="Project sections">
       {hasDemo && <a href="#demo">Demo</a>}
       {project.slug === 'codecalc' && <a href="/codecalc/try/">Playground</a>}
@@ -143,12 +129,12 @@ const distributors = projectMap(workflow, []).routes.filter(({ projects }) =>
         <a href="#showcase">{detail ? 'How it works' : 'Showcase'}</a>
       ) : null}
       {hub && <a href="#claim">Measured</a>}
-      {installs.length > 0 && <a href="#install">Install</a>}
+      {hasInstall && <a href="#install">Install</a>}
       {!hub && <a href="#overview">Overview</a>}
       <a href="#links">Links</a>
       {project.release && <a href="#release">Release</a>}
       {posts.length > 0 && <a href="#updates">Updates</a>}
-      {(hasDemo || installs.length > 0) && (
+      {(hasDemo || hasInstall) && (
         <a class="source" href={project.url} aria-label={`${title} on GitHub`}>
           GitHub <span aria-hidden="true">↗</span>
         </a>
@@ -277,7 +263,7 @@ const distributors = projectMap(workflow, []).routes.filter(({ projects }) =>
       </section>
     )}
 
-    {installs.length > 0 && (
+    {hasInstall && (
       <section aria-labelledby="install" class="mt-10">
         <h2 class="text-xl font-semibold" id="install">
           {project.slug === 'caravanserai' ? 'Set up the development workspace' : 'Install'}
@@ -295,7 +281,7 @@ const distributors = projectMap(workflow, []).routes.filter(({ projects }) =>
               ))}
             </div>
           </>
-        ) : detail ? (
+        ) : !installs.length ? null : detail ? (
           <InstallTabs
             setup={guides.links.find((guide) => guide.id.endsWith('/install'))?.href}
             client:visible={{ rootMargin: '480px' }}

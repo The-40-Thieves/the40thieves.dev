@@ -16,6 +16,9 @@ test.describe('package commands', () => {
       await page.goto('/' + slug + '/#install');
       const steps = page.locator('.packages details');
       await expect(steps).toHaveCount(lines.length);
+      await expect(page.locator('.packages .panel-label')).toHaveText(
+        slug === 'scoop-bucket' ? ['PowerShell'] : [],
+      );
       for (const [i, line] of lines.entries()) {
         const step = steps.nth(i);
         const summary = step.locator('summary');

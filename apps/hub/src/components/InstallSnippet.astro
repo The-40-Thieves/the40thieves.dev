@@ -27,7 +27,7 @@ const scoop = source === 'scoop-bucket';
   <div class="command">
     <pre tabindex="0"><code id={id}>{step.command}</code></pre>
     <div class="bar">
-      {step.slug !== source ? (
+      {!scoop || step.slug !== source ? (
         <a href={'/' + step.slug + '/'}>
           {step.title} <span aria-hidden="true">→</span>
         </a>

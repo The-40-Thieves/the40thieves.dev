@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { projectMap, packageSteps } from '../src/lib/project-map.ts';
+import { projectInstallation, projectMap, packageSteps } from '../src/lib/project-map.ts';
 
 const project = (slug: string, shell = '') => ({
   slug,
@@ -52,6 +52,17 @@ test('exclude hidden projects, unrelated commands and duplicate package referenc
   expect(map.other.map((n) => n.slug)).toEqual(['codecalc']);
   expect(projectMap([source], []).routes).toEqual([]);
   expect(projectMap([], []).maximum).toBe(1);
+});
+
+test('a distribution route alone enables Install without creating an empty install tab', () => {
+  const target = project('agent-graph');
+  const tap = project('homebrew-tap', 'brew install the-40-thieves/tap/agent-graph');
+  const install = projectInstallation(target, [tap, target]);
+  expect(install.hasInstall).toBe(true);
+  expect(install.installs).toEqual([]);
+  expect(install.distributors.map(({ source }) => source.slug)).toEqual(['homebrew-tap']);
+  expect(projectInstallation(target, [target]).hasInstall).toBe(false);
+  expect(projectInstallation(tap, [tap]).hasInstall).toBe(true);
 });
 
 test('package choices preserve the exact publisher commands in their original order', () => {
