@@ -83,6 +83,7 @@ const docsSource = hub?.docs
 // source tree until then. A project whose docs live elsewhere (the docs hub) names the URL.
 const atlasIndex = catalog(workflow).findIndex((entry) => entry.slug === project.slug);
 const guides = projectGuides(project.slug, pages);
+const writesGuide = guides.links.find((guide) => guide.id === 'aetheris-rs/ssd-writes');
 const published = publishedDocs(project, '', guides.overview?.href);
 const docsUrl = published ?? docsSource;
 const start = reading[project.slug];
@@ -170,6 +171,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
           <h2>{example.title}</h2>
           <p>{example.description}</p>
           {project.slug === 'codecalc' && <a href="/codecalc/try/">Open the playground →</a>}
+          {writesGuide && <a href={writesGuide.href}>Compare your own readings ↗</a>}
         </div>
         <div class="experiment">
           <ProjectDemo slug={project.slug} handoff={hasTrail} />

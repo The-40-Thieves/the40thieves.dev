@@ -10,6 +10,11 @@ export const plates: Partial<Record<string, Plate>> = {
   'aetheris-rs': {
     label: 'Check disk activity',
     lead: 'How much does a model write to disk?',
+    example: {
+      title: 'Writes above idle',
+      description:
+        'Compare a local model run with an equally long idle period on the same SSD. Select a reading to see how the estimate works.',
+    },
   },
   'agent-graph': {
     label: 'Trace a file',

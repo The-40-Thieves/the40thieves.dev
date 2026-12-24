@@ -1,0 +1,213 @@
+---
+// Decimal MB, using the two equal intervals from the Aetheris SSD writes guide.
+const units = 20_250 - 20_000;
+const total = (units * 512_000) / 1_000_000;
+const idle = 40;
+const extra = total - idle;
+const readings = [
+  {
+    key: 'run',
+    label: 'Model run',
+    mb: total,
+    detail: `${String(units)} NVMe units × 512,000 bytes. This includes every process writing to the drive.`,
+  },
+  {
+    key: 'idle',
+    label: 'Idle',
+    mb: idle,
+    detail: 'The system wrote this much in the same amount of time with the model off.',
+  },
+  {
+    key: 'extra',
+    label: 'Estimate',
+    mb: extra,
+    detail: `${String(total)} MB during the run − ${String(idle)} MB at idle. Other processes can change the result.`,
+  },
+];
+---
+
+<fieldset>
+  <legend class="sr-only">Compare SSD writes</legend>
+  <div class="heading">
+    <span>SSD writes</span>
+    <span>Sample data</span>
+  </div>
+  <div class="options">
+    {readings.map(({ key, label, mb }) => (
+      <label>
+        <input
+          class="sr-only"
+          type="radio"
+          name="ssd"
+          value={key}
+          checked={key === 'extra'}
+          aria-describedby={'writes-' + key}
+        />
+        {label}
+        <strong>
+          {mb} <small>MB</small>
+        </strong>
+      </label>
+    ))}
+  </div>
+  <div class="scale" aria-hidden="true">
+    <svg viewBox="0 0 512 60" preserveAspectRatio="none" fill="none">
+      <defs>
+        <pattern id="ssd-ticks" width="32" height="60" patternUnits="userSpaceOnUse">
+          <path
+            stroke="currentColor"
+            d="M.5 0v18 M8 0v7 M16 0v11 M24 0v7 M.5 60v-18 M8 60v-7 M16 60v-11 M24 60v-7"
+          />
+        </pattern>
+      </defs>
+      <path fill="url(#ssd-ticks)" d="M0 0h512v60H0z" />
+      <path stroke="currentColor" d="M511.5 0v18 M511.5 60v-18 M0 30h512" />
+      {readings.map(({ key, mb }) => (
+        <g class={key}>
+          <path
+            d={'M0 30H' + String((512 * mb) / total)}
+            stroke="currentColor"
+            stroke-width="8"
+            stroke-dasharray="3 2"
+          />
+          <path
+            transform={'translate(' + String((512 * mb) / total) + ' 0)'}
+            fill="var(--folio-mark)"
+            d="M-4 0H4L1.5 12V48L4 60H-4L-1.5 48V12Z"
+          />
+        </g>
+      ))}
+    </svg>
+    <div class="numbers">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <span>{(i * total) / 4}</span>
+      ))}
+    </div>
+  </div>
+  <div class="readouts">
+    {readings.map(({ key, detail }) => (
+      <p class={key} id={'writes-' + key}>
+        {detail}
+      </p>
+    ))}
+  </div>
+</fieldset>
+
+<style>
+  fieldset {
+    min-width: 0;
+    padding: var(--space-demo);
+    border: 1px solid var(--folio-line);
+    border-radius: var(--radius-panel);
+    background:
+      var(--glass-reflection), linear-gradient(115deg, var(--accent-soft), transparent 48%),
+      var(--card);
+    box-shadow: var(--glass-lip);
+    color: var(--foreground);
+  }
+  .heading,
+  .numbers {
+    display: flex;
+    justify-content: space-between;
+    color: var(--intro);
+    font: var(--type-12)/1.4 var(--code-family);
+  }
+  .heading {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .heading span:first-child {
+    color: var(--accent);
+  }
+  .options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-block: var(--space-20);
+    border-block: 1px solid var(--folio-line);
+  }
+  label {
+    text-align: center;
+    padding-block: var(--space-12);
+    cursor: pointer;
+    color: var(--intro);
+    font-size: var(--type-14);
+  }
+  label + label {
+    border-left: 1px solid var(--folio-line);
+  }
+  label:hover,
+  label:has(:checked) {
+    background: var(--accent-soft);
+    color: var(--foreground);
+  }
+  label:has(:checked) {
+    box-shadow: inset 0 -3px var(--folio-mark);
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  strong {
+    display: block;
+    font: 550 var(--type-section-title)/1.3 var(--display);
+    font-variant-numeric: tabular-nums;
+    color: var(--foreground);
+  }
+  small {
+    font-size: var(--type-12);
+  }
+  .scale {
+    position: relative;
+    margin-inline: var(--space-8);
+  }
+  svg {
+    overflow: visible;
+    display: block;
+    width: 100%;
+    height: 60px;
+    color: var(--accent);
+  }
+
+  g {
+    opacity: 0;
+  }
+  .numbers {
+    margin-top: var(--space-6);
+  }
+  .numbers span {
+    white-space: nowrap;
+    width: 0;
+    display: flex;
+    justify-content: center;
+  }
+  .readouts {
+    display: grid;
+    margin-top: var(--space-16);
+  }
+  p {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    color: var(--intro);
+    font-size: var(--type-15);
+    line-height: 1.55;
+  }
+  fieldset:has([value='run']:checked) .run,
+  fieldset:has([value='idle']:checked) .idle,
+  fieldset:has([value='extra']:checked) .extra {
+    opacity: 1;
+    visibility: visible;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    g {
+      transition: opacity var(--motion-control) var(--ease-glass);
+    }
+  }
+  @media (forced-colors: active) {
+    label:has(:checked) {
+      text-decoration: underline;
+    }
+    g path:last-child {
+      fill: var(--foreground);
+    }
+  }
+</style>
