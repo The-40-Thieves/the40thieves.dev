@@ -262,6 +262,34 @@ function hubFor(
   return { hub: null, source: null };
 }
 
+// These names describe files published by a maintainer. They do not assert
+// that any signature, digest or build has been independently verified.
+function releaseFiles(release: RepositoryNode['latestRelease']) {
+  const downloads: NonNullable<ProjectEntry['downloads']> = [];
+  const releaseEvidence: NonNullable<ProjectEntry['releaseEvidence']> = [];
+  for (const { name, downloadUrl, size } of release?.releaseAssets.nodes ?? []) {
+    const file = { name, url: downloadUrl, size };
+    if (/\.(?:sigstore\.json|sig|asc|minisig)$/i.test(name))
+      releaseEvidence.push({ ...file, kind: 'Signatures' });
+    else if (
+      /(?:^|[._-])(?:sha(?:256|512)(?:sums?)?|shasums(?:256|512)?|checksums?)(?:\.txt)?$/i.test(
+        name,
+      )
+    )
+      releaseEvidence.push({ ...file, kind: 'Checksums' });
+    else if (
+      /(?:^|[._-])(?:sbom|cyclonedx|spdx|cdx)(?:[._-](?:cyclonedx|spdx|cdx))?\.(?:json|xml)$/i.test(
+        name,
+      )
+    )
+      releaseEvidence.push({ ...file, kind: 'Software bill of materials' });
+    else if (/\.(?:intoto\.jsonl|attestation\.json)$/i.test(name))
+      releaseEvidence.push({ ...file, kind: 'Attestations' });
+    else if (!/\.map$/i.test(name)) downloads.push(file);
+  }
+  return { downloads, releaseEvidence };
+}
+
 function entryFor(node: RepositoryNode, overrides: HubOverrides, fetchedAt: string): ProjectEntry {
   if (!node.defaultBranchRef) {
     throw new Error(`${node.name}: repository has no default branch (empty repo?)`);
@@ -285,22 +313,7 @@ function entryFor(node: RepositoryNode, overrides: HubOverrides, fetchedAt: stri
     language: node.primaryLanguage?.name ?? null,
     issuesEnabled: node.hasIssuesEnabled,
     discussionsEnabled: node.hasDiscussionsEnabled,
-    // GitHub can return signatures and source maps before the actual packages.
-    // Keep the direct list short and link to the complete release for verification files.
-    downloads:
-      latest?.releaseAssets.nodes
-        .filter(
-          ({ name }) =>
-            !/(?:\.(?:sigstore\.json|sig|asc|map|sha256|sha512)|SHA(?:256|512)SUMS(?:\.txt)?)$/i.test(
-              name,
-            ),
-        )
-        .slice(0, 12)
-        .map(({ name, downloadUrl, size }) => ({
-          name,
-          url: downloadUrl,
-          size,
-        })) ?? [],
+    ...releaseFiles(latest),
     activity: {
       issues: node.hasIssuesEnabled ? node.issues?.totalCount : undefined,
       pulls: node.pullRequests?.totalCount,

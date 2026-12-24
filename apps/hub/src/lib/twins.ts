@@ -313,6 +313,8 @@ export function projectTwin(
       '',
     );
     for (const asset of project.downloads ?? []) lines.push('- Download: ' + asset.url);
+    for (const asset of project.releaseEvidence ?? [])
+      lines.push('- ' + asset.kind + ': ' + asset.url);
     const notes = untrustedMarkdown(release.body, release.url);
     if (notes) {
       lines.push(
