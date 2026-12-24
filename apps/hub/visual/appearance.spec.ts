@@ -26,6 +26,8 @@ for (const theme of ['dark', 'light']) {
     await page.goto('/tools/');
     if (theme === 'light') await page.locator('#theme-toggle').click();
     await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByRole('combobox', { name: 'Client', exact: true })).toBeEnabled();
+    await expect(page.locator('#builder')).toContainText('Your stack is empty');
     await expect(page.locator('#builder')).toHaveScreenshot('builder-' + theme + '.png');
     await page.goto('/projects/');
     await page.locator('#project-map summary').click();

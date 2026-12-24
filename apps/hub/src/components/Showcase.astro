@@ -9,6 +9,8 @@ interface Props {
 const { data, split = false } = Astro.props;
 const body = data.body ? renderPortableText(data.body) : '';
 const gallery = data.gallery ?? [];
+// Native video loading is newer than Astro's VideoHTMLAttributes.
+const lazyVideo = { loading: 'lazy' } as const;
 ---
 
 {body || gallery.length ? (
@@ -30,7 +32,8 @@ const gallery = data.gallery ?? [];
                 playsinline
                 muted
                 preload="none"
-                data-poster={demoPoster(item)}
+                {...lazyVideo}
+                poster={demoPoster(item)}
                 aria-label={item.alt}
                 width={item.width ?? undefined}
                 height={item.height ?? undefined}
@@ -72,20 +75,6 @@ const gallery = data.gallery ?? [];
     )}
   </section>
 ) : null}
-<script>
-  // Reserve the video dimensions in HTML. Fetch only the still as the gallery approaches.
-  const posters = new IntersectionObserver(
-    (entries, observer) => {
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting || !(target instanceof HTMLVideoElement)) continue;
-        observer.unobserve(target);
-        if (target.dataset.poster && !target.currentTime) target.poster = target.dataset.poster;
-      }
-    },
-    { rootMargin: '480px' },
-  );
-  for (const video of document.querySelectorAll('video[data-poster]')) posters.observe(video);
-</script>
 <style>
   .walkthrough {
     padding-block: var(--space-ecosystem);

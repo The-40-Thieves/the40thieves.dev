@@ -44,7 +44,7 @@ export function shareUrl(asset: Asset) {
 }
 
 export function demoPoster(asset: Asset) {
-  return `${VIDEO_BASE}q_auto,c_limit,w_960/${path(asset)}.jpg`;
+  return `${VIDEO_BASE}f_auto,q_auto:eco,c_limit,w_768/${path(asset)}.jpg`;
 }
 
 /** Strip sound from product clips and deliver a browser-compatible MP4. */

@@ -134,7 +134,7 @@ const summit = new Map([
   ],
 ]);
 
-export function summitCard(pathname: string, site: URL | undefined) {
+export function summitCard(pathname: string, site: URL) {
   const card = summit.get(pathname);
   if (card) return { url: new URL('/og/summit/' + card.file + '.jpg', site).href, alt: card.alt };
 }
