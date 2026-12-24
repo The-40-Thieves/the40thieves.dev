@@ -803,8 +803,7 @@ html[data-theme='light'] .theme-track path {
   }
   .brand {
     /* Leave room for search, the track, the menu and three 6px gaps. */
-    max-width: calc(100% - 160px);
-    width: 132px;
+    max-width: min(132px, calc(100% - 160px));
   }
   .header-github {
     display: none;

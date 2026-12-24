@@ -252,7 +252,7 @@ function ProjectGuideView({ projects, dialog }: Props) {
             maxLength={240}
             autoComplete="off"
             required
-            placeholder="Agent Graph setup"
+            placeholder="Install Agent Graph"
           />
         </label>
         <button type="submit" className="quiet-action" disabled={busy}>

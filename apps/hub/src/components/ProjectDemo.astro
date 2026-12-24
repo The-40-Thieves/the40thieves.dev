@@ -186,11 +186,11 @@ const searches = [
     content: '';
     position: absolute;
     inset: -1px auto auto -1px;
-    width: 16px;
-    height: 16px;
+    width: var(--soft-radius);
+    height: var(--soft-radius);
     border-top: 2px solid var(--accent);
     border-left: 2px solid var(--accent);
-    border-top-left-radius: var(--radius);
+    border-top-left-radius: inherit;
   }
   .demo-top,
   .conversion output:not([hidden]) > span,
