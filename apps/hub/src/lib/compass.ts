@@ -96,6 +96,11 @@ function initCompass(stage: HTMLElement) {
   });
   const pins = Array.from(stage.querySelectorAll<HTMLAnchorElement>('.pin'));
   markChanges(stage, pins);
+  // The server's row anchors are for the script-free page. Once the compass
+  // can handle a deep link, prevent a late native scroll from stealing focus.
+  for (const pin of pins) {
+    document.getElementById('atlas-' + pin.hash.slice('#note-'.length))?.removeAttribute('id');
+  }
   const approaches = stage.querySelectorAll('.approach');
   const beam = required(stage.querySelector<HTMLElement>('.beam'));
   const engraving = required(dial.querySelector<HTMLElement>('.engraving'));

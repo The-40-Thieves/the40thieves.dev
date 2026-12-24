@@ -25,9 +25,9 @@ const { sha, title } = Astro.props;
 <dialog aria-labelledby="ridge-title" data-sha={sha.slice(0, 7)}>
   <div class="legend">
     <span>Commit Atlas / {sha.slice(0, 7)}</span>
-    <form method="dialog">
-      <button aria-label="Close 3D ridge">Close ×</button>
-    </form>
+    <button type="button" class="close" aria-label="Close 3D ridge">
+      Close ×
+    </button>
   </div>
   <h2 id="ridge-title" tabindex="-1" autofocus>
     {title}
@@ -134,6 +134,7 @@ const { sha, title } = Astro.props;
         if (!signal.aborted) fallback();
       }
     });
+    dialog.querySelector('.close')!.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => {
       if (!dialog.open) stop();
     });

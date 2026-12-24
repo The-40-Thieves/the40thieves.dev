@@ -273,6 +273,44 @@ test('field notes keep native link navigation when history writes fail', async (
   await expect(filter).toHaveValue('');
 });
 
+for (const legacy of [true, false]) {
+  test(
+    'native history steps through multiple notes ' +
+      (legacy ? 'without entry keys' : 'with repeated project visits'),
+    async ({ page }) => {
+      await page.addInitScript((legacy) => {
+        if (legacy) Object.defineProperty(window, 'navigation', { value: { currentEntry: null } });
+        history.pushState = history.replaceState = () => {
+          throw new DOMException('Unavailable', 'SecurityError');
+        };
+      }, legacy);
+      await page.goto('/');
+      const pin = (slug: string) => page.locator('.pin[href="#note-' + slug + '"]');
+      const note = (slug: string) => page.locator('#note-' + slug + ' summary');
+      const filter = page.locator('#repo-filter');
+      await filter.fill('unmatched-project');
+      const first = 'agent-graph';
+      const second = 'codecalc';
+      const last = legacy ? 'reliquary-tc' : first;
+      for (const slug of [first, second, last]) {
+        await pin(slug).press('Enter');
+        await expect(note(slug)).toBeFocused();
+      }
+      await page.goBack();
+      await expect(pin(last)).toBeFocused();
+      await page.goBack();
+      await expect(pin(second)).toBeFocused();
+      await page.goForward();
+      await expect(note(second)).toBeFocused();
+      await page.goBack();
+      await expect(pin(second)).toBeFocused();
+      await page.goBack();
+      await expect(pin(first)).toBeFocused();
+      await expect(filter).toHaveValue('unmatched-project');
+    },
+  );
+}
+
 test('the project return link has a real target without scripts', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
   await page.goto('/agent-graph/');

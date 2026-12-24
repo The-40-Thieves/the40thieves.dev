@@ -73,21 +73,36 @@ interface AtlasReturn {
 type NavigationState = { atlasReturn?: AtlasReturn; atlasVisit?: string } | null;
 let currentVisit = (history.state as NavigationState)?.atlasVisit;
 let restoring = false;
-// A native fragment entry has no atlasVisit. Pair it with its source in
-// memory, matching only the reverse trip so Forward still opens the note.
+// When history writes are blocked, track native trips in this document only.
+// Entry keys distinguish separate visits to the same URL. Older browsers
+// without those keys can still walk sequential notes by their fragments.
+const nativeKey = () =>
+  ('navigation' in window ? window.navigation.currentEntry?.key : null) ?? location.href;
 type NativeTrip = { from: string; to: string; saved: AtlasReturn };
-const nativeTrips = new WeakMap<NavigationHistoryEntry, NativeTrip>();
-const entry = () => ('navigation' in window ? window.navigation.currentEntry : null);
-let fallbackTrip: NativeTrip | undefined;
+const trips: NativeTrip[] = [];
+let cursor = 0;
+let pending: { from: string; url: string; saved: AtlasReturn } | undefined;
 window.addEventListener('hashchange', (event) => {
-  if (!restoring) {
-    const source = entry();
-    const nativeTrip = source ? nativeTrips.get(source) : fallbackTrip;
-    if (nativeTrip && event.oldURL === nativeTrip.to && event.newURL === nativeTrip.from) {
-      restoreOrigin(nativeTrip.saved);
-    } else revealNote();
+  const key = nativeKey();
+  const back = cursor ? trips.at(cursor - 1) : undefined;
+  const forward = trips.at(cursor);
+  const click = pending;
+  pending = undefined;
+  if (restoring) {
+    restoring = false;
+    return;
   }
-  restoring = false;
+  if (click?.url === event.newURL) {
+    trips.splice(cursor, trips.length - cursor, { from: click.from, to: key, saved: click.saved });
+    cursor++;
+  } else if (back && key === back.from && new URL(event.oldURL).hash === back.saved.source) {
+    cursor--;
+    restoreOrigin(back.saved);
+    return;
+  } else if (forward && key === forward.to && new URL(event.newURL).hash === forward.saved.source) {
+    cursor++;
+  }
+  revealNote();
 });
 window.addEventListener('popstate', (event) => {
   const state = event.state as NavigationState;
@@ -172,10 +187,7 @@ document.querySelectorAll<HTMLAnchorElement>('.dawn nav a').forEach((link) => {
       history.pushState({ atlasVisit: visit }, '', link.hash);
       currentVisit = visit;
     } catch {
-      const source = entry();
-      const trip = { from: location.href, to: link.href, saved: atlasReturn };
-      if (source) nativeTrips.set(source, trip);
-      else fallbackTrip = trip;
+      pending = { from: nativeKey(), url: link.href, saved: atlasReturn };
       return;
     }
     event.preventDefault();
@@ -184,7 +196,15 @@ document.querySelectorAll<HTMLAnchorElement>('.dawn nav a').forEach((link) => {
 });
 document.addEventListener('focusin', (event) => {
   const panel = document.querySelector<HTMLDetailsElement>('.legend details[open]');
-  if (panel && event.target instanceof Node && !panel.contains(event.target)) panel.open = false;
+  // WebKit focuses the enclosing main on pointer-down over a link.
+  // Keep the disclosure mounted until the ensuing click reaches its target.
+  if (
+    panel &&
+    event.target instanceof Node &&
+    !panel.contains(event.target) &&
+    !event.target.contains(panel)
+  )
+    panel.open = false;
 });
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
