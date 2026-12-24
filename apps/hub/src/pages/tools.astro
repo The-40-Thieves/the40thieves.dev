@@ -49,7 +49,7 @@ const description =
       <ul>
         {rows.map(({ id, tools, docs }) => (
           <li>
-            <details>
+            <details class="ta-static" id={'server-' + id}>
               <summary>
                 {directory[id].name} ({tools.length})
               </summary>

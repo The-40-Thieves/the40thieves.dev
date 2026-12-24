@@ -81,40 +81,85 @@ const nativeKey = () =>
 // Record each native link separately. A detour through #projects or a history
 // menu jump changes the active entry without deleting earlier return points.
 type NativeTrip = { from: string; saved: AtlasReturn };
-const trips = new Map<string, NativeTrip | null | undefined>();
+// Store visits in order, including skip links before the first note.
+// Only a fresh link discards the entries ahead of its origin.
+type NativeEntry = { key: string; trip?: NativeTrip };
+const trips: NativeEntry[] = [];
+let cursor = -1;
+function recordLink(from: string, to: string, trip?: NativeTrip) {
+  if (trips[cursor]?.key !== from) {
+    trips.length = 0;
+    trips.push({ key: from });
+  } else trips.length = cursor + 1;
+  trips.push({ key: to, trip });
+  if (trips.length > 64) trips.shift();
+  cursor = trips.length - 1;
+}
+function locate(key: string) {
+  const first = trips.findIndex((entry) => entry.key === key);
+  if (first < 0) return -1;
+  // Without browser keys, repeated URLs cannot identify a saved filter
+  // or even distinguish Forward from Back. Respect the native destination.
+  if (trips.some((entry, i) => i > first && entry.key === key)) return -1;
+  return first;
+}
+let pending: { event: MouseEvent; url: string; trip?: NativeTrip } | undefined;
+document.addEventListener('click', (event) => {
+  if (
+    pending?.event === event ||
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    !(event.target instanceof Element)
+  )
+    return;
+  const anchor = event.target.closest('a');
+  if (!(anchor instanceof HTMLAnchorElement) || anchor.target || anchor.hasAttribute('download'))
+    return;
+  if (
+    anchor.hash &&
+    anchor.origin === location.origin &&
+    anchor.pathname === location.pathname &&
+    anchor.search === location.search &&
+    anchor.hash !== location.hash
+  )
+    pending = { event, url: anchor.href };
+});
 const position = () => ({ key: nativeKey(), url: location.href });
 let active = position();
-let pending: { from: string; url: string; saved: AtlasReturn } | undefined;
 window.addEventListener('hashchange', (event) => {
   const previous = active;
   active = position();
   const click = pending;
   pending = undefined;
+  // A later handler (including one on window) can cancel a native link.
+  const fresh = click?.url === event.newURL && !click.event.defaultPrevented;
+  const before = cursor;
+  if (fresh) recordLink(click.trip?.from ?? previous.key, active.key, click.trip);
+  else cursor = locate(active.key);
   if (restoring) {
     restoring = false;
     return;
   }
-  if (click?.url === event.newURL) {
-    // Without entry keys a repeated URL may represent either direction.
-    // Leave ambiguous visits to the browser instead of guessing a filter.
-    if (!trips.has(click.from)) trips.set(click.from, undefined);
-    trips.set(active.key, trips.has(active.key) ? null : click);
-  } else {
-    const back = trips.get(previous.key);
-    if (
-      back &&
-      previous.url === event.oldURL &&
-      back.from === active.key &&
-      trips.get(active.key) !== null &&
-      trips.get(active.key)?.from !== previous.key
-    ) {
-      restoreOrigin(back.saved);
-      return;
-    }
+  const back = trips[before]?.trip;
+  if (
+    !fresh &&
+    cursor >= 0 &&
+    before === cursor + 1 &&
+    back?.from === active.key &&
+    previous.url === event.oldURL &&
+    trips[before]?.key === previous.key
+  ) {
+    restoreOrigin(back.saved);
+    return;
   }
   revealNote();
 });
 window.addEventListener('popstate', (event) => {
+  if (pending?.event.defaultPrevented) pending = undefined;
   const state = event.state as NavigationState;
   const saved = state?.atlasReturn;
   const previous = currentVisit;
@@ -125,7 +170,8 @@ window.addEventListener('popstate', (event) => {
   if (active.url === location.href) {
     active = position();
     restoring = false;
-    if (trips.size && !pending) {
+    if (trips.length && !pending) {
+      cursor = locate(active.key);
       const key = active.key;
       requestAnimationFrame(() => {
         if (nativeKey() === key) revealNote();
@@ -209,7 +255,7 @@ document.querySelectorAll<HTMLAnchorElement>('.dawn nav a').forEach((link) => {
       currentVisit = visit;
       active = position();
     } catch {
-      pending = { from: nativeKey(), url: link.href, saved: atlasReturn };
+      pending = { event, url: link.href, trip: { from: nativeKey(), saved: atlasReturn } };
       return;
     }
     event.preventDefault();

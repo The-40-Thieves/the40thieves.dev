@@ -54,12 +54,14 @@ function Glyph({ id }: { id: AtlasId }) {
 
 function DirectoryRow({
   row,
+  ready,
   selected,
   toggle,
   query,
   client,
 }: {
   row: AtlasRow | undefined;
+  ready: boolean;
   selected: boolean;
   toggle: () => void;
   query: string;
@@ -79,6 +81,7 @@ function DirectoryRow({
         <button
           type="button"
           className="ta-info"
+          id={ready ? 'server-' + id : undefined}
           aria-expanded={expanded}
           onClick={() => {
             setExpanded(!expanded);
@@ -307,6 +310,17 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     // The head script atlas-intent.js captures wheel, touch, pointer and keyboard
     // input from first paint through the shared stack fetch. Stop it on every load.
     document.dispatchEvent(new Event('atlas:ready'));
+    // The static directory owns these fragments when scripting is disabled.
+    if (
+      location.hash.startsWith('#server-') &&
+      !document.documentElement.dataset.atlasInteracted &&
+      document.activeElement === document.body &&
+      window.scrollY === 0
+    ) {
+      const button = document.getElementById(location.hash.slice(1));
+      button?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      button?.focus({ preventScroll: true });
+    }
     if (
       location.hash.startsWith('#stack=') &&
       !document.documentElement.dataset.atlasInteracted &&
@@ -444,6 +458,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
           {rows.map((row) => (
             <DirectoryRow
               key={row.id}
+              ready={ready}
               row={visible.find((r) => r.id === row.id)}
               selected={buildable(row.id) && chosen.includes(row.id)}
               toggle={() => {
