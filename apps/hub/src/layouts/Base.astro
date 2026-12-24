@@ -241,19 +241,21 @@ if (Astro.csp) {
           <button id="theme-toggle" type="button">
             <span class="on-dark sr-only">Switch to light mode</span>
             <span class="on-light sr-only">Switch to dark mode</span>
-            <svg
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" />
-            </svg>
+            <span class="theme-track" aria-hidden="true">
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" />
+              </svg>
+            </span>
           </button>
         </div>
       </div>

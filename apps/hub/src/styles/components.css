@@ -6,10 +6,10 @@
 .studio-dialog,
 .tool-panel {
   color: var(--color-ink);
-  background: var(--card);
+  background: var(--soft-base);
   border: 1px solid var(--edge);
-  border-radius: calc(var(--radius) * 1.4);
-  box-shadow: var(--relief);
+  border-radius: var(--soft-radius);
+  box-shadow: var(--soft-panel);
   padding: var(--ui-space);
   min-width: 0;
   font: var(--type-14)/1.55 var(--font-sans);
@@ -20,7 +20,7 @@
   width: min(800px, calc(100vw - 28px));
   max-height: 88dvh;
   overscroll-behavior: contain;
-  box-shadow: var(--glass-lip), var(--dialog-shadow);
+  box-shadow: var(--soft-panel), var(--dialog-shadow);
 }
 .studio-dialog::backdrop {
   background: var(--dialog-backdrop);
@@ -53,13 +53,18 @@ html:has(dialog[open]) {
   min-height: 44px;
   padding: var(--space-8) var(--space-14);
   border: 1px solid var(--control-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-pill);
   color: var(--color-ink);
   font: 550 var(--type-13)/1.4 var(--font-sans);
-  background: var(--color-paper);
+  background: var(--soft-face);
+  box-shadow: var(--soft-key);
   transition:
     color var(--ui-fast),
     border-color var(--ui-fast);
+}
+select.quiet-action {
+  background: var(--soft-base);
+  box-shadow: var(--soft-well);
 }
 .quiet-action:not(:disabled):is(:hover, :focus-visible),
 .quiet-action[aria-pressed='true'] {
@@ -82,10 +87,13 @@ html:has(dialog[open]) {
   height: auto;
   flex-wrap: wrap;
   gap: var(--space-4);
-  padding: 0;
-  background: transparent;
+  padding: var(--space-4);
+  border-radius: var(--soft-radius);
+  background: var(--soft-base);
+  box-shadow: var(--soft-well);
 }
 .install-set [data-slot='tabs-trigger'] {
+  border-radius: var(--radius-pill);
   height: auto;
   min-height: 44px;
   padding: var(--space-6) var(--space-12);
@@ -93,8 +101,8 @@ html:has(dialog[open]) {
   font-size: var(--type-14);
 }
 .install-set [data-slot='tabs-trigger'][aria-selected='true'] {
-  background: var(--accent-press);
-  box-shadow: var(--glass-lip);
+  background: var(--soft-face);
+  box-shadow: var(--soft-key);
   border-color: color-mix(in srgb, var(--accent) 42%, transparent);
   color: var(--accent);
 }
@@ -126,7 +134,6 @@ html:has(dialog[open]) {
   }
 }
 .tool-panel .install-set [data-slot='tabs-trigger'][aria-selected='true'] {
-  background: color-mix(in oklch, var(--project-ink, var(--accent)) 10%, transparent);
   color: var(--project-ink, var(--accent));
   border-color: color-mix(in oklch, var(--project-ink, var(--accent)) 40%, transparent);
 }
@@ -138,9 +145,10 @@ html:has(dialog[open]) {
 }
 
 .research-panel {
-  background: color-mix(in srgb, var(--card) 60%, var(--background));
+  background: var(--soft-base);
+  box-shadow: var(--soft-panel);
   border: 1px solid var(--folio-line);
-  border-radius: var(--radius);
+  border-radius: var(--soft-radius);
 }
 .research-panel .research-options {
   border-top: 1px solid var(--border);
@@ -186,7 +194,7 @@ html:has(dialog[open]) {
   overflow-wrap: anywhere;
 }
 .page-content .research #question {
-  background: var(--background);
+  border-radius: var(--radius-pill);
   min-height: 52px;
 }
 .page-content .research #question:focus-visible {
@@ -306,28 +314,29 @@ a.release-version:hover {
 .folio-actions .hero-action {
   min-height: 46px;
   padding-inline: var(--space-19);
-  border-radius: var(--radius);
+  border-radius: var(--radius-pill);
   border: 0;
-  box-shadow: none;
+  box-shadow: var(--soft-key);
   font: 540 var(--type-14) var(--font-sans);
   gap: var(--space-10);
   letter-spacing: -0.015em;
 }
 .folio-actions .hero-action.button-primary {
-  background: var(--foreground);
+  background:
+    linear-gradient(145deg, var(--glass-rim), transparent 44%, var(--soft-low)), var(--foreground);
   color: var(--background);
   gap: var(--space-18);
 }
 .folio-actions .hero-action.button-primary:is(:hover, :focus-visible) {
   background: var(--folio-gold);
+  box-shadow: var(--soft-key);
 }
 .folio-actions .hero-action::before,
 .folio-actions .hero-action::after {
   display: none;
 }
 .folio-actions .hero-action.button-secondary {
-  background: transparent;
-  padding: 0;
+  background: var(--soft-face);
   color: var(--foreground);
 }
 .folio-actions .hero-action.button-secondary:is(:hover, :focus-visible) {
@@ -337,8 +346,10 @@ a.release-version:hover {
   font-size: var(--type-18);
 }
 
-.folio-actions .hero-action.button-primary:is(:hover, :focus-visible) {
-  box-shadow: none;
+.folio-actions .hero-action:not(:disabled):active,
+.quiet-action:not(:disabled):is(:active, [aria-pressed='true']) {
+  translate: none;
+  box-shadow: var(--soft-well);
 }
 @media (max-width: 850px) {
   .folio-actions .hero-action {
@@ -358,10 +369,5 @@ a.release-version:hover {
 @media (prefers-reduced-transparency: reduce) {
   .studio-dialog::backdrop {
     backdrop-filter: none;
-  }
-  .studio-dialog,
-  .research-panel,
-  .tool-panel {
-    background: var(--panel-fill);
   }
 }

@@ -17,17 +17,27 @@
   align-items: center;
 }
 .guide-modes {
-  gap: var(--space-20);
-  border-bottom: 1px solid var(--rule);
+  width: min(100%, 390px);
+  padding: var(--space-4);
+  gap: 0;
+  background: var(--soft-base);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--soft-well);
 }
 .guide-modes button {
   min-height: 44px;
   color: var(--muted);
-  border-bottom: 2px solid transparent;
+  flex: 1;
+  border-radius: var(--radius-pill);
 }
 .guide-modes [aria-pressed='true'] {
   color: var(--foreground);
-  border-color: var(--red);
+  background: var(--soft-face);
+  box-shadow: var(--soft-key);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--folio-mark);
+  text-underline-offset: 0.35em;
 }
 .guide-results {
   margin-top: var(--space-20);
@@ -58,12 +68,21 @@
   width: 100%;
   min-width: 0;
   font: 400 var(--type-16)/1.4 var(--font-sans);
-  background: var(--background);
+  background: var(--soft-base);
+  box-shadow: var(--soft-well);
   border: 1px solid var(--control-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-pill);
   color: var(--foreground);
   min-height: 44px;
   padding-inline: var(--space-12);
+}
+#guide-body input::placeholder {
+  color: var(--muted);
+}
+.guide-row p ~ a {
+  display: block;
+  width: fit-content;
+  margin-top: var(--space-6);
 }
 .guide-controls p {
   align-self: end;
@@ -143,7 +162,6 @@
     align-items: start;
   }
   .guide-modes {
-    gap: var(--space-16);
     font-size: var(--type-14);
   }
 }

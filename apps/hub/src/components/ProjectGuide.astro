@@ -107,12 +107,12 @@ const catalog: GuideProject[] = Astro.props.projects.map((p) => ({
     width: min(850px, 94vw);
     max-height: 89dvh;
     margin: auto;
-    background: var(--glass-reflection), var(--panel-fill);
+    background: var(--soft-base);
     color: var(--foreground);
     border: 1px solid var(--glass-rim);
-    border-radius: calc(2 * var(--radius));
+    border-radius: var(--soft-radius);
     padding: var(--ui-space);
-    box-shadow: var(--glass-lip), var(--glass-depth);
+    box-shadow: var(--soft-panel), var(--dialog-shadow);
     font: var(--type-16)/1.55 var(--font-sans);
     overscroll-behavior: contain;
     overflow-wrap: anywhere;

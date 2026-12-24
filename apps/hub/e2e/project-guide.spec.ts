@@ -1,6 +1,24 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+test('the guide example opens the published Shell command without a local model', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'LanguageModel', { value: undefined, configurable: true });
+  });
+  await page.goto('/projects/');
+  await page.locator('#guide-open').click();
+  const dialog = page.getByRole('dialog', { name: 'Project guide' });
+  const prompt = dialog.getByLabel('Search published guides');
+  await expect(prompt).toHaveAttribute('placeholder', 'Install Agent Graph');
+  await prompt.fill('Install Agent Graph');
+  await prompt.press('Enter');
+  await expect(dialog.locator('code')).toContainText(
+    'cargo install --git https://github.com/The-40-Thieves/agent-graph.git',
+  );
+});
+
 for (const width of [375, 1280]) {
   test('Project guide at ' + String(width) + 'px keeps setup client-specific', async ({ page }) => {
     await page.setViewportSize({ width, height: 810 });

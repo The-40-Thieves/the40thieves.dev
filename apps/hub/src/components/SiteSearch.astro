@@ -99,10 +99,7 @@
     align-items: center;
     justify-content: center;
     min-width: 44px;
-    border: 1px solid var(--glass-rim);
     border-radius: var(--radius-pill);
-    background: var(--glass-reflection);
-    box-shadow: var(--glass-lip);
     padding-inline: var(--space-12);
     color: var(--nav-text);
   }
@@ -121,8 +118,9 @@
     font-size: var(--type-16);
     padding: var(--space-12);
     border: 1px solid var(--accent-edge);
-    background: var(--background);
-    border-radius: var(--radius);
+    background: var(--soft-base);
+    box-shadow: var(--soft-well);
+    border-radius: var(--radius-pill);
   }
   .initial p {
     margin-top: var(--space-12);
@@ -146,13 +144,18 @@
   .palette :global([data-slot='input-group']) {
     min-height: 50px;
     border-color: var(--control-line);
+    border-radius: var(--radius-pill);
+    background: var(--soft-base);
+    box-shadow: var(--soft-well);
   }
   .palette :global([cmdk-input]:focus-visible) {
     outline: none;
   }
   .palette :global([data-slot='input-group']:focus-within) {
     border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
+    box-shadow:
+      var(--soft-well),
+      0 0 0 1px var(--accent);
   }
   .palette :global([cmdk-list]) {
     max-height: min(50dvh, 420px);

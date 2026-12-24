@@ -1,5 +1,17 @@
 # Hub design system
 
+## Neumorphic controls
+
+Use `--soft-base` for a solid surface. The upper-left light source stays fixed when the theme
+changes. Pair `--soft-face` and `--soft-key` on raised buttons. Use `--soft-well` inside
+fields and tracks, or while pressing a button. Put the shadow on the wrapper of a composite
+field and keep its input transparent. Reserve `--soft-panel` for interactive surfaces.
+Keep project rows, reading areas, charts and navigation links flat.
+
+Keep labels, keyboard outlines and selection marks legible when forced colors remove shadows.
+The theme switch and Aetheris selector move only when motion is allowed. Both follow their
+existing state directly so switching themes and choosing samples still work without animation.
+
 ## Design handoff
 
 [DESIGN.md](../DESIGN.md) is the portable brief for Stitch, design agents and artwork. Its YAML

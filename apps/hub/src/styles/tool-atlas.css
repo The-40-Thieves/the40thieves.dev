@@ -55,9 +55,10 @@
 .ta-select,
 .ta-link {
   color: var(--muted);
-  background: color-mix(in srgb, var(--card) 66%, var(--background));
+  background: var(--soft-base);
+  box-shadow: var(--soft-well);
   border: 1px solid var(--control-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-pill);
   height: 46px;
   position: relative;
 }
@@ -212,6 +213,8 @@
   color: var(--muted);
 }
 .ta-add {
+  background: var(--soft-face);
+  box-shadow: var(--soft-key);
   width: 40px;
   min-height: 40px;
   justify-content: center;
@@ -224,6 +227,12 @@
   content: '';
   position: absolute;
   inset: -3px;
+}
+.ta-add:active,
+.ta-add[aria-pressed='true'],
+.ta-actions button:active,
+.ta-empty button:active {
+  box-shadow: var(--soft-well);
 }
 .ta-add:hover,
 .ta-add[aria-pressed='true'] {
@@ -294,9 +303,10 @@
   position: sticky;
   top: 94px;
   min-width: 0;
-  background: color-mix(in srgb, var(--card) 62%, var(--folio));
+  background: var(--soft-base);
+  box-shadow: var(--soft-panel);
   border: 1px solid var(--folio-line);
-  border-radius: var(--radius);
+  border-radius: var(--soft-radius);
   padding: 0 var(--space-24) var(--space-22);
 }
 .ta-builder-title {
@@ -409,7 +419,9 @@
 .ta-actions button,
 .ta-empty button {
   border: 1px solid var(--control-line);
-  border-radius: var(--radius);
+  background: var(--soft-face);
+  box-shadow: var(--soft-key);
+  border-radius: var(--radius-pill);
   gap: var(--space-8);
   justify-content: center;
   font-size: var(--type-14);
@@ -528,7 +540,11 @@
     font-size: var(--type-14);
     font-weight: 600;
     padding-inline: var(--space-16);
-    border-radius: var(--radius);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--soft-key);
+  }
+  .ta-jump:active {
+    box-shadow: var(--soft-well);
   }
   .ta-jump span {
     font: var(--type-12)/1 var(--ui-mono);

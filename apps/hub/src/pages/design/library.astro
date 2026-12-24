@@ -369,13 +369,14 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     font-size: var(--type-13);
     font-weight: 550;
   }
-  input,
-  select {
+  #library-search :is(input, select) {
     display: block;
+    background: var(--soft-base);
+    box-shadow: var(--soft-well);
     width: 100%;
     padding: var(--space-10);
-    border: 1px solid;
-    border-radius: var(--radius);
+    border: 1px solid var(--control-line);
+    border-radius: var(--radius-pill);
     margin-top: var(--space-8);
     font: 400 var(--type-16) var(--font-sans);
     min-height: var(--touch-target);
@@ -388,7 +389,12 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     border: 1px solid var(--control-line);
     min-height: var(--touch-target);
     padding: 0 var(--space-16);
-    border-radius: var(--radius);
+    border-radius: var(--radius-pill);
+    background: var(--soft-face);
+    box-shadow: var(--soft-key);
+  }
+  button[data-reset]:active {
+    box-shadow: var(--soft-well);
   }
   button:hover,
   .category summary:hover,
@@ -476,6 +482,11 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     }
     .library-count {
       letter-spacing: 0.04em;
+    }
+  }
+  @media (max-width: 360px) {
+    search:not([hidden]) {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

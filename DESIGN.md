@@ -7,6 +7,7 @@ colors:
   on-background: '#f6f4ee'
   surface: '#151a21'
   surface-raised: '#1b222d'
+  soft-base: '#171d25'
   muted: '#aeb9c9'
   outline: '#2b3442'
   primary: '#c62838'
@@ -21,6 +22,7 @@ colors:
   light-on-background: '#1b2023'
   light-surface: '#ffffff'
   light-surface-raised: '#edece8'
+  light-soft-base: '#f1efe9'
   light-muted: '#4d5a6b'
   light-outline: '#d9d6ce'
   light-primary: '#b51e33'
@@ -44,7 +46,8 @@ typography:
     fontSize: 12px
     lineHeight: 1.5
 rounded:
-  control: 0.375rem
+  control: 100px
+  panel: 1.375rem
 spacing:
   space-4: 4px
   space-8: 8px
@@ -60,7 +63,8 @@ components:
     backgroundColor: '{colors.background}'
     textColor: '{colors.on-background}'
   panel:
-    backgroundColor: '{colors.surface}'
+    backgroundColor: '{colors.soft-base}'
+    rounded: '{rounded.panel}'
     textColor: '{colors.on-background}'
   divider:
     backgroundColor: '{colors.outline}'
@@ -69,7 +73,7 @@ components:
   link:
     textColor: '{colors.gold}'
   button-secondary:
-    backgroundColor: '{colors.surface-raised}'
+    backgroundColor: '{colors.soft-base}'
     textColor: '{colors.on-background}'
     rounded: '{rounded.control}'
   button-primary:
@@ -91,7 +95,8 @@ components:
     backgroundColor: '{colors.light-background}'
     textColor: '{colors.light-on-background}'
   light-panel:
-    backgroundColor: '{colors.light-surface}'
+    backgroundColor: '{colors.light-soft-base}'
+    rounded: '{rounded.panel}'
     textColor: '{colors.light-on-background}'
   light-divider:
     backgroundColor: '{colors.light-outline}'
@@ -100,7 +105,7 @@ components:
   light-link:
     textColor: '{colors.light-gold}'
   light-button-secondary:
-    backgroundColor: '{colors.light-surface-raised}'
+    backgroundColor: '{colors.light-soft-base}'
     textColor: '{colors.light-on-background}'
     rounded: '{rounded.control}'
   light-button-primary:
@@ -146,15 +151,15 @@ Align names and metadata on wide screens. Collapse navigation at 960px. At 320px
 
 ## Elevation & Depth
 
-Keep reading areas, navigation and controls quiet. Concentrate texture in the sky, terrain and project illustration. Use matching day and night artwork, with a small crop for phones. Keep the mountain horizon clear of text. Use fine tick marks and subtle highlights on the dial. Load the articulated compass and interactive project ridges only on request. Keep the still compass and the two-dimensional revision profile available without WebGL. Use solid panels and fine dividers for text and controls.
+Keep reading areas, navigation and controls quiet. Concentrate texture in the sky, terrain and project illustration. Use matching day and night artwork, with a small crop for phones. Keep the mountain horizon clear of text. Use fine tick marks and subtle highlights on the dial. Load the articulated compass and interactive project ridges only on request. Keep the still compass and the two-dimensional revision profile available without WebGL. Use neumorphism on controls and interactive panels. Light each surface from the upper left. Give buttons a soft highlight there and a darker shadow below and to the right. Reverse the shadows inside fields, switch tracks and pressed buttons. A selected segment sits above its track. Give it a visible marker that works without shadows.
 
 ## Shapes
 
-Use the control radius for buttons and inputs. Raised panels use 1.4 times that radius. Separate lists with hairlines and whitespace. Keep the angular geometry of the Veil in the artwork.
+Use pill shapes for single-line actions and fields, circles for icon buttons and the panel radius for tools and dialogs. Separate lists with hairlines and whitespace. Keep the angular geometry of the Veil in the artwork.
 
 ## Components
 
-Use the existing Astro and shadcn components. Fill the main hero action with the theme’s text color and set its label in the page color. Pair it with a quieter text link. Keep focus visible even against glass. The search dialog supports keyboard navigation and returns focus on close.
+Use the existing Astro and shadcn components. Fill the main hero action with the theme’s text color and set its label in the page color. Pair it with a quieter raised secondary action. Keep focus visible even against glass. The search dialog supports keyboard navigation and returns focus on close.
 
 Use subtle reflections or motion to acknowledge interaction. Preserve a static first frame, keyboard access, a still poster and a reduced-motion experience. In Tesseract, keep artwork, logo and type on separate layers. In HyperFrames, animate those same assets and keep navigation and live project data in Astro.
 

@@ -256,11 +256,12 @@ const source =
     display: none;
   }
   .memory {
-    --canvas: var(--ui-panel);
+    --canvas: var(--soft-base);
     min-width: 0;
     background: var(--canvas);
     border: 1px solid var(--control-line);
-    border-radius: calc(1.4 * var(--radius));
+    border-radius: var(--soft-radius);
+    box-shadow: var(--soft-panel);
     font: var(--type-13)/1.5 var(--font-sans);
     color: var(--nav-text);
     container-type: inline-size;
@@ -289,6 +290,8 @@ const source =
   }
   .views {
     gap: var(--space-2);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--soft-well);
   }
   label {
     display: inline-flex;
@@ -302,6 +305,9 @@ const source =
     color: var(--color-ink);
   }
   label:has(:checked) {
+    background: var(--soft-face);
+    box-shadow: var(--soft-key);
+    border-radius: var(--radius-pill);
     color: var(--accent);
   }
   label:has(:checked)::after {
@@ -392,13 +398,14 @@ const source =
     align-items: center;
     margin-top: var(--space-4);
   }
-  select {
+  .memory select {
     min-height: 44px;
-    background: var(--surface);
+    background: var(--soft-base);
+    box-shadow: var(--soft-well);
     color: var(--color-ink);
     font-weight: 550;
     border: 1px solid var(--field-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-pill);
     padding: var(--space-6) var(--space-8);
     cursor: pointer;
   }
@@ -412,13 +419,9 @@ const source =
   }
 
   .instrument {
-    --canvas: color-mix(in srgb, var(--header) 85%, var(--surface));
     position: relative;
     isolation: isolate;
-    border-radius: var(--ui-radius);
     border-color: var(--glass-rim);
-    box-shadow: var(--glass-lip), var(--glass-depth);
-    background: var(--glass-reflection), var(--canvas);
   }
   .instrument .preview .graph {
     contain: paint;

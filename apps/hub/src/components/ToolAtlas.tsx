@@ -411,7 +411,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
             <input
               aria-label="Search servers and tools"
               type="search"
-              placeholder="Search servers and tools…"
+              placeholder="Servers and tools…"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);

@@ -154,12 +154,11 @@ const summaries = new Map(
   }
   .intro label {
     margin: 0;
-    background: none;
-    border: none;
-    border-bottom: 1px solid var(--control-line);
-    border-radius: 0;
-    box-shadow: none;
-    padding-inline: 0;
+    background: var(--soft-base);
+    border: 1px solid var(--folio-line);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--soft-well);
+    padding-inline: var(--space-16);
   }
   .listing {
     padding-bottom: var(--space-editorial);
@@ -200,12 +199,17 @@ const summaries = new Map(
   }
   #order {
     min-height: 44px;
-    padding-left: var(--space-8);
-    border-left: 1px solid var(--rule);
+    padding-inline: var(--space-14);
+    border-radius: var(--radius-pill);
+    background: var(--soft-face);
+    box-shadow: var(--soft-key);
     color: var(--accent);
     gap: var(--space-8);
     cursor: pointer;
     white-space: nowrap;
+  }
+  #order:active {
+    box-shadow: var(--soft-well);
   }
   #order.reverse svg {
     transform: scaleY(-1);
