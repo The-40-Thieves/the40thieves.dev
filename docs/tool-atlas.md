@@ -35,6 +35,14 @@ servers open the chosen client only on request.
 
 SoundBoost.ai Toolkit is searchable using the 26 MCP registrations in its published source. The setup link points to the project guide. It has no shared launch recipe. Reliquary-TC names come from the verified Mintlify tool catalog with individual references layered on top. The verified catalog page carries its tool names in the recovery snapshot. If the feeds fail, the Atlas retains those names while the catalog remains visible. Older snapshots without a name list still supply individual references.
 
+## Client checks
+
+The export tests exercise every nonempty combination of the eight configurable servers for each
+client. They check the emitted fields and decode the VS Code and Cursor installation links against
+the corresponding file entries. SoundBoost remains browse-only. The tests never launch a client,
+start a server or write to a user profile. Confirm the prompts separately in the installed editors
+when checking a client release.
+
 ## Anonymous links
 
 The builder keeps the current selection in browser storage when available.

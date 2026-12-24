@@ -5,7 +5,7 @@ import { docsHome } from '../lib/mintlify.ts';
 import SiteSearch from '../components/SiteSearch.astro';
 import type { HubHome, CloudinaryImage } from '@the40thieves/schemas';
 import { shareUrl } from '../lib/cloudinary.ts';
-import { shareCard } from '../lib/share-cards.ts';
+import { shareCard, summitCard } from '../lib/share-cards.ts';
 
 import { activeTrialTokens, TRIAL_ENTRIES } from '../lib/origin-trials.ts';
 import atlasIntent from '../scripts/atlas-intent.js?raw';
@@ -28,6 +28,7 @@ interface Props {
   analytics?: boolean;
   wide?: boolean;
   project?: string;
+  projectFeed?: string;
 }
 
 const hasIntro = Astro.slots.has('intro');
@@ -37,7 +38,10 @@ const description = seo?.description ?? Astro.props.description;
 const pathname = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
 const playground = pathname === '/alexandria/try/';
 const socialImage = seo?.image ?? Astro.props.fallbackImage ?? shareCard(pathname);
-const preview = socialImage ? shareUrl(socialImage) : undefined;
+const card = socialImage
+  ? { url: shareUrl(socialImage), alt: socialImage.alt }
+  : summitCard(pathname, Astro.site);
+const preview = card?.url;
 const structuredData = {
   ...jsonLd,
   ...(seo?.description && { description }),
@@ -129,21 +133,29 @@ if (Astro.csp) {
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content={socialImage ? 'summary_large_image' : 'summary'} />
-    {socialImage && (
+    <meta name="twitter:card" content={card ? 'summary_large_image' : 'summary'} />
+    {card && (
       <>
         <meta property="og:image" content={preview} />
         <meta property="og:image:type" content="image/jpeg" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content={socialImage.alt} />
+        <meta property="og:image:alt" content={card.alt} />
         <meta name="twitter:image" content={preview} />
-        <meta name="twitter:image:alt" content={socialImage.alt} />
+        <meta name="twitter:image:alt" content={card.alt} />
       </>
     )}
     <link rel="canonical" href={canonical} />
     <link rel="alternate" type="text/markdown" href={twin} />
     <link rel="sitemap" href="/sitemap-index.xml" />
+    {Astro.props.projectFeed && (
+      <link
+        rel="alternate"
+        type="application/rss+xml"
+        title={Astro.props.projectFeed + ' releases'}
+        href={pathname + 'releases.xml'}
+      />
+    )}
     <link rel="alternate" type="application/rss+xml" title="Releases" href="/releases.xml" />
     <script
       type="application/ld+json"

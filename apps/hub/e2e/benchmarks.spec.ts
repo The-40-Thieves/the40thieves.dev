@@ -3,6 +3,27 @@ for (const [slug, result] of [
   ['reliquary-tc', '96%'],
   ['alexandria-mcp', '95.5%'],
 ] as const) {
+  test(slug + ' keeps the unit with its score at tablet and zoom breakpoints', async ({ page }) => {
+    await page.goto('/' + slug + '/benchmarks/');
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    for (const width of [320, 640, 661, 768, 1024, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 900 });
+      const reading = page.locator('article .reading strong');
+      await expect(reading).toHaveText(result);
+      const sameLine = await reading.evaluate((el) => {
+        const unit = el.querySelector('span')?.getBoundingClientRect();
+        if (!el.firstChild || !unit) return false;
+        const range = document.createRange();
+        range.selectNodeContents(el.firstChild);
+        const digits = range.getBoundingClientRect();
+        return (
+          unit.left >= digits.right - 1 && unit.top < digits.bottom && unit.right <= innerWidth
+        );
+      });
+      expect(sameLine, String(width)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  });
   test(
     slug + ' benchmark has a readable method and matching source links without scripts',
     async ({ browser }) => {

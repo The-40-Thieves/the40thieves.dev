@@ -228,7 +228,7 @@ a.release-version:hover {
   font-size: var(--type-15);
   font-weight: 600;
   padding-inline: var(--space-24);
-  border-radius: 100px;
+  border-radius: var(--radius-pill);
   position: relative;
 }
 .hero-action.button-primary::before {

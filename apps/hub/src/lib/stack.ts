@@ -1,4 +1,7 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
+
+// The browser blocks dynamic code. Skip the JIT capability probe before constructing schemas.
+if (typeof window !== 'undefined') z.config({ jitless: true });
 
 export const clients = {
   'claude-code': { label: 'Claude Code', path: '.mcp.json' },
@@ -101,12 +104,12 @@ export function buildable(id: AtlasId): id is ServerId {
 }
 export const localStackSchema = z.strictObject({
   client: z.enum(['claude-code', 'cursor', 'vscode']),
-  servers: z
-    .array(z.enum(ids))
-    .max(ids.length)
-    .refine((list) => new Set(list).size === list.length),
+  servers: z.array(z.enum(ids)).check(
+    z.maxLength(ids.length),
+    z.refine((list) => new Set(list).size === list.length),
+  ),
 });
-export const stackSchema = localStackSchema.refine((s) => s.servers.length > 0);
+export const stackSchema = localStackSchema.check(z.refine((s) => s.servers.length > 0));
 export const linkId = z.uuidv4();
 export type Stack = z.infer<typeof stackSchema>;
 

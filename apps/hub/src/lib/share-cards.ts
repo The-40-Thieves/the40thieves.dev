@@ -116,6 +116,29 @@ const cards = new Map<string, Pick<CloudinaryImage, 'public_id' | 'version' | 'a
   ],
 ]);
 
+const summit = new Map([
+  ['/', { file: 'home', alt: 'The 40 Thieves. Open-source tools for coding agents.' }],
+  ['/projects/', { file: 'projects', alt: 'The 40 Thieves open-source project directory.' }],
+  ['/tools/', { file: 'tools', alt: 'Tool Atlas and Stack Builder for MCP servers.' }],
+  ['/scoop-bucket/', { file: 'scoop-bucket', alt: 'Scoop Bucket for Windows.' }],
+  [
+    '/reliquary-tc/benchmarks/',
+    { file: 'reliquary-benchmarks', alt: 'Reliquary-TC note retrieval benchmark. Recall at 10.' },
+  ],
+  [
+    '/alexandria-mcp/benchmarks/',
+    {
+      file: 'alexandria-benchmarks',
+      alt: 'Alexandria MCP source routing benchmark. Recall at 20.',
+    },
+  ],
+]);
+
+export function summitCard(pathname: string, site: URL | undefined) {
+  const card = summit.get(pathname);
+  if (card) return { url: new URL('/og/summit/' + card.file + '.jpg', site).href, alt: card.alt };
+}
+
 export function shareCard(pathname: string) {
   return cards.get(pathname === '/codecalc/try/' ? '/codecalc/' : pathname);
 }

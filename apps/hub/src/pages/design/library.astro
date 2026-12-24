@@ -342,7 +342,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     padding: var(--space-4) var(--space-10);
     font: 550 var(--type-12)/1.25 var(--font-sans);
     color: var(--intro);
-    border-radius: 100px;
+    border-radius: var(--radius-pill);
     border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
     background: color-mix(in srgb, currentColor 8%, transparent);
   }
@@ -417,7 +417,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
   .applied :global(button) {
     color: var(--accent);
     border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
-    border-radius: 100px;
+    border-radius: var(--radius-pill);
     padding: var(--space-6) var(--space-14);
     background: var(--accent-soft);
     overflow-wrap: anywhere;

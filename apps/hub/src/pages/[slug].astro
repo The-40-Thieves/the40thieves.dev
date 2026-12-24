@@ -105,6 +105,7 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
 
 <Base
   project={project.slug}
+  projectFeed={project.listed ? projectName(project) : undefined}
   wide
   title={[title, start?.subject].filter(Boolean).join(' · ') + ' | The 40 Thieves'}
   description={summary}
@@ -398,6 +399,11 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
         </ol>
       )}
       <ul class="repository-links">
+        {project.listed && (
+          <li>
+            <a href={'/' + project.slug + '/releases.xml'}>Release RSS</a>
+          </li>
+        )}
         {githubLinks(project).map(({ href, label }) => (
           <li>
             <a href={href}>{label}</a>

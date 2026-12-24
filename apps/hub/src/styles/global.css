@@ -401,7 +401,7 @@ html[data-theme='light'] :is(.brand img, .footer-brand img, .hero-logo) {
     background: var(--header-fill);
     backdrop-filter: blur(22px) saturate(1.5);
     border: 1px solid var(--glass-rim);
-    border-radius: 40px;
+    border-radius: var(--radius-pill);
     box-shadow: var(--glass-lip), var(--glass-depth);
   }
   .compact .brand {

@@ -5,6 +5,8 @@ test.use({ reducedMotion: 'reduce' });
 const paths = [
   '/',
   '/projects/',
+  '/reliquary-tc/benchmarks/',
+  '/alexandria-mcp/benchmarks/',
   '/tools/',
   '/codecalc/try/',
   '/aetheris-rs/',

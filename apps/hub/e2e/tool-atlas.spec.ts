@@ -1,6 +1,42 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
+test('the builder loads and validates a selection without a browser policy violation', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      document.documentElement.dataset.policyViolation = event.effectiveDirective;
+    });
+  });
+  await page.goto('/tools/');
+  await page.getByRole('button', { name: 'Add Agent Graph to stack' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Remove Agent Graph from stack' }).first(),
+  ).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-policy-violation');
+});
+
+for (const theme of ['dark', 'light']) {
+  test('mobile Atlas loads just the ' + theme + ' ridge before hydration', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript((value) => {
+      localStorage.setItem('the40thieves.theme', value);
+    }, theme);
+    const ridges: string[] = [];
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith('/brand/summit-')) ridges.push(path);
+    });
+    await page.goto('/tools/');
+    await expect(page.getByRole('button', { name: 'Add Agent Graph to stack' })).toBeEnabled();
+    const path =
+      theme === 'dark' ? '/brand/summit-night-small.webp' : '/brand/summit-day-small.webp';
+    await expect(page.locator('link[rel="preload"][as="image"]')).toHaveAttribute('href', path);
+    expect(ridges).toEqual([path]);
+  });
+}
+
 test('a tool search adds its server and exports the selected client format', async ({ page }) => {
   await page.goto('/tools/');
   const search = page.getByRole('searchbox', { name: 'Search servers and tools' });

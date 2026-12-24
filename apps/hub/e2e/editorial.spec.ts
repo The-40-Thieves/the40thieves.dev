@@ -48,6 +48,8 @@ test('project gallery uses a responsive Cloudinary source and click-to-play vide
   );
   await page.setViewportSize({ width: 360, height: 760 });
   await page.goto('/reliquary-tc/');
+  await expect(page.locator('video')).toHaveAttribute('data-poster', /sample-walkthrough\.jpg$/);
+  await expect(page.locator('video')).not.toHaveAttribute('poster');
   await page.getByRole('link', { name: 'How it works', exact: true }).click();
   await expect(
     page.getByText('Follow the connections between notes in a sample vault.'),
@@ -63,6 +65,7 @@ test('project gallery uses a responsive Cloudinary source and click-to-play vide
   await expect(page.locator('video')).toHaveAttribute('preload', 'none');
   await expect(page.locator('video source').first()).toHaveAttribute('src', /w_640\/v1721358900\//);
   await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content', '630');
+  await page.locator('video').scrollIntoViewIfNeeded();
   await expect(page.locator('video')).toHaveAttribute('poster', /sample-walkthrough\.jpg$/);
   await expect(page.locator('video')).not.toHaveAttribute('autoplay');
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
