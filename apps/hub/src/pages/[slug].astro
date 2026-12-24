@@ -1,5 +1,6 @@
 ---
 import { plates } from '../lib/project-plates.ts';
+import ReleaseFiles from '../components/ReleaseFiles.astro';
 import ProjectHero from '../components/ProjectHero.astro';
 import VaultNote from '../components/VaultNote.astro';
 import {
@@ -399,36 +400,12 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
         <h2 class="text-xl font-semibold" id="release">
           Latest release
         </h2>
-        <p class="mt-2">
-          <a class="underline underline-offset-2" href={project.release.url} rel="noopener">
-            {project.release.name ?? project.release.tag}
-          </a>
-          <span class="text-ink/70"> {day(project.release.published_at)}</span>
-          {project.release.prerelease && <span class="text-ink/70"> (pre-release)</span>}
-        </p>
-        {!!project.downloads?.length && (
-          <details class="mt-4">
-            <summary class="cursor-pointer">Download release files</summary>
-            <ul class="mt-2">
-              {project.downloads.map(({ name, url, size }) => (
-                <li>
-                  <a class="inline-block py-2 underline underline-offset-2" href={url}>
-                    {name}
-                  </a>{' '}
-                  · {Math.ceil(size / 1024)} KiB
-                </li>
-              ))}
-              <li>
-                <a
-                  class="inline-block py-2 underline underline-offset-2"
-                  href={project.release.url}
-                >
-                  All files on GitHub ↗
-                </a>
-              </li>
-            </ul>
-          </details>
-        )}
+        <ReleaseFiles
+          release={project.release}
+          downloads={project.downloads}
+          evidence={project.releaseEvidence}
+          date={day(project.release.published_at)}
+        />
         {notes && <div class="release-notes mt-4" set:html={notes} />}
       </section>
     )}

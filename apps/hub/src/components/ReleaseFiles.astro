@@ -1,0 +1,177 @@
+---
+import type { ProjectEntry } from '@the40thieves/schemas';
+
+interface Props {
+  release: NonNullable<ProjectEntry['release']>;
+  date: string;
+  downloads: ProjectEntry['downloads'];
+  evidence: ProjectEntry['releaseEvidence'];
+}
+const { release, date, downloads = [], evidence = [] } = Astro.props;
+const groups = [
+  { label: 'Download release files', files: downloads },
+  ...(['Checksums', 'Software bill of materials', 'Signatures', 'Attestations'] as const).map(
+    (label) => ({ label, files: evidence.filter((file) => file.kind === label) }),
+  ),
+].filter((group) => group.files.length);
+function fileSize(bytes: number) {
+  if (bytes < 1024) return String(bytes) + ' B';
+  const kib = Number((bytes / 1024).toFixed(1));
+  return kib < 1024 ? String(kib) + ' KiB' : (bytes / 1048576).toFixed(1) + ' MiB';
+}
+---
+
+<div class="edition">
+  <header>
+    <svg viewBox="0 0 126 52" aria-hidden="true" fill="none" stroke="currentColor">
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          d="M0 39 25 28 38 32 67 10 93 29 108 23 126 34"
+          transform={'translate(0 ' + String(i * 2.4) + ')'}
+          opacity={1 - i * 0.14}
+        />
+      ))}
+      <circle cx="67" cy="4" r="3" fill="var(--folio-mark)" stroke="none" />
+    </svg>
+    <div>
+      <a href={release.url}>{release.tag}</a>
+      <p>
+        <time datetime={release.published_at}>{date}</time>
+        {release.prerelease && ' · Pre-release'}
+      </p>
+    </div>
+  </header>
+  <div class="files">
+    {release.name && release.name !== release.tag && <h3>{release.name}</h3>}
+    {groups.map(({ label, files }) => (
+      <details>
+        <summary>
+          {label} <span>{files.length}</span>
+        </summary>
+        <ul>
+          {files.map((file) => (
+            <li>
+              <a href={file.url}>
+                {file.name}
+                <small title={String(file.size) + ' bytes'}>{fileSize(file.size)}</small>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    ))}
+    <a class="all" href={release.url}>
+      All files on GitHub <span aria-hidden="true">↗</span>
+    </a>
+  </div>
+</div>
+<style>
+  .edition {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--space-40);
+    margin-block: var(--space-24) var(--space-32);
+    align-items: start;
+  }
+  header {
+    display: grid;
+    gap: var(--space-16);
+    color: var(--accent);
+  }
+  header svg {
+    width: 126px;
+    max-width: 100%;
+  }
+  header a {
+    font: 500 var(--type-26)/1.3 var(--display);
+    letter-spacing: var(--track-heading);
+  }
+  header p {
+    font: var(--type-14)/1.6 var(--code-family);
+    color: var(--muted);
+    margin-top: var(--space-6);
+  }
+  h3 {
+    font-size: var(--type-18);
+    margin-bottom: var(--space-16);
+    line-height: 1.5;
+    font-weight: 550;
+  }
+  details {
+    border-bottom: 1px solid var(--line);
+  }
+  details:first-of-type {
+    border-top: 1px solid var(--line);
+  }
+  summary,
+  li a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-16);
+    padding-block: var(--space-12);
+  }
+  summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary span,
+  small {
+    margin-left: auto;
+    font: var(--type-13)/1.5 var(--code-family);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  summary::after {
+    content: '';
+    border-right: 1px solid var(--accent);
+    border-bottom: 1px solid var(--accent);
+    width: 8px;
+    height: 8px;
+    flex: none;
+    transform: rotate(45deg);
+    margin: 0 var(--space-4) var(--space-4);
+  }
+  details[open] summary::after {
+    transform: rotate(225deg);
+    margin-block: var(--space-4) 0;
+  }
+  li a {
+    font: var(--type-14)/1.6 var(--code-family);
+    border-top: 1px dashed var(--line);
+    color: var(--intro);
+  }
+  .all {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-height: 48px;
+    font-size: var(--type-14);
+    color: var(--accent);
+  }
+  summary:is(:hover, :focus-visible),
+  details[open] summary,
+  a:hover {
+    color: var(--accent);
+  }
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  @media (max-width: 720px) {
+    .edition {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-24);
+    }
+    header {
+      grid-template-columns: minmax(0, 1fr) 30%;
+      align-items: center;
+    }
+    header svg {
+      order: 1;
+      justify-self: end;
+    }
+  }
+</style>

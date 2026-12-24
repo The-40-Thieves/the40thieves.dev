@@ -309,10 +309,13 @@ export function projectTwin(
       '',
       `${release.name ?? release.tag} (${day(release.published_at)})${release.prerelease ? ' (pre-release)' : ''}`,
       '',
-      release.url,
+      taskLink('All files on GitHub', new URL(release.url)),
       '',
     );
-    for (const asset of project.downloads ?? []) lines.push('- Download: ' + asset.url);
+    for (const asset of project.downloads ?? [])
+      lines.push('- Download: ' + taskLink(asset.name, new URL(asset.url)));
+    for (const asset of project.releaseEvidence ?? [])
+      lines.push('- ' + asset.kind + ': ' + taskLink(asset.name, new URL(asset.url)));
     const notes = untrustedMarkdown(release.body, release.url);
     if (notes) {
       lines.push(

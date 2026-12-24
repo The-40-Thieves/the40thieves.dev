@@ -32,6 +32,12 @@ export const mcpbManifestSchema = z
   })
   .loose();
 
+const releaseAsset = z.object({
+  name: z.string(),
+  url: z.url().startsWith('https://github.com/'),
+  size: z.number().nonnegative(),
+});
+
 /** One repository as the `projects` collection stores it. */
 export const projectEntrySchema = z
   .object({
@@ -43,12 +49,11 @@ export const projectEntrySchema = z
     language: z.string().nullable().optional(),
     issuesEnabled: z.boolean().optional(),
     discussionsEnabled: z.boolean().optional(),
-    downloads: z
+    downloads: z.array(releaseAsset).optional(),
+    releaseEvidence: z
       .array(
-        z.object({
-          name: z.string(),
-          url: z.url().startsWith('https://github.com/'),
-          size: z.number().nonnegative(),
+        releaseAsset.extend({
+          kind: z.enum(['Checksums', 'Software bill of materials', 'Signatures', 'Attestations']),
         }),
       )
       .optional(),

@@ -45,6 +45,7 @@ test('community maintenance releases cannot populate software downloads', () => 
   };
   const entry = toEntries(raw, new Map(), fetchedAt).find((p) => p.slug === 'github');
   expect(entry?.release).toBeNull();
+  expect(entry?.releaseEvidence).toEqual([]);
   expect(entry?.downloads).toEqual([]);
 });
 
@@ -56,6 +57,10 @@ test('release packages remain visible when signatures occupy the first page of l
     ...Array.from({ length: 14 }, (_, i) => String(i) + '.sigstore.json'),
     'bundle.map',
     'SHA256SUMS',
+    'SHASUMS256.txt',
+    'codecalc-sbom.cyclonedx.json',
+    'tool.zip.intoto.jsonl',
+    'SHA256SUMS.asc',
     'tool.zip',
   ];
   node.latestRelease.releaseAssets = {
@@ -66,6 +71,13 @@ test('release packages remain visible when signatures occupy the first page of l
     })),
   };
   const entry = toEntries(raw, new Map(), fetchedAt).find((p) => p.slug === 'codecalc');
+  expect(entry?.releaseEvidence?.slice(14).map(({ name, kind }) => [name, kind])).toEqual([
+    ['SHA256SUMS', 'Checksums'],
+    ['SHASUMS256.txt', 'Checksums'],
+    ['codecalc-sbom.cyclonedx.json', 'Software bill of materials'],
+    ['tool.zip.intoto.jsonl', 'Attestations'],
+    ['SHA256SUMS.asc', 'Signatures'],
+  ]);
   expect(entry?.downloads).toEqual([
     { name: 'tool.zip', size: 1234, url: node.url + '/releases/download/v1/tool.zip' },
   ]);
