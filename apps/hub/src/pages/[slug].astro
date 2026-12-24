@@ -1,4 +1,6 @@
 ---
+import { packageSteps, projectMap } from '../lib/project-map.ts';
+import InstallSnippet from '../components/InstallSnippet.astro';
 import { plates } from '../lib/project-plates.ts';
 import { verifyDownload } from '../lib/verify-download.ts';
 import ReleaseFiles from '../components/ReleaseFiles.astro';
@@ -102,6 +104,11 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   const snippet = hub?.install[client];
   return snippet ? [{ client, snippet }] : [];
 });
+const steps =
+  installs.length === 1 && installs[0].client === 'shell' ? packageSteps(project, workflow) : [];
+const distributors = projectMap(workflow, []).routes.filter(({ projects }) =>
+  projects.some(({ slug }) => slug === project.slug),
+);
 ---
 
 <Base
@@ -275,7 +282,20 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
         <h2 class="text-xl font-semibold" id="install">
           {project.slug === 'caravanserai' ? 'Set up the development workspace' : 'Install'}
         </h2>
-        {detail ? (
+        {steps.length > 0 ? (
+          <>
+            <p class="package-note">
+              {project.slug === 'homebrew-tap'
+                ? 'Choose a formula and copy its command.'
+                : 'Add the bucket once, then install the package you need.'}
+            </p>
+            <div class="packages">
+              {steps.map((step, index) => (
+                <InstallSnippet {step} {index} source={project.slug} />
+              ))}
+            </div>
+          </>
+        ) : detail ? (
           <InstallTabs
             setup={guides.links.find((guide) => guide.id.endsWith('/install'))?.href}
             client:visible={{ rootMargin: '480px' }}
@@ -284,6 +304,12 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
         ) : (
           <InstallTabs client:load installs={installs} />
         )}
+        {distributors.map(({ source }) => (
+          <a class="package-link" href={'/' + source.slug + '/#install'}>
+            Install with {source.name}
+            {source.slug === 'scoop-bucket' && ' on Windows x64'} <span aria-hidden="true">→</span>
+          </a>
+        ))}
       </section>
     )}
 
@@ -754,6 +780,30 @@ const installs = INSTALL_CLIENTS.flatMap((client) => {
   }
   .product #claim + p a {
     color: var(--accent);
+  }
+  .package-link {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+    margin-top: var(--space-10);
+    gap: var(--space-8);
+    color: var(--accent);
+    font-size: var(--type-15);
+  }
+  .package-link:hover {
+    text-decoration: underline;
+  }
+  .package-note {
+    margin-block: var(--space-12) var(--space-24);
+    color: var(--intro);
+    line-height: 1.6;
+  }
+  .packages {
+    display: grid;
+    gap: var(--space-20);
+    align-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
   }
   .product :global(.install-set) {
     margin-top: var(--space-24);

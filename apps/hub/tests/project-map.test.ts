@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { projectMap } from '../src/lib/project-map.ts';
+import { projectMap, packageSteps } from '../src/lib/project-map.ts';
 
 const project = (slug: string, shell = '') => ({
   slug,
@@ -52,4 +52,33 @@ test('exclude hidden projects, unrelated commands and duplicate package referenc
   expect(map.other.map((n) => n.slug)).toEqual(['codecalc']);
   expect(projectMap([source], []).routes).toEqual([]);
   expect(projectMap([], []).maximum).toBe(1);
+});
+
+test('package choices preserve the exact publisher commands in their original order', () => {
+  const alex = project('alexandria-mcp');
+  const vault = project('reliquary-tc');
+  const brew = [
+    'brew install the-40-thieves/tap/reliquary-tc',
+    'brew install the-40-thieves/tap/alexandria-mcp',
+  ];
+  const tap = project('homebrew-tap', brew.join('\r\n'));
+  const choices = packageSteps(tap, [alex, vault]);
+  expect(choices.map((step) => step.command)).toEqual(brew);
+  expect(choices.map((step) => step.title)).toEqual(['Reliquary-TC', 'Alexandria MCP']);
+  expect(packageSteps(tap, [alex, { ...vault, listed: false }])).toEqual([]);
+  expect(
+    packageSteps(project('homebrew-tap', 'brew update\n' + brew.join('\n')), [alex, vault]),
+  ).toEqual([]);
+  expect(packageSteps(project('homebrew-tap', [brew[0], brew[0]].join('\n')), [vault])).toEqual([]);
+});
+
+test('Scoop setup must precede a known installation for steps to replace the full block', () => {
+  const setup = 'scoop bucket add the-40-thieves https://github.com/The-40-Thieves/scoop-bucket';
+  const install = 'scoop install the-40-thieves/agent-graph';
+  const steps = (commands: string[]) =>
+    packageSteps(project('scoop-bucket', commands.join('\n')), [project('agent-graph')]);
+  expect(steps([setup, install]).map((step) => step.command)).toEqual([setup, install]);
+  expect(steps([setup])).toEqual([]);
+  expect(steps([install, setup])).toEqual([]);
+  expect(steps([setup, 'scoop install elsewhere/agent-graph'])).toEqual([]);
 });

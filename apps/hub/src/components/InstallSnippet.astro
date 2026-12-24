@@ -1,81 +1,183 @@
 ---
-import type { InstallClient } from '@the40thieves/schemas';
+import { projectGlyph } from '../lib/project-glyph.ts';
+import type { packageSteps } from '../lib/project-map.ts';
 
 interface Props {
-  client: InstallClient;
-  snippet: string;
-  project?: string;
+  step: ReturnType<typeof packageSteps>[number];
+  index: number;
+  source: string;
 }
-
-const LABELS: Record<InstallClient, string> = {
-  shell: 'Shell',
-  'claude-code': 'Claude Code',
-  cursor: 'Cursor',
-  vscode: 'VS Code',
-};
-
-const { client, snippet, project } = Astro.props;
-const id = project ? `install-${project}-${client}` : `install-${client}`;
+const { step, index, source } = Astro.props;
+const id = 'install-' + step.slug + '-shell';
+const scoop = source === 'scoop-bucket';
 ---
 
-<div class="mt-4" data-snippet={client}>
-  <div class="flex items-baseline justify-between gap-4">
-    <h3 class="text-sm font-semibold uppercase tracking-wide" id={`${id}-label`}>
-      {project ? 'Quick install' : LABELS[client]}
-    </h3>
-    <button
-      class="rounded border border-ink/30 px-2 py-0.5 text-sm hover:bg-ink hover:text-paper"
-      type="button"
-      data-copy={id}
-      aria-live="polite"
-      aria-describedby={`${id}-label`}
-    >
-      Copy
-    </button>
+<details open class:list={{ scoop }}>
+  <summary>
+    <svg aria-hidden="true" viewBox="0 0 48 48" width="42" height="42">
+      <path d={projectGlyph(step.slug)} />
+    </svg>
+    <span>
+      <small>{scoop ? 'Step ' + String(index + 1) : 'Formula'}</small>
+      <strong id={id + '-name'}>{step.title}</strong>
+    </span>
+    <span aria-hidden="true" class="indicator"></span>
+  </summary>
+  <p>{step.purpose}</p>
+  <div class="command">
+    <pre tabindex="0"><code id={id}>{step.command}</code></pre>
+    <div class="bar">
+      {step.slug !== source ? (
+        <a href={'/' + step.slug + '/'}>
+          {step.title} <span aria-hidden="true">→</span>
+        </a>
+      ) : (
+        <span class="panel-label">PowerShell</span>
+      )}
+      <button
+        type="button"
+        class="quiet-action"
+        id={id + '-copy'}
+        data-package-copy={id}
+        aria-labelledby={id + '-copy ' + id + '-name'}
+        aria-describedby={id}
+        aria-live="polite"
+        hidden
+      >
+        Copy
+      </button>
+    </div>
   </div>
-  <pre
-    class="mt-2 overflow-x-auto rounded bg-ink p-4 text-sm text-paper"
-    tabindex="0"
-  ><code id={id}>{snippet}</code></pre>
-</div>
+</details>
 <style>
-  [data-snippet] {
+  details {
     min-width: 0;
+    padding: var(--space-demo);
+    border: 1px solid var(--folio-line);
+    border-radius: var(--radius-panel);
+    background: var(--glass-reflection), var(--card);
+    box-shadow: var(--glass-lip);
   }
-  [data-snippet] pre {
+  summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    min-height: 44px;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  svg {
+    flex: none;
     color: var(--accent);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    line-height: 1.65;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  small {
+    font: var(--type-12)/1.4 var(--code-family);
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  strong {
+    display: block;
+    font: 550 var(--type-project-title)/1.2 var(--display);
+    letter-spacing: var(--track-heading);
+  }
+  .indicator {
+    position: relative;
+    margin-left: auto;
+    width: 16px;
+    flex: none;
+    border-top: 2px solid var(--accent);
+  }
+  details[open] .indicator {
+    border-color: var(--folio-mark);
+  }
+  details:not([open]) .indicator::after {
+    content: '';
+    position: absolute;
+    inset: -9px 7px auto;
+    height: 16px;
+    background: var(--accent);
+  }
+  summary:hover strong,
+  a {
+    color: var(--accent);
+  }
+  p {
+    margin-block: var(--space-16);
+    color: var(--intro);
+    font-size: var(--type-15);
+    line-height: 1.6;
+  }
+  .command {
+    background: var(--header);
+    border: 1px solid var(--control-line);
+    border-radius: var(--ui-radius);
+  }
+  pre {
+    padding: var(--space-16);
+    font: var(--type-14)/1.6 var(--ui-mono);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    user-select: all;
   }
-  [data-snippet] button {
-    min-width: 82px;
+  pre:focus-visible {
+    outline-offset: -3px;
+  }
+  .bar {
+    padding: var(--space-6) var(--space-12);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    border-top: 1px solid var(--line);
+    font-size: var(--type-14);
+  }
+  a {
+    display: inline-flex;
+    gap: var(--space-6);
+    align-items: center;
+    min-height: 44px;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  @media (min-width: 960px) and (max-width: 1200px) {
+    p {
+      min-height: 2lh;
+    }
+  }
+  @media (min-width: 960px) {
+    .scoop pre {
+      min-height: calc(2lh + 2 * var(--space-16));
+    }
   }
 </style>
-
 <script>
-  // Bundled by Astro, so it is hashed into the CSP; no inline handlers.
-  function flash(button: HTMLButtonElement, text: string) {
-    button.textContent = text;
-    setTimeout(() => {
-      button.textContent = 'Copy';
-    }, 1500);
-  }
-  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-copy]')) {
-    button.addEventListener('click', () => {
-      const code = document.getElementById(button.dataset.copy ?? '');
-      const text = code?.textContent ?? '';
-      navigator.clipboard.writeText(text).then(
-        () => {
-          flash(button, 'Copied');
-        },
-        (error: unknown) => {
-          console.error('copy failed', error);
-          flash(button, 'Copy failed');
-        },
-      );
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-package-copy]')) {
+    const code = document.getElementById(button.dataset.packageCopy ?? '');
+    if (!code || !navigator.clipboard?.writeText) continue;
+    button.hidden = false;
+    let timer: number | undefined;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? '');
+        button.textContent = 'Copied';
+      } catch {
+        button.textContent = 'Copy failed';
+      }
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        button.textContent = 'Copy';
+      }, 1500);
     });
   }
 </script>
