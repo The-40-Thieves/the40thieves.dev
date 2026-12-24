@@ -86,6 +86,7 @@ window.addEventListener('popstate', (event) => {
   if (!saved || !restoring) return;
   // Browsers restore form values and scroll offsets after popstate.
   requestAnimationFrame(() => {
+    if (currentVisit !== state?.atlasVisit) return;
     filter.value = saved.query;
     update();
     const candidates = Array.from(document.querySelectorAll<HTMLAnchorElement>('.dawn nav a'));
@@ -98,6 +99,17 @@ window.addEventListener('popstate', (event) => {
       (link) =>
         link.matches('.pin') && link.hash === saved.source && link.getClientRects().length > 0,
     );
+    if (!visibleOrigin && saved.mobile && origin) {
+      const menu = origin.closest('details');
+      const panel = menu?.parentElement?.closest('details');
+      if (menu && panel) {
+        panel.open = true;
+        menu.open = true;
+        origin.focus({ preventScroll: true });
+        origin.scrollIntoView({ block: 'center', behavior: 'instant' });
+        return;
+      }
+    }
     const picker = document.querySelector('select.atlas-choice');
     const select = picker instanceof HTMLSelectElement ? picker : null;
     if (!visibleOrigin && select) {
@@ -131,18 +143,23 @@ document.querySelectorAll<HTMLAnchorElement>('.dawn nav a').forEach((link) => {
       revealNote();
       return;
     }
+    try {
+      const visit = crypto.getRandomValues(new Uint32Array(4)).join('-');
+      const atlasReturn: AtlasReturn = {
+        visit,
+        source: link.hash,
+        query: filter.value,
+        top: window.scrollY,
+        mobile: Boolean(link.closest('.mobile')),
+      };
+      history.replaceState({ ...(history.state as NavigationState), atlasReturn }, '');
+      history.pushState({ atlasVisit: visit }, '', link.hash);
+      currentVisit = visit;
+    } catch {
+      // Preserve the native fragment link when the browser restricts history.
+      return;
+    }
     event.preventDefault();
-    const visit = crypto.randomUUID();
-    const atlasReturn: AtlasReturn = {
-      visit,
-      source: link.hash,
-      query: filter.value,
-      top: window.scrollY,
-      mobile: Boolean(link.closest('.mobile')),
-    };
-    history.replaceState({ ...(history.state as NavigationState), atlasReturn }, '');
-    history.pushState({ atlasVisit: visit }, '', link.hash);
-    currentVisit = visit;
     revealNote();
   });
 });

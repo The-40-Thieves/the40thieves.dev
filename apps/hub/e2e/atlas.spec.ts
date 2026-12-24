@@ -40,6 +40,12 @@ test('the small-screen atlas opens a field note in one tap and leaves the projec
   await page.locator('.mobile a[href="#note-aetheris-rs"]').tap();
   await expect(page.locator('#note-aetheris-rs .links')).toBeVisible();
   await expect(page.locator('.mobile nav[aria-label="Commit Atlas"]')).toBeHidden();
+  await page.goBack();
+  const source = page.locator('.mobile a[href="#note-aetheris-rs"]');
+  await expect(source).toBeFocused();
+  await expect(source).toBeInViewport();
+  await page.goForward();
+  await expect(page.locator('#note-aetheris-rs summary')).toBeFocused();
   await page.locator('#project-aetheris-rs > a').tap();
   await expect(page).toHaveURL(/\/aetheris-rs\/$/);
   await page.close();
@@ -229,6 +235,29 @@ test('forward revisits the right note and mobile Back restores the picker', asyn
   await expect(select).toBeFocused();
   await expect(select).toHaveValue('agent-graph');
   await expect(select).toBeInViewport();
+});
+
+test('short phone screens show the restored project picker', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 540 });
+  await page.goto('/agent-graph/');
+  await page.locator('.atlas-return a').first().click();
+  const select = page.locator('.atlas-choice');
+  await expect(select).toBeFocused();
+  await expect(select).toHaveValue('agent-graph');
+  await expect(select).toBeInViewport({ ratio: 1 });
+});
+
+test('field notes keep native link navigation when history writes fail', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(crypto, 'randomUUID', { value: undefined });
+    history.pushState = () => {
+      throw new DOMException('History unavailable', 'SecurityError');
+    };
+  });
+  await page.goto('/');
+  await page.locator('.pin[href="#note-agent-graph"]').press('Enter');
+  await expect(page).toHaveURL(/#note-agent-graph$/);
+  await expect(page.locator('#note-agent-graph summary')).toBeFocused();
 });
 
 test('the project return link has a real target without scripts', async ({ browser }) => {

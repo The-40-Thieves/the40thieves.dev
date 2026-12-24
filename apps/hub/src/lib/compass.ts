@@ -190,9 +190,9 @@ function initCompass(stage: HTMLElement) {
     if (index >= 0) {
       panel.open = true;
       choose(index);
-      stage.scrollIntoView({ block: 'start', behavior: 'instant' });
-      if (pins[index].getClientRects().length) pins[index].focus({ preventScroll: true });
-      else select.focus({ preventScroll: true });
+      const target = pins[index].getClientRects().length ? pins[index] : select;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'center', behavior: 'instant' });
     } else syncSelection();
   }
   window.addEventListener('pageshow', restoreSelection);
