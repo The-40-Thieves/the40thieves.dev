@@ -73,8 +73,20 @@ interface AtlasReturn {
 type NavigationState = { atlasReturn?: AtlasReturn; atlasVisit?: string } | null;
 let currentVisit = (history.state as NavigationState)?.atlasVisit;
 let restoring = false;
-window.addEventListener('hashchange', () => {
-  if (!restoring) revealNote();
+// A native fragment entry has no atlasVisit. Pair it with its source in
+// memory, matching only the reverse trip so Forward still opens the note.
+type NativeTrip = { from: string; to: string; saved: AtlasReturn };
+const nativeTrips = new WeakMap<NavigationHistoryEntry, NativeTrip>();
+const entry = () => ('navigation' in window ? window.navigation.currentEntry : null);
+let fallbackTrip: NativeTrip | undefined;
+window.addEventListener('hashchange', (event) => {
+  if (!restoring) {
+    const source = entry();
+    const nativeTrip = source ? nativeTrips.get(source) : fallbackTrip;
+    if (nativeTrip && event.oldURL === nativeTrip.to && event.newURL === nativeTrip.from) {
+      restoreOrigin(nativeTrip.saved);
+    } else revealNote();
+  }
   restoring = false;
 });
 window.addEventListener('popstate', (event) => {
@@ -83,10 +95,14 @@ window.addEventListener('popstate', (event) => {
   const previous = currentVisit;
   currentVisit = state?.atlasVisit;
   restoring = !!saved && saved.visit === previous;
-  if (!saved || !restoring) return;
+  if (saved && restoring) restoreOrigin(saved);
+});
+
+function restoreOrigin(saved: AtlasReturn) {
+  const destination = location.href;
   // Browsers restore form values and scroll offsets after popstate.
   requestAnimationFrame(() => {
-    if (currentVisit !== state.atlasVisit) return;
+    if (location.href !== destination) return;
     filter.value = saved.query;
     update();
     const candidates = Array.from(document.querySelectorAll<HTMLAnchorElement>('.dawn nav a'));
@@ -124,7 +140,7 @@ window.addEventListener('popstate', (event) => {
       window.scrollTo({ top: saved.top, behavior: 'instant' });
     else target?.scrollIntoView({ block: 'center', behavior: 'instant' });
   });
-});
+}
 
 window.addEventListener('pageshow', revealNote);
 document.querySelectorAll<HTMLAnchorElement>('.dawn nav a').forEach((link) => {
@@ -143,20 +159,23 @@ document.querySelectorAll<HTMLAnchorElement>('.dawn nav a').forEach((link) => {
       revealNote();
       return;
     }
+    const visit = crypto.getRandomValues(new Uint32Array(4)).join('-');
+    const atlasReturn: AtlasReturn = {
+      visit,
+      source: link.hash,
+      query: filter.value,
+      top: window.scrollY,
+      mobile: Boolean(link.closest('.mobile')),
+    };
     try {
-      const visit = crypto.getRandomValues(new Uint32Array(4)).join('-');
-      const atlasReturn: AtlasReturn = {
-        visit,
-        source: link.hash,
-        query: filter.value,
-        top: window.scrollY,
-        mobile: Boolean(link.closest('.mobile')),
-      };
       history.replaceState({ ...(history.state as NavigationState), atlasReturn }, '');
       history.pushState({ atlasVisit: visit }, '', link.hash);
       currentVisit = visit;
     } catch {
-      // Preserve the native fragment link when the browser restricts history.
+      const source = entry();
+      const trip = { from: location.href, to: link.href, saved: atlasReturn };
+      if (source) nativeTrips.set(source, trip);
+      else fallbackTrip = trip;
       return;
     }
     event.preventDefault();

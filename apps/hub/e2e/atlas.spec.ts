@@ -254,10 +254,23 @@ test('field notes keep native link navigation when history writes fail', async (
       throw new DOMException('History unavailable', 'SecurityError');
     };
   });
+  await page.setViewportSize({ width: 360, height: 580 });
   await page.goto('/');
-  await page.locator('.pin[href="#note-agent-graph"]').press('Enter');
+  const filter = page.locator('#repo-filter');
+  await filter.fill('unmatched-project');
+  await page.locator('.map-toggle').click();
+  await page.locator('.mobile summary').click();
+  const origin = page.locator('.mobile a[href="#note-agent-graph"]');
+  await origin.press('Enter');
   await expect(page).toHaveURL(/#note-agent-graph$/);
-  await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+  const note = page.locator('#note-agent-graph summary');
+  await expect(note).toBeFocused();
+  await page.goBack();
+  await expect(origin).toBeFocused();
+  await expect(filter).toHaveValue('unmatched-project');
+  await page.goForward();
+  await expect(note).toBeFocused();
+  await expect(filter).toHaveValue('');
 });
 
 test('the project return link has a real target without scripts', async ({ browser }) => {
