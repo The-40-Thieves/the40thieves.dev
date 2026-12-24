@@ -86,7 +86,7 @@ window.addEventListener('popstate', (event) => {
   if (!saved || !restoring) return;
   // Browsers restore form values and scroll offsets after popstate.
   requestAnimationFrame(() => {
-    if (currentVisit !== state?.atlasVisit) return;
+    if (currentVisit !== state.atlasVisit) return;
     filter.value = saved.query;
     update();
     const candidates = Array.from(document.querySelectorAll<HTMLAnchorElement>('.dawn nav a'));
