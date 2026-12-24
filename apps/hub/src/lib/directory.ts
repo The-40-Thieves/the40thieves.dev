@@ -84,19 +84,33 @@ type NativeTrip = { from: string; saved: AtlasReturn };
 const trips = new Map<string, NativeTrip | null | undefined>();
 // Only retain recent restoration points in this document. The links
 // themselves work even after a browser has discarded their history entries.
-const forwardKeys = new Set<string>();
+// Map order follows native links. Prune only when branching from a known
+// position, regardless of how many entries a single traversal crossed.
+function recordLink(from: string, to: string, trip?: NativeTrip) {
+  if (!trips.has(from)) trips.set(from, undefined);
+  if (trips.get(from) !== null) {
+    let after = false;
+    for (const key of trips.keys()) {
+      if (after) trips.delete(key);
+      if (key === from) after = true;
+    }
+  }
+  // Repeated fragments are ambiguous on browsers without entry keys.
+  trips.set(to, trips.has(to) ? null : trip);
+  trimTrips();
+}
 function trimTrips() {
   while (trips.size > 64) {
     const oldest = trips.keys().next().value;
     if (oldest === undefined) break;
     trips.delete(oldest);
-    forwardKeys.delete(oldest);
   }
 }
-let fragmentClick: string | undefined;
+let pending: { event: MouseEvent; url: string; trip?: NativeTrip } | undefined;
 document.addEventListener('click', (event) => {
   if (
     !trips.size ||
+    pending?.event === event ||
     event.defaultPrevented ||
     event.button !== 0 ||
     event.metaKey ||
@@ -116,35 +130,23 @@ document.addEventListener('click', (event) => {
     anchor.search === location.search &&
     anchor.hash !== location.hash
   )
-    fragmentClick = anchor.href;
+    pending = { event, url: anchor.href };
 });
 const position = () => ({ key: nativeKey(), url: location.href });
 let active = position();
-let pending: { from: string; url: string; saved: AtlasReturn } | undefined;
 window.addEventListener('hashchange', (event) => {
   const previous = active;
   active = position();
   const click = pending;
   pending = undefined;
-  const fresh = fragmentClick === event.newURL;
-  fragmentClick = undefined;
-  if (fresh || click?.url === event.newURL) {
-    // A fresh link replaces the browser's Forward branch, even when it
-    // revisits a URL which was just discarded.
-    for (const key of forwardKeys) trips.delete(key);
-    forwardKeys.clear();
-  } else forwardKeys.delete(active.key);
+  // A later handler (including one on window) can cancel a native link.
+  const fresh = click?.url === event.newURL && !click.event.defaultPrevented;
+  if (fresh) recordLink(click.trip?.from ?? previous.key, active.key, click.trip);
   if (restoring) {
     restoring = false;
     return;
   }
-  if (click?.url === event.newURL) {
-    // Without entry keys a repeated URL may represent either direction.
-    // Leave ambiguous visits to the browser instead of guessing a filter.
-    if (!trips.has(click.from)) trips.set(click.from, undefined);
-    trips.set(active.key, trips.has(active.key) ? null : click);
-    trimTrips();
-  } else if (!fresh) {
+  if (!fresh) {
     const back = trips.get(previous.key);
     if (
       back &&
@@ -153,7 +155,6 @@ window.addEventListener('hashchange', (event) => {
       trips.get(active.key) !== null &&
       trips.get(active.key)?.from !== previous.key
     ) {
-      forwardKeys.add(previous.key);
       restoreOrigin(back.saved);
       return;
     }
@@ -255,7 +256,7 @@ document.querySelectorAll<HTMLAnchorElement>('.dawn nav a').forEach((link) => {
       currentVisit = visit;
       active = position();
     } catch {
-      pending = { from: nativeKey(), url: link.href, saved: atlasReturn };
+      pending = { event, url: link.href, trip: { from: nativeKey(), saved: atlasReturn } };
       return;
     }
     event.preventDefault();

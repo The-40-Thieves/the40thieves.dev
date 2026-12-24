@@ -38,5 +38,10 @@ test('the complete map remains usable without scripting across phone and desktop
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await expect(map.locator('.project').first()).toBeVisible();
   }
+  await map.locator('a[href="/tools/#server-agent-graph"]').click();
+  const server = page.locator('details#server-agent-graph');
+  await expect(server).toBeInViewport();
+  await server.locator('summary').click();
+  await expect(server.locator('a[href="/agent-graph/"]')).toBeVisible();
   await page.close();
 });
