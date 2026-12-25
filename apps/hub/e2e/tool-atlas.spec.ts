@@ -1,6 +1,26 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
+test('the instrument follows server focus, filters and the stack without renumbering', async ({
+  page,
+}) => {
+  await page.goto('/tools/');
+  const station = page.locator('.ta-sky [data-station="agent-graph"]');
+  const add = page.getByRole('button', { name: 'Add Agent Graph to stack' });
+  await expect(page.getByText('Your stack is empty')).toBeVisible();
+  await add.focus();
+  await expect(station).toHaveAttribute('data-pointed', 'true');
+  const position = await station.getAttribute('transform');
+  await add.press('Enter');
+  await expect(station).toHaveAttribute('data-on', 'true');
+  await page.getByLabel('Category').selectOption('Research');
+  await expect(station).toHaveAttribute('data-visible', 'false');
+  await expect(station).toHaveAttribute('data-on', 'true');
+  expect(await station.getAttribute('transform')).toEqual(position);
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect(station).toHaveAttribute('data-on', 'false');
+});
+
 test('the builder loads and validates a selection without a browser policy violation', async ({
   page,
 }) => {

@@ -622,7 +622,13 @@ export function designLibraryTwin(file: DesignLibrary, build: BuildInfo): string
   const lines = [
     '# Design resource library',
     '',
-    `The tools, references and research behind the studio's design, motion and video work. Each row says whether it can ship in paid work, under which licence, and which terms page was read. Every link was fetched and every licence read on ${file.verified}.`,
+    `Design, motion and video tools. Last licence review on ${file.verified}. Pending references have not been reviewed.`,
+    ...(file.attribution
+      ? [
+          '',
+          `[${file.attribution.author}](${file.attribution.source}) · [CC BY 4.0](${file.attribution.licence}). ${file.attribution.changes}`,
+        ]
+      : []),
     '',
     `HTML version: ${site}/design/library/`,
     `Data: ${site}/design/library.json (JSON Schema: ${site}/schemas/design-library.json)`,
@@ -648,9 +654,15 @@ export function designLibraryTwin(file: DesignLibrary, build: BuildInfo): string
         ? `${cell(item.licence)} ([terms](${item.terms}))`
         : cell(item.licence);
       const note =
-        item.check === 'bot-wall'
-          ? `${item.note ?? ''} Confirmed through a browser fetch.`.trim()
-          : item.note;
+        [
+          item.note,
+          item.check === 'bot-wall' ? 'Confirmed through a browser fetch.' : null,
+          item.check === 'pending' ? 'Link and licence review pending.' : null,
+          item.stacks?.join(', '),
+          item.aliases?.join(', '),
+        ]
+          .filter(Boolean)
+          .join(' ') || null;
       lines.push(
         `| [${cell(item.title)}](${item.url}) | ${hostOf(item.url)} | ${item.use} | ${licence} | ${cell(note)} |`,
       );

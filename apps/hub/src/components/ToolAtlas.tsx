@@ -33,6 +33,7 @@ import {
 } from '../lib/stack';
 import type { AtlasRow } from '../lib/tool-atlas';
 import { projectGlyph } from '../lib/project-glyph';
+import { AtlasHorizon, StackPlate } from './AtlasHorizon';
 
 function Glyph({ id }: { id: AtlasId }) {
   return (
@@ -54,6 +55,8 @@ function Glyph({ id }: { id: AtlasId }) {
 
 function DirectoryRow({
   row,
+  index,
+  point,
   ready,
   selected,
   toggle,
@@ -61,6 +64,8 @@ function DirectoryRow({
   client,
 }: {
   row: AtlasRow | undefined;
+  index: number;
+  point: (id?: AtlasId) => void;
   ready: boolean;
   selected: boolean;
   toggle: () => void;
@@ -76,7 +81,22 @@ function DirectoryRow({
   const install = buildable(id) ? installLink(id, client) : undefined;
   const http = 'config' in server && 'url' in server.config;
   return (
-    <li className="ta-row" data-selected={selected}>
+    <li
+      className="ta-row"
+      data-selected={selected}
+      onMouseEnter={() => {
+        point(id);
+      }}
+      onMouseLeave={() => {
+        point();
+      }}
+      onFocus={() => {
+        point(id);
+      }}
+      onBlur={() => {
+        point();
+      }}
+    >
       <div className="ta-summary">
         <button
           type="button"
@@ -88,6 +108,9 @@ function DirectoryRow({
             setLimit(12);
           }}
         >
+          <span aria-hidden="true" className="ta-index">
+            {String(index + 1).padStart(2, '0')}
+          </span>
           <Glyph id={id} />
           <span className="ta-label">
             <strong>
@@ -202,6 +225,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
   const [search, setSearch] = useState('');
   const query = norm(search.trim());
   const [category, setCategory] = useState('');
+  const [pointed, point] = useState<AtlasId>();
   const [stack, setStack] = useState<Stack>({ client: 'claude-code', servers: [] });
   const [status, setStatus] = useState('');
   const revision = useRef(0);
@@ -403,247 +427,231 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
   }
   const waiting = !ready;
   return (
-    <div className="ta-work shell">
-      <section aria-label="Server directory" className="ta-directory">
-        <div className="ta-filters">
-          <label className="ta-search">
-            <Search size={19} />
-            <input
-              aria-label="Search servers and tools"
-              type="search"
-              placeholder="Servers and tools…"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-              }}
-            />
-          </label>
-          <label className="ta-select">
-            <SlidersHorizontal size={16} />
-            <select
-              aria-label="Category"
-              value={category}
-              onChange={(e) => {
-                setCategory(e.target.value);
-              }}
-            >
-              <option value="">All categories</option>
-              {[...new Set(rows.map((r) => directory[r.id].group))].sort().map((name) => (
-                <option key={name}>{name}</option>
-              ))}
-            </select>
-            <ChevronDown size={15} />
-          </label>
-        </div>
-        <div className="ta-caption" aria-live="polite">
-          <span>
-            {visible.length} {visible.length === 1 ? 'server' : 'servers'} <b> / </b>{' '}
-            {count(visible)} {count(visible) === 1 ? 'tool' : 'tools'}
-          </span>
-          {query || category ? (
-            <button
-              aria-label="Reset filters"
-              onClick={() => {
-                setSearch('');
-                setCategory('');
-              }}
-            >
-              {category ? category + ' ×' : 'Reset filters'}
-            </button>
-          ) : (
-            <span>Alphabetical</span>
-          )}
-        </div>
-        <ul inert={waiting} className="ta-rows">
-          {rows.map((row) => (
-            <DirectoryRow
-              key={row.id}
-              ready={ready}
-              row={visible.find((r) => r.id === row.id)}
-              selected={buildable(row.id) && chosen.includes(row.id)}
-              toggle={() => {
-                if (buildable(row.id)) toggle(row.id);
-              }}
-              query={query}
-              client={client}
-            />
-          ))}
-        </ul>
-        {!visible.length && (
-          <p className="ta-empty">No matching tools. Try a server name or clear the filters.</p>
-        )}
-        <p className="ta-provenance">
-          Counts reflect indexed tools. Installed versions and permissions can change availability.
-        </p>
-
-        <div className="ta-dock">
-          <button className="ta-jump" onClick={showBuilder}>
-            <Layers3 size={17} /> Stack Builder{' '}
-            <span>
-              {active.length} {active.length === 1 ? 'server' : 'servers'}
-            </span>
-          </button>
-        </div>
-      </section>
-      <aside tabIndex={-1} id="builder" className="ta-builder" aria-labelledby="builder-title">
-        <div className="ta-builder-title">
-          <Layers3 size={23} />
-          <h2 id="builder-title">Stack Builder</h2>
-          <button
-            disabled={waiting || !chosen.length}
-            onClick={() => {
-              update({ client, servers: [] });
-            }}
-          >
-            Clear
-          </button>
-        </div>
-        <label className="ta-target">
-          Client{' '}
-          <span className="ta-select">
-            <Terminal size={16} />
-            <select
-              value={client}
-              disabled={waiting}
-              onChange={(e) => {
-                update({ ...stack, client: e.target.value as Client });
-              }}
-            >
-              {Object.entries(clients).map(([key, value]) => (
-                <option key={key} value={key}>
-                  {value.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={16} />
-          </span>
-        </label>
-        {active.length ? (
-          <>
-            <ul className="ta-picked">
-              {active.map(({ id, tools }) => (
-                <li key={id}>
-                  <Glyph id={id} />
-                  <span>{servers[id].name}</span>
-                  <small>{tools.length} tools</small>
-                  <button
-                    disabled={waiting}
-                    aria-label={'Remove ' + servers[id].name}
-                    onClick={() => {
-                      toggle(id);
-                    }}
-                  >
-                    <X size={16} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {active.some((r) => needsSetup(r.id)) && (
-              <div className="ta-warning">
-                <strong>Before use</strong>
-                {active
-                  .filter((r) => needsSetup(r.id))
-                  .map((r) => (
-                    <p key={r.id}>
-                      <a href={'/' + r.id + '/'}>{servers[r.id].name}</a> · {servers[r.id].note}
-                    </p>
-                  ))}
-              </div>
-            )}
-            <div className="ta-preview">
-              <div>
-                <button
-                  onClick={() => {
-                    setPreview(!preview);
-                  }}
-                  aria-expanded={preview}
-                >
-                  <FileJson2 size={15} />
-                  {path}
-                  <ChevronDown size={14} />
-                </button>
-                <button
-                  aria-label="Copy configuration"
-                  onClick={() => void copy(config, 'Configuration copied.')}
-                >
-                  <Copy size={16} />
-                  Copy
-                </button>
-              </div>
-              {preview && <Preview config={config} />}
-            </div>
-            <div className="ta-actions">
-              <button className="ta-download" onClick={download}>
-                <Download size={17} />
-                Download config
-              </button>
-              <button disabled={waiting || busy} onClick={() => void share()}>
-                <Link2 size={17} />
-                {busy ? 'Saving…' : 'Share'}
-              </button>
-            </div>
-            <p className="ta-privacy">
-              Share saves only the client and server names. Anyone with the link can view this
-              stack.
-            </p>
-            {link && (
+    <>
+      <AtlasHorizon rows={rows} visible={visible} active={active} pointed={pointed} />
+      <div className="ta-work shell">
+        <section aria-label="Server directory" className="ta-directory">
+          <div className="ta-filters">
+            <label className="ta-search">
+              <Search size={19} />
               <input
-                aria-label="Stack link"
-                className="ta-link"
-                value={link}
-                readOnly
-                onFocus={(e) => {
-                  e.currentTarget.select();
+                aria-label="Search servers and tools"
+                type="search"
+                placeholder="Search servers and tools…"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
                 }}
               />
-            )}
-          </>
-        ) : (
-          <div className="ta-empty">
-            <svg
-              viewBox="0 0 208 100"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1"
-            >
-              <path
-                d="M4 48H204M104 0V100M36 16L172 84M36 84L172 16"
-                strokeDasharray="2 4"
-                opacity=".6"
-              />
-              {[0, 15, 30].map((y) => (
-                <path
-                  key={y}
-                  transform={'translate(0 ' + String(y) + ')'}
-                  d="M104 8 154 33 104 58 54 33Z"
-                  fill="var(--card)"
-                  fillOpacity=".4"
-                  opacity={1 - y / 55}
-                />
-              ))}
-            </svg>
-            <strong>{ready ? 'Your stack is empty' : 'Opening stack…'}</strong>
-            <p>
-              Use + to add servers, then download one configuration for {clients[client].label}.
-            </p>
-            {rows.some((r) => r.id === 'alexandria-mcp') &&
-              rows.some((r) => r.id === 'codecalc') && (
-                <button
-                  disabled={waiting}
-                  onClick={() => {
-                    update({ client, servers: ['alexandria-mcp', 'codecalc'] });
-                  }}
-                >
-                  Try a research stack <Plus size={15} />
-                </button>
-              )}
+            </label>
+            <label className="ta-select">
+              <SlidersHorizontal size={16} />
+              <select
+                aria-label="Category"
+                value={category}
+                onChange={(e) => {
+                  setCategory(e.target.value);
+                }}
+              >
+                <option value="">All categories</option>
+                {[...new Set(rows.map((r) => directory[r.id].group))].sort().map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+              <ChevronDown size={15} />
+            </label>
           </div>
-        )}
-        <p role="status" className="ta-status">
-          {status}
-        </p>
-      </aside>
-    </div>
+          <div className="ta-caption" aria-live="polite">
+            <span>
+              {visible.length} {visible.length === 1 ? 'server' : 'servers'} <b> / </b>{' '}
+              {count(visible)} {count(visible) === 1 ? 'tool' : 'tools'}
+            </span>
+            {query || category ? (
+              <button
+                aria-label="Reset filters"
+                onClick={() => {
+                  setSearch('');
+                  setCategory('');
+                }}
+              >
+                {category ? category + ' ×' : 'Reset filters'}
+              </button>
+            ) : (
+              <span>Alphabetical</span>
+            )}
+          </div>
+          <ul inert={waiting} className="ta-rows">
+            {rows.map((row, index) => (
+              <DirectoryRow
+                key={row.id}
+                index={index}
+                point={point}
+                ready={ready}
+                row={visible.find((r) => r.id === row.id)}
+                selected={buildable(row.id) && chosen.includes(row.id)}
+                toggle={() => {
+                  if (buildable(row.id)) toggle(row.id);
+                }}
+                query={query}
+                client={client}
+              />
+            ))}
+          </ul>
+          {!visible.length && (
+            <p className="ta-empty">No matching tools. Try a server name or clear the filters.</p>
+          )}
+          <p className="ta-provenance">
+            Counts reflect indexed tools. Installed versions and permissions can change
+            availability.
+          </p>
+
+          <div className="ta-dock">
+            <button className="ta-jump" onClick={showBuilder}>
+              <Layers3 size={17} /> Stack Builder{' '}
+              <span>
+                {active.length} {active.length === 1 ? 'server' : 'servers'}
+              </span>
+            </button>
+          </div>
+        </section>
+        <aside tabIndex={-1} id="builder" className="ta-builder" aria-labelledby="builder-title">
+          <div className="ta-builder-title">
+            <Layers3 size={23} />
+            <h2 id="builder-title">Stack Builder</h2>
+            <button
+              disabled={waiting || !chosen.length}
+              onClick={() => {
+                update({ client, servers: [] });
+              }}
+            >
+              Clear
+            </button>
+          </div>
+          <label className="ta-target">
+            Client{' '}
+            <span className="ta-select">
+              <Terminal size={16} />
+              <select
+                value={client}
+                disabled={waiting}
+                onChange={(e) => {
+                  update({ ...stack, client: e.target.value as Client });
+                }}
+              >
+                {Object.entries(clients).map(([key, value]) => (
+                  <option key={key} value={key}>
+                    {value.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={16} />
+            </span>
+          </label>
+          {active.length ? (
+            <>
+              <ul className="ta-picked">
+                {active.map(({ id, tools }) => (
+                  <li key={id}>
+                    <Glyph id={id} />
+                    <span>{servers[id].name}</span>
+                    <small>{tools.length} tools</small>
+                    <button
+                      disabled={waiting}
+                      aria-label={'Remove ' + servers[id].name}
+                      onClick={() => {
+                        toggle(id);
+                      }}
+                    >
+                      <X size={16} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {active.some((r) => needsSetup(r.id)) && (
+                <div className="ta-warning">
+                  <strong>Before use</strong>
+                  {active
+                    .filter((r) => needsSetup(r.id))
+                    .map((r) => (
+                      <p key={r.id}>
+                        <a href={'/' + r.id + '/'}>{servers[r.id].name}</a> · {servers[r.id].note}
+                      </p>
+                    ))}
+                </div>
+              )}
+              <div className="ta-preview">
+                <div>
+                  <button
+                    onClick={() => {
+                      setPreview(!preview);
+                    }}
+                    aria-expanded={preview}
+                  >
+                    <FileJson2 size={15} />
+                    {path}
+                    <ChevronDown size={14} />
+                  </button>
+                  <button
+                    aria-label="Copy configuration"
+                    onClick={() => void copy(config, 'Configuration copied.')}
+                  >
+                    <Copy size={16} />
+                    Copy
+                  </button>
+                </div>
+                {preview && <Preview config={config} />}
+              </div>
+              <div className="ta-actions">
+                <button className="ta-download" onClick={download}>
+                  <Download size={17} />
+                  Download config
+                </button>
+                <button disabled={waiting || busy} onClick={() => void share()}>
+                  <Link2 size={17} />
+                  {busy ? 'Saving…' : 'Share'}
+                </button>
+              </div>
+              <p className="ta-privacy">
+                Share saves only the client and server names. Anyone with the link can view this
+                stack.
+              </p>
+              {link && (
+                <input
+                  aria-label="Stack link"
+                  className="ta-link"
+                  value={link}
+                  readOnly
+                  onFocus={(e) => {
+                    e.currentTarget.select();
+                  }}
+                />
+              )}
+            </>
+          ) : (
+            <div className="ta-empty">
+              <StackPlate />
+              <strong>{ready ? 'Your stack is empty' : 'Opening stack…'}</strong>
+              <p>
+                Use + to add servers, then download one configuration for {clients[client].label}.
+              </p>
+              {rows.some((r) => r.id === 'alexandria-mcp') &&
+                rows.some((r) => r.id === 'codecalc') && (
+                  <button
+                    disabled={waiting}
+                    onClick={() => {
+                      update({ client, servers: ['alexandria-mcp', 'codecalc'] });
+                    }}
+                  >
+                    Try a research stack <Plus size={15} />
+                  </button>
+                )}
+            </div>
+          )}
+          <p role="status" className="ta-status">
+            {status}
+          </p>
+        </aside>
+      </div>
+    </>
   );
 }

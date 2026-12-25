@@ -1,0 +1,217 @@
+.ta-horizon {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  border-bottom: 1px solid var(--folio-line);
+  background:
+    radial-gradient(ellipse at 73% 50%, var(--instrument-studio), transparent 64%),
+    var(--instrument-void);
+}
+.ta-horizon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url('/brand/grain-small.webp');
+  opacity: 0.065;
+}
+.ta-horizon .shell {
+  min-height: clamp(330px, 25vw, 440px);
+  padding-block: var(--space-40);
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.ta-range {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 85%;
+  height: 100%;
+  background: url('/brand/summit-night.webp') 50% 8% / 100% auto no-repeat;
+  mask-image:
+    linear-gradient(90deg, transparent 4%, var(--folio) 46%),
+    linear-gradient(transparent 20%, var(--folio) 84%);
+  mask-composite: intersect;
+  filter: saturate(0.55);
+}
+html[data-theme='light'] .ta-range {
+  background-image: url('/brand/summit-day.webp');
+}
+.ta-heading {
+  position: relative;
+  z-index: 1;
+  width: 48%;
+}
+.ta-kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  font: 500 var(--type-13)/1.5 var(--font-sans);
+  color: var(--folio-muted);
+}
+.ta-kicker::before {
+  content: '';
+  background: var(--folio-mark);
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+}
+.ta-heading h1 {
+  font: 400 var(--type-directory-display)/1 var(--project-serif);
+  letter-spacing: -0.065em;
+  margin-block: var(--space-14) var(--space-20);
+}
+.ta-heading em {
+  color: var(--instrument-sheen);
+  margin-left: var(--space-6);
+}
+.ta-heading h1 span {
+  color: var(--folio-mark);
+}
+.ta-heading > p:last-child {
+  font: 430 var(--type-hero-description)/1.55 var(--font-sans);
+  color: var(--folio-muted);
+  max-width: 41ch;
+  text-wrap: balance;
+}
+.ta-sky {
+  position: absolute;
+  color: var(--folio-gold);
+  width: min(59%, 840px);
+  aspect-ratio: 680/330;
+  left: 74%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.ta-sky svg,
+.ta-globe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ta-globe {
+  background: url('/brand/armillary-night.webp') center / auto 111% no-repeat;
+  filter: drop-shadow(0 12px 13px var(--soft-shade));
+}
+html[data-theme='light'] .ta-globe {
+  background-image: url('/brand/armillary-day.webp');
+}
+.ta-sky text {
+  font: var(--type-11) var(--ui-mono);
+  letter-spacing: 0.08em;
+  paint-order: stroke;
+  stroke: var(--instrument-void);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.ta-pin {
+  fill: var(--instrument-void);
+}
+.ta-signal {
+  opacity: 0;
+}
+.ta-sky [data-visible='false']:not([data-on='true']) {
+  opacity: 0.18;
+}
+.ta-sky :is([data-pointed='true'], [data-on='true']) .ta-signal {
+  opacity: 1;
+}
+.ta-sky :is([data-pointed='true'], [data-on='true']) .ta-pin {
+  fill: var(--folio-mark);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ta-sky [data-station],
+  .ta-signal,
+  .ta-pin {
+    transition:
+      opacity var(--motion-control),
+      fill var(--motion-control);
+  }
+  .ta-globe {
+    transform: translate(calc(var(--wind, 0) * 8px), calc(var(--lift, 0) * 5px))
+      rotate(calc(var(--wind, 0) * 5deg));
+    transition: transform var(--motion-connection) var(--ease-glass);
+  }
+  .ta-sky svg {
+    transform: rotate(calc(var(--wind, 0) * -3deg));
+    transition: transform var(--motion-dial) var(--ease-glass);
+  }
+}
+@media (max-width: 1000px) {
+  .ta-horizon .shell {
+    min-height: 270px;
+  }
+  .ta-sky {
+    width: 62%;
+  }
+  .ta-range {
+    background-position: center bottom;
+  }
+}
+@media (max-width: 760px) {
+  .ta-range {
+    width: 100%;
+    background-image: url('/brand/summit-night-small.webp');
+    background-size: cover;
+    background-position: center 24%;
+  }
+  html[data-theme='light'] .ta-range {
+    background-image: url('/brand/summit-day-small.webp');
+  }
+  .ta-globe {
+    background-image: url('/brand/armillary-night-small.webp');
+  }
+  html[data-theme='light'] .ta-globe {
+    background-image: url('/brand/armillary-day-small.webp');
+  }
+}
+@media (max-width: 650px) {
+  .ta-horizon .shell {
+    min-height: 234px;
+    padding-block: var(--space-32);
+  }
+  .ta-heading {
+    width: 100%;
+  }
+  .ta-heading h1 {
+    font-size: var(--type-instrument-mobile);
+    margin-block: var(--space-16) var(--space-28);
+  }
+  .ta-heading > p:last-child {
+    max-width: min(30ch, 72%);
+    font-size: var(--type-15);
+    text-wrap: pretty;
+  }
+  .ta-kicker {
+    font-size: var(--type-11);
+    gap: var(--space-6);
+  }
+  .ta-sky {
+    width: 85%;
+    left: 82%;
+    top: 37%;
+  }
+  .ta-sky svg {
+    mask-image: linear-gradient(90deg, transparent 14%, var(--folio) 28%);
+  }
+  .ta-sky text {
+    display: none;
+  }
+  .ta-range {
+    width: 98%;
+    height: 82%;
+    mask-image:
+      linear-gradient(90deg, transparent 44%, var(--folio) 96%),
+      linear-gradient(transparent 12%, var(--folio) 88%);
+  }
+}
+@media (forced-colors: active) {
+  .ta-sky,
+  .ta-range,
+  .ta-horizon::after {
+    display: none;
+  }
+}

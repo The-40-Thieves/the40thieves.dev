@@ -9,7 +9,7 @@
   grid-template-columns: minmax(0, 1.73fr) minmax(365px, 1fr);
   align-items: start;
   gap: var(--space-editorial);
-  padding-block: var(--space-40) var(--space-72);
+  padding-block: var(--space-36) var(--space-72);
 }
 .ta-work :is(button, a, select) {
   touch-action: manipulation;
@@ -150,14 +150,26 @@
   padding: var(--space-16) 0;
   gap: var(--space-16);
 }
+.ta-index {
+  font: var(--type-11) var(--ui-mono);
+  color: var(--accent);
+}
+.ta-row[data-selected='true'] .ta-index::before {
+  content: '';
+  display: block;
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: var(--folio-mark);
+  margin: calc(-1 * var(--space-8)) 0 0 var(--space-4);
+  border-radius: 50%;
+}
 .ta-mark {
   flex: none;
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   justify-content: center;
-  border-radius: var(--radius);
-  background: var(--accent-soft);
-  border: 1px solid var(--folio-line);
+  color: var(--accent);
 }
 .ta-mark svg {
   width: 90%;
@@ -177,8 +189,8 @@
 }
 .ta-label strong {
   color: var(--foreground);
-  font-size: var(--type-17);
-  font-weight: 600;
+  font: 400 var(--type-directory-name)/1.15 var(--project-serif);
+  letter-spacing: var(--track-heading);
   gap: var(--space-8);
 }
 .ta-label strong svg {
@@ -303,8 +315,10 @@
   position: sticky;
   top: 94px;
   min-width: 0;
-  background: var(--soft-base);
-  box-shadow: var(--soft-panel);
+  background: radial-gradient(ellipse at 56% 45%, var(--soft-base), var(--folio));
+  box-shadow:
+    inset 0 1px var(--soft-glint),
+    0 12px 30px var(--soft-low);
   border: 1px solid var(--folio-line);
   border-radius: var(--soft-radius);
   padding: 0 var(--space-24) var(--space-22);
@@ -316,7 +330,8 @@
   border-bottom: 1px solid var(--line);
 }
 .ta-builder h2 {
-  font: 490 var(--type-23)/1.25 var(--display);
+  font: 400 var(--type-section-title)/1.2 var(--project-serif);
+  letter-spacing: var(--track-heading);
   color: var(--foreground);
 }
 .ta-builder-title button {
@@ -343,6 +358,7 @@
 .ta-picked li {
   gap: var(--space-10);
   min-height: 51px;
+  border-top: 1px solid var(--folio-line);
 }
 .ta-picked .ta-mark {
   width: 31px;
@@ -389,7 +405,7 @@
 .ta-preview pre {
   font: var(--type-12)/1.55 var(--ui-mono);
   padding: var(--space-12) var(--space-14);
-  max-height: 310px;
+  max-height: clamp(180px, 28vh, 310px);
   overflow: auto;
   scrollbar-width: thin;
   white-space: pre;
@@ -458,14 +474,14 @@
   line-height: 1.65;
 }
 .ta-empty > svg {
-  width: 200px;
+  width: 194px;
   margin: var(--space-10) auto var(--space-16);
   color: var(--accent);
 }
 .ta-empty strong {
   color: var(--foreground);
-  font-size: var(--type-17);
-  font-weight: 600;
+  font: 400 var(--type-23)/1.15 var(--project-serif);
+  letter-spacing: var(--track-heading);
 }
 .ta-empty p {
   max-width: 30ch;
@@ -586,14 +602,24 @@
     row-gap: var(--space-3);
   }
   .ta-info .ta-mark {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius);
+    grid-area: 1/1;
     align-self: start;
-    grid-row: span 2;
+    margin-top: var(--space-22);
+  }
+  .ta-index {
+    grid-area: 1/1;
+    align-self: start;
+    text-align: center;
+    margin-top: var(--space-4);
+  }
+  .ta-row[data-selected='true'] .ta-index::before {
+    margin-left: 0;
+  }
+  .ta-label {
+    grid-area: 1/2;
   }
   .ta-label strong {
-    font-size: var(--type-16);
+    font-size: var(--type-20);
   }
   .ta-label > span {
     font-size: var(--type-13);

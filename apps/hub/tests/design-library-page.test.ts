@@ -68,6 +68,23 @@ test('the schema rejects an unknown category and a duplicate url', () => {
   expect(messages.some((m) => m.startsWith('duplicate url'))).toBe(true);
 });
 
+test('imported references stay separate from reviewed commercial permissions', () => {
+  const pending = { ...file.items[0], check: 'pending' as const, stacks: ['video' as const] };
+  expect(designLibrarySchema.safeParse({ ...file, items: [pending] }).success).toBe(false);
+  const study = {
+    ...pending,
+    use: 'study' as const,
+    terms: null,
+    licence: null,
+    note: null,
+    aliases: ['Another name'],
+  };
+  const parsed = designLibrarySchema.parse({ ...file, items: [study] });
+  const md = designLibraryTwin(parsed, build);
+  expect(md).toContain('Link and licence review pending.');
+  expect(md).toContain('Another name');
+});
+
 test('designLibraryTwin renders the counts, one row per item and the data links', () => {
   const md = designLibraryTwin(file, build);
   expect(md).toContain('# Design resource library');

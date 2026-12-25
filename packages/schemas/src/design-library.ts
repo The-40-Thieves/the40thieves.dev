@@ -4,7 +4,8 @@ import { z } from 'zod';
  * `data/design-library.json`: the design, motion and graphics resource library rendered at
  * `/design/library/`. Every row records whether the resource may ship in commercial work, under
  * which licence, and what the last verification pass changed. A human pass re-fetches every link
- * and re-reads every licence; `verified` is the date of that pass.
+ * and re-reads every licence; `verified` is the date of that pass. Later imports stay pending
+ * and reference-only until reviewed.
  */
 
 /** What a reader may do with the resource in paid work. Exactly one per item. */
@@ -20,7 +21,7 @@ export const DESIGN_USES = [
 export type DesignUse = (typeof DESIGN_USES)[number];
 
 /** `bot-wall`: the host refuses scripted requests, so the link was confirmed through a browser fetch. */
-export const DESIGN_CHECKS = ['ok', 'bot-wall'] as const;
+export const DESIGN_CHECKS = ['ok', 'bot-wall', 'pending'] as const;
 export type DesignCheck = (typeof DESIGN_CHECKS)[number];
 
 const idSchema = z
@@ -48,6 +49,8 @@ export const designItemSchema = z
     terms: z.url({ protocol: /^https$/ }).nullable(),
     note: textOrNull,
     check: z.enum(DESIGN_CHECKS),
+    stacks: z.array(z.enum(['color', 'design', 'video', 'featured'])).optional(),
+    aliases: z.array(z.string().trim().min(1)).optional(),
   })
   .strict();
 
@@ -58,6 +61,16 @@ export const designLibrarySchema = z
     $schema: z.literal(DESIGN_LIBRARY_SCHEMA_ID),
     version: z.literal(1),
     verified: z.iso.date(),
+    attribution: z
+      .object({
+        author: z.string().min(1),
+        source: z.url({ protocol: /^https$/ }),
+        licence: z.url({ protocol: /^https$/ }),
+        changes: z.string().min(1),
+        imported: z.iso.date(),
+      })
+      .strict()
+      .optional(),
     categories: z.array(designCategorySchema).min(1),
     items: z.array(designItemSchema),
     /** Items the last pass dropped, kept so the change is visible. */
@@ -80,6 +93,16 @@ export const designLibrarySchema = z
     const known = new Set(ids);
     const urls = new Set<string>();
     file.items.forEach((item, i) => {
+      if (
+        item.check === 'pending' &&
+        (item.use !== 'study' || item.licence !== null || item.terms !== null)
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['items', i],
+          message: 'Pending resources are reference only until their terms have been checked.',
+        });
+      }
       if (!known.has(item.category)) {
         ctx.addIssue({
           code: 'custom',
@@ -118,7 +141,7 @@ export function designLibraryJsonSchemaDocument(): Record<string, unknown> {
     $id: DESIGN_LIBRARY_SCHEMA_ID,
     title: 'the40thieves.dev design-library.json',
     description:
-      'Design, motion and graphics resources, each with a commercial-use status (clear, conditions or study), its licence, the terms page read and the verification date.',
+      'Design, motion and graphics resources with usage labels. Pending references are excluded from the dated licence review.',
     ...generated,
   };
 }
