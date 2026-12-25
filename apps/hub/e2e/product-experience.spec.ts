@@ -284,6 +284,23 @@ test('the developer sample carries a decision into the graph', async ({ page }) 
   await expect(page.locator('#topic-detail')).toContainText('Search design');
 });
 
+test('creative stack links restore the filter and include model names', async ({ page }) => {
+  await page.goto('/design/library/?stack=video');
+  const stack = page.getByRole('combobox', { name: 'Stack', exact: true });
+  await expect(stack).toHaveValue('video');
+  await page.getByRole('searchbox').fill('Veo 3.1');
+  const openArt = page.getByRole('link', { name: 'OpenArt', exact: true });
+  await expect(openArt).toBeVisible();
+  await expect(openArt.locator('..').locator('..')).toContainText('review pending');
+  await stack.selectOption('color');
+  await expect(openArt).toBeHidden();
+  await page.getByRole('searchbox').clear();
+  await expect(page.getByRole('link', { name: 'Flexoki', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(stack).toHaveValue('');
+  await expect(page).toHaveURL(/\/design\/library\/$/);
+});
+
 test('public filters survive reload and can be removed individually', async ({ page }) => {
   await page.goto('/design/library/');
   const input = page.getByRole('searchbox');

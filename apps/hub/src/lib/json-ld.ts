@@ -143,10 +143,10 @@ export function designLibraryLd(file: DesignLibrary, build: BuildInfo): Record<s
     '@context': CONTEXT,
     '@type': 'Dataset',
     name: 'Design resource library',
-    description: `${String(file.items.length)} design, motion and graphics resources, each marked clear, conditions or study for commercial use, with its licence and the terms page read.`,
+    description: `${String(file.items.length)} design, motion and graphics resources with commercial use labels. Pending entries are for study only.`,
     url: `${build.site}/design/library/`,
     creator: organization(build),
-    dateModified: file.verified,
+    dateModified: file.attribution?.imported ?? file.verified,
     distribution: {
       '@type': 'DataDownload',
       contentUrl: `${build.site}/design/library.json`,

@@ -6,6 +6,7 @@ import {
   byCategory,
   designLibrary,
   hostOf,
+  licenceLabel,
   USE_NOTES,
   useSummary,
 } from '../../lib/design-library.ts';
@@ -20,7 +21,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
 
 <Base
   title="Design resource library"
-  description="Design, motion and graphics resources the studio works from, each with whether it can ship in paid work, its licence and the terms page that was read."
+  description="Search design tools, color systems and video resources by stack, category and commercial usage."
   jsonLd={jsonLd}
 >
   <PageIntro slot="intro" title="Design" accent="library" art="library">
@@ -28,8 +29,8 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       {file.items.length} resources · {groups.length} categories
     </p>
     <p>
-      Find tools and references for design, motion and video. Links and licence terms last checked
-      on <time datetime={file.verified}>{file.verified}</time>.
+      Explore design, color and video tools. Last licence review
+      <time datetime={file.verified}>{file.verified}</time>. New references are marked pending.
     </p>
   </PageIntro>
   <search id="library-search" aria-label="Design resources" hidden>
@@ -53,6 +54,16 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
         {DESIGN_USES.map((use) => (
           <option value={use}>{USE_NOTES[use].label}</option>
         ))}
+      </select>
+    </label>
+    <label>
+      Stack
+      <select name="stack">
+        <option value="">All stacks</option>
+        <option value="featured">Featured tools</option>
+        <option value="color">Color</option>
+        <option value="design">Design</option>
+        <option value="video">Video</option>
       </select>
     </label>
     <button type="button" data-reset>
@@ -81,6 +92,19 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       </button>
     </div>
   </search>
+  {file.attribution && (
+    <p class="text-sm text-ink/80">
+      Stacks adapted from{' '}
+      <a class="underline" href={file.attribution.source}>
+        {file.attribution.author}
+      </a>{' '}
+      ·{' '}
+      <a class="underline" href={file.attribution.licence}>
+        {licenceLabel(file.attribution.licence)}
+      </a>
+      . {file.attribution.changes}
+    </p>
+  )}
   <details class="licences">
     <summary>{useSummary(file)}</summary>
     <dl class="mt-4 space-y-2 text-sm text-ink/80">
@@ -119,7 +143,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       </p>
       <ul class="mt-3 divide-y divide-ink/10 border-t border-ink/10">
         {group.items.map((item) => (
-          <li class="py-3" data-use={item.use}>
+          <li class="py-3" data-use={item.use} data-stacks={item.stacks?.join(' ')}>
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <a
                 class="font-medium underline underline-offset-2 [overflow-wrap:anywhere]"
@@ -132,6 +156,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
               </span>
             </div>
             {item.blurb && <p class="mt-1 text-sm text-ink/70">{item.blurb}</p>}
+            {item.aliases && <p class="mt-1 text-sm text-ink/80">{item.aliases.join(' · ')}</p>}
             <p class="mt-1 font-mono text-xs text-ink/70">
               {hostOf(item.url)}
               {item.licence && <span> · {item.licence}</span>}
@@ -144,6 +169,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
                 </span>
               )}
               {item.check === 'bot-wall' && <span> · confirmed through a browser fetch</span>}
+              {item.check === 'pending' && <span> · link and licence review pending</span>}
             </p>
             {item.note && <p class="mt-1 text-sm">{item.note}</p>}
           </li>
@@ -191,7 +217,13 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     const query = controls.querySelector<HTMLInputElement>('[name="query"]')!;
     const categories = controls.querySelector('[name="category"]');
     const usage = controls.querySelector('[name="use"]');
-    if (!(categories instanceof HTMLSelectElement && usage instanceof HTMLSelectElement)) return;
+    const stack = controls.querySelector('[name="stack"]');
+    if (!(
+      categories instanceof HTMLSelectElement &&
+      usage instanceof HTMLSelectElement &&
+      stack instanceof HTMLSelectElement
+    ))
+      return;
     const output = controls.querySelector('output')!;
     const expand = controls.querySelector<HTMLButtonElement>('[data-expand]')!;
     const removed = document.getElementById('removed-section');
@@ -224,6 +256,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       ['q', query],
       ['category', categories],
       ['use', usage],
+      ['stack', stack],
     ] as const;
     function restore() {
       const params = new URLSearchParams(location.search);
@@ -264,13 +297,14 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       const terms = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
       const category = categories.value;
       const use = usage.value;
-      const searching = Boolean(terms.length || category || use);
+      const searching = Boolean(terms.length || category || use || stack.value);
       let total = 0;
       for (const { group, count, entries } of groups) {
         let matches = 0;
         for (const { row, text } of entries) {
           const show =
             (!category || category === group.id) &&
+            (!stack.value || row.dataset.stacks?.split(' ').includes(stack.value) === true) &&
             (!use || use === row.dataset.use) &&
             terms.every((term) => text.includes(term));
           row.hidden = !show;
@@ -299,6 +333,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       query.value = '';
       categories.value = '';
       usage.value = '';
+      stack.value = '';
       filter(true);
     };
     controls.addEventListener('input', () => filter(true));
@@ -357,7 +392,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
   }
   search:not([hidden]) {
     display: grid;
-    grid-template-columns: 1.5fr 1fr 0.8fr auto;
+    grid-template-columns: 1.5fr 1fr 0.8fr 1fr auto;
     align-items: end;
     gap: var(--space-12);
     margin: var(--space-12) 0 var(--space-20);
@@ -470,8 +505,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     search:not([hidden]) {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
-    label:first-child,
-    button[data-reset] {
+    label:first-child {
       grid-column: 1/-1;
     }
     .category summary h2 {

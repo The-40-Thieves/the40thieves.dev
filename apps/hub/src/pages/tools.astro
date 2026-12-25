@@ -1,12 +1,12 @@
 ---
 import { getEntry } from 'astro:content';
-import PageIntro from '../components/PageIntro.astro';
 import Base from '../layouts/Base.astro';
 import { publication } from '../lib/publication';
 import { siteLd } from '../lib/json-ld';
 import { toolAtlas } from '../lib/tool-atlas';
 import { directory } from '../lib/stack';
 import ToolAtlas from '../components/ToolAtlas';
+import '../styles/atlas-horizon.css';
 import '../styles/tool-atlas.css';
 
 const { entries, guides } = await publication();
@@ -33,12 +33,7 @@ const description =
   wide
   analytics={false}
 >
-  <PageIntro title="Tool" accent="Atlas" art="atlas">
-    <p slot="label" class="page-label">
-      Model Context Protocol
-    </p>
-    <p>Find MCP tools and build a stack for your coding agent.</p>
-  </PageIntro>
+  <!-- AtlasHorizon provides the server-rendered heading even without hydration. -->
   <ToolAtlas {rows} client:load />
   <noscript>
     <div class="shell">
@@ -66,3 +61,7 @@ const description =
     </div>
   </noscript>
 </Base>
+
+<script>
+  import '../lib/landscape.ts';
+</script>

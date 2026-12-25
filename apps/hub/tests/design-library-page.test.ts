@@ -68,6 +68,46 @@ test('the schema rejects an unknown category and a duplicate url', () => {
   expect(messages.some((m) => m.startsWith('duplicate url'))).toBe(true);
 });
 
+test('imported references stay separate from reviewed commercial permissions', () => {
+  const pending = { ...file.items[0], check: 'pending' as const, stacks: ['video' as const] };
+  expect(designLibrarySchema.safeParse({ ...file, items: [pending] }).success).toBe(false);
+  const study = {
+    ...pending,
+    use: 'study' as const,
+    terms: null,
+    licence: null,
+    note: null,
+    aliases: ['Another name'],
+  };
+  const parsed = designLibrarySchema.parse({ ...file, items: [study] });
+  const md = designLibraryTwin(parsed, build);
+  expect(md).toContain('Link and licence review pending.');
+  expect(md).toContain('Another name');
+});
+
+test('the attribution label follows the source licence', () => {
+  const attribution = {
+    author: 'Example',
+    source: 'https://example.com/',
+    imported: file.verified,
+    licence: 'https://creativecommons.org/licenses/by/4.0/',
+    changes: 'Grouped related tools.',
+  };
+  expect(designLibraryTwin({ ...file, attribution }, build)).toContain('[CC BY 4.0]');
+  attribution.licence = 'https://CreativeCommons.org/licenses/by/4.0';
+  expect(designLibraryTwin(designLibrarySchema.parse({ ...file, attribution }), build)).toContain(
+    '[CC BY 4.0]',
+  );
+  attribution.licence = 'http://creativecommons.org/licenses/by/4.0/';
+  expect(designLibrarySchema.safeParse({ ...file, attribution }).success).toBe(false);
+  attribution.licence = 'https://creativecommons.org/licenses/by-sa/4.0/';
+  expect(designLibraryTwin({ ...file, attribution }, build)).toContain('[Source licence]');
+  attribution.licence = 'https://example.com/terms';
+  const md = designLibraryTwin({ ...file, attribution }, build);
+  expect(md).not.toContain('CC BY 4.0');
+  expect(md).toContain('[Source licence](https://example.com/terms)');
+});
+
 test('designLibraryTwin renders the counts, one row per item and the data links', () => {
   const md = designLibraryTwin(file, build);
   expect(md).toContain('# Design resource library');

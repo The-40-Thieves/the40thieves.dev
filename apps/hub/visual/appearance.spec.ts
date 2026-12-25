@@ -21,17 +21,26 @@ for (const theme of ['dark', 'light']) {
     await expect(page.locator('.destination-preview h3')).toHaveText('Agent Graph');
     await expect(page.locator('#search-dialog')).toHaveScreenshot('search-' + theme + '.png');
   });
-  test('project discovery and measured results in ' + theme, async ({ page }) => {
+  test('Tool Atlas and Stack Builder in ' + theme, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 1100 });
     await page.goto('/tools/');
     if (theme === 'light') await page.locator('#theme-toggle').click();
     await page.evaluate(() => document.fonts.ready);
     await expect(page.getByRole('combobox', { name: 'Client', exact: true })).toBeEnabled();
     await expect(page.locator('#builder')).toContainText('Your stack is empty');
+    await expect(page.locator('.ta-horizon')).toHaveScreenshot('armillary-' + theme + '.png');
     await expect(page.locator('#builder')).toHaveScreenshot('builder-' + theme + '.png');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('.ta-horizon')).toHaveScreenshot(
+      'armillary-mobile-' + theme + '.png',
+    );
+  });
+  test('project discovery and measured results in ' + theme, async ({ page }) => {
     // Fit the complete map including the new build inputs below the installation routes.
     await page.setViewportSize({ width: 1280, height: 1800 });
     await page.goto('/projects/');
+    if (theme === 'light') await page.locator('#theme-toggle').click();
+    await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('#projects .intro')).toHaveScreenshot('horizon-' + theme + '.png');
     await page.locator('#project-map summary').click();

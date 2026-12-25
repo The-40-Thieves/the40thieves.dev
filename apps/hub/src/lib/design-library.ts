@@ -15,6 +15,15 @@ import raw from '../../../../data/design-library.json' with { type: 'json' };
  */
 export const designLibrary: DesignLibrary = designLibrarySchema.parse(raw);
 
+/** Compare the normalized origin and case-sensitive path of the validated HTTPS deed. */
+export function licenceLabel(url: string): string {
+  const { origin, pathname } = new URL(url);
+  return origin === 'https://creativecommons.org' &&
+    pathname.replace(/\/$/, '') === '/licenses/by/4.0'
+    ? 'CC BY 4.0'
+    : 'Source licence';
+}
+
 /** The label and one-line meaning of each use status, in schema order. */
 export const USE_NOTES: Record<DesignUse, { label: string; note: string }> = {
   clear: {

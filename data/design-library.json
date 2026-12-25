@@ -2,6 +2,13 @@
   "$schema": "https://the40thieves.dev/schemas/design-library.json",
   "version": 1,
   "verified": "2026-11-10",
+  "attribution": {
+    "author": "Auny (aunysillyme)",
+    "source": "https://github.com/aunysillyme-dev/stack/tree/364e6a8a6f18c87d02593b494c5dfba0feb70198",
+    "licence": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Adapted the color, design and video inventories and featured tools. Merged duplicate links, grouped model variants and applied local categories. External tools retain their own terms.",
+    "imported": "2026-12-25"
+  },
   "categories": [
     {
       "id": "agent-skills",
@@ -134,7 +141,8 @@
       "licence": "MIT (stageshow/LICENSE)",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"]
     },
     {
       "title": "frontend-design",
@@ -145,7 +153,8 @@
       "licence": "Apache-2.0 (skill LICENSE.txt)",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Apple design skill",
@@ -156,7 +165,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Emil Kowalski's design-engineering skills",
@@ -167,7 +177,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Impeccable",
@@ -178,7 +189,9 @@
       "licence": "Apache-2.0",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"],
+      "aliases": ["Impeccable Style"]
     },
     {
       "title": "Taste Skill",
@@ -189,7 +202,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "UI UX Pro Max",
@@ -200,7 +214,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"]
     },
     {
       "title": "oklch-skill",
@@ -211,7 +226,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["color", "design", "featured"]
     },
     {
       "title": "diagram-design",
@@ -222,7 +238,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "ai-design-skills",
@@ -233,7 +250,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Claude Code Templates",
@@ -244,7 +262,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Anatomy",
@@ -255,7 +274,8 @@
       "licence": "Not stated on site",
       "terms": null,
       "note": "No licence found; ask before redistributing.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "stitch-skills",
@@ -376,7 +396,8 @@
       "licence": "Remotion License",
       "terms": "https://www.remotion.dev/docs/license/pricing",
       "note": "Free for individuals and companies of up to 3 people. Above that, a company licence is required ($25/mo per seat for Creators, or $0.01 per render with a $100/mo minimum for Automators).",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "video", "featured"]
     },
     {
       "title": "HyperFrames",
@@ -387,7 +408,8 @@
       "licence": "Apache-2.0",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured", "video"]
     },
     {
       "title": "Anime.js",
@@ -398,7 +420,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Motion",
@@ -409,7 +432,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Manim",
@@ -420,7 +444,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "LottieFiles",
@@ -431,7 +456,8 @@
       "licence": "Lottie Simple License (public files)",
       "terms": "https://lottiefiles.com/page/license",
       "note": "Commercial use allowed, attribution encouraged. You may not bulk-collect files to build a competing service.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "dotLottie runtime (dotlottie-rs)",
@@ -453,7 +479,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "LottieFiles After Effects compatibility",
@@ -464,7 +491,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "video-shotcraft",
@@ -475,7 +503,8 @@
       "licence": "Apache-2.0",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "GSAP",
@@ -497,7 +526,8 @@
       "licence": "Runtimes MIT; editor is SaaS",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"]
     },
     {
       "title": "Theatre.js",
@@ -508,7 +538,8 @@
       "licence": "Apache-2.0",
       "terms": null,
       "note": "Repo last pushed Aug 2024. Treat as unmaintained.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Lenis",
@@ -519,7 +550,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"]
     },
     {
       "title": "View Transition API (MDN)",
@@ -651,7 +683,8 @@
       "licence": "LGPL-2.1+ (GPL-2.0+ if built with --enable-gpl)",
       "terms": null,
       "note": "Copyleft. Linking or shipping a GPL build carries source-disclosure obligations.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "video", "featured"]
     },
     {
       "title": "OBS Studio",
@@ -662,7 +695,8 @@
       "licence": "GPL-2.0",
       "terms": null,
       "note": "Recordings you make are yours. GPL only matters if you redistribute OBS itself.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "LosslessCut",
@@ -673,7 +707,8 @@
       "licence": "GPL-2.0",
       "terms": null,
       "note": "GPL only matters if you redistribute the app.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "WhisperX",
@@ -684,7 +719,8 @@
       "licence": "BSD-2-Clause",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "librosa",
@@ -695,7 +731,8 @@
       "licence": "ISC",
       "terms": null,
       "note": "Now at 1.0.0.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "wavesurfer.js",
@@ -783,7 +820,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"]
     },
     {
       "title": "postprocessing",
@@ -794,7 +832,8 @@
       "licence": "Zlib",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "three.quarks",
@@ -805,7 +844,8 @@
       "licence": "MIT",
       "terms": null,
       "note": "Last push May 2026.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Tweakpane",
@@ -816,7 +856,8 @@
       "licence": "MIT",
       "terms": null,
       "note": "Last push March 2026.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "mcp-for-blender (formerly blender-mcp)",
@@ -838,7 +879,8 @@
       "licence": "Proprietary SaaS",
       "terms": "https://spline.design/terms",
       "note": "You keep ownership of your content. The terms do not spell out a commercial grant for your own scenes. Remixed community content falls under their Standard Commercial License.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Three.js Journey",
@@ -849,7 +891,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "gltfjsx",
@@ -926,7 +969,8 @@
       "licence": "Apache-2.0 (Lost Coast Labs)",
       "terms": null,
       "note": "Commercial use without visible attribution; keep LICENSE and NOTICE if redistributing the code. Pre-1.0 (0.0.82): pin the exact version, breaking changes ship under 0.0.x. Repo: github.com/paper-design/shaders.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["color", "design", "featured"]
     },
     {
       "title": "Ideogram",
@@ -937,7 +981,8 @@
       "licence": "Proprietary SaaS",
       "terms": "https://ideogram.ai/legal/tos/",
       "note": "Ideogram claims no ownership of outputs and allows commercial use. Public generations can be remixed by others, so use private generation for client work.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"]
     },
     {
       "title": "Recraft",
@@ -948,7 +993,8 @@
       "licence": "Proprietary SaaS",
       "terms": null,
       "note": "Free plan: Recraft owns the images and use is personal only. Paid plan: you own them and may use them commercially. Images made on Free stay Recraft-owned after you upgrade.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"]
     },
     {
       "title": "Adobe Firefly",
@@ -959,7 +1005,8 @@
       "licence": "Proprietary SaaS",
       "terms": null,
       "note": "Trained on licensed and public-domain content. IP indemnification is available on qualifying enterprise plans.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Midjourney",
@@ -970,7 +1017,8 @@
       "licence": "Proprietary SaaS",
       "terms": null,
       "note": "Companies with over $1M in revenue must use the Pro or Mega plan. Stealth mode is only on Pro and Mega.",
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["design", "video", "featured"]
     },
     {
       "title": "FLUX",
@@ -981,7 +1029,8 @@
       "licence": "FLUX [dev] self-hosted commercial licence (paid)",
       "terms": null,
       "note": "Commercial self-hosting of FLUX [dev] requires a paid licence. You must filter outputs and indemnify BFL.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "ComfyUI",
@@ -992,7 +1041,8 @@
       "licence": "GPL-3.0",
       "terms": null,
       "note": "Repo moved to Comfy-Org. GPL applies to the app, not your outputs. The licence of each model you run governs its outputs.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Canva",
@@ -1003,7 +1053,8 @@
       "licence": "Proprietary SaaS",
       "terms": null,
       "note": "You own outputs except those built on Canva library content, which is licensed to you, not owned. You may not strip C2PA provenance metadata.",
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["design"]
     },
     {
       "title": "Adobe Express",
@@ -1014,7 +1065,8 @@
       "licence": "Proprietary SaaS",
       "terms": null,
       "note": "Covered by the Firefly commercial-safety terms above.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Figma",
@@ -1025,7 +1077,8 @@
       "licence": "Proprietary SaaS",
       "terms": "https://www.figma.com/legal/tos/",
       "note": "Now links the homepage, not pricing. Terms: figma.com/legal/tos.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"]
     },
     {
       "title": "Stitch",
@@ -1091,7 +1144,9 @@
       "licence": "Google Labs experiment; free, terms per Labs; no IP indemnity",
       "terms": null,
       "note": "labs.google Whisk links redirect into Flow.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["video", "featured"],
+      "aliases": ["Google Flow"]
     },
     {
       "title": "v0",
@@ -1190,7 +1245,8 @@
       "licence": "MPL-2.0",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"]
     },
     {
       "title": "Coolors",
@@ -1201,7 +1257,8 @@
       "licence": "Proprietary SaaS",
       "terms": null,
       "note": "Colour values are not protectable. Coolors’ terms-of-use URL now 404s.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["color", "design", "featured"]
     },
     {
       "title": "SVGO",
@@ -1212,7 +1269,8 @@
       "licence": "MIT",
       "terms": null,
       "note": "Was pinned to v4.0.0. Latest release is v4.1.0.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"]
     },
     {
       "title": "OpenDesign",
@@ -1234,7 +1292,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Lightning CSS",
@@ -1443,7 +1502,8 @@
       "licence": "MPL-2.0",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Playwright",
@@ -1454,7 +1514,8 @@
       "licence": "Apache-2.0",
       "terms": null,
       "note": "Latest v1.65.0.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["color", "design", "featured"]
     },
     {
       "title": "agent-device",
@@ -1465,7 +1526,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Adobe App Builder documentation",
@@ -1476,7 +1538,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "mkcert",
@@ -1630,7 +1693,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Argos",
@@ -1883,7 +1947,8 @@
       "licence": "CC0",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Fontshare",
@@ -1894,7 +1959,8 @@
       "licence": "ITF Free Font License",
       "terms": "https://www.fontshare.com/licenses/itf-ffl",
       "note": "Free for commercial use, including web self-hosting and logos. You may not redistribute the fonts, hand them to contractors, or serve them inside a tool where third parties create content.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Adobe Fonts licensing FAQ",
@@ -1905,7 +1971,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Lucide",
@@ -1916,7 +1983,8 @@
       "licence": "ISC (Feather-derived parts MIT)",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Phosphor Icons",
@@ -1927,7 +1995,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"]
     },
     {
       "title": "Tabler Icons",
@@ -2224,7 +2293,8 @@
       "licence": "MIT + Commons Clause",
       "terms": "https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md",
       "note": "Free in apps, sites and products, including commercial ones. You may not sell the components themselves, for example as a kit or template pack.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"]
     },
     {
       "title": "Magic UI",
@@ -2235,7 +2305,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Uiverse",
@@ -2246,7 +2317,8 @@
       "licence": "MIT (uiverse-io/galaxy)",
       "terms": null,
       "note": "The galaxy repo was last pushed in Sept 2024, so the site may hold newer elements than the repo.",
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["design"]
     },
     {
       "title": "21st.dev",
@@ -2257,7 +2329,8 @@
       "licence": "Per-component (author-set)",
       "terms": null,
       "note": "A registry of components from many authors. Check each component’s licence.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"]
     },
     {
       "title": "Scrolltide",
@@ -2268,7 +2341,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "IBM Carbon",
@@ -2279,7 +2353,8 @@
       "licence": "Apache-2.0",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Atlassian Design System",
@@ -2290,7 +2365,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "IBM Design Language",
@@ -2301,7 +2377,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Mobbin",
@@ -2312,7 +2389,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "shadcn/ui",
@@ -2323,7 +2401,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design", "featured"]
     },
     {
       "title": "shadcn/ui MCP server",
@@ -2356,7 +2435,9 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"],
+      "aliases": ["Radix UI Primitives"]
     },
     {
       "title": "React Aria",
@@ -2532,7 +2613,8 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Vaul",
@@ -2543,7 +2625,8 @@
       "licence": "MIT",
       "terms": null,
       "note": "README says the repo is unmaintained; last push Oct 2025.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "cmdk",
@@ -2554,7 +2637,8 @@
       "licence": "MIT",
       "terms": null,
       "note": "Last push Oct 2025.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "D3",
@@ -2609,7 +2693,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "FilmGrab",
@@ -2620,7 +2705,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Eyecannndy",
@@ -2631,7 +2717,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["design"]
     },
     {
       "title": "Melies cinematic techniques",
@@ -2642,7 +2729,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "AI Camera Movements",
@@ -2653,7 +2741,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Awwwards",
@@ -2664,7 +2753,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "CSS Design Awards",
@@ -2675,7 +2765,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "D&AD",
@@ -2686,7 +2777,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Brand New archive",
@@ -2697,7 +2789,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Pentagram",
@@ -2708,7 +2801,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "LogoLounge",
@@ -2719,7 +2813,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "elaya.design",
@@ -2730,7 +2825,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Moon",
@@ -2741,7 +2837,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "An Interactive Guide to Flexbox",
@@ -2752,7 +2849,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Butterick’s Practical Typography",
@@ -2763,7 +2861,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "About This Website",
@@ -2774,7 +2873,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Shape Up",
@@ -2785,7 +2885,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Signal-A Studio",
@@ -2796,7 +2897,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Belgrade Arbor",
@@ -2807,7 +2909,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "OFFFForum",
@@ -2818,7 +2921,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Overworld Audio",
@@ -2829,7 +2933,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Neutomni",
@@ -2840,7 +2945,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Heron AI",
@@ -2851,7 +2957,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Grids",
@@ -2862,7 +2969,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "NOTHIN’",
@@ -2873,7 +2981,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Cyera AI Guardian",
@@ -2884,7 +2993,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Griflan Labs",
@@ -2895,7 +3005,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Le Mans Classic",
@@ -2906,7 +3017,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Zentry",
@@ -2917,7 +3029,8 @@
       "licence": null,
       "terms": null,
       "note": "Was a gallery listing page (page 71), not Zentry.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Disguised",
@@ -2928,7 +3041,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "AEXLAB & VAIL VR",
@@ -2939,7 +3053,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Sonar Music",
@@ -2950,7 +3065,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "B/D JAMS",
@@ -2961,7 +3077,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Spotify Creator Wrapped",
@@ -2972,7 +3089,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "SoundWaves",
@@ -2983,7 +3101,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "UPPERGROUND",
@@ -2994,7 +3113,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Bangkok Pains board game",
@@ -3005,7 +3125,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Messenger (abeto)",
@@ -3027,7 +3148,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Twitch identity",
@@ -3038,7 +3160,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Porto Rocha Twitch identity",
@@ -3049,7 +3172,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Pentagram Reddit identity",
@@ -3060,7 +3184,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Pentagram Mastercard identity",
@@ -3071,7 +3196,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Apple TV rebrand (in Cannes Lions 2026 Design winners roundup)",
@@ -3082,7 +3208,8 @@
       "licence": null,
       "terms": null,
       "note": "Roundup article, not a case study.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Caption with Intention (in Cannes Lions 2025 Design winners roundup)",
@@ -3093,7 +3220,8 @@
       "licence": null,
       "terms": null,
       "note": "Roundup article, not a case study.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Designing Paris 2024 (in D&AD 2025 Black and White Pencils roundup)",
@@ -3104,7 +3232,8 @@
       "licence": null,
       "terms": null,
       "note": "Roundup article, not a case study.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Spreadbeats",
@@ -3115,7 +3244,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "New York City FC identity",
@@ -3126,7 +3256,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "ForestWave identity",
@@ -3137,7 +3268,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "The Revived",
@@ -3148,7 +3280,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Schweppes identity by JKR",
@@ -3170,7 +3303,8 @@
       "licence": null,
       "terms": null,
       "note": "Was an ADC 105 winners news article. Now the D&AD archive entry.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Tokyo TDC 2026 Grand Prize",
@@ -3181,7 +3315,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Rise Wins 'Best of the Best' Red Dot Design Award",
@@ -3192,7 +3327,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["design"]
     },
     {
       "title": "Adobe 2026 Creative Trends",
@@ -3203,7 +3339,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Adobe Firefly 2025 prompt trends",
@@ -3214,7 +3351,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Canva design trends",
@@ -3225,7 +3363,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["design"]
     },
     {
       "title": "RGD branding trends to stop repeating",
@@ -3236,7 +3375,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "LogoLounge 2026 trend report",
@@ -3247,7 +3387,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "2024 Year in Review",
@@ -3258,7 +3399,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "2025 Year in Review",
@@ -3269,7 +3411,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "D&AD Awards 4 Black Pencils and Reveals 2026 Global Rankings",
@@ -3280,7 +3423,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["design"]
     },
     {
       "title": "These Are the 4 Black Pencil Winners of the 2026 D&AD Awards",
@@ -3291,7 +3435,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "D&AD Announces 2025 Pencil Winners",
@@ -3302,7 +3447,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["design"]
     },
     {
       "title": "D&AD Awards 2025: Who won what",
@@ -3313,7 +3459,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "D&AD announces 2025 winners, including 3 coveted Black Pencils",
@@ -3324,7 +3471,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Cannes Lions 2026 Winners: Anthropic, KitKat, Apple, and More",
@@ -3335,7 +3483,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["design"]
     },
     {
       "title": "The Top 5 Cannes Lions 2025 Winners and Why They Went Big",
@@ -3346,7 +3495,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "AKQA wins 22 Cannes Lions including Grand Prix for Design and Glass: The Lion for Change",
@@ -3357,7 +3507,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "TDC71 Best of Discipline Winners Announced",
@@ -3368,7 +3519,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "TDC71 Exhibition & Winners Ceremony",
@@ -3379,7 +3531,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "R/GA Japan and Fengkun Bai Win Best of Discipline Honors at ADC 104th Annual Awards",
@@ -3390,7 +3543,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "ADC 103 Winners Announced APAC Wins Four Best of Disciplines and 22 Gold Cubes",
@@ -3401,7 +3555,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Dizain named European Design Agency of the Year 2026",
@@ -3412,7 +3567,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "2026 Winners",
@@ -3423,7 +3579,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Annual Review 2025",
@@ -3434,7 +3591,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "What are the measures you are taking to safeguard fairness, originality, and trust for the D&AD Impact Awards 2026",
@@ -3445,7 +3603,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Entry Kit 2026",
@@ -3456,7 +3615,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "What's New 2026",
@@ -3467,7 +3627,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "FAQs 2026",
@@ -3478,7 +3639,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "AI & Creativity Report 2026",
@@ -3489,7 +3651,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Integrity Standards",
@@ -3500,7 +3663,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Cannes Lions reforms entry rules following AI controversy",
@@ -3522,7 +3686,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["design"]
     },
     {
       "title": "Cannes Lions Statement: DM9 Entries",
@@ -3533,7 +3698,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Cannes Lions rocked by controversies over AI, authenticity and licensing",
@@ -3555,7 +3721,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "CoVet logo guidelines",
@@ -3566,7 +3733,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Scale logo guidelines",
@@ -3577,7 +3745,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Linear brand guidelines",
@@ -3599,7 +3768,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "BIMI Group",
@@ -3610,7 +3780,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Apple Human Interface Guidelines app icons",
@@ -3621,7 +3792,8 @@
       "licence": null,
       "terms": null,
       "note": "Old mixed-case URL returned Apple’s \"Page Not Found\".",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "IBM UI icon usage",
@@ -3632,7 +3804,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Evil Martians favicon guide",
@@ -3643,7 +3816,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Design Search Codes",
@@ -3654,7 +3828,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "General Guidelines - Design Search Code Manual",
@@ -3665,7 +3840,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "RealFaviconGenerator",
@@ -3698,7 +3874,8 @@
       "licence": "Apache-2.0",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["color", "design", "featured"]
     },
     {
       "title": "Design Tokens specification 2025.10 (first stable)",
@@ -3709,7 +3886,8 @@
       "licence": "W3C document licence",
       "terms": null,
       "note": "2025.10 is the first stable release. Index: designtokens.org/technical-reports.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "What are design tokens: A complete guide",
@@ -3720,7 +3898,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Design Tokens: Bringing consistency to your design workflow",
@@ -3731,7 +3910,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["design"]
     },
     {
       "title": "Carbon 2x Grid",
@@ -3742,7 +3922,8 @@
       "licence": null,
       "terms": null,
       "note": "Old URL redirects here.",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Tokens Studio",
@@ -3797,7 +3978,9 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["color", "design", "featured"],
+      "aliases": ["Radix Colors"]
     },
     {
       "title": "Carbon color overview",
@@ -3808,7 +3991,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["color", "design"]
     },
     {
       "title": "NN/g color guidance",
@@ -3819,7 +4003,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "WCAG 2.2",
@@ -3830,7 +4015,8 @@
       "licence": "W3C document licence",
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["design"]
     },
     {
       "title": "W3C contrast minimum guidance",
@@ -3841,7 +4027,8 @@
       "licence": "W3C document licence",
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["color", "design", "featured"]
     },
     {
       "title": "W3C non-text contrast guidance",
@@ -3852,7 +4039,8 @@
       "licence": "W3C document licence",
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["color", "design"]
     },
     {
       "title": "W3C use of color guidance",
@@ -3863,7 +4051,8 @@
       "licence": "W3C document licence",
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["color", "design"]
     },
     {
       "title": "W3C text-over-image failure F83",
@@ -3874,7 +4063,8 @@
       "licence": "W3C document licence",
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["color", "design", "featured"]
     },
     {
       "title": "APCA",
@@ -3885,7 +4075,8 @@
       "licence": "W3C document licence",
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["color", "design"]
     },
     {
       "title": "culori",
@@ -3940,7 +4131,8 @@
       "licence": "Apache-2.0",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["color", "featured"]
     },
     {
       "title": "OKLCH Color Picker",
@@ -3951,7 +4143,9 @@
       "licence": "MIT",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["color", "featured"],
+      "aliases": ["OKLCH Color Picker & Converter"]
     },
     {
       "title": "Huetone",
@@ -3973,7 +4167,8 @@
       "licence": "Free",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["color", "design", "featured"]
     },
     {
       "title": "WebAIM Contrast Checker",
@@ -3995,7 +4190,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "NN/g F-shaped reading pattern",
@@ -4006,7 +4202,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "EyeQuant eye-tracking analysis",
@@ -4017,7 +4214,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "NN/g heuristic evaluation",
@@ -4028,7 +4226,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "NN/g severity ratings",
@@ -4039,7 +4238,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Laws of UX",
@@ -4259,7 +4459,8 @@
       "licence": "Paper (arXiv)",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "OmniSVG",
@@ -4270,7 +4471,8 @@
       "licence": "Apache-2.0",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "UniSVG",
@@ -4281,7 +4483,8 @@
       "licence": "Paper (arXiv)",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "SArena",
@@ -4292,7 +4495,8 @@
       "licence": null,
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "DiffVG",
@@ -4303,7 +4507,8 @@
       "licence": null,
       "terms": null,
       "note": "Old link pointed at arXiv 2212.02122, which is CLIPVG, not DiffVG. Code: github.com/BachiLi/diffvg (Apache-2.0).",
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Graphic-Design-Bench",
@@ -4314,7 +4519,8 @@
       "licence": "Paper (arXiv)",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "GDB-Reward",
@@ -4325,7 +4531,8 @@
       "licence": "Paper (arXiv)",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "Verbalized Sampling paper",
@@ -4336,7 +4543,8 @@
       "licence": "Paper (arXiv)",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
     },
     {
       "title": "W3C SVG 2",
@@ -4347,7 +4555,8 @@
       "licence": "W3C document licence",
       "terms": null,
       "note": null,
-      "check": "bot-wall"
+      "check": "bot-wall",
+      "stacks": ["design"]
     },
     {
       "title": "A Primer on Bézier Curves",
@@ -4358,7 +4567,1397 @@
       "licence": "Custom (code free to reuse, prose quotable with credit)",
       "terms": null,
       "note": null,
-      "check": "ok"
+      "check": "ok",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Harmony",
+      "url": "https://evilmartians.com/opensource/harmony",
+      "category": "color-a11y",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["color", "featured"]
+    },
+    {
+      "title": "Flexoki",
+      "url": "https://stephango.com/flexoki",
+      "category": "color-a11y",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["color", "featured"]
+    },
+    {
+      "title": "Palettes",
+      "url": "https://github.com/aunysillyme-dev/palettes",
+      "category": "color-a11y",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["color", "featured"]
+    },
+    {
+      "title": "GradientDeck UI",
+      "url": "https://ui.gradientdeck.com/",
+      "category": "color-a11y",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["color", "design", "featured"]
+    },
+    {
+      "title": "ShaderGradient",
+      "url": "https://www.shadergradient.co/",
+      "category": "color-a11y",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["color", "design"]
+    },
+    {
+      "title": "Grainient Supply",
+      "url": "https://grainient.supply/",
+      "category": "color-a11y",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["color", "design"]
+    },
+    {
+      "title": "web-design-guidelines",
+      "url": "https://github.com/vercel-labs/web-design-guidelines",
+      "category": "agent-skills",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "design-refinement skill",
+      "url": "https://github.com/kubre/skills",
+      "category": "agent-skills",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "appllama-skills",
+      "url": "https://github.com/Appllama/appllama-skills",
+      "category": "agent-skills",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "unslop",
+      "url": "https://github.com/heydamir/unslop",
+      "category": "agent-skills",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design", "featured"]
+    },
+    {
+      "title": "DesignMD",
+      "url": "https://designmd.app/",
+      "category": "agent-skills",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "shadcn.io Design",
+      "url": "https://www.shadcn.io/design",
+      "category": "agent-skills",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "awesome-design-md",
+      "url": "https://github.com/VoltAgent/awesome-design-md",
+      "category": "agent-skills",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "design-md-library",
+      "url": "https://github.com/albemala/design-md-library",
+      "category": "agent-skills",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "DesignEng Interface Design Skills",
+      "url": "https://www.designeng.tools/categories/resources/skills/interface-design",
+      "category": "agent-skills",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Chrome Modern Web Guidance",
+      "url": "https://github.com/GoogleChrome/modern-web-guidance",
+      "category": "agent-skills",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "garden-skills",
+      "url": "https://github.com/ConardLi/garden-skills",
+      "category": "agent-skills",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "make-interfaces-feel-better",
+      "url": "https://github.com/jakubkrehel/make-interfaces-feel-better",
+      "category": "agent-skills",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Uizze",
+      "url": "https://uizze.com/",
+      "category": "agent-skills",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "transitions.dev",
+      "url": "https://transitions.dev",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design", "featured"]
+    },
+    {
+      "title": "Bencho",
+      "url": "https://bencho.dev",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Astryx",
+      "url": "https://astryx.atmeta.com/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design", "featured"]
+    },
+    {
+      "title": "Obsidian UI",
+      "url": "https://obsidianui.dev/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "affectUI",
+      "url": "https://affectui.com/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Arc UI",
+      "url": "https://uiarc.dev/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Detent",
+      "url": "https://detentui.com/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "BoardUI",
+      "url": "https://boardui.com/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Aceternity UI",
+      "url": "https://ui.aceternity.com/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Snapblocks",
+      "url": "https://snapblocks.site/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Animate UI",
+      "url": "https://animate-ui.com/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Motion Primitives",
+      "url": "https://motion-primitives.com/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "NumberFlow",
+      "url": "https://number-flow.barvian.me/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Rough Notation",
+      "url": "https://roughnotation.com/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "AutoAnimate",
+      "url": "https://auto-animate.formkit.com/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Atropos",
+      "url": "https://atroposjs.com/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "blender-mcp",
+      "url": "https://github.com/ahujasid/blender-mcp",
+      "category": "three-d",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "three-gpu-pathtracer",
+      "url": "https://github.com/gkjohnson/three-gpu-pathtracer",
+      "category": "three-d",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Jolt Physics",
+      "url": "https://github.com/jrouwe/JoltPhysics",
+      "category": "three-d",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Shader Lab",
+      "url": "https://github.com/fedesanchez0/shader-lab",
+      "category": "three-d",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "React Three Fiber",
+      "url": "https://r3f.docs.pmnd.rs/",
+      "category": "three-d",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Rapier",
+      "url": "https://rapier.rs/",
+      "category": "three-d",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "p5.js",
+      "url": "https://p5js.org/",
+      "category": "three-d",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "tsParticles",
+      "url": "https://particles.js.org/",
+      "category": "three-d",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "dotLottie",
+      "url": "https://github.com/LottieFiles/dotlottie-rs/blob/main/CHANGELOG.md",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "60fps.design",
+      "url": "https://60fps.design",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "snapcn",
+      "url": "https://snapcn.dev",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design", "featured"]
+    },
+    {
+      "title": "CosyVoice",
+      "url": "https://github.com/FunAudioLLM/CosyVoice",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Motion Canvas",
+      "url": "https://motioncanvas.io/",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "OpenMotion",
+      "url": "https://github.com/nexu-io/openmotion",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "OpenCreator",
+      "url": "https://github.com/krillinai/OpenCreator",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "react-spring",
+      "url": "https://www.react-spring.dev/",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "use-gesture",
+      "url": "https://use-gesture.netlify.app/",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Matter.js",
+      "url": "https://brm.io/matter-js/",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "canvas-confetti",
+      "url": "https://github.com/catdad/canvas-confetti",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Distortion Waves",
+      "url": "https://libraries.dev/waves",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "AlignCanvas",
+      "url": "https://aligncanvas.com/",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "taylor.fyi/top",
+      "url": "https://taylor.fyi/top/",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Modulify",
+      "url": "https://modulify.ai",
+      "category": "generation",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Adobe desktop beta apps",
+      "url": "https://helpx.adobe.com/x-productkb/global/creative-cloud-beta.html",
+      "category": "software",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Paper",
+      "url": "https://paper.design",
+      "category": "software",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design", "featured"]
+    },
+    {
+      "title": "Land-book",
+      "url": "https://land-book.com",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Recent Design",
+      "url": "https://recent.design",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Landdding",
+      "url": "https://landdding.com",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Godly",
+      "url": "https://godly.website",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "iconly.design",
+      "url": "https://iconly.design",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "posts.design",
+      "url": "https://posts.design",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Footer.design",
+      "url": "https://www.footer.design/",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "CTA Gallery",
+      "url": "https://www.cta.gallery/",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Minimal Gallery",
+      "url": "https://minimal.gallery/",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Devault",
+      "url": "https://devault.design/",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Refero Styles",
+      "url": "https://styles.refero.design/",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Kombai Selects",
+      "url": "https://kombai.com/selects",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Best Designs on X",
+      "url": "https://bestdesignsonx.com/",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Inspora",
+      "url": "https://inspora.design/",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "On.design",
+      "url": "https://on.design/",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Messenger website",
+      "url": "https://www.utsubo.com/blog/award-winning-website-design-guide",
+      "category": "teardowns",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Specimen Stack",
+      "url": "https://sanyam.sh/lab/specimen-stack",
+      "category": "teardowns",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "JKR - Schweppes Unveils New Logo",
+      "url": "https://d1s1.com/studio/JKR",
+      "category": "identity",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Fontinlogo",
+      "url": "https://fontinlogo.com",
+      "category": "logo-brand",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "lucide-animated",
+      "url": "https://lucide-animated.com/",
+      "category": "logo-brand",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "itshover",
+      "url": "https://itshover.com/",
+      "category": "logo-brand",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "SVGL",
+      "url": "https://svgl.app/",
+      "category": "logo-brand",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Hugeicons",
+      "url": "https://hugeicons.com/",
+      "category": "logo-brand",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Nucleo",
+      "url": "https://nucleoapp.com/",
+      "category": "logo-brand",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Iconsax",
+      "url": "https://iconsax.io/",
+      "category": "logo-brand",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Isocons",
+      "url": "https://isocons.app/",
+      "category": "logo-brand",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Morphicons",
+      "url": "https://morphicons.com/",
+      "category": "logo-brand",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "axe-core",
+      "url": "https://github.com/dequelabs/axe-core",
+      "category": "tokens",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "motionin.design",
+      "url": "https://motionin.design",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "HorizonX",
+      "url": "https://horizonx.so/",
+      "category": "ui-libs",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Scroll Shaders",
+      "url": "https://scrollshaders.com/",
+      "category": "three-d",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Reelfolio",
+      "url": "https://reelfolio.io/",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Uberdesigner",
+      "url": "https://uberdesigner.ai/",
+      "category": "motion",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "MotionSites Studio",
+      "url": "https://studio.motionsites.ai",
+      "category": "generation",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Appllama MCP",
+      "url": "https://appllama.io",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "MotionSites",
+      "url": "https://motionsites.ai",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Wonderlist",
+      "url": "https://wonderlist.design/",
+      "category": "galleries",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["design"]
+    },
+    {
+      "title": "Adobe Firefly Video",
+      "url": "https://firefly.adobe.com/",
+      "category": "generation",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video", "featured"]
+    },
+    {
+      "title": "Grok Imagine",
+      "url": "https://grok.com/imagine",
+      "category": "generation",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video", "featured"]
+    },
+    {
+      "title": "LTX-2.5",
+      "url": "https://ltx.io/",
+      "category": "generation",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video"]
+    },
+    {
+      "title": "Fuser",
+      "url": "https://app.fuser.studio/",
+      "category": "generation",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video", "featured"]
+    },
+    {
+      "title": "Creatify Boreal",
+      "url": "https://creatify.ai/",
+      "category": "generation",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video"]
+    },
+    {
+      "title": "Vivix W1",
+      "url": "https://platform.vivix.ai/video-gen/w1",
+      "category": "generation",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video"]
+    },
+    {
+      "title": "Cosmos3 Super I2V",
+      "url": "https://huggingface.co/nvidia/Cosmos3-Super-Image2Video",
+      "category": "generation",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video"]
+    },
+    {
+      "title": "MiniMax H3",
+      "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3",
+      "category": "generation",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video"]
+    },
+    {
+      "title": "OpenArt",
+      "url": "https://openart.ai/",
+      "category": "generation",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video"],
+      "aliases": [
+        "OpenArt FLUX 3 Video",
+        "OpenArt Gemini Omni 1.1 Flash",
+        "OpenArt Gemini Omni Flash",
+        "OpenArt Grok Imagine 1.5",
+        "OpenArt Kling 3 Omni",
+        "OpenArt Kling 3.0",
+        "OpenArt Kling 4.0",
+        "OpenArt MiniMax H3 Max Turbo",
+        "OpenArt MiniMax H3 Max",
+        "OpenArt MiniMax H3",
+        "OpenArt PixVerse V6",
+        "OpenArt Seedance 2.0 Fast",
+        "OpenArt Seedance 2.0 Mini",
+        "OpenArt Seedance 2.0",
+        "OpenArt Seedance 2.5 Draft",
+        "OpenArt Seedance 2.5",
+        "OpenArt Veo 3.1",
+        "OpenArt Wan 2.7",
+        "OpenArt Wan 3.0"
+      ]
+    },
+    {
+      "title": "ChatGPT Images",
+      "url": "https://chatgpt.com/",
+      "category": "generation",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video", "featured"]
+    },
+    {
+      "title": "CapCut / Firefly editor",
+      "url": "https://www.capcut.com/",
+      "category": "av-tools",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video", "featured"]
+    },
+    {
+      "title": "Tesseract",
+      "url": "https://github.com/mirage-hq/Tesseract",
+      "category": "av-tools",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video", "featured"]
+    },
+    {
+      "title": "Real-ESRGAN",
+      "url": "https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan",
+      "category": "av-tools",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video", "featured"]
+    },
+    {
+      "title": "ElevenLabs",
+      "url": "https://elevenlabs.io/",
+      "category": "av-tools",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video", "featured"]
+    },
+    {
+      "title": "Demucs",
+      "url": "https://github.com/adefossez/demucs",
+      "category": "av-tools",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video"]
+    },
+    {
+      "title": "ffprobe",
+      "url": "https://ffmpeg.org/ffprobe.html",
+      "category": "av-tools",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video"]
+    },
+    {
+      "title": "FFmpeg filters",
+      "url": "https://ffmpeg.org/ffmpeg-filters.html",
+      "category": "av-tools",
+      "blurb": null,
+      "use": "study",
+      "licence": null,
+      "terms": null,
+      "note": null,
+      "check": "pending",
+      "stacks": ["video"]
     }
   ],
   "removed": [

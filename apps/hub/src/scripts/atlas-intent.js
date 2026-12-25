@@ -1,7 +1,7 @@
 // The directory is scrollable before the React island loads. Browser-restored
 // scroll positions do not count as input on the new page.
 (() => {
-  // PageIntro's mobile ridge is the largest paint. Start it ahead of hydration,
+  // Start the mobile ridge ahead of hydration,
   // once the theme script has selected the right artwork.
   if (matchMedia('(max-width: 760px) and (forced-colors: none)').matches) {
     const link = document.createElement('link');
