@@ -112,7 +112,7 @@ test('the local editor review covers only the pinned version and only unknown me
     ['MIT AND Unknown', 'unknown'],
     ['(Unknown AND GPL-3.0)', 'denied'],
     ['SEE LICENSE IN LICENSE.md AND GPL-3.0', 'denied'],
-  ]) {
+  ] as const) {
     expect(checkLicenses({ [license]: [{ ...entry, license }] }, policy)).toMatchObject([
       { name, versions: ['1.2.0'], reason },
     ]);
