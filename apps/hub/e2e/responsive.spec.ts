@@ -245,7 +245,15 @@ for (const [route, title] of [
         page.getByText('I build open-source tools for coding agents.', { exact: true }),
       ).toBeVisible();
     } else {
-      await expect(heading).toHaveCSS('font-family', /Inter/);
+      await expect(heading).toHaveCSS('font-family', /Georgia/);
+      expect(
+        await page
+          .locator('.horizon .plate')
+          .evaluate((el) => getComputedStyle(el, '::before').backgroundImage),
+      ).toContain('summit-night-small.webp');
+      await expect(page.locator('[data-station]')).toHaveCount(
+        await page.locator('[data-project]').count(),
+      );
     }
     await expect(heading).toHaveAccessibleName(title);
     await marks.last().scrollIntoViewIfNeeded();
@@ -401,6 +409,33 @@ test('one alphabetical directory links to every listed repo and its Markdown pag
     expect(await md.text()).toContain(p.repo);
   }
 });
+test('directory bearings follow the catalog, keyboard focus and search in either order', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/projects/');
+  const station = page.locator('[data-station="agent-graph"]');
+  const needle = page.locator('.horizon .sight');
+  const field = page.getByRole('searchbox', { name: 'Filter repositories' });
+  const project = page.locator('#project-agent-graph .project-link');
+  await project.focus();
+  await expect(station).toHaveClass(/active/);
+  const bearing = await needle.evaluate((el) => getComputedStyle(el).transform);
+  await expect(needle).toHaveCSS('transition-duration', '0s');
+  await page.locator('#order').click();
+  await project.hover();
+  await expect(station).toHaveClass(/active/);
+  await expect(needle).toHaveCSS('transform', bearing);
+  await field.fill('agent graph');
+  await expect(station).toHaveClass(/active/);
+  await expect(page.locator('[data-station="codecalc"]')).toHaveClass(/dim/);
+  await field.fill('zz-no-project');
+  await expect(page.locator('[data-station].active')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear filter' }).click();
+  await expect(page.locator('[data-station].dim')).toHaveCount(0);
+  await expect(field).toBeFocused();
+});
+
 test('project ordering stays reversible while filtering', async ({ page }) => {
   await page.goto('/projects/');
   const rows = page.locator('[data-project]:visible .name');

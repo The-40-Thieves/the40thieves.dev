@@ -1,0 +1,217 @@
+---
+import type { ProjectEntry } from '@the40thieves/schemas';
+import { commitAtlas } from '../lib/atlas';
+
+interface Props {
+  projects: ProjectEntry[];
+}
+const { projects } = Astro.props;
+const { points, path } = commitAtlas(projects);
+const bearings = points.map((_, i) => (144 * ((i + 0.5) / points.length - 0.5)).toFixed(2));
+// The summit is at (540, 186) in both crops. Keep the graduations on the
+// same plate as the image so the sight stays aligned at every viewport.
+const marks = Array.from({ length: 91 }, (_, i) => {
+  const angle = (i - 45) * 2;
+  const x = 161 * Math.sin((angle * Math.PI) / 180);
+  const y = -161 * Math.cos((angle * Math.PI) / 180);
+  const length = i % 15 === 0 ? 16 : i % 5 === 0 ? 10 : 4;
+  return `M${x.toFixed(2)} ${y.toFixed(2)}l${((-x * length) / 161).toFixed(2)} ${((-y * length) / 161).toFixed(2)}`;
+}).join(' ');
+---
+
+<div class="horizon" aria-hidden="true">
+  <div class="plate">
+    <svg class="scale" viewBox="0 0 1000 400" fill="none" stroke="currentColor">
+      <g transform="translate(540 213)">
+        <g stroke-width=".75">
+          <circle r="195" opacity=".35" />
+          <circle r="166" opacity=".8" />
+          <circle r="163" opacity=".4" />
+          <circle r="139" opacity=".65" />
+          <circle r="135" stroke-dasharray="1 4" opacity=".7" />
+          <circle r="95" opacity=".4" />
+          <path d={marks} />
+          <path d="M-260 0H260M0 -189V0" stroke-dasharray="2 5" opacity=".6" />
+          <path d="M-220 -72h440" opacity=".2" />
+        </g>
+        {[-60, -30, 0, 30, 60].map((deg) => (
+          <text
+            transform={'rotate(' + String(deg) + ')'}
+            y="-174"
+            text-anchor="middle"
+            fill="currentColor"
+            stroke="none"
+          >
+            {deg === 0 ? 'N' : String((360 + deg) % 360).padStart(3, '0')}
+          </text>
+        ))}
+        {points.map(({ slug }, i) => (
+          <g
+            data-station={slug}
+            data-angle={bearings[i] + 'deg'}
+            transform={'rotate(' + bearings[i] + ') translate(0 -139)'}
+          >
+            <circle r="3.2" fill="var(--instrument-void)" stroke-width="1.2" />
+            <circle r="8" opacity="0" />
+          </g>
+        ))}
+        <g class="sight">
+          <path d="M0 -130L-6 -106L0 -110L6 -106Z" fill="var(--folio-mark)" stroke="none" />
+          <path d="M0 -110V-37" stroke="var(--folio-mark)" />
+        </g>
+      </g>
+    </svg>
+    <svg
+      class="route"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      fill="none"
+      stroke="currentColor"
+    >
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          d={path}
+          transform={`translate(0 ${String(i * 8)}) scale(1 ${String(1 - i * 0.065)})`}
+          stroke-width=".7"
+          vector-effect="non-scaling-stroke"
+          opacity={1 - i * 0.16}
+        />
+      ))}
+    </svg>
+  </div>
+</div>
+<style>
+  .horizon {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--folio-gold);
+    background:
+      radial-gradient(ellipse at 71% 55%, var(--instrument-studio), transparent 65%),
+      var(--instrument-void);
+  }
+  .horizon::after {
+    position: absolute;
+    content: '';
+    inset: 0;
+    background: url('/brand/grain-small.webp') repeat;
+    opacity: 0.06;
+  }
+  .plate {
+    position: absolute;
+    top: 0;
+    left: 71%;
+    width: clamp(820px, 76vw, 1380px);
+    aspect-ratio: 2.5;
+    transform: translateX(-54%);
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      var(--folio) 36%,
+      var(--folio) 93%,
+      transparent
+    );
+  }
+  .plate::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('/brand/summit-night.webp') center / 100% 100%;
+    mask-image: linear-gradient(
+      transparent 8%,
+      var(--folio) 47%,
+      var(--folio) 67%,
+      transparent 94%
+    );
+    filter: saturate(0.58);
+  }
+  :global(html[data-theme='light']) .plate::before {
+    background-image: url('/brand/summit-day.webp');
+  }
+  .scale {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    mask-image: linear-gradient(var(--folio) 35%, transparent 59%);
+  }
+  .scale text {
+    font: var(--type-11) var(--ui-mono);
+    letter-spacing: 0.1em;
+  }
+  .route {
+    position: absolute;
+    top: 39%;
+    left: 0;
+    width: 100%;
+    height: 44%;
+    opacity: 0.54;
+  }
+  [data-station].dim {
+    opacity: 0.18;
+  }
+  [data-station].active circle {
+    stroke: var(--folio-mark);
+    opacity: 1;
+  }
+  [data-station].active circle:first-child {
+    fill: var(--folio-mark);
+  }
+  .sight {
+    transform: rotate(var(--bearing, 0deg));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sight {
+      transition: transform var(--motion-dial) var(--ease-glass);
+    }
+    [data-station] {
+      transition: opacity var(--motion-control);
+    }
+    .route {
+      animation: trace var(--motion-crossing) var(--ease-glass);
+    }
+    @keyframes trace {
+      from {
+        clip-path: inset(0 100% 0 0);
+      }
+      to {
+        clip-path: inset(0);
+      }
+    }
+  }
+  @media (max-width: 1000px) {
+    .plate {
+      left: 75%;
+      width: 780px;
+    }
+    .plate::before {
+      background-image: url('/brand/summit-night-small.webp');
+    }
+    :global(html[data-theme='light']) .plate::before {
+      background-image: url('/brand/summit-day-small.webp');
+    }
+  }
+  @media (max-width: 700px) {
+    .plate {
+      top: 0;
+      left: 74%;
+      width: min(121vw, 550px);
+    }
+    .horizon {
+      background: var(--instrument-void);
+    }
+  }
+  @media (max-width: 375px) {
+    .plate {
+      left: 77%;
+      width: 110vw;
+      top: 15px;
+      mask-image: linear-gradient(90deg, transparent 20%, var(--folio) 41%);
+    }
+  }
+  @media (forced-colors: active) {
+    .horizon {
+      display: none;
+    }
+  }
+</style>

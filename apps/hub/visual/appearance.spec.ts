@@ -32,6 +32,8 @@ for (const theme of ['dark', 'light']) {
     // Fit the complete map including the new build inputs below the installation routes.
     await page.setViewportSize({ width: 1280, height: 1800 });
     await page.goto('/projects/');
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('#projects .intro')).toHaveScreenshot('horizon-' + theme + '.png');
     await page.locator('#project-map summary').click();
     await expect(page.locator('#project-map')).toHaveScreenshot('map-' + theme + '.png');
     await page.setViewportSize({ width: 768, height: 960 });
@@ -49,6 +51,10 @@ for (const theme of ['dark', 'light']) {
     await page.setViewportSize({ width: 390, height: 1100 });
     await page.goto('/projects/');
     if (theme === 'light') await page.locator('#theme-toggle').click();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('#projects .intro')).toHaveScreenshot(
+      'horizon-mobile-' + theme + '.png',
+    );
     await page.locator('#finder summary').click();
     await page.locator('#finder select').selectOption('audio-forge');
     await page.evaluate(() => document.fonts.ready);
