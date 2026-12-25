@@ -57,12 +57,16 @@ for (const { slug, repo, listed } of manifest.projects) {
           const row = (await sql`select * from releases.claim(${slug},${id}::uuid)`).at(0);
           return row
             ? {
+                attempt: Number(row.attempt),
                 recipient: String(row.recipient),
                 unsubscribe: String(row.unsubscribe),
                 version: String(row.version),
                 link: String(row.link),
               }
             : null;
+        },
+        async refused(id, attempt) {
+          await sql`select releases.refused(${id}::uuid,${attempt}::int)`;
         },
         async delivered(id) {
           await sql`select releases.delivered(${id}::uuid)`;

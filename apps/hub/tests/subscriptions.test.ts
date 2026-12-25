@@ -42,7 +42,7 @@ test('only verified requests for listed projects queue confirmation; repeats are
   expect(await attempt(true)).toBe(202);
   expect(send.mock.calls.at(-1)).toEqual(send.mock.calls.at(-2));
   send.mockRejectedValueOnce(Error('timeout')).mockRejectedValueOnce(new MailRejected());
-  await expect(attempt(true)).rejects.toThrow('status unknown');
+  expect(await attempt(true)).toBe('uncertain');
   expect(store.cancelPending).not.toHaveBeenCalled();
   send.mockRejectedValueOnce(new MailRejected('provider rejected'));
   await expect(attempt(true)).rejects.toThrow('Confirmation unavailable');
@@ -83,6 +83,7 @@ test('release mail keeps action tokens out of request URLs and carries an idempo
 test('failed attempts and removed members do not stall later pages', async () => {
   const jobs = Array.from({ length: 53 }, (_, i) => String(i));
   const completed: string[] = [];
+  const rejected: string[] = [];
   const failures = await drain(
     {
       page: (cursor) =>
@@ -92,20 +93,29 @@ test('failed attempts and removed members do not stall later pages', async () =>
           id === '50'
             ? null
             : {
+                attempt: 1,
                 recipient: 'test@example.org',
                 unsubscribe: crypto.randomUUID(),
                 version: 'v1',
                 link: 'notes',
               },
         ),
+      refused: (id, attempt) => {
+        rejected.push(id + '-' + String(attempt));
+        return Promise.resolve();
+      },
       delivered: (id) => {
         completed.push(id);
         return Promise.resolve();
       },
     },
-    (id) => (Number(id) < 50 ? Promise.reject(Error('failed')) : Promise.resolve()),
+    (id) =>
+      Number(id) < 50
+        ? Promise.reject(id === '0' ? new MailRejected() : Error('failed'))
+        : Promise.resolve(),
   );
   expect(failures).toBe(50);
+  expect(rejected).toEqual(['0-1']);
   expect(completed).toEqual(['51', '52']);
 });
 test('public release history includes missed tags and skips drafts', async () => {

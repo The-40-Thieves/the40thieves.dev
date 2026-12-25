@@ -29,6 +29,18 @@ for (const action of ['stop', 'confirm']) {
       await expect(input).toHaveValue(second);
       await expect(button).toBeEnabled();
       expect(new URL(page.url()).hash).toBe('');
+      const marker: unknown = await page.evaluate(() => history.state);
+      expect(JSON.stringify(marker)).not.toContain(second);
+      await page.goBack();
+      await expect(button).toBeDisabled();
+      await expect(input).toHaveValue('');
+      await page.goForward();
+      await expect(button).toBeDisabled();
+      await expect(input).toHaveValue('');
+      await page.evaluate((value) => {
+        location.hash = value;
+      }, second);
+      await expect(button).toBeEnabled();
       const sent = page.waitForRequest((req) => req.method() === 'POST');
       await button.click();
       const request = await sent;

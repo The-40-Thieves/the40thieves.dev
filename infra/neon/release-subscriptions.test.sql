@@ -80,8 +80,16 @@ BEGIN
  ASSERT (SELECT count(*) FROM releases.deliveries)=102;
  SELECT id INTO j FROM releases.due('codecalc',NULL) LIMIT 1;
  ASSERT EXISTS(SELECT FROM releases.claim('codecalc',j));
+ PERFORM releases.refused(j,1);
+ ASSERT (SELECT first_attempt IS NULL AND last_refusal=1 FROM releases.deliveries WHERE job=j);
+ UPDATE releases.deliveries SET ready_at=now() WHERE job=j;
+ ASSERT EXISTS(SELECT FROM releases.claim('codecalc',j));
+ PERFORM releases.refused(j,1);
+ ASSERT (SELECT first_attempt IS NOT NULL FROM releases.deliveries WHERE job=j);
  UPDATE releases.deliveries SET ready_at=now(),first_attempt=now()-interval '22 hours' WHERE job=j;
  ASSERT EXISTS(SELECT FROM releases.claim('codecalc',j));
+ PERFORM releases.refused(j,3);
+ ASSERT (SELECT first_attempt=now()-interval '22 hours' AND last_refusal=3 FROM releases.deliveries WHERE job=j);
  UPDATE releases.deliveries SET ready_at=now(),first_attempt=now()-interval '24 hours' WHERE job=j;
  ASSERT releases.needs_review('codecalc');
  ASSERT NOT EXISTS(SELECT FROM releases.due('codecalc',NULL) WHERE id=j);

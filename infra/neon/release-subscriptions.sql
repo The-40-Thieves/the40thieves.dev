@@ -71,6 +71,8 @@ CREATE TABLE releases.deliveries (
   ready_at timestamptz NOT NULL DEFAULT now(),
   active boolean NOT NULL DEFAULT true,
   first_attempt timestamptz,
+  prior_uncertain boolean NOT NULL DEFAULT false,
+  last_refusal integer,
   attempts integer NOT NULL DEFAULT 0,
   delivered_at timestamptz,
   UNIQUE(member, tag)
@@ -112,13 +114,21 @@ $$;
 
 -- Lease at the point of dispatch. The very first claim starts the retry clock.
 CREATE FUNCTION releases.claim(p text, job_id uuid)
-RETURNS TABLE(recipient text, unsubscribe uuid, version text, link text)
+RETURNS TABLE(recipient text, unsubscribe uuid, version text, link text, attempt integer)
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
-  UPDATE releases.deliveries d SET first_attempt=coalesce(d.first_attempt,now()),ready_at=now()+interval '15 minutes',attempts=attempts+1
+  UPDATE releases.deliveries d SET prior_uncertain=d.first_attempt IS NOT NULL,
+    first_attempt=coalesce(d.first_attempt,now()),ready_at=now()+interval '15 minutes',attempts=attempts+1
   FROM releases.members m WHERE d.job=job_id AND m.stop_id=d.member AND m.project=p
     AND d.active AND (d.first_attempt IS NULL OR d.first_attempt>now()-interval '23 hours')
     AND m.confirmed<d.published AND d.delivered_at IS NULL AND d.ready_at<=now()
-  RETURNING m.email,m.stop_id,d.tag,d.notes;
+  RETURNING m.email,m.stop_id,d.tag,d.notes,d.attempts;
+$$;
+-- A definitive refusal only clears the clock if no earlier attempt remains uncertain.
+CREATE FUNCTION releases.refused(job_id uuid, attempt_no integer) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
+  UPDATE releases.deliveries SET last_refusal=attempt_no,
+    first_attempt=CASE WHEN prior_uncertain THEN first_attempt ELSE NULL END
+  WHERE job=job_id AND attempts=attempt_no AND delivered_at IS NULL;
 $$;
 CREATE FUNCTION releases.delivered(job_id uuid) RETURNS void
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
@@ -127,5 +137,5 @@ $$;
 
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA releases FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION releases.request(text,text,uuid), releases.cancel_pending(uuid), releases.confirm(uuid), releases.stop(uuid) TO release_signup;
-GRANT EXECUTE ON FUNCTION releases.reconcile(text,jsonb), releases.needs_review(text), releases.due(text,uuid), releases.claim(text,uuid), releases.delivered(uuid) TO release_sender;
+GRANT EXECUTE ON FUNCTION releases.reconcile(text,jsonb), releases.needs_review(text), releases.due(text,uuid), releases.claim(text,uuid), releases.refused(uuid,integer), releases.delivered(uuid) TO release_sender;
 COMMIT;

@@ -1,14 +1,21 @@
-import { origin } from './subscriptions.ts';
+import { origin, MailRejected } from './subscriptions.ts';
 
 export interface PublishedRelease {
   tag: string;
   published_at: string;
   url: string;
 }
-export type Pending = { recipient: string; unsubscribe: string; version: string; link: string };
+export type Pending = {
+  attempt: number;
+  recipient: string;
+  unsubscribe: string;
+  version: string;
+  link: string;
+};
 export interface DeliveryQueue {
   page: (cursor: string | null) => Promise<string[]>;
   claim: (id: string) => Promise<Pending | null>;
+  refused: (id: string, attempt: number) => Promise<void>;
   delivered: (id: string) => Promise<void>;
 }
 
@@ -27,7 +34,12 @@ export async function drain(
       try {
         const membership = await queue.claim(id);
         if (!membership) continue;
-        await send(id, membership);
+        try {
+          await send(id, membership);
+        } catch (error) {
+          if (error instanceof MailRejected) await queue.refused(id, membership.attempt);
+          throw error;
+        }
         await queue.delivered(id);
       } catch {
         failed++;

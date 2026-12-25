@@ -41,7 +41,7 @@ export const ALL: APIRoute = async ({ request, url }) => {
             ? 'Stop receiving releases for this project?'
             : 'Confirm release updates for this project.',
           200,
-          `<form method="post" action="/subscription" data-action="${action}"><input type="hidden" name="${action}"><button disabled>${action === 'stop' ? 'Unsubscribe' : 'Confirm subscription'}</button></form><noscript>Enable JavaScript to use this private link.</noscript><script defer src="/release-email.js"></script>`,
+          `<form method="post" action="/subscription" data-action="${action}"><input autocomplete="off" type="hidden" name="${action}"><button disabled>${action === 'stop' ? 'Unsubscribe' : 'Confirm subscription'}</button></form><noscript>Enable JavaScript to use this private link.</noscript><script defer src="/release-email.js"></script>`,
         );
       }
       const project = url.searchParams.get('project') ?? '';
@@ -129,6 +129,14 @@ export const ALL: APIRoute = async ({ request, url }) => {
           deliveryId,
         ),
     );
+    if (status === 'uncertain')
+      return result(
+        'Confirmation may already be on its way. Check your inbox and spam folder. If nothing arrives, try again in 15 minutes.',
+        202,
+        '<a href="/subscription?project=' +
+          encodeURIComponent(form.get('project') ?? '') +
+          '">Return to signup</a>',
+      );
     return status === 202
       ? result('Check your inbox for a confirmation link if you’re new to this list.', 202)
       : result(

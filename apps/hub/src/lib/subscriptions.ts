@@ -101,7 +101,7 @@ export async function subscribe(
       try {
         await send(email, project, token);
       } catch {
-        throw Error('Confirmation status unknown. Check your inbox before retrying.');
+        return 'uncertain' as const;
       }
     }
   }
