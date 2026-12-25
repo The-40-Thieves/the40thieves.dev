@@ -60,6 +60,23 @@ export function packageSteps(source: Entry, entries: Entry[]) {
   return steps;
 }
 
+// Build inputs are documented separately from runtime and distribution dependencies.
+export function buildInputs(entries: Pick<Entry, 'listed' | 'slug' | 'name'>[]) {
+  const listed = entries.filter((p) => p.listed);
+  if (!listed.some((p) => p.slug === 'the40thieves-dev')) return [];
+  return listed.flatMap((p) => {
+    const input = (
+      {
+        'alexandria-mcp': ['Source availability probe', 'scripts/lib/probe-sources.ts'],
+        codecalc: ['Offline playground manifest', 'scripts/codecalc-shell.ts'],
+      } as Partial<Record<string, [string, string]>>
+    )[p.slug];
+    return input
+      ? [{ slug: p.slug, name: identity(p.slug, p.name, '').name, label: input[0], file: input[1] }]
+      : [];
+  });
+}
+
 // Only draw distribution links explicitly present in published install commands.
 // An MCP client or a shared topic isn't evidence of a package dependency.
 export function projectMap(entries: Entry[], atlas: Pick<AtlasRow, 'id' | 'tools'>[]) {

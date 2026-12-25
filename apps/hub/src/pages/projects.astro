@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import ProjectFinder from '../components/ProjectFinder.astro';
 import ProjectMap from '../components/ProjectMap.astro';
 import ProjectGuide from '../components/ProjectGuide.astro';
 import RepositoryList from '../components/RepositoryList.astro';
@@ -28,7 +29,7 @@ const summaries = new Map(
   <section class="directory" id="projects" aria-labelledby="page-title">
     <div class="shell intro">
       <h1 id="page-title">Projects</h1>
-      <label hidden id="filter-label">
+      <label inert id="filter-label">
         <svg
           width="19"
           height="19"
@@ -54,7 +55,7 @@ const summaries = new Map(
       <div class="directory-meta">
         <output for="repo-filter">{projects.length} repositories</output>
         {projects.length > 0 && <ProjectGuide {projects} {summaries} />}
-        <button id="order" type="button" hidden aria-label="A – Z, sort in reverse order">
+        <button id="order" type="button" inert aria-label="A – Z, sort in reverse order">
           <svg
             width="16"
             height="16"
@@ -69,6 +70,7 @@ const summaries = new Map(
           <span> A – Z </span>
         </button>
       </div>
+      {projects.length > 0 && <ProjectFinder {projects} {guides} />}
       {projects.length > 0 && <ProjectMap {projects} {guides} />}
       <RepositoryList {projects} {summaries} {guides} atlas />
       <p hidden id="no-results">
@@ -83,7 +85,7 @@ const summaries = new Map(
   const order = directory.querySelector<HTMLButtonElement>('#order')!;
   const list = directory.querySelector('.repositories')!;
   let ascending = true;
-  order.hidden = false;
+  order.removeAttribute('inert');
   order.addEventListener('click', () => {
     ascending = !ascending;
     for (const row of ascending ? rows : [...rows].reverse()) list.appendChild(row);
@@ -163,9 +165,18 @@ const summaries = new Map(
   .listing {
     padding-bottom: var(--space-editorial);
   }
+  /* Reserve the exact size of enhanced controls while modules are in flight. */
+  .directory :global(:is(#filter-label, #order, #guide-open, #finder)[inert]) {
+    visibility: hidden;
+  }
+  @media (scripting: none) {
+    .directory :global(:is(#filter-label, #order, #guide-open, #finder)[inert]) {
+      display: none;
+    }
+  }
   .directory-meta,
-  label:not([hidden]),
-  #order:not([hidden]) {
+  label,
+  #order {
     display: flex;
     align-items: center;
     gap: var(--space-12);

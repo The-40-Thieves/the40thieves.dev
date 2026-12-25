@@ -29,5 +29,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
       headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
     });
   }
-  return withRouteHeaders(response, policy, 'ssr');
+  const secured = withRouteHeaders(response, policy, 'ssr');
+  if (context.url.pathname === '/subscription') {
+    // Keep the form's stricter policy alongside the shared framing rules.
+    const formPolicy = response.headers.get('Content-Security-Policy');
+    if (formPolicy) secured.headers.append('Content-Security-Policy', formPolicy);
+    secured.headers.set('Referrer-Policy', 'strict-origin');
+  }
+  return secured;
 });

@@ -1,0 +1,259 @@
+---
+import type { ProjectEntry } from '@the40thieves/schemas';
+import type { Guide } from '@the40thieves/manifest/publication';
+import { publishedDocs } from '@the40thieves/manifest';
+import { projectGuides } from '../lib/mintlify';
+import { projectName } from '../lib/catalog';
+import { notes } from '../lib/atlas';
+import { plates } from '../lib/project-plates';
+import { projectGlyph } from '../lib/project-glyph';
+interface Props {
+  projects: ProjectEntry[];
+  guides: Guide[];
+}
+const { projects, guides } = Astro.props;
+// Native selects cannot wrap. Use short labels even on the narrowest screens.
+const tasks: Record<string, string> = {
+  'aetheris-rs': 'Measure SSD writes',
+  'agent-graph': 'Trace file history',
+  'alexandria-mcp': 'Verify a citation',
+  'audio-forge': 'Master a mix',
+  caravanserai: 'Hand off a task',
+  codecalc: 'Run calculations',
+  'deepmind-math-ds': 'Order tasks',
+  github: 'Find repo policies',
+  'scoop-bucket': 'Install with Scoop',
+  'homebrew-tap': 'Install with Brew',
+  'own-the-house': 'Host AI locally',
+  'reliquary-tc': 'Search a vault',
+  'suavecitos-soundboost-ai-toolkit': 'Audit a mix',
+  'the40thieves-dev': 'Trace a site update',
+};
+---
+
+<details class="finder" id="finder" inert>
+  <summary>
+    Project finder <span>Choose by task</span>
+  </summary>
+  <div class="panel">
+    <label>
+      What would you like to do?
+      <select>
+        {projects.map((p) => (
+          <option value={p.slug}>{tasks[p.slug] ?? projectName(p)}</option>
+        ))}
+      </select>
+    </label>
+    <div class="routes" role="group" aria-label="Destination">
+      <button type="button" aria-pressed="true" data-kind="project">
+        Project
+      </button>
+      <button type="button" aria-pressed="false" data-kind="guide">
+        Guide
+      </button>
+      <button type="button" aria-pressed="false" data-kind="demo">
+        Try it
+      </button>
+    </div>
+    <div aria-live="polite" aria-atomic="true">
+      {projects.map((p, i) => {
+        const { slug } = p;
+        const page = projectGuides(slug, guides);
+        const guide = page.links.find((g) => g.id === slug + '/' + (notes[slug]?.guide ?? ''));
+        const docs = guide?.href ?? publishedDocs(p, '', page.overview?.href);
+        const playground = slug === 'alexandria-mcp' || slug === 'codecalc';
+        const demo =
+          slug === 'alexandria-mcp'
+            ? '/alexandria/try/'
+            : slug === 'codecalc'
+              ? '/codecalc/try/'
+              : slug === 'reliquary-tc'
+                ? '/reliquary-tc/#sample-vault-search'
+                : plates[slug]?.example
+                  ? '/' + slug + '/#demo'
+                  : undefined;
+        return (
+          <article hidden={i !== 0} data-match={slug}>
+            <svg
+              viewBox="0 0 48 48"
+              width="54"
+              height="54"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d={projectGlyph(slug)} />
+            </svg>
+            <div>
+              <h2>{projectName(p)}</h2>
+              <p>{notes[slug]?.note ?? p.hub?.tagline}</p>
+              <a data-to="project" href={'/' + slug + '/'}>
+                Open project →
+              </a>
+              <a data-to="guide" hidden href={docs ?? p.url + '#readme'}>
+                {guide?.title ?? (docs ? 'Open documentation' : 'Read the README')} ↗
+              </a>
+              {demo && (
+                <a data-to="demo" hidden href={demo}>
+                  {playground ? 'Open playground' : 'Try the example'} →
+                </a>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </div>
+</details>
+<script>
+  const finder = document.querySelector<HTMLDetailsElement>('#finder');
+  if (finder) {
+    const choice = finder.querySelector('select')!;
+    const tabs = finder.querySelectorAll('button');
+    const records = finder.querySelectorAll('article');
+    let mode = 'project';
+    function show() {
+      for (const record of records) {
+        record.hidden = record.dataset.match !== choice.value;
+        if (record.hidden) continue;
+        const demo = !!record.querySelector('[data-to="demo"]');
+        if (!demo && mode === 'demo') mode = 'project';
+        for (const tab of tabs) {
+          tab.disabled = tab.dataset.kind === 'demo' && !demo;
+          tab.setAttribute('aria-pressed', String(tab.dataset.kind === mode));
+        }
+        for (const a of record.querySelectorAll('a')) a.hidden = a.dataset.to !== mode;
+      }
+    }
+    choice.addEventListener('change', show);
+    for (const tab of tabs)
+      tab.addEventListener('click', () => {
+        mode = tab.dataset.kind ?? 'project';
+        show();
+      });
+    show();
+    finder.removeAttribute('inert');
+    if (location.hash === '#finder') finder.open = true;
+  }
+</script>
+<style>
+  .finder {
+    border-top: 1px solid var(--folio-line);
+    scroll-margin-top: var(--space-96);
+  }
+  summary {
+    min-height: 48px;
+    display: flex;
+    gap: var(--space-12);
+    align-items: center;
+    cursor: pointer;
+    font: 550 var(--type-14) var(--font-sans);
+  }
+  summary::before {
+    content: '⌖';
+    font-size: var(--type-24);
+    color: var(--folio-gold);
+  }
+  summary::after {
+    content: '+';
+    margin-left: auto;
+    color: var(--folio-gold);
+    font-size: var(--type-18);
+  }
+  [open] summary::after {
+    content: '−';
+  }
+  summary span {
+    font: var(--type-12) var(--ui-mono);
+    color: var(--intro);
+  }
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-16) var(--space-32);
+    padding: var(--space-24);
+    background: var(--soft-base);
+    border-radius: var(--soft-radius);
+    box-shadow: var(--soft-panel);
+    margin-bottom: var(--space-24);
+  }
+  .panel > div:last-child {
+    grid-area: 1/2/3;
+    align-self: center;
+  }
+  label,
+  h2 {
+    font-weight: 550;
+  }
+  select,
+  .routes {
+    margin-top: var(--space-8);
+    display: flex;
+    box-shadow: var(--soft-well);
+    border-radius: var(--radius-pill);
+    padding: var(--space-4);
+    background: var(--soft-base);
+    color: var(--foreground);
+    width: 100%;
+    min-width: 0;
+  }
+  select {
+    padding: var(--space-12);
+    text-overflow: ellipsis;
+    border: 1px solid var(--folio-line);
+  }
+  button {
+    flex: 1;
+    min-height: var(--touch-target);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.48;
+    cursor: default;
+  }
+  button[aria-pressed='true'] {
+    background: var(--soft-face);
+    color: var(--folio-gold);
+    box-shadow: var(--soft-key);
+    outline: 1px solid var(--folio-gold);
+  }
+  article:not([hidden]) {
+    display: flex;
+    gap: var(--space-16);
+    overflow-wrap: anywhere;
+  }
+  svg {
+    flex-shrink: 0;
+    color: var(--folio-gold);
+  }
+  p {
+    color: var(--intro);
+    font-size: var(--type-14);
+    margin-block: var(--space-8);
+  }
+  a:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+    color: var(--folio-gold);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  @media (max-width: 760px) {
+    .panel {
+      display: block;
+      padding: var(--space-16);
+    }
+    article {
+      margin-top: var(--space-24);
+    }
+    svg {
+      width: 34px;
+    }
+    summary span {
+      display: none;
+    }
+  }
+</style>

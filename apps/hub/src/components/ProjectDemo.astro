@@ -118,6 +118,157 @@ const searches = [
   </div>
 )}
 
+{slug === 'deepmind-math-ds' && (
+  <fieldset class="demo tasks">
+    <legend>Example dependencies</legend>
+    <ol>
+      <li>Draft → Review</li>
+      <li>Draft → Test</li>
+      <li>Review + Test → Publish</li>
+    </ol>
+    <div>
+      <button disabled data-step="Publish" data-needs="Review Test">
+        Publish
+      </button>
+      <button disabled data-step="Test" data-needs="Draft">
+        Test
+      </button>
+      <button data-step="Draft" data-needs="">
+        Draft
+      </button>
+      <button disabled data-step="Review" data-needs="Draft">
+        Review
+      </button>
+    </div>
+    <p role="status">Start with Draft.</p>
+    <button data-restart>Start over</button>
+  </fieldset>
+)}
+{slug === 'own-the-house' && (
+  <fieldset class="demo host">
+    <legend>Before provisioning</legend>
+    {[
+      'I have selected a host and a region.',
+      'I can connect to the host with SSH.',
+      'I have a plan for backups and local secrets.',
+    ].map((item) => (
+      <label>
+        <input type="checkbox" /> {item}
+      </label>
+    ))}
+    <p role="status">0 of 3 checked</p>
+  </fieldset>
+)}
+{(slug === 'github' || slug === 'the40thieves-dev') && (
+  <div class="demo paths">
+    {(slug === 'github'
+      ? [
+          [
+            'Bug report',
+            'Share a minimal reproduction and the version you used. Remove personal information from logs.',
+            'https://github.com/The-40-Thieves/.github/blob/main/CONTRIBUTING.md',
+            'Contribution guide',
+          ],
+          [
+            'Security report',
+            'Keep sensitive details out of public issues. Follow the project’s private reporting instructions.',
+            'https://github.com/The-40-Thieves/.github/blob/main/SECURITY.md',
+            'Security policy',
+          ],
+        ]
+      : [
+          [
+            '01 · Source',
+            'Check the branch and latest revision on GitHub.',
+            'https://github.com/The-40-Thieves/the40thieves.dev',
+            'Website repository',
+          ],
+          [
+            '02 · Build',
+            'Check which changes reached the build and deployment workflows.',
+            'https://github.com/The-40-Thieves/the40thieves.dev/actions',
+            'Workflow history',
+          ],
+          [
+            '03 · Publication',
+            'Inspect the machine-readable project list used by discovery tools.',
+            '/manifest.json',
+            'Project manifest',
+          ],
+        ]
+    ).map(([label, info, href, link]) => (
+      <details name="path">
+        <summary>{label}</summary>
+        <p>{info}</p>
+        <a href={href}>{link} ↗</a>
+      </details>
+    ))}
+  </div>
+)}
+<script>
+  const task = document.querySelector<HTMLElement>('.tasks');
+  if (task) {
+    const sequence: string[] = [];
+    const steps = task.querySelectorAll<HTMLButtonElement>('[data-step]');
+    function update() {
+      for (const btn of steps)
+        btn.disabled =
+          sequence.includes(btn.dataset.step!) ||
+          !!btn.dataset.needs?.split(' ').some((n) => n && !sequence.includes(n));
+      task!.querySelector('p')!.textContent = sequence.length
+        ? (sequence.length === steps.length ? 'Valid order · ' : '') + sequence.join(' → ')
+        : 'Start with Draft.';
+    }
+    for (const btn of steps)
+      btn.onclick = () => {
+        sequence.push(btn.dataset.step!);
+        update();
+      };
+    task.querySelector<HTMLButtonElement>('[data-restart]')!.onclick = () => {
+      sequence.length = 0;
+      update();
+    };
+  }
+  const host = document.querySelector('.host');
+  host?.addEventListener('change', () => {
+    host.querySelector('p')!.textContent =
+      String(host.querySelectorAll('input:checked').length) + ' of 3 checked';
+  });
+</script>
+<style>
+  .tasks button,
+  .paths summary,
+  .host label {
+    display: block;
+    min-height: var(--touch-target);
+    padding: var(--space-12);
+    cursor: pointer;
+  }
+  .tasks button {
+    display: inline-block;
+    border-radius: var(--radius-pill);
+    box-shadow: var(--soft-key);
+    background: var(--soft-face);
+    margin: var(--space-8) var(--space-8) var(--space-8) 0;
+  }
+  .tasks button:disabled {
+    opacity: 0.65;
+    box-shadow: var(--soft-well);
+    cursor: default;
+  }
+  .paths summary {
+    display: list-item;
+  }
+  .paths details,
+  .host label {
+    border-bottom: 1px solid var(--folio-line);
+  }
+  .paths a {
+    display: inline-block;
+    padding-block: var(--space-16);
+    text-decoration: underline;
+  }
+</style>
 <script>
   const scope = document.querySelector('[data-gain]');
   const gain = document.querySelector<HTMLInputElement>('#gain');

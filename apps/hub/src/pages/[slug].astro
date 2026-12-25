@@ -418,6 +418,11 @@ const steps =
             <a href={'/' + project.slug + '/releases.xml'}>Release RSS</a>
           </li>
         )}
+        {project.listed && import.meta.env.PUBLIC_RELEASE_SITEKEY && (
+          <li>
+            <a href={'/subscription?project=' + project.slug}>Email me about releases</a>
+          </li>
+        )}
         {githubLinks(project).map(({ href, label }) => (
           <li>
             <a href={href}>{label}</a>

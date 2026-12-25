@@ -1,5 +1,23 @@
 import { test, expect } from 'vitest';
-import { projectInstallation, projectMap, packageSteps } from '../src/lib/project-map.ts';
+import {
+  projectInstallation,
+  projectMap,
+  packageSteps,
+  buildInputs,
+} from '../src/lib/project-map.ts';
+test('build inputs only include projects still in the catalog and never create installation routes', () => {
+  const entries = [
+    project('the40thieves-dev'),
+    project('alexandria-mcp'),
+    project('codecalc'),
+    project('other'),
+  ];
+  expect(buildInputs(entries).map((x) => x.slug)).toEqual(['alexandria-mcp', 'codecalc']);
+  entries[1].listed = false;
+  expect(buildInputs(entries).map((x) => x.slug)).toEqual(['codecalc']);
+  expect(buildInputs(entries.slice(1))).toEqual([]);
+  expect(projectMap(entries, []).routes).toEqual([]);
+});
 
 const project = (slug: string, shell = '') => ({
   slug,

@@ -4,6 +4,7 @@ import { revisionRidge } from '../lib/atlas';
 interface Props {
   sha: string;
   title: string;
+  slug: string;
 }
 const { sha, title } = Astro.props;
 ---
@@ -22,7 +23,7 @@ const { sha, title } = Astro.props;
   </svg>
   3D ridge
 </button>
-<dialog aria-labelledby="ridge-title" data-sha={sha.slice(0, 7)}>
+<dialog aria-labelledby="ridge-title" data-slug={Astro.props.slug} data-sha={sha.slice(0, 7)}>
   <div class="legend">
     <span>Commit Atlas / {sha.slice(0, 7)}</span>
     <button type="button" class="close" aria-label="Close 3D ridge">
@@ -54,6 +55,9 @@ const { sha, title } = Astro.props;
     <label>
       Separate layers <input type="range" min="0" max="100" value="0" />
     </label>
+    <button type="button" class="face" aria-pressed="false">
+      Instrument
+    </button>
     <button type="button" class="reset">
       Reset
     </button>
@@ -72,6 +76,22 @@ const { sha, title } = Astro.props;
     const status = dialog.querySelector('p')!;
     const controls = dialog.querySelector<HTMLElement>('.controls')!;
     const slider = dialog.querySelector('input')!;
+    const face = dialog.querySelector<HTMLButtonElement>('.face')!;
+    const caption = dialog.querySelector<HTMLElement>('.caption')!;
+    const original = caption.textContent;
+    function mode(active: boolean) {
+      face.setAttribute('aria-pressed', String(active));
+      caption.textContent = active
+        ? 'Illustrative instrument. Drag to rotate or separate the layers.'
+        : original;
+      canvas.setAttribute(
+        'aria-label',
+        (active ? 'Project instrument. ' : 'Commit relief. ') +
+          'Use arrow keys to rotate and tilt.',
+      );
+      draw();
+    }
+    face.addEventListener('click', () => mode(face.getAttribute('aria-pressed') !== 'true'));
     let turn = 0,
       tilt = 0,
       frame = 0;
@@ -82,7 +102,13 @@ const { sha, title } = Astro.props;
       frame = requestAnimationFrame(() => {
         frame = 0;
         try {
-          scene?.render(turn, tilt, Math.PI / 2 - turn, Number(slider.value) / 100);
+          scene?.render(
+            turn,
+            tilt,
+            Math.PI / 2 - turn,
+            Number(slider.value) / 100,
+            face.getAttribute('aria-pressed') === 'true',
+          );
         } catch {
           fallback();
         }
@@ -91,6 +117,7 @@ const { sha, title } = Astro.props;
     function reset() {
       turn = -0.26;
       tilt = 0.87;
+      mode(false);
       slider.value = '0';
       draw();
     }
@@ -118,7 +145,7 @@ const { sha, title } = Astro.props;
       try {
         const { createOptics } = await import('../lib/compass-optics');
         signal.throwIfAborted();
-        const ready = await createOptics(canvas, signal, dialog.dataset.sha);
+        const ready = await createOptics(canvas, signal, dialog.dataset.sha, dialog.dataset.slug);
         if (signal.aborted || !dialog.open) {
           ready.dispose();
           return;
@@ -264,7 +291,12 @@ const { sha, title } = Astro.props;
   canvas:active {
     cursor: grabbing;
   }
+  .face[aria-pressed='true'] {
+    color: var(--accent);
+    text-decoration: underline;
+  }
   .controls {
+    flex-wrap: wrap;
     margin-block: var(--space-12);
     border-block: 1px solid var(--folio-line);
   }
