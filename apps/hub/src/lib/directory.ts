@@ -35,7 +35,9 @@ function update() {
     ? '(' + (query ? String(matches) + ' of ' : '') + String(rows.length) + ')'
     : String(matches) + (matches === 1 ? ' repository' : ' repositories');
 }
-required(document.querySelector<HTMLElement>('#filter-label')).hidden = false;
+const filterLabel = required(document.querySelector<HTMLElement>('#filter-label'));
+filterLabel.inert = false;
+filterLabel.hidden = false;
 filter.addEventListener('input', update);
 required(document.querySelector('#no-results button')).addEventListener('click', () => {
   filter.value = '';

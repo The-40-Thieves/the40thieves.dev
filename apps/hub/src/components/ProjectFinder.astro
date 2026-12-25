@@ -31,7 +31,7 @@ const tasks: Record<string, string> = {
 };
 ---
 
-<details class="finder" id="finder" hidden>
+<details class="finder" id="finder" inert>
   <summary>
     Project finder <span>Choose by task</span>
   </summary>
@@ -133,7 +133,7 @@ const tasks: Record<string, string> = {
         show();
       });
     show();
-    finder.hidden = false;
+    finder.inert = false;
     if (location.hash === '#finder') finder.open = true;
   }
 </script>

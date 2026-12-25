@@ -1,4 +1,29 @@
 import { expect, test } from '@playwright/test';
+test('the mobile directory stays in place while controls load', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 823 });
+  const scripts = Promise.withResolvers<undefined>();
+  await page.route('**/_astro/*.js', async (route) => {
+    await scripts.promise;
+    await route.continue();
+  });
+  const list = page.locator('.repositories');
+  const top = () => list.evaluate((el) => el.getBoundingClientRect().top);
+  let before: number;
+  try {
+    await page.goto('/projects/', { waitUntil: 'commit' });
+    await expect(list).toBeVisible();
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+    await expect(page.locator('#finder')).toBeHidden();
+    before = await top();
+  } finally {
+    scripts.resolve(undefined);
+  }
+  for (const control of ['#filter-label', '#guide-open', '#order', '#finder'])
+    await expect(page.locator(control)).toBeVisible();
+  expect(Math.abs((await top()) - before)).toBeLessThan(1);
+});
 test('finder picks projects, guides and examples on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/projects/');
