@@ -286,6 +286,7 @@ test('the developer sample carries a decision into the graph', async ({ page }) 
 
 test('creative stack links restore the filter and include model names', async ({ page }) => {
   await page.goto('/design/library/?stack=video');
+  await expect(page.getByText(/Last licence review \d{4}-\d{2}-\d{2}/)).toBeVisible();
   const stack = page.getByRole('combobox', { name: 'Stack', exact: true });
   await expect(stack).toHaveValue('video');
   await page.getByRole('searchbox').fill('Veo 3.1');
