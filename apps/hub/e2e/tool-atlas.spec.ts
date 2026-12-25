@@ -1,6 +1,21 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
+test('the Atlas heading and server directory work without JavaScript', async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.goto('/tools/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1, name: /Tool Atlas/ })).toBeVisible();
+    await expect(
+      page.getByText('Find MCP tools and build a stack for your coding agent.'),
+    ).toBeVisible();
+    await expect(page.locator('details.ta-static').first()).toBeVisible();
+  } finally {
+    await page.close();
+  }
+});
+
 test('the instrument follows server focus, filters and the stack without renumbering', async ({
   page,
 }) => {
@@ -13,7 +28,12 @@ test('the instrument follows server focus, filters and the stack without renumbe
   const position = await station.getAttribute('transform');
   await add.press('Enter');
   await expect(station).toHaveAttribute('data-on', 'true');
+  const number = page.locator('#server-alexandria-mcp .ta-index');
+  const bearing = (await page.locator('[data-station="alexandria-mcp"] text').textContent()) ?? '';
+  expect(bearing).toMatch(/^\d{2}$/);
+  await expect(number).toHaveText(bearing);
   await page.getByLabel('Category').selectOption('Research');
+  await expect(number).toHaveText(bearing);
   await expect(station).toHaveAttribute('data-visible', 'false');
   await expect(station).toHaveAttribute('data-on', 'true');
   expect(await station.getAttribute('transform')).toEqual(position);

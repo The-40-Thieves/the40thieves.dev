@@ -15,6 +15,13 @@ import raw from '../../../../data/design-library.json' with { type: 'json' };
  */
 export const designLibrary: DesignLibrary = designLibrarySchema.parse(raw);
 
+/** Name the known licence only when the attribution points to that exact deed. */
+export function licenceLabel(url: string): string {
+  return url.replace(/\/$/, '') === 'https://creativecommons.org/licenses/by/4.0'
+    ? 'CC BY 4.0'
+    : 'Source licence';
+}
+
 /** The label and one-line meaning of each use status, in schema order. */
 export const USE_NOTES: Record<DesignUse, { label: string; note: string }> = {
   clear: {

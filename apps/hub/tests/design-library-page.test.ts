@@ -85,6 +85,21 @@ test('imported references stay separate from reviewed commercial permissions', (
   expect(md).toContain('Another name');
 });
 
+test('the attribution label follows the source licence', () => {
+  const attribution = {
+    author: 'Example',
+    source: 'https://example.com/',
+    imported: file.verified,
+    licence: 'https://creativecommons.org/licenses/by/4.0/',
+    changes: 'Grouped related tools.',
+  };
+  expect(designLibraryTwin({ ...file, attribution }, build)).toContain('[CC BY 4.0]');
+  attribution.licence = 'https://example.com/terms';
+  const md = designLibraryTwin({ ...file, attribution }, build);
+  expect(md).not.toContain('CC BY 4.0');
+  expect(md).toContain('[Source licence](https://example.com/terms)');
+});
+
 test('designLibraryTwin renders the counts, one row per item and the data links', () => {
   const md = designLibraryTwin(file, build);
   expect(md).toContain('# Design resource library');

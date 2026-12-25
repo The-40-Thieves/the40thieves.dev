@@ -43,6 +43,9 @@ light((0, -4, 3), 60, 2, .2, (1, .57, .35))
 
 def finish(name, color, metallic, roughness):
     m = bpy.data.materials.new(name)
+    # Blender 5 creates the node tree automatically. Earlier releases opt in.
+    if m.node_tree is None:
+        m.use_nodes = True
     bsdf = m.node_tree.nodes.get('Principled BSDF')
     bsdf.inputs['Base Color'].default_value = (*color, 1)
     bsdf.inputs['Roughness'].default_value = roughness

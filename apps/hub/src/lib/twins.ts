@@ -34,7 +34,7 @@ import {
 } from './catalog.ts';
 import { reading } from './reading.ts';
 import { demoUrl, imageUrl } from './cloudinary.ts';
-import { byCategory, hostOf, USE_NOTES, useSummary } from './design-library.ts';
+import { byCategory, hostOf, licenceLabel, USE_NOTES, useSummary } from './design-library.ts';
 import type { projectGuides } from './mintlify.ts';
 import { byCluster, keyText, ROUTE_NOTES, routeSummary, upstreamTreeUrl } from './sources.ts';
 import { CONNECT_ORIGINS } from './try/relay.ts';
@@ -626,7 +626,7 @@ export function designLibraryTwin(file: DesignLibrary, build: BuildInfo): string
     ...(file.attribution
       ? [
           '',
-          `[${file.attribution.author}](${file.attribution.source}) · [CC BY 4.0](${file.attribution.licence}). ${file.attribution.changes}`,
+          `[${file.attribution.author}](${file.attribution.source}) · [${licenceLabel(file.attribution.licence)}](${file.attribution.licence}). ${file.attribution.changes}`,
         ]
       : []),
     '',

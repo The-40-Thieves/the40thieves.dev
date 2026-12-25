@@ -14,7 +14,7 @@ function bearing(i: number, total: number) {
   const right = i >= half;
   const step = right ? i - half : i;
   const length = right ? total - half : half;
-  const angle = (step / Math.max(1, length - 1) - 0.5) * 1.82;
+  const angle = length === 1 ? 0 : (step / (length - 1) - 0.5) * 1.82;
   const side = right ? 1 : -1;
   return [Math.round(side * 300 * Math.cos(angle)), Math.round(109 * Math.sin(angle))];
 }

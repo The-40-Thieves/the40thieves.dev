@@ -6,6 +6,7 @@ import {
   byCategory,
   designLibrary,
   hostOf,
+  licenceLabel,
   USE_NOTES,
   useSummary,
 } from '../../lib/design-library.ts';
@@ -97,11 +98,11 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       <a class="underline" href={file.attribution.source}>
         {file.attribution.author}
       </a>{' '}
-      under{' '}
+      ·{' '}
       <a class="underline" href={file.attribution.licence}>
-        CC BY 4.0
+        {licenceLabel(file.attribution.licence)}
       </a>
-      . Combined matching tools and grouped model variants. Check each tool’s terms before use.
+      . {file.attribution.changes}
     </p>
   )}
   <details class="licences">

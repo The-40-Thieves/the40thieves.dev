@@ -108,6 +108,7 @@ function DirectoryRow({
             setLimit(12);
           }}
         >
+          {/* This is the permanent station on the globe, not a search result rank. */}
           <span aria-hidden="true" className="ta-index">
             {String(index + 1).padStart(2, '0')}
           </span>
