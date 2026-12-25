@@ -86,6 +86,14 @@ test('validation failures stop automatic retries while rate limits remain retrya
     [400, 'validation_error', 'Invalid recipient', true],
     [422, 'invalid_parameter', 'Invalid recipient', true],
     [422, 'invalid_from_address', '', false],
+    [
+      422,
+      'validation_error',
+      'Invalid `from` field. The email address needs to follow the format.',
+      false,
+    ],
+    [422, 'validation_error', 'Invalid `to` field.', true],
+    [422, 'validation_error', 'Invalid recipient domain.', true],
     [400, 'validation_error', 'API key is invalid', false],
     [429, 'rate_limit_exceeded', '', false],
   ] as const) {

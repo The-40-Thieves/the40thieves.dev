@@ -85,7 +85,9 @@ export async function mail(
           'missing_required_parameter',
         ].includes(name)) ||
       (typeof detail?.message === 'string' &&
-        /api key|sender|from address|verify (your|a) domain/i.test(detail.message))
+        /api[ _-]?key|sender|\bfrom\b|verify (your|a) domain|domain (is )?not verified|authorization/i.test(
+          detail.message,
+        ))
     )
       throw new MailRejected('Delivery configuration rejected');
     throw new InvalidMail('Invalid delivery payload');

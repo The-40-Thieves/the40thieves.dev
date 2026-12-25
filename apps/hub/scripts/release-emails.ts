@@ -11,7 +11,9 @@ import {
 const { RELEASE_RESEND_KEY: key, RELEASE_SENDER: from, NEON_RELEASE_SENDER_URL: url } = process.env;
 if (!key || !from || !url || process.env.RELEASE_EMAIL_ENABLED !== 'true')
   throw Error('Release delivery is disabled');
-const sql = neon(url);
+// Each operation needs its own deadline, including reporting after a failed GitHub scan.
+const query = () =>
+  neon(url, { fetchOptions: { signal: AbortSignal.timeout(10000), redirect: 'error' } });
 const response = await fetch(origin + '/manifest.json', {
   redirect: 'error',
   signal: AbortSignal.timeout(15000),
@@ -45,15 +47,16 @@ for (const { slug, repo, listed } of manifest.projects) {
         throw Error('Unexpected release link');
       history.push(item);
     }
-    await sql`select releases.reconcile(${slug},${JSON.stringify(history)}::jsonb)`;
+    await query()`select releases.reconcile(${slug},${JSON.stringify(history)}::jsonb)`;
     failures += await drain(
       {
         async page(cursor) {
-          const jobs = await sql`select id from releases.due(${slug},${cursor}::uuid) order by id`;
+          const jobs =
+            await query()`select id from releases.due(${slug},${cursor}::uuid) order by id`;
           return jobs.map((job) => String(job.id));
         },
         async claim(id) {
-          const row = (await sql`select * from releases.claim(${slug},${id}::uuid)`).at(0);
+          const row = (await query()`select * from releases.claim(${slug},${id}::uuid)`).at(0);
           return row
             ? {
                 attempt: Number(row.attempt),
@@ -65,10 +68,10 @@ for (const { slug, repo, listed } of manifest.projects) {
             : null;
         },
         async refused(id, attempt, invalid) {
-          await sql`select releases.refused(${id}::uuid,${attempt}::int,${invalid}::boolean)`;
+          await query()`select releases.refused(${id}::uuid,${attempt}::int,${invalid}::boolean)`;
         },
         async delivered(id) {
-          await sql`select releases.delivered(${id}::uuid)`;
+          await query()`select releases.delivered(${id}::uuid)`;
         },
       },
       async (id, member) => {
@@ -92,7 +95,7 @@ for (const { slug, repo, listed } of manifest.projects) {
   }
   try {
     const [review] =
-      await sql`select releases.needs_review(${slug}) as held, releases.invalid_jobs(${slug}) as invalid`;
+      await query()`select releases.needs_review(${slug}) as held, releases.invalid_jobs(${slug}) as invalid`;
     if (review.held) held = true;
     invalidJobs += Number(review.invalid);
   } catch {
