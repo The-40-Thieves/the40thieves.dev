@@ -15,12 +15,12 @@ export interface McpData {
   evidence?: () => Promise<EvidencePage[]>;
 }
 
-/** Undefined means unavailable or invalid. A validated empty publication is cacheable. */
-export async function readEvidence(
+/** Serve usable rows, but only share fully validated publications, including empty ones. */
+async function readEvidence(
   kv: KvReader,
   manifest: Manifest,
   docs: LoadedDocsIndex,
-): Promise<EvidencePage[] | undefined> {
+): Promise<{ pages: EvidencePage[]; complete: boolean } | undefined> {
   if (manifest.generated_at !== docs.generated_at) return undefined;
   try {
     const text = await kv.get('guide-passages.json');
@@ -36,9 +36,11 @@ export async function readEvidence(
     )
       return undefined;
     const pages = value.pages.filter(validPage);
-    if (value.pages.length && !pages.length) return undefined;
     const listed = new Set(manifest.projects.filter((p) => p.listed && p.page).map((p) => p.slug));
-    return pages.filter((p) => listed.has(p.id.split('/')[0] ?? ''));
+    return {
+      complete: pages.length === value.pages.length,
+      pages: pages.filter((p) => listed.has(p.id.split('/')[0] ?? '')),
+    };
   } catch {
     return undefined;
   }
@@ -102,9 +104,9 @@ export async function loadData(kv: KvReader, now = Date.now()): Promise<McpData>
     docs,
     evidence: async () => {
       if (snapshot.excerpts) return snapshot.excerpts;
-      const pages = await readEvidence(kv, manifest, docs);
-      if (pages) snapshot.excerpts ??= pages;
-      return snapshot.excerpts ?? [];
+      const result = await readEvidence(kv, manifest, docs);
+      if (result?.complete) snapshot.excerpts ??= result.pages;
+      return snapshot.excerpts ?? result?.pages ?? [];
     },
   };
 }
