@@ -13,6 +13,7 @@
   ],
   "unknown": ["", "Unknown", "UNKNOWN", "SEE LICENSE IN *"],
   "exceptions": {
+    "@animatorkit/editor@1.2.0": "The bundled Anime.js Editor LICENSE.md permits installing the unmodified npm package as a project dependency and shipping authored animations. Only the local hub dev:motion command loads the editor. Review the licence again before upgrading.",
     "@img/sharp-*": "sharp's prebuilt platform binaries declare Apache-2.0 AND LGPL-3.0-or-later for the bundled libvips; they run only at build time for Astro's image optimization and nothing from them is shipped to visitors"
   }
 }

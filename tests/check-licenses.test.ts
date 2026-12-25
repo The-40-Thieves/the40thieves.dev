@@ -17,7 +17,7 @@ test('the committed policy denies the copyleft and source-available families', (
   expect(policy.denied).toEqual(
     expect.arrayContaining(['AGPL-*', 'GPL-*', 'LGPL-*', 'SSPL-*', 'BUSL-*', 'UNLICENSED']),
   );
-  expect(Object.keys(policy.exceptions)).toEqual(['@img/sharp-*']);
+  expect(Object.keys(policy.exceptions)).toEqual(['@animatorkit/editor@1.2.0', '@img/sharp-*']);
 });
 
 test('allows the permissive and weak-copyleft licences the lockfile uses today', () => {
@@ -95,6 +95,18 @@ test('an exception key ending in * covers a package family, such as the sharp pl
   };
   const excepted: LicensePolicy = { ...policy, exceptions: { '@img/sharp-*': 'build-time only' } };
   expect(checkLicenses(report, excepted).map((finding) => finding.name)).toEqual(['other-lgpl']);
+});
+
+test('the local editor review covers only the pinned version and only unknown metadata', () => {
+  const name = '@animatorkit/editor';
+  const entry = { name, versions: ['1.2.0'], license: 'Unknown' };
+  expect(checkLicenses({ Unknown: [entry] }, policy)).toEqual([]);
+  expect(
+    checkLicenses({ Unknown: [{ ...entry, versions: ['1.2.0', '1.3.0'] }] }, policy),
+  ).toMatchObject([{ name, versions: ['1.3.0'], reason: 'unknown' }]);
+  expect(checkLicenses({ GPL: [{ ...entry, license: 'GPL-3.0' }] }, policy)).toMatchObject([
+    { name, versions: ['1.2.0'], reason: 'denied' },
+  ]);
 });
 
 test('an empty licence string counts as unknown, not allowed', () => {

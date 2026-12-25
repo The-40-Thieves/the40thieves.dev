@@ -15,7 +15,7 @@ export interface LicensePolicy {
   denied: string[];
   /** Licence strings that mean "not declared"; a trailing `*` matches the rest. */
   unknown: string[];
-  /** Package name (a trailing `*` covers a family) to the reason it may ship despite its licence. */
+  /** Package name (a trailing `*` covers a family), or exact name@version for unreadable metadata. */
   exceptions: Record<string, string>;
 }
 
@@ -114,11 +114,18 @@ export function checkLicenses(report: LicenseReport, policy: LicensePolicy): Fin
       if (Object.keys(policy.exceptions).some((pattern) => matches(entry.name, pattern))) continue;
       const id = entry.license || license;
       if (isAllowed(id, policy)) continue;
+      const unknown = isUnknown(id.replace(/[()]/g, ' ').trim(), policy);
+      // pnpm can combine several versions in one entry. Only a reviewed
+      // version with missing metadata qualifies, never a denied licence.
+      const versions = unknown
+        ? entry.versions.filter((version) => !policy.exceptions[entry.name + '@' + version])
+        : entry.versions;
+      if (entry.versions.length && !versions.length) continue;
       findings.push({
         name: entry.name,
-        versions: entry.versions,
+        versions,
         license: id,
-        reason: isUnknown(id.replace(/[()]/g, ' ').trim(), policy) ? 'unknown' : 'denied',
+        reason: unknown ? 'unknown' : 'denied',
       });
     }
   }
