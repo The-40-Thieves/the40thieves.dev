@@ -133,7 +133,7 @@ const tasks: Record<string, string> = {
         show();
       });
     show();
-    finder.inert = false;
+    finder.removeAttribute('inert');
     if (location.hash === '#finder') finder.open = true;
   }
 </script>

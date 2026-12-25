@@ -85,7 +85,7 @@ const summaries = new Map(
   const order = directory.querySelector<HTMLButtonElement>('#order')!;
   const list = directory.querySelector('.repositories')!;
   let ascending = true;
-  order.inert = false;
+  order.removeAttribute('inert');
   order.addEventListener('click', () => {
     ascending = !ascending;
     for (const row of ascending ? rows : [...rows].reverse()) list.appendChild(row);

@@ -36,7 +36,7 @@ function update() {
     : String(matches) + (matches === 1 ? ' repository' : ' repositories');
 }
 const filterLabel = required(document.querySelector<HTMLElement>('#filter-label'));
-filterLabel.inert = false;
+filterLabel.removeAttribute('inert');
 filterLabel.hidden = false;
 filter.addEventListener('input', update);
 required(document.querySelector('#no-results button')).addEventListener('click', () => {

@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 test('the mobile directory stays in place while controls load', async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 823 });
+  // Older browsers can load these modules without a native inert property.
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, 'inert');
+  });
   const scripts = Promise.withResolvers<undefined>();
   await page.route('**/_astro/*.js', async (route) => {
     await scripts.promise;
