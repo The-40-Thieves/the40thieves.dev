@@ -32,12 +32,13 @@ export async function readEvidence(
       !('generated_at' in value) ||
       value.generated_at !== manifest.generated_at ||
       !('pages' in value) ||
-      !Array.isArray(value.pages) ||
-      !value.pages.every(validPage)
+      !Array.isArray(value.pages)
     )
       return undefined;
+    const pages = value.pages.filter(validPage);
+    if (value.pages.length && !pages.length) return undefined;
     const listed = new Set(manifest.projects.filter((p) => p.listed && p.page).map((p) => p.slug));
-    return value.pages.filter((p) => listed.has(p.id.split('/')[0] ?? ''));
+    return pages.filter((p) => listed.has(p.id.split('/')[0] ?? ''));
   } catch {
     return undefined;
   }

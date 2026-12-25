@@ -31,12 +31,29 @@ test('a failed guide lookup cannot mask a concurrent successful publication', as
   await expect(a.evidence?.()).resolves.toEqual([page]);
 });
 
+test('a malformed guide does not hide valid guides in the same publication', async () => {
+  resetDataCache();
+  const kv = loadedKv().set(
+    'guide-passages.json',
+    JSON.stringify({ generated_at: manifest.generated_at, pages: [null, page] }),
+  );
+  const data = await loadData(kv);
+  await expect(data.evidence?.()).resolves.toEqual([page]);
+  await expect(data.evidence?.()).resolves.toEqual([page]);
+  expect(kv.reads.filter((key) => key === 'guide-passages.json')).toHaveLength(1);
+});
+
 test('missing, malformed and mismatched guides are retried within a snapshot', async () => {
   resetDataCache();
   const kv = loadedKv();
   const data = await loadData(kv);
   await expect(data.evidence?.()).resolves.toEqual([]);
   kv.set('guide-passages.json', '{');
+  await expect(data.evidence?.()).resolves.toEqual([]);
+  kv.set(
+    'guide-passages.json',
+    JSON.stringify({ generated_at: manifest.generated_at, pages: [{}] }),
+  );
   await expect(data.evidence?.()).resolves.toEqual([]);
   kv.set('guide-passages.json', JSON.stringify({ generated_at: 'old', pages: [page] }));
   await expect(data.evidence?.()).resolves.toEqual([]);
