@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import { call, connectV2, testEnv } from './client.ts';
 import { loadedKv, fixture } from './fake-kv.ts';
-import { resetDataCache } from '../src/data.ts';
+import { loadData, resetDataCache } from '../src/data.ts';
 import type { Manifest } from '@the40thieves/schemas';
 
 const manifest = JSON.parse(fixture('manifest.json')) as Manifest;
@@ -13,6 +13,40 @@ const page = {
   revision: 'a'.repeat(64),
   passages: [{ heading: 'Limits', text: 'Check the unenforced limits before executing a script.' }],
 };
+
+test('a failed guide lookup cannot mask a concurrent successful publication', async () => {
+  resetDataCache();
+  const kv = loadedKv();
+  const a = await loadData(kv);
+  const other = loadedKv();
+  const b = await loadData(other);
+  const slow = Promise.withResolvers<string | null>();
+  other.get = () => slow.promise;
+  kv.get = () => Promise.reject(new Error('KV temporarily unavailable'));
+  const failure = a.evidence?.();
+  const success = b.evidence?.();
+  await expect(failure).resolves.toEqual([]);
+  slow.resolve(JSON.stringify({ generated_at: manifest.generated_at, pages: [page] }));
+  await expect(success).resolves.toEqual([page]);
+  await expect(a.evidence?.()).resolves.toEqual([page]);
+});
+
+test('missing, malformed and mismatched guides are retried within a snapshot', async () => {
+  resetDataCache();
+  const kv = loadedKv();
+  const data = await loadData(kv);
+  await expect(data.evidence?.()).resolves.toEqual([]);
+  kv.set('guide-passages.json', '{');
+  await expect(data.evidence?.()).resolves.toEqual([]);
+  kv.set('guide-passages.json', JSON.stringify({ generated_at: 'old', pages: [page] }));
+  await expect(data.evidence?.()).resolves.toEqual([]);
+  kv.set(
+    'guide-passages.json',
+    JSON.stringify({ generated_at: manifest.generated_at, pages: [page] }),
+  );
+  await expect(data.evidence?.()).resolves.toEqual([page]);
+});
+
 test.each([true, false])(
   'guide search and read respect publication generation, current=%s',
   async (current) => {

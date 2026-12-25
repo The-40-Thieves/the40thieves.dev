@@ -15,16 +15,16 @@ export interface McpData {
   evidence?: () => Promise<EvidencePage[]>;
 }
 
-/** Optional during upgrades. Never serve another release's passages. */
+/** Undefined means unavailable or invalid. A validated empty publication is cacheable. */
 export async function readEvidence(
   kv: KvReader,
   manifest: Manifest,
   docs: LoadedDocsIndex,
-): Promise<EvidencePage[]> {
-  if (manifest.generated_at !== docs.generated_at) return [];
+): Promise<EvidencePage[] | undefined> {
+  if (manifest.generated_at !== docs.generated_at) return undefined;
   try {
     const text = await kv.get('guide-passages.json');
-    if (!text) return [];
+    if (!text) return undefined;
     const value: unknown = JSON.parse(text);
     if (
       !value ||
@@ -32,13 +32,14 @@ export async function readEvidence(
       !('generated_at' in value) ||
       value.generated_at !== manifest.generated_at ||
       !('pages' in value) ||
-      !Array.isArray(value.pages)
+      !Array.isArray(value.pages) ||
+      !value.pages.every(validPage)
     )
-      return [];
+      return undefined;
     const listed = new Set(manifest.projects.filter((p) => p.listed && p.page).map((p) => p.slug));
-    return value.pages.filter(validPage).filter((p) => listed.has(p.id.split('/')[0] ?? ''));
+    return value.pages.filter((p) => listed.has(p.id.split('/')[0] ?? ''));
   } catch {
-    return [];
+    return undefined;
   }
 }
 
@@ -58,11 +59,15 @@ interface Snapshot {
   manifest: Manifest;
   docs: LoadedDocsIndex;
   expiresAt: number;
+  sequence: number;
   excerpts?: EvidencePage[];
 }
 let cache: Snapshot | undefined;
+let sequence = 0;
 
 async function readData(kv: KvReader, expiresAt: number): Promise<Snapshot> {
+  // Capture start order before the first await, even for identical timestamps.
+  const started = ++sequence;
   const [manifestText, docsText] = await Promise.all([
     kv.get(MANIFEST_KEY),
     kv.get(DOCS_INDEX_KEY),
@@ -79,7 +84,7 @@ async function readData(kv: KvReader, expiresAt: number): Promise<Snapshot> {
   } catch (error) {
     throw new DataError(`${DOCS_INDEX_KEY} is not valid`, { cause: error });
   }
-  return { manifest: parsed.data, docs, expiresAt };
+  return { manifest: parsed.data, docs, expiresAt, sequence: started };
 }
 
 /** Concurrent cache misses read independently. Only share completed snapshots. */
@@ -87,7 +92,7 @@ export async function loadData(kv: KvReader, now = Date.now()): Promise<McpData>
   if (!cache || cache.expiresAt <= now) {
     const loaded = await readData(kv, now + DATA_TTL_MS);
     // A slower, older read must not replace a more recent refresh.
-    if (!cache || loaded.expiresAt > cache.expiresAt) cache = loaded;
+    if (!cache || loaded.sequence > cache.sequence) cache = loaded;
   }
   const snapshot = cache;
   const { manifest, docs } = snapshot;
@@ -97,7 +102,8 @@ export async function loadData(kv: KvReader, now = Date.now()): Promise<McpData>
     evidence: async () => {
       if (snapshot.excerpts) return snapshot.excerpts;
       const pages = await readEvidence(kv, manifest, docs);
-      return (snapshot.excerpts ??= pages);
+      if (pages) snapshot.excerpts ??= pages;
+      return snapshot.excerpts ?? [];
     },
   };
 }
