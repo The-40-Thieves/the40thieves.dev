@@ -349,17 +349,15 @@ function initCompass(stage: HTMLElement) {
   stage.addEventListener('landscape-pause', cancelLight);
   motion.addEventListener('change', cancelLight);
   const renderOpening = enableReflections(stage, dial);
-  void import('./atlas-motion').then(
-    ({ mountAtlasMotion }) => {
-      mountAtlasMotion(stage, dial, renderOpening);
-    },
-    () => {
-      // A stale chunk URL must leave the static map and its picker usable.
-      stage.removeAttribute('data-survey');
-      for (const segment of stage.querySelectorAll('.approach.changed'))
-        segment.setAttribute('data-reached', '');
-    },
-  );
+  // Without a timeline (missing chunk or canvas), the full SVG is visible.
+  function showStaticRoute() {
+    stage.removeAttribute('data-survey');
+    for (const segment of stage.querySelectorAll('.approach.changed'))
+      segment.setAttribute('data-reached', '');
+  }
+  void import('./atlas-motion').then(({ mountAtlasMotion }) => {
+    if (!mountAtlasMotion(stage, dial, renderOpening)) showStaticRoute();
+  }, showStaticRoute);
   required(stage.querySelector<HTMLElement>('.effects')).hidden = false;
   required(stage.querySelector<HTMLElement>('.explorer')).hidden = false;
   stage.setAttribute('data-moving', '');

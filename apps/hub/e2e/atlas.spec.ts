@@ -605,10 +605,48 @@ test('the changed segment waits for the ridge to reach it', async ({ page }) => 
   const changed = page.locator('.approach.changed');
   await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
   await expect(changed).toHaveCSS('animation-name', 'none');
+  await page.locator('.pin[href="#note-agent-graph"]').focus();
+  await expect(changed).toHaveClass(/selected/);
+  await expect(changed).toHaveCSS('animation-name', 'none');
   await page.evaluate(() => {
     window.scrollTo({ top: 560, behavior: 'instant' });
   });
+  await expect(changed).toHaveCSS('animation-name', /survey/);
+  await page.keyboard.press('Escape');
   await expect(changed).toHaveCSS('animation-name', /fade-trace/);
+});
+
+test('without a 2D canvas, changed commits animate on the static route', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { value: () => null });
+    localStorage.setItem(
+      'the40thieves.atlas.v1',
+      JSON.stringify({ 'agent-graph': { head: 'old', release: '', guides: null } }),
+    );
+  });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('.approach.changed')).toHaveCSS('animation-name', /fade-trace/);
+  await expect(page.locator('.dawn')).not.toHaveAttribute('data-survey');
+});
+
+test('Back keeps the visible pin center at the lower edge of the viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 520 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const pin = page.locator('.pin[href="#note-agent-graph"]');
+  const offset = await pin.evaluate((link) => {
+    const rect = link.getBoundingClientRect();
+    window.scrollBy({ top: rect.top + rect.height / 2 - innerHeight + 8, behavior: 'instant' });
+    return window.scrollY;
+  });
+  const rect = await pin.boundingBox();
+  if (!rect) throw Error('Missing pin');
+  await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+  await page.goBack();
+  await expect(pin).toBeFocused();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(offset);
 });
 
 test('Back preserves a deliberate scroll away from the project directory', async ({ page }) => {

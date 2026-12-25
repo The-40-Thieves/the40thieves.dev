@@ -85,15 +85,15 @@ const nativeKey = () =>
 type NativeTrip = { from: string; saved: AtlasReturn };
 // Store visits in order, including skip links before the first note.
 // Only a fresh link discards the entries ahead of its origin.
-type NativeEntry = { key: string; trip?: NativeTrip };
+type NativeEntry = { key: string; trip?: NativeTrip; directoryTop?: number };
 const trips: NativeEntry[] = [];
 let cursor = -1;
-function recordLink(from: string, to: string, trip?: NativeTrip) {
+function recordLink(from: string, to: string, trip?: NativeTrip, directoryTop?: number) {
   if (trips[cursor]?.key !== from) {
     trips.length = 0;
     trips.push({ key: from });
   } else trips.length = cursor + 1;
-  trips.push({ key: to, trip });
+  trips.push({ key: to, trip, directoryTop });
   if (trips.length > 64) trips.shift();
   cursor = trips.length - 1;
 }
@@ -105,7 +105,8 @@ function locate(key: string) {
   if (trips.some((entry, i) => i > first && entry.key === key)) return -1;
   return first;
 }
-let pending: { event: MouseEvent; url: string; trip?: NativeTrip } | undefined;
+let pending:
+  { event: MouseEvent; url: string; trip?: NativeTrip; directoryTop?: number } | undefined;
 document.addEventListener('click', (event) => {
   if (
     pending?.event === event ||
@@ -134,7 +135,11 @@ document.addEventListener('click', (event) => {
     anchor.search === location.search &&
     anchor.hash !== location.hash
   )
-    pending = { event, url: anchor.href };
+    pending = {
+      event,
+      url: anchor.href,
+      directoryTop: location.hash === '#projects' ? window.scrollY : undefined,
+    };
 });
 const position = () => ({ key: nativeKey(), url: location.href });
 let active = position();
@@ -146,23 +151,35 @@ window.addEventListener('hashchange', (event) => {
   // A later handler (including one on window) can cancel a native link.
   const fresh = click?.url === event.newURL && !click.event.defaultPrevented;
   const before = cursor;
-  if (fresh) recordLink(click.trip?.from ?? previous.key, active.key, click.trip);
+  if (fresh)
+    recordLink(click.trip?.from ?? previous.key, active.key, click.trip, click.directoryTop);
   else cursor = locate(active.key);
   if (restoring) {
     restoring = false;
     return;
   }
-  const back = trips[before]?.trip;
+  const back = before > 0 ? trips[before] : undefined;
   if (
     !fresh &&
     cursor >= 0 &&
     before === cursor + 1 &&
-    back?.from === active.key &&
     previous.url === event.oldURL &&
-    trips[before]?.key === previous.key
+    back?.key === previous.key
   ) {
-    restoreOrigin(back.saved);
-    return;
+    if (back.trip?.from === active.key) {
+      restoreOrigin(back.trip.saved);
+      return;
+    }
+    // Chromium can replay the fragment instead of a saved zero offset.
+    // Only restore the position captured by this specific outgoing link.
+    const top = back.directoryTop;
+    if (top !== undefined && location.hash === '#projects') {
+      const key = active.key;
+      requestAnimationFrame(() => {
+        if (nativeKey() === key) window.scrollTo({ top, behavior: 'instant' });
+      });
+      return;
+    }
   }
   // Finish a new skip before Back can capture a half-scrolled entry. Let the
   // browser restore deliberate positions on subsequent history traversals.
@@ -234,7 +251,9 @@ function restoreOrigin(saved: AtlasReturn) {
       window.scrollTo({ top: saved.top, behavior: 'instant' });
       // Focus used preventScroll. The saved offset can leave the pin offscreen.
       const bounds = visibleOrigin.getBoundingClientRect();
-      if (bounds.top < 0 || bounds.bottom > innerHeight)
+      // The visible point is centered inside a larger pointer target.
+      const center = bounds.top + bounds.height / 2;
+      if (center < 0 || center >= innerHeight)
         visibleOrigin.scrollIntoView({ block: 'center', behavior: 'instant' });
     } else target?.scrollIntoView({ block: 'center', behavior: 'instant' });
   });
