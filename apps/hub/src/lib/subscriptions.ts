@@ -1,0 +1,95 @@
+import { neon } from '@neondatabase/serverless';
+
+export function subscriptions(url: string) {
+  const sql = neon(url, {
+    fetchOptions: { signal: AbortSignal.timeout(8000), redirect: 'manual' },
+  });
+  return {
+    async request(project: string, email: string, token: string) {
+      const [row] =
+        await sql`SELECT releases.request(${project},${email},${token}::uuid) AS accepted`;
+      return row.accepted === true;
+    },
+    async confirm(token: string) {
+      const [row] = await sql`SELECT releases.confirm(${token}::uuid) AS accepted`;
+      return row.accepted === true;
+    },
+    async stop(token: string) {
+      await sql`SELECT releases.stop(${token}::uuid)`;
+    },
+  };
+}
+export type SubscriptionStore = ReturnType<typeof subscriptions>;
+export const origin = 'https://the40thieves.dev';
+export const validToken = (value: string) =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+export async function verifyChallenge(secret: string, token: string) {
+  if (!token || token.length > 2048) return false;
+  const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    method: 'POST',
+    body: new URLSearchParams({ secret, response: token }),
+    signal: AbortSignal.timeout(8000),
+    redirect: 'error',
+  });
+  if (!response.ok) return false;
+  const check = await response.json<{ success: unknown; action: string; hostname: string }>();
+  return (
+    check.success === true && check.action === 'subscribe' && check.hostname === 'the40thieves.dev'
+  );
+}
+export async function mail(
+  key: string,
+  from: string,
+  to: string,
+  subject: string,
+  text: string,
+  id: string,
+  stop?: string,
+) {
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    signal: AbortSignal.timeout(10000),
+    redirect: 'error',
+    headers: {
+      Authorization: 'Bearer ' + key,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': id,
+    },
+    body: JSON.stringify({
+      from,
+      to: [to],
+      subject,
+      text,
+      ...(stop
+        ? {
+            headers: {
+              'List-Unsubscribe': '<' + stop + '>',
+              'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+            },
+          }
+        : {}),
+    }),
+  });
+  if (!response.ok) throw Error('Delivery unavailable');
+}
+export async function subscribe(
+  form: URLSearchParams,
+  listed: Set<string>,
+  store: SubscriptionStore,
+  verify: (value: string) => Promise<boolean>,
+  send: (address: string, project: string, token: string) => Promise<void>,
+) {
+  const project = form.get('project') ?? '';
+  const email = form.get('email')?.trim().toLowerCase() ?? '';
+  if (
+    !listed.has(project) ||
+    email.length > 254 ||
+    !/^[-a-z0-9_+.]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)
+  )
+    return 400;
+  if (!(await verify(form.get('cf-turnstile-response') ?? ''))) return 403;
+  const token = crypto.randomUUID();
+  if (await store.request(project, email, token)) await send(email, project, token);
+  return 202;
+}

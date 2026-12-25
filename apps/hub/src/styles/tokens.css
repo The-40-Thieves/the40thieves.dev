@@ -164,6 +164,8 @@
   --stock-strength: 0.078;
   --stock-cover: color-mix(in srgb, var(--background) 94%, transparent);
   --contours: url('/brand/contours.svg');
+  --instrument-gold: #f7d099;
+  --instrument-shadow: #030b13;
   --plate-ink: #efc88c;
   --plate-strength: 0.39;
   --hatch-ink: color-mix(in srgb, var(--accent) 10%, transparent);

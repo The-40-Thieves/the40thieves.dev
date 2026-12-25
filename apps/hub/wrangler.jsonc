@@ -17,6 +17,7 @@
     "run_worker_first": [
       "/activity.json",
       "/stacks.json",
+      "/subscription",
       "/healthz",
       "/csp-report",
       "/alexandria/try",
@@ -24,6 +25,7 @@
     ],
   },
   "ratelimits": [
+    { "name": "RELEASE_LIMIT", "namespace_id": "1763", "simple": { "limit": 5, "period": 60 } },
     { "name": "STACK_LIMIT", "namespace_id": "1761", "simple": { "limit": 30, "period": 60 } },
   ],
   "observability": {

@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import ProjectFinder from '../components/ProjectFinder.astro';
 import ProjectMap from '../components/ProjectMap.astro';
 import ProjectGuide from '../components/ProjectGuide.astro';
 import RepositoryList from '../components/RepositoryList.astro';
@@ -69,6 +70,7 @@ const summaries = new Map(
           <span> A – Z </span>
         </button>
       </div>
+      {projects.length > 0 && <ProjectFinder {projects} {guides} />}
       {projects.length > 0 && <ProjectMap {projects} {guides} />}
       <RepositoryList {projects} {summaries} {guides} atlas />
       <p hidden id="no-results">

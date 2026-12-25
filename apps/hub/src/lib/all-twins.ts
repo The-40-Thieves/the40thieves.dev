@@ -79,6 +79,26 @@ export async function collectTwins(): Promise<{ manifest: Manifest; twins: Twin[
     if (page === '/alexandria/sources/') return { path, markdown: sourcesTwin(sourcesFile, build) };
     if (page === '/alexandria/try/') return { path, markdown: tryTwin(build) };
     if (page === '/codecalc/try/') return { path, markdown: codecalcTwin(build) };
+    if (page === '/reliquary-tc/try/' || page === '/audio-forge/try/') {
+      const vault = page === '/reliquary-tc/try/';
+      const label = vault ? 'Reliquary-TC' : 'Audio Forge';
+      const intro = vault
+        ? 'Search 200 synthetic Markdown notes by word or heading. No vault access, uploads or model downloads.'
+        : 'Master up to 30 seconds of mono or stereo audio locally. The Audio Forge limiter runs in WebAssembly. No uploads.';
+      return {
+        path,
+        markdown: [
+          '# ' + label + ' playground',
+          '',
+          'HTML version: ' + build.site + page,
+          '',
+          intro,
+          '',
+          'Project: ' + build.site + page.replace('try/', ''),
+          '',
+        ].join('\n'),
+      };
+    }
     if (page === '/design/library/')
       return { path, markdown: designLibraryTwin(designLibrary, build) };
     const slug = page.replace(/^\/|\/$/g, '');

@@ -2,8 +2,14 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { relief } from './revision-terrain';
+import { instrument } from './instrument';
 
-export async function createOptics(canvas: HTMLCanvasElement, signal: AbortSignal, sha?: string) {
+export async function createOptics(
+  canvas: HTMLCanvasElement,
+  signal: AbortSignal,
+  sha?: string,
+  slug?: string,
+) {
   const gl = canvas.getContext('webgl2', {
     alpha: true,
     antialias: true,
@@ -64,7 +70,20 @@ export async function createOptics(canvas: HTMLCanvasElement, signal: AbortSigna
     model.add(terrain, back);
   }
   const compact = matchMedia('(max-width: 850px)');
-  function render(x: number, y: number, bearing: number, spread = 0) {
+  let face: T.Group | undefined;
+  function render(x: number, y: number, bearing: number, spread = 0, showFace = false) {
+    if (terrain && slug) {
+      if (showFace && !face) {
+        face = instrument(slug);
+        model.add(face);
+      }
+      terrain.visible = !showFace;
+      if (face) {
+        face.visible = showFace;
+        face.position.z = spread * 0.18;
+        face.rotation.z = spread * -0.4;
+      }
+    }
     const size = Math.max(
       1,
       Math.min(

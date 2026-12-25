@@ -154,7 +154,7 @@ const action = hasInstall
         <span class="marker">{atlasNumber}</span> Commit Atlas
       </a>
       <span class="strand" aria-hidden="true"></span>
-      <RevisionViewer title={title} sha={project.head.sha} />
+      <RevisionViewer title={title} sha={project.head.sha} slug={project.slug} />
       <a
         class="stamp"
         href={project.url + '/commit/' + project.head.sha}

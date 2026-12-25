@@ -29,6 +29,8 @@ for (const theme of ['dark', 'light']) {
     await expect(page.getByRole('combobox', { name: 'Client', exact: true })).toBeEnabled();
     await expect(page.locator('#builder')).toContainText('Your stack is empty');
     await expect(page.locator('#builder')).toHaveScreenshot('builder-' + theme + '.png');
+    // Fit the complete map including the new build inputs below the installation routes.
+    await page.setViewportSize({ width: 1280, height: 1800 });
     await page.goto('/projects/');
     await page.locator('#project-map summary').click();
     await expect(page.locator('#project-map')).toHaveScreenshot('map-' + theme + '.png');
@@ -42,6 +44,19 @@ for (const theme of ['dark', 'light']) {
     await expect(page.locator('article .reading')).toHaveScreenshot(
       'benchmark-mobile-' + theme + '.png',
     );
+  });
+  test('finder and release stage in ' + theme, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 1100 });
+    await page.goto('/projects/');
+    if (theme === 'light') await page.locator('#theme-toggle').click();
+    await page.locator('#finder summary').click();
+    await page.locator('#finder select').selectOption('audio-forge');
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('#finder')).toHaveScreenshot('finder-' + theme + '.png');
+    await page.goto('/changelog/');
+    await page.locator('#show summary').click();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('#show')).toHaveScreenshot('showcase-' + theme + '.png');
   });
   test('project introduction in ' + theme, async ({ page }) => {
     await page.goto('/reliquary-tc/');

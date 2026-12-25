@@ -60,15 +60,31 @@ export const plates: Partial<Record<string, Plate>> = {
     },
   },
   'deepmind-math-ds': {
-    label: 'Choose a solver',
+    label: 'Order tasks',
+    example: {
+      title: 'Which step is ready?',
+      description:
+        'Build a valid task order. Each step unlocks once all of its prerequisites are complete.',
+    },
     lead: 'Match the problem to a solver.',
   },
   github: {
     label: 'Reporting guide',
+    example: {
+      title: 'Choose a reporting path',
+      description: 'Select the kind of report. Always check the project’s own policy first.',
+    },
     lead: 'Where should a report go?',
   },
   'homebrew-tap': { label: 'Check a version' },
-  'own-the-house': { label: 'Prepare the host' },
+  'own-the-house': {
+    label: 'Prepare the host',
+    example: {
+      title: 'Host readiness',
+      description:
+        'Check off the prerequisites before configuring the gateway. This checklist stays in this tab.',
+    },
+  },
   'scoop-bucket': { label: 'Check commands' },
   'suavecitos-soundboost-ai-toolkit': {
     label: 'Audit a mix',
@@ -76,6 +92,10 @@ export const plates: Partial<Record<string, Plate>> = {
   },
   'the40thieves-dev': {
     label: 'Trace a change',
+    example: {
+      title: 'Follow a publication',
+      description: 'Inspect each step from a repository change to the public project catalog.',
+    },
     lead: 'How does a commit reach this page?',
   },
 };

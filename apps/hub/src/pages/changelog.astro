@@ -1,5 +1,6 @@
 ---
 import ReleaseList from '../components/ReleaseList.astro';
+import ReleaseShow from '../components/ReleaseShow.astro';
 import PageIntro from '../components/PageIntro.astro';
 import { getCollection } from 'astro:content';
 
@@ -33,6 +34,7 @@ const day = (iso: string) => iso.slice(0, 10);
       <a href="/releases.xml">Releases feed ↗</a>
     </div>
     <ReleaseList {entries} timeline />
+    <ReleaseShow {entries} />
   </section>
   {posts.length > 0 && (
     <ol class="mt-4 space-y-10">

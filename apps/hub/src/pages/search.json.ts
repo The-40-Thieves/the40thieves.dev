@@ -84,6 +84,17 @@ export async function GET() {
       kind: 'Search',
       tasks: ['Search papers', 'Try', 'Research', 'Find a paper'],
     },
+    ...projects
+      .filter((p) => ['reliquary-tc', 'audio-forge'].includes(p.slug))
+      .map((p) => ({
+        title: projectName(p) + ' playground',
+        href: '/' + p.slug + '/try/',
+        kind: 'Project',
+        tasks:
+          p.slug === 'audio-forge'
+            ? ['Master a clip', 'Local audio']
+            : ['Search sample vault', 'Index notes'],
+      })),
     ...reports(projects).map(({ report, path }) => ({
       title: report.name + ' benchmarks',
       kind: 'Reference',

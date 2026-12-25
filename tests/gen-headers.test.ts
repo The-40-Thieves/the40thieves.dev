@@ -105,6 +105,16 @@ test('the committed policy links every HTML page to its Markdown twin and types 
       ['static'],
     ],
     ['/codecalc/try/', '</codecalc/try.md>; rel="alternate"; type="text/markdown"', ['static']],
+    [
+      '/audio-forge/try/',
+      '</audio-forge/try.md>; rel="alternate"; type="text/markdown"',
+      ['static'],
+    ],
+    [
+      '/reliquary-tc/try/',
+      '</reliquary-tc/try.md>; rel="alternate"; type="text/markdown"',
+      ['static'],
+    ],
     ['/design/:page/', '</design/:page.md>; rel="alternate"; type="text/markdown"', ['static']],
   ]);
   const text = generateHeadersFile(policy);

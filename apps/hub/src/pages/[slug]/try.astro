@@ -1,0 +1,125 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import { SANDBOX } from '../../../../../workers/sandbox/public/contract/v1.js';
+import { publication } from '../../lib/publication';
+import { projectName } from '../../lib/catalog';
+
+export async function getStaticPaths() {
+  const { entries } = await publication();
+  return entries
+    .filter((p) => p.listed && ['audio-forge', 'reliquary-tc'].includes(p.slug))
+    .map((project) => ({ params: { slug: project.slug }, props: { title: projectName(project) } }));
+}
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+const slug = Astro.params.slug;
+if (!slug) throw new Error('Missing playground project');
+const path = '/local/' + slug + '/';
+const description =
+  slug === 'audio-forge'
+    ? 'Master audio locally with the Audio Forge limiter.'
+    : 'Search an offline sample vault with the Reliquary-TC lexical index.';
+Astro.csp?.insertDirective(`frame-src ${SANDBOX}`);
+---
+
+<Base
+  title={title + ' playground'}
+  project={slug}
+  {description}
+  analytics={false}
+  jsonLd={{
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: title + ' playground',
+    url: __BUILD_INFO__.site + '/' + slug + '/try/',
+    description,
+    operatingSystem: 'Browser',
+  }}
+>
+  <PageIntro slot="intro" title={title} accent="playground" art="atlas">
+    <a slot="label" class="page-label" href={'/' + slug + '/'}>
+      ← {title}
+    </a>
+    <p>{description}</p>
+  </PageIntro>
+  <section class="bench" aria-label={title + ' playground'}>
+    <template>
+      <iframe
+        title={title + ' workspace'}
+        data-path={path}
+        sandbox="allow-scripts allow-same-origin"
+        referrerpolicy="no-referrer"
+        hidden
+      ></iframe>
+    </template>
+    <p id="loading" role="status">
+      Loading the playground…
+    </p>
+    <noscript>Enable JavaScript to run this local example.</noscript>
+    <a href={SANDBOX + path} target="_blank" rel="noreferrer">
+      Open separately ↗
+    </a>
+  </section>
+</Base>
+<script>
+  import {
+    validMessage,
+    fromSandbox,
+    reportRejection,
+    HUB,
+    SANDBOX,
+  } from '../../../../../workers/sandbox/public/contract/v1.js';
+  const frame = document
+    .querySelector<HTMLTemplateElement>('.bench template')
+    ?.content.querySelector('iframe');
+  const status = document.querySelector<HTMLElement>('#loading');
+  if (status && location.origin !== HUB) {
+    status.classList.add('standalone');
+    status.textContent = 'This preview can’t embed the playground. Use the standalone link below.';
+  } else if (frame && status) {
+    const sync = () =>
+      frame.contentWindow?.postMessage(
+        document.documentElement.dataset.theme === 'light' ? 'v1:light' : 'v1:dark',
+        SANDBOX,
+      );
+    const timer = setTimeout(() => {
+      status.textContent = 'The playground could not start here. Open it separately below.';
+    }, 10000);
+    window.addEventListener('message', (event) => {
+      if (event.origin !== SANDBOX || !validMessage(event, frame.contentWindow, fromSandbox)) {
+        reportRejection();
+        return;
+      }
+      clearTimeout(timer);
+      status.remove();
+      frame.hidden = false;
+      sync();
+    });
+    new MutationObserver(sync).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    frame.src = SANDBOX + frame.dataset.path!;
+    status.parentNode?.insertBefore(frame, status);
+  }
+</script>
+
+<style>
+  :global(.page-intro h1 span) {
+    display: block;
+  }
+  .bench iframe {
+    width: 100%;
+    height: min(850px, 85dvh);
+    border: 1px solid var(--folio-line);
+    border-radius: var(--radius);
+  }
+  .bench a {
+    display: inline-block;
+    color: var(--folio-gold);
+    padding: var(--space-16) 0;
+  }
+</style>

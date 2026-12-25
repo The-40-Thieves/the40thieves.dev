@@ -221,6 +221,9 @@ export function buildManifest(
   const sorted = [...entries].sort((a, b) => a.slug.localeCompare(b.slug));
   const pages = [
     ...STATIC_PAGES,
+    ...sorted
+      .filter((p) => p.listed && ['reliquary-tc', 'audio-forge'].includes(p.slug))
+      .map((p) => '/' + p.slug + '/try/'),
     ...sorted.map(benchmarkPath).filter((p): p is string => p !== null),
     ...sorted.map(pagePath).filter((p): p is string => p !== null),
   ];

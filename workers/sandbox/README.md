@@ -20,6 +20,14 @@ Only the service worker may download the three exact npm archives. It verifies t
 
 For upstream source and license details see [Pyodide](https://github.com/pyodide/pyodide), [webR](https://github.com/r-wasm/webr) and [WABT](https://github.com/WebAssembly/wabt). When updating a runtime, check the npm tarball, size, integrity, entry paths and license, then update the package table in `sw.js`, the header policy, displayed download size and browser test together.
 
+## Local project workspaces
+
+The two paths under `public/local` use the existing theme contract. Only the Audio Forge engine worker needs WebAssembly compilation. No audio or search terms go to the hub.
+
+- Reliquary-TC uses the browser entry under `packages/server/src/browser`. Run the build in its README, copy `search.mjs` to `public/local/reliquary-tc/` and format with this repository's Prettier. The worker builds a memory-only index over 200 generated notes. It has no vault permissions, model weights or network search.
+- Audio Forge uses the upstream `browser` crate. Run its locked build, native comparison and notices generator. Copy the resulting module as `public/local/audio-forge/forge-0.1.0.wasm` and include the generated `THIRD-PARTY.txt`. The host decodes to 48 kHz. Mid and side use WebGPU when available with a CPU fallback. The Rust limiter runs offline in a worker. An AudioWorklet attenuates playback to one quarter of the sample amplitude.
+- Include each repository's license and notice alongside the build. Compare digests with the upstream outputs before refreshing `tests/browser-artifacts.test.ts`. Run the hub's `browser-builds.spec.ts` and `instruments.spec.ts` against both local Workers before deploying the sandbox first.
+
 ## Checks and release
 
 After editing shell assets, run `node scripts/codecalc-shell.ts` to refresh the cache version and integrity manifest. Run `pnpm build`, then `pnpm --filter hub exec playwright test sandbox.spec.ts codecalc.spec.ts`. Playwright serves both Workers locally. It maps the two production origins to local assets for theme, message and register checks. Runtime tests use a fresh localhost context with access to the npm registry, then go offline. Ordinary PR previews offer the standalone link because they are outside the allowed parent origin.

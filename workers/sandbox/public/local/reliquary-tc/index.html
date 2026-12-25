@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Reliquary-TC · The 40 Thieves</title>
+    <link rel="stylesheet" href="../lab.css" />
+    <script type="module" src="page.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <header><span>THE 40 THIEVES</span><span>LOCAL ONLY</span></header>
+      <h1>Search the field notes</h1>
+      <p>
+        Search 200 synthetic field notes by word or heading. The index stays in this tab. No vault
+        or model is needed.
+      </p>
+      <form>
+        <label
+          >Search the sample vault<input
+            type="search"
+            maxlength="100"
+            value="signal042"
+            disabled /></label
+        ><button type="button" disabled>Search</button>
+      </form>
+      <div>
+        <button type="button" data-query="Café">Café</button
+        ><button type="button" data-query="sunrise">Sunrise</button
+        ><button type="button" data-query="signal183">Signal 183</button>
+      </div>
+      <ol></ol>
+      <p role="status">Preparing the workspace…</p>
+      <footer><a href="NOTICE.txt">Notices</a> · <a href="LICENSE.txt">License</a></footer>
+    </main>
+  </body>
+</html>

@@ -2,7 +2,7 @@
 import type { ProjectEntry } from '@the40thieves/schemas';
 import type { PublishedGuide } from '@the40thieves/manifest/publication';
 import MapNode from './MapNode.astro';
-import { projectMap } from '../lib/project-map';
+import { projectMap, buildInputs } from '../lib/project-map';
 import { toolAtlas } from '../lib/tool-atlas';
 import { projectGlyph } from '../lib/project-glyph';
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
 }
 const { projects, guides } = Astro.props;
 const { routes, other, maximum } = projectMap(projects, toolAtlas(projects, guides, []));
+const inputs = buildInputs(projects);
 const connections = routes.reduce((n, r) => n + r.projects.length, 0);
 ---
 
@@ -86,6 +87,24 @@ const connections = routes.reduce((n, r) => n + r.projects.length, 0);
         </div>
       </div>
     ))}
+    {inputs.length > 0 && (
+      <section class="inputs">
+        <h2>Website build inputs</h2>
+        <p>
+          Follow a source project to the file used by{' '}
+          <a href="/the40thieves-dev/">the40thieves.dev</a>. The two playgrounds run locally.
+        </p>
+        {inputs.map((input) => (
+          <div>
+            <a href={'/' + input.slug + '/'}>{input.name}</a>
+            <span aria-hidden="true">→</span>
+            <a href={'https://github.com/The-40-Thieves/the40thieves.dev/blob/main/' + input.file}>
+              {input.label} ↗
+            </a>
+          </div>
+        ))}
+      </section>
+    )}
     {other.length > 0 && (
       <>
         <h2>{routes.length ? 'Other projects' : 'Projects and tools'}</h2>
@@ -102,6 +121,23 @@ const connections = routes.reduce((n, r) => n + r.projects.length, 0);
   </div>
 </details>
 <style>
+  .inputs {
+    margin-block: var(--space-24);
+  }
+  .inputs div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.5fr);
+    align-items: center;
+    gap: var(--space-12);
+    border-bottom: 1px solid var(--folio-line);
+    overflow-wrap: anywhere;
+  }
+  .inputs a {
+    color: var(--folio-gold);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    padding-block: var(--space-12);
+  }
   .network {
     border-top: 1px solid var(--folio-line);
     scroll-margin-top: var(--space-96);
