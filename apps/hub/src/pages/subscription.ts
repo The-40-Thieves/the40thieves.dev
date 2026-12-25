@@ -109,6 +109,7 @@ export const ALL: APIRoute = async ({ request, url }) => {
     const listed = new Set(
       (await getCollection('projects')).filter((p) => p.data.listed).map((p) => p.data.slug),
     );
+    const deliveryId = 'confirm-' + crypto.randomUUID();
     const status = await subscribe(
       form,
       listed,
@@ -125,7 +126,7 @@ export const ALL: APIRoute = async ({ request, url }) => {
             '/subscription?action=confirm#' +
             proof +
             '\n\nIf you did not request this, you can ignore this email.',
-          'confirm-' + proof,
+          deliveryId,
         ),
     );
     return status === 202

@@ -1,6 +1,13 @@
 import { expect, test, vi, afterEach } from 'vitest';
 import { drain, releaseHistory, unsubscribeLink } from '../src/lib/release-delivery.ts';
-import { subscribe, validToken, verifyChallenge, mail, origin } from '../src/lib/subscriptions.ts';
+import {
+  MailRejected,
+  subscribe,
+  validToken,
+  verifyChallenge,
+  mail,
+  origin,
+} from '../src/lib/subscriptions.ts';
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -31,7 +38,13 @@ test('only verified requests for listed projects queue confirmation; repeats are
   expect(send).toHaveBeenCalledTimes(1);
   request.mockResolvedValue(true);
   input.set('email', "o'hara@example.org");
-  send.mockRejectedValueOnce(Error('provider unavailable'));
+  send.mockRejectedValueOnce(Error('timeout'));
+  expect(await attempt(true)).toBe(202);
+  expect(send.mock.calls.at(-1)).toEqual(send.mock.calls.at(-2));
+  send.mockRejectedValueOnce(Error('timeout')).mockRejectedValueOnce(new MailRejected());
+  await expect(attempt(true)).rejects.toThrow('status unknown');
+  expect(store.cancelPending).not.toHaveBeenCalled();
+  send.mockRejectedValueOnce(new MailRejected('provider rejected'));
   await expect(attempt(true)).rejects.toThrow('Confirmation unavailable');
   expect(store.cancelPending).toHaveBeenCalledWith(send.mock.calls.at(-1)?.at(2));
   expect(await attempt(true)).toBe(202);

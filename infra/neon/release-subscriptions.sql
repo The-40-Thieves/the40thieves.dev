@@ -9,36 +9,54 @@ CREATE TABLE releases.members (
   project text NOT NULL CHECK(project ~ '^[a-z0-9][a-z0-9-]{0,99}$'),
   email text NOT NULL CHECK(length(email) BETWEEN 3 AND 254),
   requested timestamptz NOT NULL DEFAULT now(),
-  confirmation bytea UNIQUE,
   confirmed timestamptz,
   stop_id uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
-  PRIMARY KEY (project,email),
-  CHECK ((confirmation IS NULL) = (confirmed IS NOT NULL))
+  PRIMARY KEY (project,email)
 );
+CREATE TABLE releases.proofs (
+  digest bytea PRIMARY KEY,
+  member uuid NOT NULL REFERENCES releases.members(stop_id) ON DELETE CASCADE,
+  issued timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX proof_member ON releases.proofs(member);
 CREATE FUNCTION releases.request(p text, address text, proof uuid) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE target uuid;
 BEGIN
-  DELETE FROM releases.members WHERE confirmed IS NULL AND requested < now()-interval '24 hours';
-  INSERT INTO releases.members(project,email,confirmation)
-  VALUES(p,lower(address),sha256(uuid_send(proof)))
-  ON CONFLICT (project,email) DO UPDATE
-    SET requested=now(),confirmation=excluded.confirmation
-    WHERE releases.members.confirmed IS NULL AND releases.members.requested < now()-interval '15 minutes';
-  RETURN FOUND;
+  DELETE FROM releases.proofs WHERE issued<=now()-interval '24 hours';
+  DELETE FROM releases.members WHERE confirmed IS NULL AND requested<=now()-interval '24 hours';
+  INSERT INTO releases.members(project,email)
+  VALUES(p,lower(address))
+  ON CONFLICT (project,email) DO UPDATE SET requested=now()
+    WHERE releases.members.confirmed IS NULL AND releases.members.requested<=now()-interval '15 minutes'
+  RETURNING stop_id INTO target;
+  IF NOT FOUND THEN RETURN false; END IF;
+  INSERT INTO releases.proofs(digest,member) VALUES(sha256(uuid_send(proof)),target);
+  RETURN true;
 END;
 $$;
 CREATE FUNCTION releases.cancel_pending(proof uuid) RETURNS void
-LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
-  DELETE FROM releases.members WHERE confirmed IS NULL AND confirmation=sha256(uuid_send(proof));
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE target uuid; previous timestamptz;
+BEGIN
+  SELECT m.stop_id INTO target FROM releases.members m JOIN releases.proofs t ON m.stop_id=t.member
+    WHERE m.confirmed IS NULL AND t.digest=sha256(uuid_send(proof)) FOR UPDATE OF m;
+  IF NOT FOUND THEN RETURN; END IF;
+  DELETE FROM releases.proofs WHERE digest=sha256(uuid_send(proof));
+  SELECT max(issued) INTO previous FROM releases.proofs WHERE member=target;
+  IF previous IS NULL THEN
+    DELETE FROM releases.members WHERE stop_id=target;
+  ELSE
+    UPDATE releases.members SET requested=previous WHERE stop_id=target;
+  END IF;
+END;
 $$;
 CREATE FUNCTION releases.confirm(proof uuid) RETURNS uuid
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
-BEGIN
-  UPDATE releases.members SET confirmed=now(),confirmation=NULL
-  WHERE confirmation=sha256(uuid_send(proof)) AND requested>now()-interval '24 hours'
-  RETURNING stop_id INTO proof;
-  RETURN proof;
-END;
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
+  UPDATE releases.members m SET confirmed=coalesce(m.confirmed,now())
+  FROM releases.proofs t WHERE t.member=m.stop_id AND t.digest=sha256(uuid_send(proof))
+    AND t.issued>now()-interval '24 hours'
+  RETURNING m.stop_id;
 $$;
 CREATE FUNCTION releases.stop(proof uuid) RETURNS void
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
@@ -51,35 +69,54 @@ CREATE TABLE releases.deliveries (
   tag text NOT NULL,
   notes text NOT NULL,
   ready_at timestamptz NOT NULL DEFAULT now(),
+  active boolean NOT NULL DEFAULT true,
+  first_attempt timestamptz,
   attempts integer NOT NULL DEFAULT 0,
   delivered_at timestamptz,
   UNIQUE(member, tag)
 );
 CREATE INDEX pending_release ON releases.deliveries(ready_at, job) WHERE delivered_at IS NULL;
 
-CREATE FUNCTION releases.enqueue(p text, published_at timestamptz, version text, link text)
-RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
-  INSERT INTO releases.deliveries(member,published,tag,notes)
-  SELECT stop_id,published_at,version,link FROM releases.members
-  WHERE project=p AND confirmed<published_at AND published_at<=now()
-  ON CONFLICT(member,tag) DO NOTHING;
+-- Replace eligibility only after a complete GitHub scan. Preserve job IDs across withdrawals.
+CREATE FUNCTION releases.reconcile(p text, history jsonb)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext(p));
+  UPDATE releases.deliveries d SET active=false FROM releases.members m
+    WHERE d.member=m.stop_id AND m.project=p AND d.delivered_at IS NULL AND d.active;
+  INSERT INTO releases.deliveries AS d(member,published,tag,notes)
+  SELECT m.stop_id,r.published_at,r.tag,r.url FROM releases.members m
+    CROSS JOIN jsonb_to_recordset(history) AS r(published_at timestamptz,tag text,url text)
+    WHERE m.project=p AND m.confirmed<r.published_at AND r.published_at<=now()
+  ON CONFLICT(member,tag) DO UPDATE SET active=true, published=excluded.published,notes=excluded.notes
+    WHERE d.delivered_at IS NULL AND (d.first_attempt IS NULL OR d.notes=excluded.notes);
+END;
 $$;
 
 -- Return only job IDs. Never hold a stale address while earlier deliveries are in flight.
 CREATE FUNCTION releases.due(p text, cursor_id uuid)
 RETURNS TABLE(id uuid) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
   SELECT d.job FROM releases.deliveries d JOIN releases.members m ON m.stop_id=d.member
-  WHERE m.project=p AND d.delivered_at IS NULL AND d.ready_at<=now()
+  WHERE m.project=p AND d.active AND d.delivered_at IS NULL AND d.ready_at<=now()
+    AND (d.first_attempt IS NULL OR d.first_attempt>now()-interval '23 hours')
     AND (cursor_id IS NULL OR d.job>cursor_id)
   ORDER BY d.job LIMIT 50;
 $$;
 
--- Lease at the point of dispatch. A failed attempt becomes eligible again after the lease.
+-- Stop automatic retries before the provider forgets the idempotency key.
+CREATE FUNCTION releases.needs_review(p text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+  SELECT EXISTS(SELECT FROM releases.deliveries d JOIN releases.members m ON m.stop_id=d.member
+    WHERE m.project=p AND d.delivered_at IS NULL AND d.first_attempt<=now()-interval '23 hours');
+$$;
+
+-- Lease at the point of dispatch. The very first claim starts the retry clock.
 CREATE FUNCTION releases.claim(p text, job_id uuid)
 RETURNS TABLE(recipient text, unsubscribe uuid, version text, link text)
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
-  UPDATE releases.deliveries d SET ready_at=now()+interval '15 minutes',attempts=attempts+1
+  UPDATE releases.deliveries d SET first_attempt=coalesce(d.first_attempt,now()),ready_at=now()+interval '15 minutes',attempts=attempts+1
   FROM releases.members m WHERE d.job=job_id AND m.stop_id=d.member AND m.project=p
+    AND d.active AND (d.first_attempt IS NULL OR d.first_attempt>now()-interval '23 hours')
     AND m.confirmed<d.published AND d.delivered_at IS NULL AND d.ready_at<=now()
   RETURNING m.email,m.stop_id,d.tag,d.notes;
 $$;
@@ -90,5 +127,5 @@ $$;
 
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA releases FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION releases.request(text,text,uuid), releases.cancel_pending(uuid), releases.confirm(uuid), releases.stop(uuid) TO release_signup;
-GRANT EXECUTE ON FUNCTION releases.enqueue(text,timestamptz,text,text), releases.due(text,uuid), releases.claim(text,uuid), releases.delivered(uuid) TO release_sender;
+GRANT EXECUTE ON FUNCTION releases.reconcile(text,jsonb), releases.needs_review(text), releases.due(text,uuid), releases.claim(text,uuid), releases.delivered(uuid) TO release_sender;
 COMMIT;

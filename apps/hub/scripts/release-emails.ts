@@ -24,7 +24,6 @@ const manifest = await response.json<{
     slug: string;
     listed: boolean;
     repo: string;
-    release: PublishedRelease | null;
   }[];
 }>();
 if (
@@ -34,21 +33,20 @@ if (
 )
   throw Error('Unexpected production revision');
 let failures = 0;
-for (const { slug, repo, release, listed } of manifest.projects) {
+let held = false;
+for (const { slug, repo, listed } of manifest.projects) {
   if (!listed || !/^[a-z0-9-]+$/.test(slug)) continue;
-  const enqueue = async (item: PublishedRelease) => {
-    if (!item.url.startsWith(repo + '/releases/tag/') || /[\r\n]/.test(item.url))
-      throw Error('Unexpected release link');
-    const when = new Date(item.published_at).toISOString();
-    await sql`select releases.enqueue(${slug},${when}::timestamptz,${item.tag},${item.url})`;
-  };
   try {
-    if (release) await enqueue(release);
-    for await (const item of releaseHistory(repo)) await enqueue(item);
-  } catch {
-    failures++;
-  }
-  try {
+    // Only the complete, current GitHub listing authorizes delivery, even on retries.
+    const history: PublishedRelease[] = [];
+    for await (const item of releaseHistory(repo)) {
+      if (!item.url.startsWith(repo + '/releases/tag/') || /[\r\n]/.test(item.url))
+        throw Error('Unexpected release link');
+      history.push(item);
+    }
+    await sql`select releases.reconcile(${slug},${JSON.stringify(history)}::jsonb)`;
+    const [review] = await sql`select releases.needs_review(${slug}) as held`;
+    if (review.held) held = true;
     failures += await drain(
       {
         async page(cursor) {
@@ -90,4 +88,8 @@ for (const { slug, repo, release, listed } of manifest.projects) {
     failures++;
   }
 }
+if (held)
+  throw Error(
+    'Unresolved release deliveries require provider reconciliation. Check other failures before retrying.',
+  );
 if (failures) throw Error('Release processing incomplete. Retry after the delivery lease expires.');

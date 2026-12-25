@@ -42,6 +42,7 @@ export async function verifyChallenge(secret: string, token: string) {
     check.success === true && check.action === 'subscribe' && check.hostname === 'the40thieves.dev'
   );
 }
+export class MailRejected extends Error {}
 export async function mail(
   key: string,
   from: string,
@@ -66,7 +67,9 @@ export async function mail(
       text,
     }),
   });
-  if (!response.ok) throw Error('Delivery unavailable');
+  if ([400, 401, 403, 422, 429].includes(response.status))
+    throw new MailRejected('Delivery rejected');
+  if (!response.ok) throw Error('Delivery uncertain');
 }
 export async function subscribe(
   form: URLSearchParams,
@@ -88,9 +91,18 @@ export async function subscribe(
   if (await store.request(project, email, token)) {
     try {
       await send(email, project, token);
-    } catch {
-      await store.cancelPending(token);
-      throw Error('Confirmation unavailable');
+    } catch (error) {
+      if (error instanceof MailRejected) {
+        await store.cancelPending(token);
+        throw Error('Confirmation unavailable');
+      }
+      // The first call may have succeeded. Replay the identical operation once.
+      // Even a later rejection cannot disprove acceptance of that first request.
+      try {
+        await send(email, project, token);
+      } catch {
+        throw Error('Confirmation status unknown. Check your inbox before retrying.');
+      }
     }
   }
   return 202;
