@@ -145,6 +145,49 @@ test('failed attempts and removed members do not stall later pages', async () =>
   expect(rejected).toEqual(['0-1-false', '1-1-true']);
   expect(completed).toEqual(['51', '52']);
 });
+test('lost database responses replay the lease and outcome without repeating the send', async () => {
+  const claims: string[] = [];
+  const refused = vi
+    .fn<() => Promise<void>>()
+    .mockRejectedValueOnce(Error('timeout'))
+    .mockResolvedValue(undefined);
+  const delivered = vi
+    .fn<() => Promise<void>>()
+    .mockRejectedValueOnce(Error('timeout'))
+    .mockResolvedValue(undefined);
+  const send = vi
+    .fn<(id: string) => Promise<void>>()
+    .mockRejectedValueOnce(new MailRejected())
+    .mockResolvedValue(undefined);
+  const failed = await drain(
+    {
+      page: (cursor) => Promise.resolve(cursor ? [] : ['a', 'b']),
+      claim: (id, lease) => {
+        claims.push(lease);
+        if (claims.length === 1) return Promise.reject(Error('timeout'));
+        return Promise.resolve({
+          attempt: 1,
+          recipient: id,
+          unsubscribe: '',
+          version: 'v1',
+          link: 'notes',
+        });
+      },
+      refused,
+      delivered,
+    },
+    send,
+  );
+  expect(failed).toBe(1);
+  expect(claims[0]).toEqual(claims[1]);
+  expect(claims[2]).not.toEqual(claims[1]);
+  expect(refused.mock.calls).toEqual([
+    ['a', 1, false],
+    ['a', 1, false],
+  ]);
+  expect(delivered.mock.calls).toEqual([['b'], ['b']]);
+  expect(send).toHaveBeenCalledTimes(2);
+});
 test('public release history includes missed tags and skips drafts', async () => {
   const repo = 'https://github.com/The-40-Thieves/codecalc';
   const item = {

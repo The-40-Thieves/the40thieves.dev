@@ -14,9 +14,18 @@ export type Pending = {
 };
 export interface DeliveryQueue {
   page: (cursor: string | null) => Promise<string[]>;
-  claim: (id: string) => Promise<Pending | null>;
+  claim: (id: string, lease: string) => Promise<Pending | null>;
   refused: (id: string, attempt: number, invalid: boolean) => Promise<void>;
   delivered: (id: string) => Promise<void>;
+}
+
+// Only replay attempt-scoped database operations. Never replay the provider call here.
+async function retryWrite<T>(write: () => Promise<T>) {
+  try {
+    return await write();
+  } catch {
+    return write();
+  }
 }
 
 // Use a cursor even on failed attempts. One undeliverable address must not starve later pages.
@@ -32,16 +41,19 @@ export async function drain(
     for (const id of ids) {
       cursor = id;
       try {
-        const membership = await queue.claim(id);
+        const lease = crypto.randomUUID();
+        const membership = await retryWrite(() => queue.claim(id, lease));
         if (!membership) continue;
         try {
           await send(id, membership);
         } catch (error) {
           if (error instanceof MailRejected)
-            await queue.refused(id, membership.attempt, error instanceof InvalidMail);
+            await retryWrite(() =>
+              queue.refused(id, membership.attempt, error instanceof InvalidMail),
+            );
           throw error;
         }
-        await queue.delivered(id);
+        await retryWrite(() => queue.delivered(id));
       } catch {
         failed++;
       }

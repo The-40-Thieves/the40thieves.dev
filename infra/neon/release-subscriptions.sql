@@ -71,6 +71,7 @@ CREATE TABLE releases.deliveries (
   ready_at timestamptz NOT NULL DEFAULT now(),
   active boolean NOT NULL DEFAULT true,
   first_attempt timestamptz,
+  lease_id uuid,
   prior_uncertain boolean NOT NULL DEFAULT false,
   last_refusal integer,
   invalid_at timestamptz,
@@ -119,15 +120,28 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
     WHERE m.project=p AND d.active AND d.delivered_at IS NULL AND d.invalid_at IS NOT NULL;
 $$;
 -- Lease at the point of dispatch. The very first claim starts the retry clock.
-CREATE FUNCTION releases.claim(p text, job_id uuid)
+CREATE FUNCTION releases.claim(p text, job_id uuid, lease uuid)
 RETURNS TABLE(recipient text, unsubscribe uuid, version text, link text, attempt integer)
-LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
-  UPDATE releases.deliveries d SET prior_uncertain=d.first_attempt IS NOT NULL,
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+  IF lease IS NULL THEN RETURN; END IF;
+  RETURN QUERY
+  UPDATE releases.deliveries d SET lease_id=lease, prior_uncertain=d.first_attempt IS NOT NULL,
     first_attempt=coalesce(d.first_attempt,now()),ready_at=now()+interval '15 minutes',attempts=attempts+1
   FROM releases.members m WHERE d.job=job_id AND m.stop_id=d.member AND m.project=p
     AND d.active AND d.invalid_at IS NULL AND (d.first_attempt IS NULL OR d.first_attempt>now()-interval '23 hours')
     AND m.confirmed<d.published AND d.delivered_at IS NULL AND d.ready_at<=now()
+    AND d.lease_id IS DISTINCT FROM lease
   RETURNING m.email,m.stop_id,d.tag,d.notes,d.attempts;
+  IF FOUND THEN RETURN; END IF;
+  -- A lost response can be recovered only by the original, still-active caller.
+  RETURN QUERY SELECT m.email,m.stop_id,d.tag,d.notes,d.attempts
+    FROM releases.deliveries d JOIN releases.members m ON m.stop_id=d.member
+    WHERE d.job=job_id AND d.lease_id=lease AND m.project=p AND d.ready_at>now()
+      AND d.active AND d.delivered_at IS NULL AND d.invalid_at IS NULL
+      AND d.last_refusal IS DISTINCT FROM d.attempts AND m.confirmed<d.published
+      AND d.first_attempt>now()-interval '23 hours';
+END;
 $$;
 -- A definitive refusal only clears the clock if no earlier attempt remains uncertain.
 CREATE FUNCTION releases.refused(job_id uuid, attempt_no integer, invalid boolean) RETURNS void
@@ -143,5 +157,5 @@ $$;
 
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA releases FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION releases.request(text,text,uuid), releases.cancel_pending(uuid), releases.confirm(uuid), releases.stop(uuid) TO release_signup;
-GRANT EXECUTE ON FUNCTION releases.reconcile(text,jsonb), releases.needs_review(text), releases.invalid_jobs(text), releases.due(text,uuid), releases.claim(text,uuid), releases.refused(uuid,integer,boolean), releases.delivered(uuid) TO release_sender;
+GRANT EXECUTE ON FUNCTION releases.reconcile(text,jsonb), releases.needs_review(text), releases.invalid_jobs(text), releases.due(text,uuid), releases.claim(text,uuid,uuid), releases.refused(uuid,integer,boolean), releases.delivered(uuid) TO release_sender;
 COMMIT;

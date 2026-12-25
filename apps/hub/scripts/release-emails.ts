@@ -55,8 +55,10 @@ for (const { slug, repo, listed } of manifest.projects) {
             await query()`select id from releases.due(${slug},${cursor}::uuid) order by id`;
           return jobs.map((job) => String(job.id));
         },
-        async claim(id) {
-          const row = (await query()`select * from releases.claim(${slug},${id}::uuid)`).at(0);
+        async claim(id, lease) {
+          const row = (
+            await query()`select * from releases.claim(${slug},${id}::uuid,${lease}::uuid)`
+          ).at(0);
           return row
             ? {
                 attempt: Number(row.attempt),
