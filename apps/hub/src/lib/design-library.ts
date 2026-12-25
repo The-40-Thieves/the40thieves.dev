@@ -15,9 +15,11 @@ import raw from '../../../../data/design-library.json' with { type: 'json' };
  */
 export const designLibrary: DesignLibrary = designLibrarySchema.parse(raw);
 
-/** Name the known licence only when the attribution points to that exact deed. */
+/** Compare the normalized origin and case-sensitive path of the validated HTTPS deed. */
 export function licenceLabel(url: string): string {
-  return url.replace(/\/$/, '') === 'https://creativecommons.org/licenses/by/4.0'
+  const { origin, pathname } = new URL(url);
+  return origin === 'https://creativecommons.org' &&
+    pathname.replace(/\/$/, '') === '/licenses/by/4.0'
     ? 'CC BY 4.0'
     : 'Source licence';
 }

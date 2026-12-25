@@ -94,6 +94,14 @@ test('the attribution label follows the source licence', () => {
     changes: 'Grouped related tools.',
   };
   expect(designLibraryTwin({ ...file, attribution }, build)).toContain('[CC BY 4.0]');
+  attribution.licence = 'https://CreativeCommons.org/licenses/by/4.0';
+  expect(designLibraryTwin(designLibrarySchema.parse({ ...file, attribution }), build)).toContain(
+    '[CC BY 4.0]',
+  );
+  attribution.licence = 'http://creativecommons.org/licenses/by/4.0/';
+  expect(designLibrarySchema.safeParse({ ...file, attribution }).success).toBe(false);
+  attribution.licence = 'https://creativecommons.org/licenses/by-sa/4.0/';
+  expect(designLibraryTwin({ ...file, attribution }, build)).toContain('[Source licence]');
   attribution.licence = 'https://example.com/terms';
   const md = designLibraryTwin({ ...file, attribution }, build);
   expect(md).not.toContain('CC BY 4.0');
