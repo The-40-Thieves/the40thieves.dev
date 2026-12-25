@@ -15,7 +15,7 @@ export interface McpData {
   evidence?: () => Promise<EvidencePage[]>;
 }
 
-/** Serve usable rows, but only share fully validated publications, including empty ones. */
+/** Only a fully validated publication, including an empty one, ends retries. */
 async function readEvidence(
   kv: KvReader,
   manifest: Manifest,
@@ -63,7 +63,7 @@ interface Snapshot {
   docs: LoadedDocsIndex;
   expiresAt: number;
   sequence: number;
-  excerpts?: EvidencePage[];
+  excerpts?: { pages: EvidencePage[]; complete: boolean; sequence: number };
 }
 let cache: Snapshot | undefined;
 let sequence = 0;
@@ -90,6 +90,22 @@ async function readData(kv: KvReader, expiresAt: number): Promise<Snapshot> {
   return { manifest: parsed.data, docs, expiresAt, sequence: started };
 }
 
+async function loadEvidence(kv: KvReader, snapshot: Snapshot): Promise<EvidencePage[]> {
+  if (snapshot.excerpts?.complete) return snapshot.excerpts.pages;
+  const started = ++sequence;
+  const result = await readEvidence(kv, snapshot.manifest, snapshot.docs);
+  // Other requests can finish during the read. A complete publication always
+  // wins. Partial rows keep citations usable while later calls retry.
+  const current = snapshot.excerpts;
+  if (result && (result.complete || result.pages.length)) {
+    const preferred =
+      !current ||
+      (result.complete !== current.complete ? result.complete : started > current.sequence);
+    if (preferred) snapshot.excerpts = { ...result, sequence: started };
+  }
+  return snapshot.excerpts?.pages ?? [];
+}
+
 /** Concurrent cache misses read independently. Only share completed snapshots. */
 export async function loadData(kv: KvReader, now = Date.now()): Promise<McpData> {
   if (!cache || cache.expiresAt <= now) {
@@ -102,12 +118,7 @@ export async function loadData(kv: KvReader, now = Date.now()): Promise<McpData>
   return {
     manifest,
     docs,
-    evidence: async () => {
-      if (snapshot.excerpts) return snapshot.excerpts;
-      const result = await readEvidence(kv, manifest, docs);
-      if (result?.complete) snapshot.excerpts ??= result.pages;
-      return snapshot.excerpts ?? result?.pages ?? [];
-    },
+    evidence: () => loadEvidence(kv, snapshot),
   };
 }
 

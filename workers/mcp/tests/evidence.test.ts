@@ -56,6 +56,54 @@ test.each([true, false])(
   },
 );
 
+test('a partial guide stays readable during retry failures until a complete empty publication', async () => {
+  resetDataCache();
+  const kv = loadedKv();
+  const publish = (pages: unknown[], generated_at = manifest.generated_at) =>
+    kv.set('guide-passages.json', JSON.stringify({ generated_at, pages }));
+  publish([page, null]);
+  const data = await loadData(kv, 0);
+  await expect(data.evidence?.()).resolves.toEqual([page]);
+  const retry = await loadData(kv, 1);
+  kv.set('guide-passages.json', '{');
+  await expect(retry.evidence?.()).resolves.toEqual([page]);
+  publish([page], 'new');
+  await expect(retry.evidence?.()).resolves.toEqual([page]);
+  publish([null]);
+  await expect(retry.evidence?.()).resolves.toEqual([page]);
+  publish([]);
+  await expect(retry.evidence?.()).resolves.toEqual([]);
+  await expect(data.evidence?.()).resolves.toEqual([]);
+  expect(kv.reads.filter((key) => key === 'guide-passages.json')).toHaveLength(5);
+});
+
+test.each([false, true])(
+  'an older guide read cannot undo a complete update (partial=%s)',
+  async (partial) => {
+    resetDataCache();
+    const kv = loadedKv();
+    const first = await loadData(kv);
+    const second = await loadData(
+      loadedKv().set(
+        'guide-passages.json',
+        JSON.stringify({ generated_at: manifest.generated_at, pages: [] }),
+      ),
+    );
+    const slow = Promise.withResolvers<string | null>();
+    kv.get = () => slow.promise;
+    const pending = first.evidence?.();
+    await expect(second.evidence?.()).resolves.toEqual([]);
+    slow.resolve(
+      JSON.stringify({
+        generated_at: manifest.generated_at,
+        pages: partial ? [page, null] : [page],
+      }),
+    );
+    await expect(pending).resolves.toEqual([]);
+    await expect(first.evidence?.()).resolves.toEqual([]);
+  },
+);
+
 test('missing, malformed and mismatched guides are retried within a snapshot', async () => {
   resetDataCache();
   const kv = loadedKv();
