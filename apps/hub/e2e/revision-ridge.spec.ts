@@ -92,9 +92,181 @@ test('inspect the live commit terrain, reset and reopen', async ({ page }) => {
   await expect(launch).toBeFocused();
 });
 
-test('a closed map cancels pending rendering and the compass can retry after a network error', async ({
+test('desktop instrument starts on interaction and leaves the Atlas below the hero', async ({
   page,
 }) => {
+  const downloads: string[] = [];
+  page.on('request', (req) => {
+    if (/obsidian\.bin|GLTFLoader|obsidian\.[\w-]+\.js/.test(req.url())) downloads.push(req.url());
+  });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('.effects')).toBeVisible();
+  const hero = await page.locator('.showcase').boundingBox();
+  const map = await page.locator('.scene').boundingBox();
+  if (!map || !hero) throw Error('Missing homepage scene');
+  expect(map.y).toBeGreaterThanOrEqual(hero.y + hero.height - 1);
+  expect(downloads).toEqual([]);
+  test.skip(
+    !(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))),
+    'No WebGL2',
+  );
+  await page.mouse.move(870, 282);
+  await expect(page.locator('.optic')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('.live')).toHaveAttribute('aria-pressed', 'true');
+  expect(downloads.filter((url) => url.endsWith('obsidian.bin'))).toHaveLength(1);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.optic')).toBeHidden();
+  await expect(page.locator('.bezel')).toHaveCSS('animation-name', 'none');
+});
+
+test('the instrument unwinds into the Atlas and rewinds with native scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const stage = page.locator('.dawn');
+  const contours = stage.locator('.contours');
+  const dial = stage.locator('.dial');
+  const scroll = async (top: number) => {
+    await page.evaluate((top) => {
+      window.scrollTo({ top, behavior: 'instant' });
+    }, top);
+  };
+  await expect(stage).toHaveAttribute('data-survey', '');
+  await expect(contours).toBeHidden();
+  await expect(stage.locator('.trail svg')).toHaveCSS('clip-path', /inset\(/);
+  await scroll(125);
+  await expect(contours).toBeVisible();
+  await expect(dial).toHaveCSS('--separation', '1');
+  await expect.poll(() => dial.evaluate((el) => Number(el.style.opacity))).toBeLessThan(0.95);
+  const pose = await dial.evaluate((el) => el.style.transform);
+  // The leading pins light while the contour lines are still settling.
+  await scroll(220);
+  await expect(stage.locator('.pin').first()).toHaveCSS('--arrival', '1');
+  await expect(stage.locator('.pin').last()).toHaveCSS('--arrival', '0.32');
+  await expect(contours).toBeVisible();
+  await scroll(620);
+  await expect(dial).toHaveCSS('opacity', '0');
+  await expect(stage).toHaveCSS('--traced', '1');
+  await expect(stage.locator('.pin').last()).toHaveCSS('--arrival', '1');
+  await scroll(125);
+  await expect.poll(() => dial.evaluate((el) => el.style.transform)).toBe(pose);
+  await stage.locator('.pause').click();
+  await expect(contours).toBeHidden();
+  await expect(dial).toHaveCSS('opacity', '1');
+  await expect(stage.locator('.trail svg')).toHaveCSS('clip-path', 'none');
+  await stage.locator('.pause').click();
+  await expect(contours).toBeVisible();
+  await scroll(0);
+  await expect(contours).toBeHidden();
+  await expect(dial).toHaveCSS('--separation', '0');
+});
+
+test('coarse scroll steps keep intermediate instrument frames and respect interrupted motion', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const stage = page.locator('.dawn');
+  const dial = stage.locator('.dial');
+  await expect(stage).toHaveAttribute('data-survey', '');
+  const frames = await dial.evaluate(async (el) => {
+    const values = new Set<number>();
+    window.scrollTo({ top: 240, behavior: 'instant' });
+    for (let i = 0; i < 60; i++) {
+      await new Promise(requestAnimationFrame);
+      const separation = Number(el.style.getPropertyValue('--separation'));
+      if (separation > 0 && separation < 1) values.add(separation);
+      if (el.style.opacity === '0') break;
+    }
+    return values.size;
+  });
+  expect(frames).toBeGreaterThan(2);
+  await expect(dial).toHaveCSS('opacity', '0');
+  await page.locator('#theme-toggle').click();
+  await expect(dial).toHaveCSS('opacity', '0');
+  await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(stage).not.toHaveAttribute('data-survey', '');
+  await expect(dial).toHaveCSS('transform', 'none');
+  await expect(stage.locator('.contours')).toBeHidden();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(dial).toHaveCSS('--separation', '0');
+  await expect(dial).toHaveCSS('opacity', '1');
+});
+
+test('Atlas selection follows the theme switch from desktop to mobile and back', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => {
+    errors.push(error.message);
+  });
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
+  await page.locator('.pin[href="#note-agent-graph"]').focus();
+  await page.locator('#theme-toggle').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.locator('.map-toggle').click();
+  const picker = page.locator('.atlas-choice');
+  await expect(picker).toHaveValue('agent-graph');
+  await picker.selectOption('codecalc');
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await expect(page.locator('.pin[aria-current]')).toHaveAttribute('href', '#note-codecalc');
+  await expect(page.locator('.open-project')).toHaveAttribute('href', /\/codecalc\/$/);
+  // Browser scroll anchoring during a resize can leave the dial mid-transition.
+  // Inspect the finished pose at a known position on the ridge.
+  await page.locator('.scene').evaluate((scene) => {
+    scene.scrollIntoView({ behavior: 'instant' });
+  });
+  await expect(page.locator('.dial')).toHaveCSS('opacity', '0');
+  await page.locator('.pin[href="#note-agent-graph"]').hover();
+  await expect(picker).toHaveValue('agent-graph');
+  expect(errors).toEqual([]);
+});
+
+test('compact Atlas keeps the project picker and respects reduced motion without loading the model', async ({
+  page,
+}) => {
+  const downloads: string[] = [];
+  page.on('request', (req) => {
+    if (req.url().endsWith('obsidian.bin')) downloads.push(req.url());
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
+  await page.evaluate(() => {
+    window.scrollTo({ top: 490, behavior: 'instant' });
+  });
+  await expect(page.locator('.contours')).toBeVisible();
+  await page.locator('.map-toggle').click();
+  await page.locator('.atlas-choice').selectOption({ index: 1 });
+  const slug = await page.locator('.atlas-choice').inputValue();
+  const revision = await page.locator('.pin').first().getAttribute('data-revision');
+  await expect(page.locator('.task code')).toBeVisible();
+  await expect(page.locator('.task code')).toHaveText(revision ?? 'missing');
+  await expect(page.locator('.open-project')).toHaveAttribute(
+    'href',
+    new URL('/' + slug + '/', page.url()).href,
+  );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.contours')).toBeHidden();
+  await expect(page.locator('.dial')).toHaveCSS('transform', 'none');
+  await expect(page.locator('.atlas-choice')).toBeVisible();
+  expect(downloads).toEqual([]);
+});
+
+test('the instrument cancels pending rendering and can retry after a network error', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   test.skip(
     !(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))),
@@ -104,7 +276,7 @@ test('a closed map cancels pending rendering and the compass can retry after a n
     const request = window.fetch.bind(window);
     let n = 0;
     window.fetch = async (input, init) => {
-      if (input !== '/brand/survey.glb' || ++n > 2) return request(input, init);
+      if (input !== '/brand/obsidian.bin' || ++n > 2) return request(input, init);
       if (n === 2) return new Response(null, { status: 503 });
       document.body.dataset.model = 'loading';
       return new Promise<Response>((_, reject) => {
@@ -119,16 +291,42 @@ test('a closed map cancels pending rendering and the compass can retry after a n
       });
     };
   });
-  const toggle = page.locator('.map-toggle');
   const live = page.locator('.live');
-  await toggle.click();
+  await live.hover();
+  await expect(live).toHaveText('3D');
   await live.click();
   await expect(page.locator('body')).toHaveAttribute('data-model', 'loading');
-  await toggle.click();
+  await live.click();
   await expect(page.locator('body')).toHaveAttribute('data-model', 'cancelled');
-  await toggle.click();
   await live.click();
   await expect(live).toHaveText('2D');
   await live.click();
   await expect(live).toHaveAttribute('aria-pressed', 'true', { timeout: 15000 });
+  await expect(live).toHaveAttribute('title', '3D instrument and live reflections');
+  await expect(page.locator('.dawn')).toHaveCSS('--instrument-void', '#050608');
+  await page.locator('#theme-toggle').click();
+  await expect(page.locator('.dawn')).toHaveCSS('--instrument-void', '#f1efe9');
+});
+
+test('missing optional artwork and motion preserve the site title and Atlas controls', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/brand/obsidian-night*.webp', (route) => route.abort());
+  await page.route('**/atlas-motion.*.js', (route) => route.abort());
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('#site-name .bezel span')).toBeVisible();
+  await page.locator('.map-toggle').click();
+  await page.locator('.atlas-choice').selectOption('codecalc');
+  await expect(page.locator('.open-project')).toHaveAttribute('href', /\/codecalc\/$/);
+  const pin = page.locator('.pin[href="#note-agent-graph"]');
+  await pin.dispatchEvent('pointermove', { pointerType: 'pen' });
+  await expect(pin).toHaveAttribute('aria-current', 'true');
+  await expect(pin.locator('b')).toBeVisible();
+  await expect(page.locator('.dawn')).not.toHaveAttribute('data-survey');
+  await page.locator('#theme-toggle').click();
+  await expect(page.locator('#site-name .bezel span')).toBeHidden();
+  expect(errors).toEqual([]);
 });

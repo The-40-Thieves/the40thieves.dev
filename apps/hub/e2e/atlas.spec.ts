@@ -135,7 +135,7 @@ test('the compass works without WebGL and respects pause and reduced motion', as
     await page.evaluate(() =>
       performance
         .getEntriesByType('resource')
-        .some((entry) => entry.name.includes('compass-optics')),
+        .some((entry) => /obsidian\.bin|obsidian[-.].*js/.test(entry.name)),
     ),
   ).toBe(false);
   await page.locator('.map-toggle').click();
@@ -570,6 +570,146 @@ for (const detour of [false, true]) {
     },
   );
 }
+
+test('a repeated directory skip finishes before Back and Forward', async ({ page }) => {
+  await page.goto('/');
+  const skip = page.locator('.skip-points');
+  await skip.press('Enter');
+  await expect(page.locator('#projects')).toBeInViewport();
+  await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+  await skip.press('Enter');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/#projects$/);
+  await expect(page.locator('#projects')).toBeInViewport();
+});
+
+test('the changed segment waits for the ridge to reach it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1280 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
+  await page.evaluate(() => {
+    const key = 'the40thieves.atlas.v1';
+    const record = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<
+      string,
+      { head: string }
+    >;
+    record['agent-graph'].head = 'old';
+    localStorage.setItem(key, JSON.stringify(record));
+  });
+  await page.reload();
+  const changed = page.locator('.approach.changed');
+  await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
+  await expect(changed).toHaveCSS('animation-name', 'none');
+  await page.locator('.pin[href="#note-agent-graph"]').focus();
+  await expect(changed).toHaveClass(/selected/);
+  await expect(changed).toHaveCSS('animation-name', 'none');
+  await expect(changed).toHaveCSS('opacity', '0');
+  await page.evaluate(() => {
+    window.scrollTo({ top: 560, behavior: 'instant' });
+  });
+  await expect(changed).toHaveCSS('animation-name', /survey/);
+  await expect(changed).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Escape');
+  await expect(changed).toHaveCSS('animation-name', /fade-trace/);
+});
+
+test('without a 2D canvas, changed commits animate on the static route', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { value: () => null });
+    localStorage.setItem(
+      'the40thieves.atlas.v1',
+      JSON.stringify({ 'agent-graph': { head: 'old', release: '', guides: null } }),
+    );
+  });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('.approach.changed')).toHaveCSS('animation-name', /fade-trace/);
+  await expect(page.locator('.dawn')).not.toHaveAttribute('data-survey');
+});
+
+test('Back keeps the visible pin center at the lower edge of the viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 520 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const pin = page.locator('.pin[href="#note-agent-graph"]');
+  const offset = await pin.evaluate((link) => {
+    const rect = link.getBoundingClientRect();
+    window.scrollBy({ top: rect.top + rect.height / 2 - innerHeight + 8, behavior: 'instant' });
+    return window.scrollY;
+  });
+  const rect = await pin.boundingBox();
+  if (!rect) throw Error('Missing pin');
+  await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+  await page.goBack();
+  await expect(pin).toBeFocused();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(offset);
+});
+
+test('keyboard return keeps the selected point clear of the sticky header', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 620 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const pin = page.locator('.pin[href="#note-agent-graph"]');
+  await pin.focus();
+  await pin.evaluate((link) => {
+    const rect = link.getBoundingClientRect();
+    window.scrollBy({ top: rect.top + rect.height / 2 - 10, behavior: 'instant' });
+  });
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+  await page.goBack();
+  await expect(pin).toBeFocused();
+  await expect
+    .poll(() =>
+      pin.evaluate((link) => {
+        const header = document.querySelector('.masthead')?.getBoundingClientRect().bottom ?? 0;
+        return link.getBoundingClientRect().top > header;
+      }),
+    )
+    .toBe(true);
+});
+
+test('Back preserves a deliberate scroll away from the project directory', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.skip-points').press('Enter');
+  await expect(page.locator('#projects')).toBeInViewport();
+  await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+  await expect(page.locator('#projects')).not.toBeInViewport();
+  await page.locator('.skip-link').first().press('Enter');
+  await expect(page).toHaveURL(/#main-content$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#projects$/);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            resolve();
+          }),
+        ),
+      ),
+  );
+  await expect(page.locator('#projects')).not.toBeInViewport();
+  // A later Forward has no new click and must not reuse the first return offset.
+  await page.evaluate(() => {
+    window.scrollTo({ top: 410, behavior: 'instant' });
+  });
+  await expect(page.locator('#projects')).toBeInViewport();
+  await page.goForward();
+  await expect(page).toHaveURL(/#main-content$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/#projects$/);
+  await expect.poll(() => page.evaluate(() => Math.abs(window.scrollY - 410))).toBeLessThan(5);
+});
 
 test('a cancelled skip link does not obscure a same-fragment jump', async ({ page }) => {
   await page.addInitScript(() => {

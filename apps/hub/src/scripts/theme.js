@@ -35,7 +35,11 @@
       !matchMedia('(max-width: 800px), (any-pointer: coarse)').matches &&
       matchMedia('(prefers-reduced-motion: no-preference)').matches
     ) {
-      document.startViewTransition(apply);
+      // Resizing during capture can invalidate the snapshot. Keep the latest
+      // choice even if the browser has to skip the crossfade.
+      document.startViewTransition(apply).ready.catch(() => {
+        if (root.dataset.theme !== (light ? 'light' : 'dark')) apply();
+      });
     } else {
       apply();
     }

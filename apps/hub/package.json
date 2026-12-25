@@ -5,6 +5,7 @@
   "version": "0.0.0",
   "scripts": {
     "dev": "astro dev",
+    "dev:motion": "astro dev --config astro.motion.config.ts --host 127.0.0.1 --port 4408",
     "prebuild": "node ../../scripts/gen-headers.ts",
     "build": "astro build",
     "preview": "wrangler dev",
@@ -27,6 +28,7 @@
     "@tailwindcss/vite": "catalog:",
     "@the40thieves/manifest": "workspace:*",
     "@the40thieves/schemas": "workspace:*",
+    "animejs": "5.1.0",
     "astro": "catalog:",
     "class-variance-authority": "0.7.1",
     "cmdk": "1.1.1",
@@ -46,6 +48,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@animatorkit/editor": "1.2.0",
     "@astrojs/check": "catalog:",
     "@axe-core/playwright": "catalog:",
     "@cloudflare/workers-types": "catalog:",

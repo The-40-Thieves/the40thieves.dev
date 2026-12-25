@@ -230,10 +230,17 @@ for (const [route, title] of [
     await expect(marks.last()).toHaveAttribute('loading', 'lazy');
     const heading = page.getByRole('heading', { level: 1 });
     if (route === '/') {
-      const logo = heading.locator('img');
-      await expect(logo).toHaveAttribute('src', '/brand/Veil-Stacked-Ivory.svg');
+      const logo = heading.getByRole('img');
+      await expect(logo).toHaveCSS('background-image', /obsidian-night-small\.webp/);
       await expect(logo).toBeInViewport();
-      await expect(logo).toHaveJSProperty('naturalWidth', 1200);
+      expect(
+        await logo.evaluate(async (el) => {
+          const image = new Image();
+          image.src = getComputedStyle(el).backgroundImage.slice(5, -2);
+          await image.decode();
+          return image.naturalWidth;
+        }),
+      ).toBe(540);
       await expect(
         page.getByText('I build open-source tools for coding agents.', { exact: true }),
       ).toBeVisible();
@@ -245,9 +252,11 @@ for (const [route, title] of [
     await marks.last().evaluate((image: HTMLImageElement) => image.decode());
     expect(artwork).toEqual(['/brand/Joined-Wordmark-Ivory.svg']);
     expect(
-      await marks.evaluateAll((images) =>
-        images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0),
-      ),
+      await marks
+        .and(page.locator('img'))
+        .evaluateAll((images) =>
+          images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0),
+        ),
     ).toBe(true);
     expect(
       await page.evaluate(async () => {
@@ -536,12 +545,14 @@ test('theme choice updates the artwork and survives navigation and reload', asyn
   await page.goto('/');
   const light = page.getByRole('button', { name: 'Switch to light mode' });
   const dark = page.getByRole('button', { name: 'Switch to dark mode' });
-  const marks = page.locator('.brand img, .hero-logo, .footer-brand img');
+  const marks = page.locator('.brand img, .footer-brand img');
+  await expect(page.locator('.bezel')).toHaveCSS('background-image', /obsidian-night-small\.webp/);
   await expect(marks.first()).toHaveCSS('filter', 'none');
   await light.press('Enter');
   await expect(dark).toBeFocused();
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(247, 245, 239)');
-  await expect(marks).toHaveCount(3);
+  await expect(marks).toHaveCount(2);
+  await expect(page.locator('.bezel')).toHaveCSS('background-image', /obsidian-day-small\.webp/);
   for (const mark of await marks.all()) {
     await expect(mark).toHaveAttribute('src', /-Ivory\.svg$/);
     await expect(mark).toHaveCSS('filter', 'brightness(0)');
