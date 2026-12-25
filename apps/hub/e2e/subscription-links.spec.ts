@@ -29,8 +29,8 @@ for (const action of ['stop', 'confirm']) {
       await expect(input).toHaveValue(second);
       await expect(button).toBeEnabled();
       expect(new URL(page.url()).hash).toBe('');
-      const marker: unknown = await page.evaluate(() => history.state);
-      expect(JSON.stringify(marker)).not.toContain(second);
+      const marker = await page.evaluate(() => JSON.stringify(history.state));
+      expect(marker).not.toContain(second);
       await page.goBack();
       await expect(button).toBeDisabled();
       await expect(input).toHaveValue('');
