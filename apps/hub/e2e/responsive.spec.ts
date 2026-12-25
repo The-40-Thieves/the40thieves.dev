@@ -245,7 +245,15 @@ for (const [route, title] of [
         page.getByText('I build open-source tools for coding agents.', { exact: true }),
       ).toBeVisible();
     } else {
-      await expect(heading).toHaveCSS('font-family', /Inter/);
+      await expect(heading).toHaveCSS('font-family', /Georgia/);
+      expect(
+        await page
+          .locator('.horizon .plate')
+          .evaluate((el) => getComputedStyle(el, '::before').backgroundImage),
+      ).toContain('summit-night-small.webp');
+      await expect(page.locator('[data-station]')).toHaveCount(
+        await page.locator('[data-project]').count(),
+      );
     }
     await expect(heading).toHaveAccessibleName(title);
     await marks.last().scrollIntoViewIfNeeded();
@@ -401,6 +409,79 @@ test('one alphabetical directory links to every listed repo and its Markdown pag
     expect(await md.text()).toContain(p.repo);
   }
 });
+test('directory bearings follow the catalog, keyboard focus and search in either order', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/projects/');
+  const station = page.locator('[data-station="agent-graph"]');
+  const needle = page.locator('.horizon .sight');
+  const field = page.getByRole('searchbox', { name: 'Filter repositories' });
+  const project = page.locator('#project-agent-graph .project-link');
+  await project.focus();
+  await expect(station).toHaveClass(/active/);
+  const bearing = await needle.evaluate((el) => getComputedStyle(el).transform);
+  await expect(needle).toHaveCSS('transition-duration', '0s');
+  await page.locator('#project-codecalc .name').hover();
+  await expect(page.locator('[data-station="codecalc"]')).toHaveClass(/active/);
+  await page.mouse.move(0, 0);
+  await expect(station).toHaveClass(/active/);
+  await page.locator('#order').click();
+  await project.hover();
+  await expect(station).toHaveClass(/active/);
+  await expect(needle).toHaveCSS('transform', bearing);
+  const marker = project.locator('.row-bearing');
+  await expect(marker).toBeInViewport();
+  await expect(marker).toHaveCSS('rotate', (await station.getAttribute('data-angle')) ?? '');
+  await page.mouse.move(0, 0);
+  await expect(marker).toHaveCount(0);
+  await project.focus();
+  await expect(marker).toBeInViewport();
+  await field.fill('who edited a file');
+  await expect(station).toHaveClass(/active/);
+  await expect(page.locator('[data-station="codecalc"]')).toHaveClass(/dim/);
+  await field.fill('zz-no-project');
+  await expect(page.locator('[data-station].active')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear filter' }).click();
+  await expect(page.locator('[data-station].dim')).toHaveCount(0);
+  await expect(field).toBeFocused();
+});
+
+test('only mouse input overrides keyboard bearings on a hybrid display', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await page.goto('/projects/');
+  await page.locator('#project-agent-graph .project-link').focus();
+  const row = page.locator('#project-codecalc');
+  const mouse = { pointerType: 'mouse', pointerId: 5 };
+  await row.dispatchEvent('pointerenter', mouse);
+  const marker = page.locator('#project-agent-graph .row-bearing');
+  await expect(marker).toBeVisible();
+  await expect(marker).toHaveCSS('forced-color-adjust', 'none');
+  await row.dispatchEvent('pointermove', mouse);
+  await row.dispatchEvent('pointerleave', { pointerType: 'touch', pointerId: 6 });
+  await expect(row.locator('.row-bearing')).toBeVisible();
+  await row.dispatchEvent('pointerleave', mouse);
+  await expect(marker).toBeVisible();
+});
+
+test('the directory tools can coexist without named details support', async ({ page }) => {
+  await page.goto('/projects/');
+  const tools = page.locator('.directory-meta details');
+  await expect(tools).toHaveCount(2);
+  await tools.evaluateAll((elements) => {
+    for (const el of elements) el.removeAttribute('name');
+  });
+  await page.locator('#finder summary').click();
+  await page.locator('#project-map summary').click();
+  const panel = page.locator('#finder .panel');
+  const chart = page.locator('#project-map .chart');
+  await expect(panel).toBeVisible();
+  await expect(chart).toBeVisible();
+  expect(await chart.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(
+    await panel.evaluate((el) => el.getBoundingClientRect().bottom),
+  );
+});
+
 test('project ordering stays reversible while filtering', async ({ page }) => {
   await page.goto('/projects/');
   const rows = page.locator('[data-project]:visible .name');

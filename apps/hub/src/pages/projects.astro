@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import ProjectFinder from '../components/ProjectFinder.astro';
 import ProjectMap from '../components/ProjectMap.astro';
 import ProjectGuide from '../components/ProjectGuide.astro';
+import ProjectHorizon from '../components/ProjectHorizon.astro';
 import RepositoryList from '../components/RepositoryList.astro';
 import Base from '../layouts/Base.astro';
 import { catalog } from '../lib/catalog.ts';
@@ -27,34 +28,46 @@ const summaries = new Map(
   wide
 >
   <section class="directory" id="projects" aria-labelledby="page-title">
-    <div class="shell intro">
-      <h1 id="page-title">Projects</h1>
-      <label inert id="filter-label">
-        <svg
-          width="19"
-          height="19"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          aria-hidden="true"
-        >
-          <circle cx="10" cy="10" r="7" />
-          <path d="m15 15 6 6" />
-        </svg>
-        <span class="sr-only">Filter repositories</span>
-        <input
-          id="repo-filter"
-          type="search"
-          autocomplete="off"
-          placeholder="Filter repositories"
-        />
-      </label>
+    <div class="intro">
+      <ProjectHorizon {projects} />
+      <div class="shell opening">
+        <div class="byline">
+          Open source <span>/</span>{' '}
+          <output for="repo-filter">{projects.length} repositories</output>
+        </div>
+        <h1 id="page-title">
+          Projects<span aria-hidden="true"></span>
+        </h1>
+        <div class="search-tools">
+          <label inert id="filter-label">
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <circle cx="10" cy="10" r="7" />
+              <path d="m15 15 6 6" />
+            </svg>
+            <span class="sr-only">Filter repositories</span>
+            <input
+              id="repo-filter"
+              type="search"
+              autocomplete="off"
+              placeholder="Filter repositories"
+            />
+          </label>
+          {projects.length > 0 && <ProjectGuide {projects} {summaries} />}
+        </div>
+      </div>
     </div>
     <div class="shell listing">
       <div class="directory-meta">
-        <output for="repo-filter">{projects.length} repositories</output>
-        {projects.length > 0 && <ProjectGuide {projects} {summaries} />}
+        {projects.length > 0 && <ProjectFinder {projects} {guides} />}
+        {projects.length > 0 && <ProjectMap {projects} {guides} />}
         <button id="order" type="button" inert aria-label="A – Z, sort in reverse order">
           <svg
             width="16"
@@ -70,8 +83,6 @@ const summaries = new Map(
           <span> A – Z </span>
         </button>
       </div>
-      {projects.length > 0 && <ProjectFinder {projects} {guides} />}
-      {projects.length > 0 && <ProjectMap {projects} {guides} />}
       <RepositoryList {projects} {summaries} {guides} atlas />
       <p hidden id="no-results">
         No repositories match. <button type="button">Clear filter</button>
@@ -84,6 +95,66 @@ const summaries = new Map(
   const directory = document.querySelector<HTMLElement>('.directory')!;
   const order = directory.querySelector<HTMLButtonElement>('#order')!;
   const list = directory.querySelector('.repositories')!;
+  // The dial keeps catalog order even when the reader reverses the list.
+  const scale = directory.querySelector<SVGElement>('.horizon .scale')!;
+  const stations = [...scale.querySelectorAll<SVGGElement>('[data-station]')];
+  // Repeat the needle beside the row number when the summit scrolls away.
+  const marker = document.createElement('span');
+  marker.className = 'row-bearing';
+  let pointed: HTMLElement | undefined;
+  let pointerId: number | undefined;
+  let preferPointer = false;
+  function readBearing() {
+    const visible = rows.filter((row) => !row.hidden);
+    const focused = visible.find((row) => row.contains(document.activeElement));
+    const hovered = pointed?.hidden ? undefined : pointed;
+    const selected = preferPointer ? (hovered ?? focused) : (focused ?? hovered);
+    const current = visible.length === 1 ? visible[0] : selected;
+    const index = current ? rows.indexOf(current) : -1;
+    stations.forEach((station, i) => {
+      station.classList.toggle('dim', Boolean(rows[i].hidden));
+      station.classList.toggle('active', i === index);
+    });
+    const angle = stations[index]?.dataset.angle ?? '0deg';
+    scale.style.setProperty('--bearing', angle);
+    marker.style.rotate = angle;
+    const number = current?.querySelector('.number');
+    if (!number) marker.remove();
+    else if (marker.parentElement !== number) number.appendChild(marker);
+  }
+  for (const row of rows) {
+    const track = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      // Scrolling a focused row into view can move a different row under a
+      // stationary cursor. Only genuine pointer input takes priority.
+      const moved = event.type !== 'pointerenter';
+      if (pointed === row && pointerId === event.pointerId && (!moved || preferPointer)) return;
+      pointed = row;
+      pointerId = event.pointerId;
+      preferPointer = moved;
+      readBearing();
+    };
+    const leave = (event: PointerEvent) => {
+      if (pointed !== row || pointerId !== event.pointerId) return;
+      pointed = undefined;
+      pointerId = undefined;
+      readBearing();
+    };
+    row.addEventListener('pointerenter', track);
+    row.addEventListener('pointermove', track);
+    row.addEventListener('pointerdown', track);
+    row.addEventListener('pointerleave', leave);
+    row.addEventListener('pointercancel', leave);
+  }
+  list.addEventListener('focusin', () => {
+    preferPointer = false;
+    readBearing();
+  });
+  list.addEventListener('focusout', () => {
+    queueMicrotask(readBearing);
+  });
+  new MutationObserver(readBearing).observe(list, { subtree: true, attributeFilter: ['hidden'] });
+  readBearing();
   let ascending = true;
   order.removeAttribute('inert');
   order.addEventListener('click', () => {
@@ -114,76 +185,64 @@ const summaries = new Map(
   window.addEventListener('hashchange', resolveBookmark);
 </script>
 <style>
-  /* Crop the same summit to a shallow horizon between the title and filter. */
   .intro {
     position: relative;
     isolation: isolate;
+    border-bottom: 1px solid var(--folio-line);
   }
-  .intro::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    height: calc(100% + 52px);
-    pointer-events: none;
-    z-index: -1;
-    background: url('/brand/summit-night-small.webp') 50% 68% / cover no-repeat;
-    mask: radial-gradient(ellipse 41% 49% at 46% 50%, var(--folio-ink) 8%, transparent 96%);
-    opacity: 0.68;
-    filter: saturate(0.45);
-  }
-  :global(html[data-theme='light']) .intro::before {
-    background-image: url('/brand/summit-day-small.webp');
-    opacity: 0.82;
-  }
-  @media (max-width: 900px) {
-    .intro::before {
-      height: 112px;
-      background-position: 36% 64%;
-      mask: radial-gradient(ellipse 31% 49% at 69% 50%, var(--folio-ink), transparent);
-    }
-  }
-  .intro {
+  .opening {
+    position: relative;
+    min-height: clamp(330px, 25vw, 440px);
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: var(--space-40);
+    align-items: flex-start;
+  }
+  .byline {
+    display: flex;
+    gap: var(--space-10);
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-16);
-    padding-top: var(--space-56);
+    font: 500 var(--type-13)/1.5 var(--font-sans);
+    color: var(--intro);
+  }
+  .byline::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--folio-mark);
+  }
+  .byline span {
+    opacity: 0.65;
   }
   h1 {
-    font: 500 var(--type-directory)/1.1 var(--font-sans);
-    letter-spacing: -0.055em;
+    font:
+      400 var(--type-directory-display)/1 Georgia,
+      'Times New Roman',
+      serif;
+    letter-spacing: -0.065em;
+    margin-block: var(--space-14) var(--space-32);
   }
-  .intro label {
-    margin: 0;
-    background: var(--soft-base);
-    border: 1px solid var(--folio-line);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--soft-well);
-    padding-inline: var(--space-16);
+  h1 span::after {
+    content: '.';
+    color: var(--folio-mark);
   }
-  .listing {
-    padding-bottom: var(--space-editorial);
-  }
-  /* Reserve the exact size of enhanced controls while modules are in flight. */
-  .directory :global(:is(#filter-label, #order, #guide-open, #finder)[inert]) {
-    visibility: hidden;
-  }
-  @media (scripting: none) {
-    .directory :global(:is(#filter-label, #order, #guide-open, #finder)[inert]) {
-      display: none;
-    }
-  }
-  .directory-meta,
+  .search-tools,
   label,
   #order {
     display: flex;
     align-items: center;
-    gap: var(--space-12);
+    gap: var(--space-14);
   }
   label {
-    width: min(100%, 340px);
+    width: clamp(265px, 23vw, 355px);
     color: var(--accent);
+    background: var(--soft-base);
+    border: 1px solid var(--folio-line);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--soft-well);
+    padding-inline: var(--space-18);
   }
   label:focus-within {
     outline: 2px solid var(--accent);
@@ -202,21 +261,102 @@ const summaries = new Map(
   input::placeholder {
     color: var(--muted);
   }
+  .search-tools :global(#guide-open) {
+    margin: 0;
+    min-height: 52px;
+    background: var(--folio-ink);
+    color: var(--folio);
+    font: 540 var(--type-14) var(--font-sans);
+    padding-inline: var(--space-20);
+    border-radius: var(--radius-pill);
+    box-shadow:
+      inset 0 2px 2px var(--soft-glint),
+      0 6px 15px var(--soft-shade);
+  }
+  .listing {
+    padding-bottom: var(--space-editorial);
+  }
+  /* Reserve the enhanced controls' space while page modules load. */
+  .directory :global(:is(#filter-label, #order, #guide-open, #finder)[inert]) {
+    visibility: hidden;
+  }
   .directory-meta {
-    justify-content: space-between;
-    min-height: 78px;
-    color: var(--muted);
+    --finder-width: 190px;
+    display: grid;
+    grid-template-columns: var(--finder-width) 1fr auto;
+    align-items: start;
+    padding-block: var(--space-14);
     font: 470 var(--type-14)/1.4 var(--font-sans);
   }
+  .directory-meta :global(details) {
+    grid-row: 1;
+    border: 0;
+    min-width: 0;
+  }
+  .directory-meta :global(.finder) {
+    grid-column: 1;
+  }
+  .directory-meta :global(.network) {
+    grid-column: 2;
+  }
+  .directory-meta :global(details[open]) {
+    grid-column: 1/-1;
+  }
+  .directory-meta :global(details:not([open])) {
+    z-index: 1;
+  }
+  .directory-meta :global(summary) {
+    width: fit-content;
+    min-height: 48px;
+    gap: var(--space-10);
+    color: var(--foreground);
+  }
+  .directory-meta :global(summary:is(:hover, :focus-visible)),
+  .directory-meta :global(details[open] summary) {
+    color: var(--accent);
+  }
+  .directory-meta :global(summary span) {
+    display: none;
+  }
+  .directory-meta :global(.network[open] summary) {
+    margin-left: var(--finder-width);
+  }
+  /* Browsers that ignore details[name] can leave both panels open. */
+  .directory-meta :global(.finder[open] ~ .network[open]) {
+    grid-row: 2;
+  }
+  .directory-meta :global(.finder[open] ~ .network[open] summary) {
+    margin-left: 0;
+  }
+  .directory-meta :global(summary::after) {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    rotate: 45deg;
+    translate: 0 -2px;
+  }
+  .directory-meta :global(details[open] summary::after) {
+    content: '';
+    rotate: 225deg;
+    translate: 0 2px;
+  }
+  .directory-meta :global(.panel),
+  .directory-meta :global(.chart) {
+    margin-block: var(--space-14) var(--space-8);
+  }
   #order {
+    grid-area: 1/3;
+    z-index: 1;
     min-height: 44px;
+    margin-block: var(--space-2);
     padding-inline: var(--space-14);
     border-radius: var(--radius-pill);
     background: var(--soft-face);
     box-shadow: var(--soft-key);
     color: var(--accent);
     gap: var(--space-8);
-    cursor: pointer;
     white-space: nowrap;
   }
   #order:active {
@@ -225,9 +365,32 @@ const summaries = new Map(
   #order.reverse svg {
     transform: scaleY(-1);
   }
-  button:is(:hover, :focus-visible) {
-    text-decoration: underline;
-    text-underline-offset: 0.3em;
+  .listing :global(.project-link .name) {
+    font:
+      400 var(--type-directory-name)/1.13 Georgia,
+      'Times New Roman',
+      serif;
+    letter-spacing: -0.04em;
+  }
+  .listing :global(.repositories .number) {
+    position: relative;
+    color: var(--folio-gold);
+  }
+  .listing :global(.row-bearing) {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 14px;
+    height: 14px;
+    background: var(--folio-mark);
+    clip-path: polygon(50% 0, 84% 92%, 50% 72%, 16% 92%);
+    pointer-events: none;
+  }
+  @media (forced-colors: active) {
+    .listing :global(.row-bearing) {
+      forced-color-adjust: none;
+      background: var(--forced-ink);
+    }
   }
   #no-results {
     padding-block: var(--space-32);
@@ -236,15 +399,88 @@ const summaries = new Map(
     color: var(--accent);
     text-decoration: underline;
   }
+  @media (max-width: 850px) {
+    .listing :global(.project-link .name) {
+      font-size: var(--type-23);
+    }
+    .search-tools {
+      gap: var(--space-10);
+    }
+    .search-tools :global(#guide-open) {
+      padding-inline: var(--space-14);
+    }
+  }
   @media (max-width: 700px) {
-    .directory-meta {
-      min-height: 64px;
-      flex-wrap: wrap;
-      gap: var(--space-8);
-      font-size: var(--type-12);
+    .opening {
+      min-height: 0;
+      padding-block: var(--space-36) var(--space-28);
+    }
+    .byline {
+      font-size: var(--type-11);
+      gap: var(--space-6);
+    }
+    h1 {
+      margin-block: var(--space-14) var(--space-48);
+    }
+    .search-tools {
+      width: 100%;
     }
     label {
-      width: 100%;
+      flex: 1;
+      min-width: 0;
+      gap: var(--space-8);
+      padding-inline: var(--space-12);
+    }
+    .search-tools :global(#guide-open) {
+      font-size: var(--type-13);
+    }
+    .directory-meta {
+      --finder-width: 37%;
+      padding-block: var(--space-8);
+    }
+    .directory-meta :global(summary),
+    #order {
+      font-size: var(--type-13);
+      gap: var(--space-6);
+    }
+    .directory-meta :global(summary svg) {
+      width: 18px;
+    }
+    #order {
+      padding-inline: var(--space-10);
+    }
+  }
+  @media (max-width: 440px) {
+    .directory-meta :global(.finder summary::before),
+    .directory-meta :global(.network summary svg) {
+      display: none;
+    }
+    .search-tools :global(#guide-open) {
+      padding-inline: var(--space-12);
+    }
+  }
+  @media (max-width: 365px) {
+    h1 {
+      font-size: var(--type-48);
+    }
+    .directory-meta :global(summary),
+    #order {
+      font-size: var(--type-12);
+    }
+    label svg,
+    #order svg {
+      display: none;
+    }
+    .search-tools :global(#guide-open) {
+      padding-inline: var(--space-10);
+    }
+  }
+  @media (scripting: none) {
+    .directory :global(:is(#filter-label, #order, #guide-open, #finder)[inert]) {
+      display: none;
+    }
+    .directory-meta {
+      --finder-width: 0px;
     }
   }
 </style>

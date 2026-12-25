@@ -58,6 +58,8 @@
   --type-hero-compact: min(13.35cqi, 68px);
   --type-project-title-compact: clamp(15px, 4.4vw, 24px);
   --type-directory: clamp(2rem, 5.1vw, 4.5rem);
+  --type-directory-display: clamp(56px, 8.3vw, 144px);
+  --type-directory-name: clamp(23px, 1.94vw, 31px);
   --type-page-title: clamp(2.25rem, 5vw, 5.5rem);
   --type-intro-title: min(10cqi, var(--type-page-title));
   --type-intro-compact: min(17cqi, var(--type-compact-title));
@@ -409,6 +411,7 @@
 @media (forced-colors: active) {
   :root,
   :root[data-theme='light'] {
+    --forced-ink: CanvasText;
     --contours: none;
     --stock: none;
     --plate-strength: 0;
