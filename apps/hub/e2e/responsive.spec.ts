@@ -422,11 +422,22 @@ test('directory bearings follow the catalog, keyboard focus and search in either
   await expect(station).toHaveClass(/active/);
   const bearing = await needle.evaluate((el) => getComputedStyle(el).transform);
   await expect(needle).toHaveCSS('transition-duration', '0s');
+  await page.locator('#project-codecalc .name').hover();
+  await expect(page.locator('[data-station="codecalc"]')).toHaveClass(/active/);
+  await page.mouse.move(0, 0);
+  await expect(station).toHaveClass(/active/);
   await page.locator('#order').click();
   await project.hover();
   await expect(station).toHaveClass(/active/);
   await expect(needle).toHaveCSS('transform', bearing);
-  await field.fill('agent graph');
+  const marker = project.locator('.row-bearing');
+  await expect(marker).toBeInViewport();
+  await expect(marker).toHaveCSS('rotate', (await station.getAttribute('data-angle')) ?? '');
+  await page.locator('#project-agent-graph').dispatchEvent('pointerleave');
+  await expect(marker).toHaveCount(0);
+  await project.focus();
+  await expect(marker).toBeInViewport();
+  await field.fill('who edited a file');
   await expect(station).toHaveClass(/active/);
   await expect(page.locator('[data-station="codecalc"]')).toHaveClass(/dim/);
   await field.fill('zz-no-project');
@@ -434,6 +445,24 @@ test('directory bearings follow the catalog, keyboard focus and search in either
   await page.getByRole('button', { name: 'Clear filter' }).click();
   await expect(page.locator('[data-station].dim')).toHaveCount(0);
   await expect(field).toBeFocused();
+});
+
+test('the directory tools can coexist without named details support', async ({ page }) => {
+  await page.goto('/projects/');
+  const tools = page.locator('.directory-meta details');
+  await expect(tools).toHaveCount(2);
+  await tools.evaluateAll((elements) => {
+    for (const el of elements) el.removeAttribute('name');
+  });
+  await page.locator('#finder summary').click();
+  await page.locator('#project-map summary').click();
+  const panel = page.locator('#finder .panel');
+  const chart = page.locator('#project-map .chart');
+  await expect(panel).toBeVisible();
+  await expect(chart).toBeVisible();
+  expect(await chart.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(
+    await panel.evaluate((el) => el.getBoundingClientRect().bottom),
+  );
 });
 
 test('project ordering stays reversible while filtering', async ({ page }) => {

@@ -98,30 +98,46 @@ const summaries = new Map(
   // The dial keeps catalog order even when the reader reverses the list.
   const scale = directory.querySelector<SVGElement>('.horizon .scale')!;
   const stations = [...scale.querySelectorAll<SVGGElement>('[data-station]')];
+  // Repeat the needle beside the row number when the summit scrolls away.
+  const marker = document.createElement('span');
+  marker.className = 'row-bearing';
   let pointed: HTMLElement | undefined;
+  let preferPointer = false;
   function readBearing() {
     const visible = rows.filter((row) => !row.hidden);
-    const focused = rows.find((row) => row.contains(document.activeElement));
-    const selected = visible.length === 1 ? visible[0] : (focused ?? pointed);
-    const index = selected && !selected.hidden ? rows.indexOf(selected) : -1;
+    const focused = visible.find((row) => row.contains(document.activeElement));
+    const hovered = pointed?.hidden ? undefined : pointed;
+    const selected = preferPointer ? (hovered ?? focused) : (focused ?? hovered);
+    const current = visible.length === 1 ? visible[0] : selected;
+    const index = current ? rows.indexOf(current) : -1;
     stations.forEach((station, i) => {
       station.classList.toggle('dim', Boolean(rows[i].hidden));
       station.classList.toggle('active', i === index);
     });
-    scale.style.setProperty('--bearing', stations[index]?.dataset.angle ?? '0deg');
+    const angle = stations[index]?.dataset.angle ?? '0deg';
+    scale.style.setProperty('--bearing', angle);
+    marker.style.rotate = angle;
+    const number = current?.querySelector('.number');
+    if (!number) marker.remove();
+    else if (marker.parentElement !== number) number.appendChild(marker);
   }
   for (const row of rows) {
     row.addEventListener('pointerenter', (event) => {
       if (event.pointerType === 'touch') return;
       pointed = row;
+      preferPointer = true;
+      readBearing();
+    });
+    row.addEventListener('pointerleave', () => {
+      if (pointed !== row) return;
+      pointed = undefined;
       readBearing();
     });
   }
-  list.addEventListener('pointerleave', () => {
-    pointed = undefined;
+  list.addEventListener('focusin', () => {
+    preferPointer = false;
     readBearing();
   });
-  list.addEventListener('focusin', readBearing);
   list.addEventListener('focusout', () => {
     queueMicrotask(readBearing);
   });
@@ -293,6 +309,13 @@ const summaries = new Map(
   .directory-meta :global(.network[open] summary) {
     margin-left: var(--finder-width);
   }
+  /* Browsers that ignore details[name] can leave both panels open. */
+  .directory-meta :global(.finder[open] ~ .network[open]) {
+    grid-row: 2;
+  }
+  .directory-meta :global(.finder[open] ~ .network[open] summary) {
+    margin-left: 0;
+  }
   .directory-meta :global(summary::after) {
     content: '';
     width: 7px;
@@ -338,7 +361,18 @@ const summaries = new Map(
     letter-spacing: -0.04em;
   }
   .listing :global(.repositories .number) {
+    position: relative;
     color: var(--folio-gold);
+  }
+  .listing :global(.row-bearing) {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 14px;
+    height: 14px;
+    background: var(--folio-mark);
+    clip-path: polygon(50% 0, 84% 92%, 50% 72%, 16% 92%);
+    pointer-events: none;
   }
   #no-results {
     padding-block: var(--space-32);
