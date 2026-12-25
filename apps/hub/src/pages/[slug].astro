@@ -541,9 +541,10 @@ const steps =
   .experiment {
     min-width: 0;
   }
+  .sample-intro h2,
   .product .sample-intro h2,
   .product .instruction h2 {
-    font: 510 var(--type-index)/1.12 var(--display);
+    font: 400 var(--type-index)/1.12 var(--project-serif);
     letter-spacing: var(--track-heading);
   }
   .product .instruction {
@@ -596,10 +597,6 @@ const steps =
   }
   .sample-intro h2::before {
     display: none;
-  }
-  .sample-intro h2 {
-    font: 510 var(--type-index)/1.12 var(--display);
-    letter-spacing: var(--track-heading);
   }
   .sample-intro a,
   dd a {
@@ -715,12 +712,8 @@ const steps =
   }
   .product h2,
   .product :global(#showcase) {
-    font-family: var(--display);
-    font-size: var(--type-section-title);
-    font-style: normal;
-    font-weight: 500;
+    font: 400 var(--type-section-title)/1.25 var(--project-serif);
     letter-spacing: var(--track-heading);
-    line-height: 1.25;
   }
   .product h2::before {
     display: none;

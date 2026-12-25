@@ -63,9 +63,10 @@
   --type-page-title: clamp(2.25rem, 5vw, 5.5rem);
   --type-intro-title: min(10cqi, var(--type-page-title));
   --type-intro-compact: min(17cqi, var(--type-compact-title));
-  --type-project: min(14.6cqi, 5.75rem);
+  --project-serif: Georgia, 'Times New Roman', serif;
+  --type-project: min(17cqi, 7.75rem);
   --type-compact-title: 4.25rem;
-  --type-project-long: min(10cqi, 4.5rem);
+  --type-project-long: min(12cqi, 5.5rem);
   --track-display: -0.055em;
   --track-heading: -0.04em;
   --touch-target: 44px;

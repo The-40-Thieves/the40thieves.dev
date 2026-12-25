@@ -25,6 +25,13 @@ const vault = project.slug === 'reliquary-tc';
 const plate = plates[project.slug];
 const heading = project.slug === 'github' ? 'Community policies' : title;
 const stamp = revisionRidge(project.head.sha);
+// The seven digits in the commit stamp position seven points on the orbit.
+// Keep each point in its own sector, clear of the face of the instrument.
+const orbit = Array.from(project.head.sha.slice(0, 7), (digit, i) => {
+  const angle = (i < 4 ? -36 + i * 23 : 155 + (i - 4) * 23) + parseInt(digit, 16) * 0.7;
+  const radians = (angle * Math.PI) / 180;
+  return { cx: Math.round(326 * Math.cos(radians)), cy: Math.round(119 * Math.sin(radians)) };
+});
 const suffix =
   vault && heading.endsWith('-TC') ? '-TC' : (heading.match(/(?: [^ ]+|\.dev)$/)?.[0] ?? '');
 const copy = heroCopy(summary);
@@ -50,19 +57,28 @@ const action = hasInstall
   <div class="shell hero-copy">
     <div class="intro">
       <div class="project-trail">
-        <a href="/projects/">
-          <span aria-hidden="true">←</span> Projects
-        </a>
+        <a href="/projects/">Projects</a>
         {project.release && (
           <a href="#release">
+            <span class="separator" aria-hidden="true">
+              /
+            </span>
             {project.release.tag} <span aria-hidden="true">↓</span>
           </a>
         )}
-        {project.license && <span>{project.license}</span>}
+        {project.license && (
+          <span>
+            <span class="separator" aria-hidden="true">
+              /
+            </span>
+            {project.license}
+          </span>
+        )}
       </div>
       <h1 class:list={{ long: heading.length > 13 }} id={vault ? 'hero-title' : 'page-title'}>
         {heading.slice(0, heading.length - suffix.length)}
-        {suffix && <span>{suffix}</span>}
+        {suffix && <em>{suffix}</em>}
+        <span aria-hidden="true"></span>
       </h1>
       {vault || plate ? (
         <>
@@ -108,27 +124,29 @@ const action = hasInstall
       {(vault || plate) && (
         <svg
           class="chart"
-          viewBox="-250 -250 500 500"
+          viewBox="-370 -240 740 480"
           aria-hidden="true"
           stroke="currentColor"
           fill="none"
         >
-          <g opacity=".56" stroke-width=".8">
-            <path d="M-178 29 A180 180 0 0 1 159 -84 M180 -10 A180 180 0 0 1 86 158" />
-            <path stroke-dasharray="1 5" d="M-195 51 A202 202 0 1 1 164 118" />
-            <path d="M-226 -69L-156 -117 -119 -109 M135 -81L209 -86 189 -21 150 28 M-234 17L-190 28 -136 102 -160 136" />
-            <path d="M-213 0h39M174 0h39M0 -216v42" />
+          <g transform="rotate(-22)" stroke-width=".75">
+            <ellipse rx="342" ry="126" opacity=".45" stroke-dasharray="1 5" />
+            <ellipse class="orbit" rx="326" ry="119" opacity=".65" pathLength="1" />
+            <ellipse rx="300" ry="108" opacity=".28" />
+            {orbit.map(({ cx, cy }, i) => (
+              <circle class="node" cx={cx} cy={cy} r={i === 1 ? 4 : 2.4} />
+            ))}
           </g>
-          {[
-            [-226, -69],
-            [-156, -117],
-            [209, -86],
-            [189, -21],
-            [-190, 28],
-            [-160, 136],
-          ].map(([x, y], i) => (
-            <circle class="node" cx={x} cy={y} r={i % 2 ? 3.2 : 2.1} />
-          ))}
+          <g opacity=".54" stroke-width=".8">
+            <path d="M-334 18H334M0-224V221" stroke-dasharray="1 5" />
+            <path d="M-266 -75h12m-6 -6v12M270 52h10m-5 -5v10M-197 -147h8m-4 -4v8" />
+            <path d="M-308 -29l53 -6 57 -73M208 122l37 -30 46 14 41 -25" opacity=".52" />
+            <path
+              d="M-308 -29h.1M-255 -35h.1M-198 -108h.1M208 122h.1M245 92h.1M291 106h.1M332 81h.1"
+              stroke-linecap="round"
+              stroke-width="4"
+            />
+          </g>
         </svg>
       )}
       {vault ? (
@@ -183,37 +201,38 @@ const action = hasInstall
     isolation: isolate;
     overflow: clip;
     border-bottom: 1px solid var(--folio-line);
+    background:
+      radial-gradient(ellipse 42% 68% at 75% 38%, var(--instrument-studio), transparent),
+      linear-gradient(var(--folio), var(--instrument-void) 20% 68%, var(--folio) 96%);
+  }
+  .stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -3;
+    pointer-events: none;
+    background: url('/brand/grain-small.webp') repeat;
+    opacity: var(--paper-grain);
+    mask-image: linear-gradient(var(--folio) 65%, transparent);
   }
   .range {
     position: absolute;
-    inset: 0;
+    inset: auto 0 0;
+    height: min(34vw, 72%, 620px);
     pointer-events: none;
     z-index: -2;
-    background: var(--project-summit, url('/brand/summit-night.webp')) left 45% / 103% 108%
+    background: var(--project-summit, url('/brand/summit-night.webp')) center top / 100% 126%
       no-repeat;
-    mask-image:
-      linear-gradient(
-        90deg,
-        transparent 14%,
-        color-mix(in srgb, var(--mask-opaque) 16%, transparent) 32%,
-        var(--mask-opaque) 58%
-      ),
-      linear-gradient(
-        transparent 1%,
-        var(--mask-opaque) 48%,
-        var(--mask-opaque) 72%,
-        transparent 95%
-      );
-    mask-composite: intersect;
-    filter: saturate(0.5);
+    mask-image: linear-gradient(transparent 7%, var(--folio) 58% 72%, transparent 94%);
+    filter: saturate(0.55);
   }
   :global(html[data-theme='light']) .range {
     --project-summit: url('/brand/summit-day.webp');
   }
   .stage :global(.horizon) {
-    bottom: 0;
-    height: 20%;
-    opacity: 0.44;
+    bottom: 4%;
+    height: 17%;
+    opacity: 0.56;
     z-index: -1;
     mask-image:
       linear-gradient(90deg, transparent 5%, var(--mask-opaque) 70%, transparent),
@@ -229,7 +248,7 @@ const action = hasInstall
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     align-items: center;
     gap: var(--space-32);
-    padding-block: var(--space-52) var(--space-48);
+    padding-block: var(--space-52) var(--space-32);
   }
   .intro {
     container-type: inline-size;
@@ -240,11 +259,18 @@ const action = hasInstall
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0 var(--space-14);
+    gap: 0 var(--space-10);
     color: var(--intro);
-    font: 460 var(--type-13)/1.5 var(--font-sans);
+    font: 500 var(--type-13)/1.5 var(--font-sans);
   }
-  .project-trail a {
+  .project-trail::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--folio-mark);
+  }
+  .project-trail > * {
     display: inline-flex;
     gap: var(--space-8);
     align-items: center;
@@ -254,37 +280,34 @@ const action = hasInstall
     color: var(--foreground);
     font-weight: 510;
   }
-  .project-trail a:first-child span {
-    font-size: var(--type-18);
-  }
-  .project-trail > :not(:first-child)::before {
-    content: '';
-    display: inline-block;
-    height: 0.9em;
-    width: 1px;
-    background: var(--control-line);
-    vertical-align: middle;
-    margin-right: var(--space-10);
+  .project-trail .separator {
+    opacity: 0.6;
+    margin-right: var(--space-2);
   }
   .project-trail a:is(:focus-visible, :hover) {
     text-decoration: underline;
     text-underline-offset: 0.3em;
   }
   h1 {
-    font: 510 var(--type-project)/1.06 var(--display);
-    letter-spacing: var(--track-display);
+    font: 400 var(--type-project)/1.03 var(--project-serif);
+    letter-spacing: -0.065em;
     text-wrap: balance;
-    margin-block: var(--space-16) var(--space-24);
+    margin-block: var(--space-12) var(--space-24);
   }
   h1.long {
     font-size: var(--type-project-long);
     overflow-wrap: anywhere;
   }
-  h1 span {
-    color: var(--accent);
+  h1 em {
+    color: var(--instrument-sheen);
+    font-weight: 400;
+  }
+  h1 span::after {
+    content: '.';
+    color: var(--folio-mark);
   }
   .hero-lead {
-    font: 510 var(--type-hero-lead)/1.3 var(--font-sans);
+    font: 470 var(--type-hero-lead)/1.3 var(--font-sans);
     letter-spacing: -0.03em;
     text-wrap: balance;
     margin-bottom: var(--space-10);
@@ -309,7 +332,7 @@ const action = hasInstall
     isolation: isolate;
     display: grid;
     place-items: center;
-    width: min(63%, 374px);
+    width: min(72%, 446px);
     margin-block: var(--space-10) var(--space-48);
     aspect-ratio: 1;
   }
@@ -317,13 +340,9 @@ const action = hasInstall
     content: '';
     position: absolute;
     z-index: -1;
-    inset: -26%;
-    background: radial-gradient(
-      closest-side,
-      var(--folio) 40%,
-      color-mix(in srgb, var(--folio) 64%, transparent) 62%,
-      transparent
-    );
+    inset: 90% 2% -4%;
+    background: radial-gradient(closest-side, var(--instrument-floor), transparent);
+    opacity: 0.76;
   }
   .instrument {
     width: 100%;
@@ -332,7 +351,7 @@ const action = hasInstall
   }
   .jump-label {
     position: absolute;
-    top: 100%;
+    top: 103%;
     left: 50%;
     translate: -50% 0;
     min-height: var(--touch-target);
@@ -356,9 +375,9 @@ const action = hasInstall
     position: absolute;
     inset: 5px 0;
     z-index: -1;
-    background: color-mix(in srgb, var(--background) 96%, transparent);
-    border: 1px solid var(--folio-line);
-    border-radius: var(--radius);
+    background: var(--soft-face);
+    box-shadow: var(--soft-key);
+    border-radius: var(--radius-pill);
   }
   .instrument:is(:hover, :focus-visible) .jump-label {
     color: var(--accent);
@@ -368,22 +387,26 @@ const action = hasInstall
   .chart {
     position: absolute;
     max-width: none;
-    width: 148%;
-    height: 148%;
+    width: 174%;
+    height: auto;
     z-index: -1;
     pointer-events: none;
     color: var(--folio-gold);
   }
   .chart .node {
-    fill: var(--folio);
+    fill: var(--instrument-void);
     stroke-width: 1.4;
+  }
+  .chart .node:nth-of-type(2) {
+    fill: var(--folio-mark);
+    stroke: var(--instrument-void);
   }
   .atlas-return {
     position: relative;
     display: flex;
     gap: var(--space-16);
     align-items: center;
-    padding-bottom: var(--space-16);
+    padding-block: var(--space-32) var(--space-10);
     color: var(--intro);
     font: 480 var(--type-13)/1.4 var(--font-sans);
   }
@@ -413,6 +436,10 @@ const action = hasInstall
     background: var(--folio-line);
   }
   @media (prefers-reduced-motion: no-preference) {
+    .orbit {
+      stroke-dasharray: 1;
+      animation: inscribe var(--motion-crossing) var(--ease-glass) both;
+    }
     .instrument :global(.project-artwork),
     .chart,
     .range {
@@ -427,6 +454,14 @@ const action = hasInstall
     }
     .tracking .range {
       transform: scale(1.02) translateX(calc(var(--wind) * -0.75%));
+    }
+  }
+  @keyframes inscribe {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
     }
   }
   @media (prefers-reduced-motion: no-preference) and (min-width: 851px) {
@@ -464,9 +499,6 @@ const action = hasInstall
       font-size: var(--type-12);
       gap: 0 var(--space-10);
     }
-    .project-trail > :not(:first-child)::before {
-      margin-right: var(--space-6);
-    }
     h1 {
       font-size: min(var(--type-project), var(--type-compact-title));
       margin-block: var(--space-10) var(--space-16);
@@ -479,15 +511,14 @@ const action = hasInstall
       max-width: 52ch;
     }
     .object {
-      width: min(50vw, 245px);
+      width: min(60vw, 278px);
       margin-block: var(--space-12) var(--space-48);
     }
     .range {
-      inset: auto 0 32px;
-      height: min(85vw, 410px);
-      background: var(--project-mobile, url('/brand/summit-night-small.webp')) 38% 58% / cover
+      height: min(46vw, 188px);
+      background: var(--project-mobile, url('/brand/summit-night-small.webp')) center / cover
         no-repeat;
-      mask-image: linear-gradient(transparent, var(--mask-opaque) 56%, transparent 99%);
+      mask-image: linear-gradient(transparent, var(--mask-opaque) 53%, transparent 86%);
       filter: none;
     }
     :global(html[data-theme='light']) .range {
@@ -501,7 +532,7 @@ const action = hasInstall
     .atlas-return {
       font-size: var(--type-12);
       gap: var(--space-10);
-      padding-bottom: var(--space-8);
+      padding-block: var(--space-24) var(--space-8);
     }
     .stamp svg {
       width: 56px;
@@ -524,8 +555,12 @@ const action = hasInstall
     }
   }
   @media (forced-colors: active) {
+    .jump-label::after {
+      border: 1px solid currentColor;
+    }
     .chart,
-    .range {
+    .range,
+    .stage::before {
       display: none;
     }
   }
