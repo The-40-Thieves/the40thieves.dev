@@ -94,6 +94,7 @@ jobs:
           NEON_DATABASE_URL: ${{ secrets.NEON_PUBLICATION_READER }}
       - run: pnpm build
         env:
+          PUBLIC_RELEASE_SITEKEY: ${{ vars.RELEASE_EMAIL_ENABLED == 'true' && vars.PUBLIC_RELEASE_SITEKEY || '' }}
           HUB_NEON_RECOVERY: ${{ runner.temp }}/neon-recovery.json
           HUB_REPOSITORY_HEADS: ${{ runner.temp }}/repository-heads.json
           HUB_VERIFIED_GUIDES: ${{ runner.temp }}/verified-guides.json

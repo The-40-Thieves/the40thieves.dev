@@ -1,21 +1,25 @@
 import { neon } from '@neondatabase/serverless';
 
 export function subscriptions(url: string) {
-  const sql = neon(url, {
-    fetchOptions: { signal: AbortSignal.timeout(8000), redirect: 'manual' },
-  });
+  const query = () =>
+    neon(url, {
+      fetchOptions: { signal: AbortSignal.timeout(8000), redirect: 'manual' },
+    });
   return {
     async request(project: string, email: string, token: string) {
       const [row] =
-        await sql`SELECT releases.request(${project},${email},${token}::uuid) AS accepted`;
+        await query()`SELECT releases.request(${project},${email},${token}::uuid) AS accepted`;
       return row.accepted === true;
+    },
+    async cancelPending(token: string) {
+      await query()`SELECT releases.cancel_pending(${token}::uuid)`;
     },
     async confirm(token: string) {
-      const [row] = await sql`SELECT releases.confirm(${token}::uuid) AS accepted`;
-      return row.accepted === true;
+      const [row] = await query()`SELECT releases.confirm(${token}::uuid) AS accepted`;
+      return typeof row.accepted === 'string' && validToken(row.accepted) ? row.accepted : null;
     },
     async stop(token: string) {
-      await sql`SELECT releases.stop(${token}::uuid)`;
+      await query()`SELECT releases.stop(${token}::uuid)`;
     },
   };
 }
@@ -45,7 +49,6 @@ export async function mail(
   subject: string,
   text: string,
   id: string,
-  stop?: string,
 ) {
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -61,14 +64,6 @@ export async function mail(
       to: [to],
       subject,
       text,
-      ...(stop
-        ? {
-            headers: {
-              'List-Unsubscribe': '<' + stop + '>',
-              'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-            },
-          }
-        : {}),
     }),
   });
   if (!response.ok) throw Error('Delivery unavailable');
@@ -85,11 +80,18 @@ export async function subscribe(
   if (
     !listed.has(project) ||
     email.length > 254 ||
-    !/^[-a-z0-9_+.]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)
+    !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)
   )
     return 400;
   if (!(await verify(form.get('cf-turnstile-response') ?? ''))) return 403;
   const token = crypto.randomUUID();
-  if (await store.request(project, email, token)) await send(email, project, token);
+  if (await store.request(project, email, token)) {
+    try {
+      await send(email, project, token);
+    } catch {
+      await store.cancelPending(token);
+      throw Error('Confirmation unavailable');
+    }
+  }
   return 202;
 }

@@ -49,9 +49,6 @@ export async function GET(): Promise<Response> {
         path +
         ')',
     ),
-    ...projects
-      .filter((p) => ['reliquary-tc', 'audio-forge'].includes(p.slug))
-      .map((p) => `${p.name} playground: ${site}/${p.slug}/try.md (HTML: ${site}/${p.slug}/try/)`),
     `Releases feed: ${site}/releases.xml`,
     `Tool Atlas and Stack Builder: ${site}/tools.md (HTML: ${site}/tools/)`,
     `Changelog: ${site}/changelog.md (HTML: ${site}/changelog/)`,

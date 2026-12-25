@@ -68,11 +68,7 @@ export function buildInputs(entries: Pick<Entry, 'listed' | 'slug' | 'name'>[]) 
     const input = (
       {
         'alexandria-mcp': ['Source availability probe', 'scripts/lib/probe-sources.ts'],
-        'audio-forge': [
-          'Mastering engine',
-          'workers/sandbox/public/local/audio-forge/forge-0.1.0.wasm',
-        ],
-        'reliquary-tc': ['Markdown index', 'workers/sandbox/public/local/reliquary-tc/search.mjs'],
+        codecalc: ['Offline playground manifest', 'scripts/codecalc-shell.ts'],
       } as Partial<Record<string, [string, string]>>
     )[p.slug];
     return input

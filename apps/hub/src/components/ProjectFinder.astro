@@ -61,16 +61,17 @@ const tasks: Record<string, string> = {
         const page = projectGuides(slug, guides);
         const guide = page.links.find((g) => g.id === slug + '/' + (notes[slug]?.guide ?? ''));
         const docs = guide?.href ?? publishedDocs(p, '', page.overview?.href);
-        const playground = ['codecalc', 'alexandria-mcp', 'reliquary-tc', 'audio-forge'].includes(
-          slug,
-        );
-        const demo = playground
-          ? slug === 'alexandria-mcp'
+        const playground = slug === 'alexandria-mcp' || slug === 'codecalc';
+        const demo =
+          slug === 'alexandria-mcp'
             ? '/alexandria/try/'
-            : '/' + slug + '/try/'
-          : plates[slug]?.example
-            ? '/' + slug + '/#demo'
-            : undefined;
+            : slug === 'codecalc'
+              ? '/codecalc/try/'
+              : slug === 'reliquary-tc'
+                ? '/reliquary-tc/#sample-vault-search'
+                : plates[slug]?.example
+                  ? '/' + slug + '/#demo'
+                  : undefined;
         return (
           <article hidden={i !== 0} data-match={slug}>
             <svg

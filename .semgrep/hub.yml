@@ -23,7 +23,7 @@ rules:
     message: >-
       fetch() with a literal URL may only reach an allowlisted host (api.github.com, and
       us.i.posthog.com for the anonymous page view, P2-12) or the exact HTTPS endpoints for
-      the public activity snapshot and OpenRouter PKCE exchange.
+      the public activity snapshot, OpenRouter PKCE, Turnstile and release email.
       Add the host to this rule's regex with a reason before calling it.
     metadata:
       category: security
@@ -34,6 +34,7 @@ rules:
           - pattern: fetch(new URL("$URL", ...), ...)
       - metavariable-regex:
           metavariable: $URL
-          # Allow only the public activity snapshot and the browser's one-time PKCE code exchange.
+          # Subscription requests verify Turnstile and use the single Resend mail endpoint.
+          # The activity snapshot and one-time PKCE endpoint also require exact matches.
           # Do not allow other hooks or OpenRouter paths, query strings, or non-HTTPS variants.
-          regex: '^(?!https://(?:hooks\.the40thieves\.dev/activity\.json|openrouter\.ai/api/v1/auth/keys)$)https?://(?!(api\.github\.com|us\.i\.posthog\.com)/)'
+          regex: '^(?!https://(?:hooks\.the40thieves\.dev/activity\.json|openrouter\.ai/api/v1/auth/keys|challenges\.cloudflare\.com/turnstile/v0/siteverify|api\.resend\.com/emails)$)https?://(?!(api\.github\.com|us\.i\.posthog\.com)/)'

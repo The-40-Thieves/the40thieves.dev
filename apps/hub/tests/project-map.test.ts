@@ -8,13 +8,13 @@ import {
 test('build inputs only include projects still in the catalog and never create installation routes', () => {
   const entries = [
     project('the40thieves-dev'),
-    project('reliquary-tc'),
-    project('audio-forge'),
+    project('alexandria-mcp'),
+    project('codecalc'),
     project('other'),
   ];
-  expect(buildInputs(entries).map((x) => x.slug)).toEqual(['reliquary-tc', 'audio-forge']);
+  expect(buildInputs(entries).map((x) => x.slug)).toEqual(['alexandria-mcp', 'codecalc']);
   entries[1].listed = false;
-  expect(buildInputs(entries).map((x) => x.slug)).toEqual(['audio-forge']);
+  expect(buildInputs(entries).map((x) => x.slug)).toEqual(['codecalc']);
   expect(buildInputs(entries.slice(1))).toEqual([]);
   expect(projectMap(entries, []).routes).toEqual([]);
 });

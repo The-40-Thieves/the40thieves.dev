@@ -123,9 +123,7 @@ const steps =
     <ProjectHero {project} {atlasIndex} {title} {summary} {docsUrl} {hasInstall} {hasDemo} />
     <nav class="shell sections" aria-label="Project sections">
       {hasDemo && <a href="#demo">Demo</a>}
-      {['audio-forge', 'reliquary-tc', 'codecalc'].includes(project.slug) && (
-        <a href={'/' + project.slug + '/try/'}>Playground</a>
-      )}
+      {project.slug === 'codecalc' && <a href="/codecalc/try/">Playground</a>}
       {start && <a href="#first-task">First task</a>}
       {showcase?.body?.length || showcase?.gallery?.length ? (
         <a href="#showcase">{detail ? 'How it works' : 'Showcase'}</a>
@@ -150,7 +148,6 @@ const steps =
             Follow a link between notes, open a note, or use Recall to find a decision from an
             earlier session.
           </p>
-          <a href="/reliquary-tc/try/">Search 200 sample notes →</a>
           <a href="#sample-vault-search">Try the vault search example →</a>
           <div class="note-art">
             <VaultNote />
@@ -167,7 +164,6 @@ const steps =
           <h2>{example.title}</h2>
           <p>{example.description}</p>
           {project.slug === 'codecalc' && <a href="/codecalc/try/">Open the playground →</a>}
-          {project.slug === 'audio-forge' && <a href="/audio-forge/try/">Master audio locally →</a>}
           {writesGuide && <a href={writesGuide.href}>Compare your own readings ↗</a>}
         </div>
         <div class="experiment">

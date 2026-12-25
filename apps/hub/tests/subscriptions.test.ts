@@ -1,12 +1,20 @@
 import { expect, test, vi, afterEach } from 'vitest';
+import { drain, releaseHistory, unsubscribeLink } from '../src/lib/release-delivery.ts';
 import { subscribe, validToken, verifyChallenge, mail, origin } from '../src/lib/subscriptions.ts';
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 test('only verified requests for listed projects queue confirmation; repeats are indistinguishable', async () => {
   const request = vi.fn(() => Promise.resolve(true)),
-    send = vi.fn(() => Promise.resolve());
-  const store = { request, confirm: () => Promise.resolve(true), stop: () => Promise.resolve() };
+    send = vi.fn<(email: string, project: string, proof: string) => Promise<void>>(() =>
+      Promise.resolve(),
+    );
+  const store = {
+    request,
+    cancelPending: vi.fn(() => Promise.resolve()),
+    confirm: () => Promise.resolve(null),
+    stop: () => Promise.resolve(),
+  };
   const input = new URLSearchParams({
     project: 'audio-forge',
     email: 'A@Example.org',
@@ -21,6 +29,12 @@ test('only verified requests for listed projects queue confirmation; repeats are
   request.mockResolvedValue(false);
   expect(await attempt(true)).toBe(202);
   expect(send).toHaveBeenCalledTimes(1);
+  request.mockResolvedValue(true);
+  input.set('email', "o'hara@example.org");
+  send.mockRejectedValueOnce(Error('provider unavailable'));
+  await expect(attempt(true)).rejects.toThrow('Confirmation unavailable');
+  expect(store.cancelPending).toHaveBeenCalledWith(send.mock.calls.at(-1)?.at(2));
+  expect(await attempt(true)).toBe(202);
   input.set('project', 'not-listed');
   expect(await attempt(true)).toBe(400);
   expect(validToken(crypto.randomUUID())).toBe(true);
@@ -38,20 +52,60 @@ test('challenge must match both hostname and action', async () => {
     expect(await verifyChallenge('test', 'example')).toBe(expected);
   }
 });
-test('release mail includes one-click unsubscribe and idempotency headers without sending', async () => {
-  const stop = origin + '/subscription?stop=' + crypto.randomUUID();
+test('release mail keeps action tokens out of request URLs and carries an idempotency key', async () => {
+  const stop = unsubscribeLink(crypto.randomUUID());
+  expect(new URL(stop).origin).toBe(origin);
+  expect(new URL(stop).search).toBe('?action=stop');
+  expect(validToken(new URL(stop).hash.slice(1))).toBe(true);
   let options: RequestInit = {};
   vi.stubGlobal('fetch', (_: string, init: RequestInit) => {
     options = init;
     return Promise.resolve(Response.json({}));
   });
-  await mail('test', 'a@example.org', 'b@example.org', 'test', 'example', 'batch', stop);
+  await mail('test', 'a@example.org', 'b@example.org', 'test', stop, 'batch');
   expect(new Headers(options.headers).get('Idempotency-Key')).toBe('batch');
   if (typeof options.body !== 'string') throw Error('Missing mail body');
-  expect(JSON.parse(options.body)).toMatchObject({
-    headers: {
-      'List-Unsubscribe': '<' + stop + '>',
-      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+  expect(JSON.parse(options.body)).toMatchObject({ text: stop });
+});
+test('failed attempts and removed members do not stall later pages', async () => {
+  const jobs = Array.from({ length: 53 }, (_, i) => String(i));
+  const completed: string[] = [];
+  const failures = await drain(
+    {
+      page: (cursor) =>
+        Promise.resolve(jobs.slice(cursor === null ? 0 : Number(cursor) + 1).slice(0, 50)),
+      claim: (id) =>
+        Promise.resolve(
+          id === '50'
+            ? null
+            : {
+                recipient: 'test@example.org',
+                unsubscribe: crypto.randomUUID(),
+                version: 'v1',
+                link: 'notes',
+              },
+        ),
+      delivered: (id) => {
+        completed.push(id);
+        return Promise.resolve();
+      },
     },
-  });
+    (id) => (Number(id) < 50 ? Promise.reject(Error('failed')) : Promise.resolve()),
+  );
+  expect(failures).toBe(50);
+  expect(completed).toEqual(['51', '52']);
+});
+test('public release history includes missed tags and skips drafts', async () => {
+  const repo = 'https://github.com/The-40-Thieves/codecalc';
+  const item = {
+    tag_name: 'v1',
+    html_url: repo + '/releases/tag/v1',
+    published_at: '2026-01-01T00:00:00Z',
+  };
+  vi.stubGlobal('fetch', () =>
+    Promise.resolve(Response.json([{ ...item, draft: true }, { ...item, prerelease: true }, item])),
+  );
+  const history = [];
+  for await (const release of releaseHistory(repo)) history.push(release);
+  expect(history).toEqual([{ tag: 'v1', published_at: item.published_at, url: item.html_url }]);
 });

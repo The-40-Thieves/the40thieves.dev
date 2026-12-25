@@ -71,7 +71,9 @@ const slides = latestReleases(Astro.props.entries);
     const actions = show.querySelector<HTMLElement>('.actions')!;
     actions.hidden = false;
     let index = 0;
+    let playback = 0;
     play.onclick = async () => {
+      const attempt = ++playback;
       if (!movie.paused) {
         movie.pause();
         return;
@@ -79,7 +81,13 @@ const slides = latestReleases(Astro.props.entries);
       if (!movie.src) movie.src = movie.dataset.src!;
       try {
         await movie.play();
-      } catch {
+      } catch (error) {
+        if (
+          attempt !== playback ||
+          !show.open ||
+          (error instanceof DOMException && error.name === 'AbortError')
+        )
+          return;
         play.textContent = 'Animation unavailable';
       }
     };
@@ -90,7 +98,10 @@ const slides = latestReleases(Astro.props.entries);
       play.textContent = movie.ended ? 'Replay animation' : 'Play animation';
     };
     show.ontoggle = () => {
-      if (!show.open) movie.pause();
+      if (!show.open) {
+        playback++;
+        movie.pause();
+      }
     };
     for (const b of show.querySelectorAll<HTMLButtonElement>('[data-offset]')) {
       b.hidden = slides.length < 2;

@@ -18,7 +18,7 @@ const headers = {
   'Referrer-Policy': 'strict-origin',
   'Content-Type': 'text/html; charset=utf-8',
   'Content-Security-Policy':
-    "default-src 'none'; style-src 'self'; script-src https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+    "default-src 'none'; style-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
 };
 function result(message: string, status = 200, form = '') {
   return new Response(
@@ -33,19 +33,17 @@ export const ALL: APIRoute = async ({ request, url }) => {
   if (url.origin !== origin || !env.NEON_RELEASE_SIGNUP_URL) return unavailable();
   try {
     const store = subscriptions(env.NEON_RELEASE_SIGNUP_URL);
-    const stop = url.searchParams.get('stop');
-    const confirm = url.searchParams.get('confirm');
-    const token = stop ?? confirm;
-    if (token !== null && (!validToken(token) || (stop && confirm))) return invalid();
     if (request.method === 'GET') {
-      if (token)
+      const action = url.searchParams.get('action');
+      if (action === 'confirm' || action === 'stop') {
         return result(
-          stop
+          action === 'stop'
             ? 'Stop receiving releases for this project?'
             : 'Confirm release updates for this project.',
           200,
-          `<form method="post"><button>${stop ? 'Unsubscribe' : 'Confirm subscription'}</button></form>`,
+          `<form method="post" action="/subscription" data-action="${action}"><input type="hidden" name="${action}"><button disabled>${action === 'stop' ? 'Unsubscribe' : 'Confirm subscription'}</button></form><noscript>Enable JavaScript to use this private link.</noscript><script defer src="/release-email.js"></script>`,
         );
+      }
       const project = url.searchParams.get('project') ?? '';
       if (
         !env.RELEASE_SENDER ||
@@ -65,19 +63,40 @@ export const ALL: APIRoute = async ({ request, url }) => {
           project +
           ' by email. Confirm within 24 hours. Your address is stored for this project only and removed when you unsubscribe.',
         200,
-        `<form method="post"><input type="hidden" name="project" value="${project}"><label>Email address<input type="email" required autocomplete="email" maxlength="254" name="email"></label><div class="cf-turnstile" data-sitekey="${key}" data-action="subscribe" data-size="flexible"></div><button>Send confirmation</button></form><script async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>`,
+        `<form method="post"><input type="hidden" name="project" value="${project}"><label>Email address<input type="email" required autocomplete="email" maxlength="254" name="email"></label><div class="cf-turnstile" data-sitekey="${key}" data-action="subscribe" data-size="flexible" data-callback="readyToSubscribe" data-expired-callback="resetChallenge" data-error-callback="resetChallenge" data-timeout-callback="resetChallenge"></div><button disabled>Send confirmation</button><p role="status">Complete verification to continue.</p><a href="/subscription?project=${project}">Restart verification</a></form><script defer src="/release-email.js"></script><script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>`,
       );
     }
     if (request.method !== 'POST') return result('Use the subscription form.', 405);
-    if (stop) {
-      await store.stop(stop);
-      return result('Unsubscribed. No further updates will be sent for this subscription.');
-    }
     if (request.headers.get('origin') !== origin) return result('Use the form on this site.', 403);
-    if (confirm)
-      return (await store.confirm(confirm))
-        ? result('Subscription confirmed. You’ll receive future releases.')
+    const length = Number(request.headers.get('content-length'));
+    if (
+      !Number.isSafeInteger(length) ||
+      length < 1 ||
+      length > 8192 ||
+      request.headers.get('content-type')?.split(';')[0] !== 'application/x-www-form-urlencoded'
+    )
+      return invalid();
+    const form = new URLSearchParams(await request.text());
+    const stop = form.get('stop'),
+      confirm = form.get('confirm');
+    if (stop !== null || confirm !== null) {
+      if ((stop !== null && confirm !== null) || !validToken(stop ?? confirm ?? ''))
+        return invalid();
+      if (stop) {
+        await store.stop(stop);
+        return result('Unsubscribed. No further updates will be sent for this subscription.');
+      }
+      const member = await store.confirm(confirm ?? '');
+      return member
+        ? result(
+            'Subscription confirmed. You’ll receive future releases.',
+            200,
+            '<p><a href="/subscription?action=stop#' +
+              member +
+              '">Unsubscribe from this project</a></p>',
+          )
         : invalid();
+    }
     const {
       RELEASE_TURNSTILE_SECRET: secret,
       RELEASE_RESEND_KEY: api,
@@ -87,19 +106,11 @@ export const ALL: APIRoute = async ({ request, url }) => {
     if (!secret || !api || !from || !limit || !key) return unavailable();
     if (!(await limit.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'unknown' })).success)
       return result('Try again in a minute.', 429);
-    const length = Number(request.headers.get('content-length'));
-    if (
-      !Number.isSafeInteger(length) ||
-      length < 1 ||
-      length > 8192 ||
-      request.headers.get('content-type')?.split(';')[0] !== 'application/x-www-form-urlencoded'
-    )
-      return invalid();
     const listed = new Set(
       (await getCollection('projects')).filter((p) => p.data.listed).map((p) => p.data.slug),
     );
     const status = await subscribe(
-      new URLSearchParams(await request.text()),
+      form,
       listed,
       store,
       (t) => verifyChallenge(secret, t),
@@ -111,7 +122,7 @@ export const ALL: APIRoute = async ({ request, url }) => {
           'Confirm releases for ' + project,
           'Confirm within 24 hours at ' +
             origin +
-            '/subscription?confirm=' +
+            '/subscription?action=confirm#' +
             proof +
             '\n\nIf you did not request this, you can ignore this email.',
           'confirm-' + proof,
@@ -119,7 +130,13 @@ export const ALL: APIRoute = async ({ request, url }) => {
     );
     return status === 202
       ? result('Check your inbox for a confirmation link if you’re new to this list.', 202)
-      : result('Check your address and complete the verification.', status);
+      : result(
+          'Check your address and complete the verification.',
+          status,
+          '<a href="/subscription?project=' +
+            encodeURIComponent(form.get('project') ?? '') +
+            '">Try again</a>',
+        );
   } catch {
     return unavailable();
   }
