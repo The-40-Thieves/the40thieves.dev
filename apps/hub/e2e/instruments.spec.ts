@@ -20,6 +20,7 @@ test('the mobile directory stays in place while controls load', async ({ page })
       await document.fonts.ready;
     });
     await expect(page.locator('#finder')).toBeHidden();
+    await expect(page.locator('#guide-open')).toBeHidden();
     before = await top();
   } finally {
     scripts.resolve(undefined);

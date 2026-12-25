@@ -81,8 +81,8 @@ const catalog: GuideProject[] = Astro.props.projects.map((p) => ({
   guide.addEventListener('close', () => {
     if (!guide.open) open.focus();
   });
-  open.removeAttribute('inert');
   open.addEventListener('click', () => void show());
+  open.removeAttribute('inert');
   function fromSearch() {
     if (location.hash === '#guide') void show();
     else if (guide.open) guide.close();

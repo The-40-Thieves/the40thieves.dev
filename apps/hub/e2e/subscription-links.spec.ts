@@ -4,6 +4,9 @@ for (const action of ['stop', 'confirm']) {
   test(
     'opening another ' + action + ' link in the same tab replaces the proof',
     async ({ page }) => {
+      await page.addInitScript(() => {
+        Reflect.deleteProperty(Crypto.prototype, 'randomUUID');
+      });
       const first = crypto.randomUUID();
       const second = crypto.randomUUID();
       const path = '/subscription?action=' + action;

@@ -107,17 +107,18 @@ RETURNS TABLE(id uuid) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg
   ORDER BY d.job LIMIT 50;
 $$;
 
+-- Pass NULL to include unlisted or removed projects in the aggregate health check.
 -- Stop automatic retries before the provider forgets the idempotency key.
 CREATE FUNCTION releases.needs_review(p text) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
   SELECT EXISTS(SELECT FROM releases.deliveries d JOIN releases.members m ON m.stop_id=d.member
-    WHERE m.project=p AND d.delivered_at IS NULL AND d.first_attempt<=now()-interval '23 hours');
+    WHERE (p IS NULL OR m.project=p) AND d.delivered_at IS NULL AND d.first_attempt<=now()-interval '23 hours');
 $$;
 
 CREATE FUNCTION releases.invalid_jobs(p text) RETURNS bigint
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
   SELECT count(*) FROM releases.deliveries d JOIN releases.members m ON m.stop_id=d.member
-    WHERE m.project=p AND d.active AND d.delivered_at IS NULL AND d.invalid_at IS NOT NULL;
+    WHERE (p IS NULL OR m.project=p) AND d.active AND d.delivered_at IS NULL AND d.invalid_at IS NOT NULL;
 $$;
 -- Lease at the point of dispatch. The very first claim starts the retry clock.
 CREATE FUNCTION releases.claim(p text, job_id uuid, lease uuid)

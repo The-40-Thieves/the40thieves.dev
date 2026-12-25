@@ -95,14 +95,15 @@ for (const { slug, repo, listed } of manifest.projects) {
   } catch {
     failures++;
   }
-  try {
-    const [review] =
-      await query()`select releases.needs_review(${slug}) as held, releases.invalid_jobs(${slug}) as invalid`;
-    if (review.held) held = true;
-    invalidJobs += Number(review.invalid);
-  } catch {
-    failures++;
-  }
+}
+// Check the whole queue, including projects removed from the public manifest.
+try {
+  const [review] =
+    await query()`select releases.needs_review(NULL) as held, releases.invalid_jobs(NULL) as invalid`;
+  held = Boolean(review.held);
+  invalidJobs = Number(review.invalid);
+} catch {
+  failures++;
 }
 if (invalidJobs) console.error('Active deliveries awaiting payload correction:', invalidJobs);
 if (held)

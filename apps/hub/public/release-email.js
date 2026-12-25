@@ -4,6 +4,7 @@ if (form.dataset.action) {
   // Fragments never reach the edge request URL. Consume once and post in the form body.
   const input = form.querySelector('input');
   const label = submit.textContent;
+  let sequence = 0;
   let entry;
   let proof;
   function clear() {
@@ -16,7 +17,8 @@ if (form.dataset.action) {
   function refresh() {
     clear();
     const token = location.hash.slice(1);
-    entry = crypto.randomUUID();
+    // The marker only distinguishes history entries within this document.
+    entry = ++sequence;
     history.replaceState({ entry }, '', location.pathname + location.search);
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)) {
       proof = token;

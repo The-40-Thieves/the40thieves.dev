@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers';
+import { env, waitUntil } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import {
@@ -128,17 +128,16 @@ export const ALL: APIRoute = async ({ request, url }) => {
             '\n\nIf you did not request this, you can ignore this email.',
           deliveryId,
         ),
+      waitUntil,
     );
-    if (status === 'uncertain')
-      return result(
-        'Confirmation may already be on its way. Check your inbox and spam folder. If nothing arrives, try again in 15 minutes.',
-        202,
-        '<a href="/subscription?project=' +
-          encodeURIComponent(form.get('project') ?? '') +
-          '">Return to signup</a>',
-      );
     return status === 202
-      ? result('Check your inbox for a confirmation link if you’re new to this list.', 202)
+      ? result(
+          'If you’re new to this list, check your inbox and spam folder for a confirmation link. If nothing arrives, try again in 15 minutes.',
+          202,
+          '<a href="/subscription?project=' +
+            encodeURIComponent(form.get('project') ?? '') +
+            '">Return to signup</a>',
+        )
       : result(
           'Check your address and complete the verification.',
           status,

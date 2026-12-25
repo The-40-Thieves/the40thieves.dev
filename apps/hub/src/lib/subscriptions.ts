@@ -101,6 +101,7 @@ export async function subscribe(
   store: SubscriptionStore,
   verify: (value: string) => Promise<boolean>,
   send: (address: string, project: string, token: string) => Promise<void>,
+  defer: (task: Promise<void>) => void,
 ) {
   const project = form.get('project') ?? '';
   const email = form.get('email')?.trim().toLowerCase() ?? '';
@@ -112,22 +113,30 @@ export async function subscribe(
     return 400;
   if (!(await verify(form.get('cf-turnstile-response') ?? ''))) return 403;
   const token = crypto.randomUUID();
+  // This decision is private to the signup worker. Keep provider latency, failures
+  // and the membership state out of the response to every verified submission.
   if (await store.request(project, email, token)) {
-    try {
-      await send(email, project, token);
-    } catch (error) {
-      if (error instanceof MailRejected) {
-        await store.cancelPending(token);
-        throw Error('Confirmation unavailable');
-      }
-      // The first call may have succeeded. Replay the identical operation once.
-      // Even a later rejection cannot disprove acceptance of that first request.
+    const deliver = async () => {
       try {
         await send(email, project, token);
-      } catch {
-        return 'uncertain' as const;
+      } catch (error) {
+        if (error instanceof InvalidMail) {
+          await store.cancelPending(token);
+        } else if (!(error instanceof MailRejected)) {
+          // An unknown outcome may already have sent mail. Replay the same proof
+          // and delivery key once. Never invalidate that possibly delivered link.
+          await send(email, project, token);
+          return;
+        }
+        // Sender or authentication errors leave the pending membership intact.
+        throw error;
       }
-    }
+    };
+    defer(
+      deliver().catch(() => {
+        console.error('Release confirmation delivery incomplete');
+      }),
+    );
   }
   return 202;
 }

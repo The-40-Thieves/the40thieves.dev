@@ -11,6 +11,7 @@ import {
 } from '../src/lib/subscriptions.ts';
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 test('only verified requests for listed projects queue confirmation; repeats are indistinguishable', async () => {
   const request = vi.fn(() => Promise.resolve(true)),
@@ -28,8 +29,20 @@ test('only verified requests for listed projects queue confirmation; repeats are
     email: 'A@Example.org',
     'cf-turnstile-response': 'example',
   });
-  const attempt = (checked: boolean) =>
-    subscribe(input, new Set(['audio-forge']), store, () => Promise.resolve(checked), send);
+  const tasks: Promise<void>[] = [];
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const attempt = async (checked: boolean) => {
+    const status = await subscribe(
+      input,
+      new Set(['audio-forge']),
+      store,
+      () => Promise.resolve(checked),
+      send,
+      (task) => tasks.push(task),
+    );
+    await Promise.all(tasks);
+    return status;
+  };
   expect(await attempt(false)).toBe(403);
   expect(request).not.toHaveBeenCalled();
   expect(await attempt(true)).toBe(202);
@@ -43,10 +56,16 @@ test('only verified requests for listed projects queue confirmation; repeats are
   expect(await attempt(true)).toBe(202);
   expect(send.mock.calls.at(-1)).toEqual(send.mock.calls.at(-2));
   send.mockRejectedValueOnce(Error('timeout')).mockRejectedValueOnce(new MailRejected());
-  expect(await attempt(true)).toBe('uncertain');
+  expect(await attempt(true)).toBe(202);
   expect(store.cancelPending).not.toHaveBeenCalled();
   send.mockRejectedValueOnce(new MailRejected('provider rejected'));
-  await expect(attempt(true)).rejects.toThrow('Confirmation unavailable');
+  expect(await attempt(true)).toBe(202);
+  expect(store.cancelPending).not.toHaveBeenCalled();
+  send.mockRejectedValueOnce(new InvalidMail('invalid payload'));
+  expect(await attempt(true)).toBe(202);
+  expect(log.mock.calls).toEqual(
+    Array.from({ length: 3 }, () => ['Release confirmation delivery incomplete']),
+  );
   expect(store.cancelPending).toHaveBeenCalledWith(send.mock.calls.at(-1)?.at(2));
   expect(await attempt(true)).toBe(202);
   input.set('project', 'not-listed');

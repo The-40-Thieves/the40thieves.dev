@@ -96,6 +96,7 @@ BEGIN
  ASSERT (SELECT first_attempt=now()-interval '22 hours' AND last_refusal=3 FROM releases.deliveries WHERE job=j);
  UPDATE releases.deliveries SET ready_at=now(),first_attempt=now()-interval '24 hours' WHERE job=j;
  ASSERT releases.needs_review('codecalc');
+ ASSERT releases.needs_review(NULL);
  ASSERT NOT EXISTS(SELECT FROM releases.due('codecalc',NULL) WHERE id=j);
  ASSERT NOT EXISTS(SELECT FROM releases.claim('codecalc',j,gen_random_uuid()));
  PERFORM releases.delivered(j);
@@ -105,6 +106,7 @@ BEGIN
  PERFORM releases.refused(j,1,true);
  UPDATE releases.deliveries SET ready_at=now() WHERE job=j;
  ASSERT releases.invalid_jobs('codecalc')=1;
+ ASSERT releases.invalid_jobs(NULL)=1;
  ASSERT releases.invalid_jobs('other')=0;
  ASSERT (SELECT invalid_at IS NOT NULL AND first_attempt IS NULL FROM releases.deliveries WHERE job=j);
  ASSERT NOT EXISTS(SELECT FROM releases.due('codecalc',NULL) WHERE id=j);
