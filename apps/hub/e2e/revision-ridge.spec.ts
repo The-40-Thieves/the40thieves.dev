@@ -134,6 +134,7 @@ test('the instrument unwinds into the Atlas and rewinds with native scroll', asy
   };
   await expect(stage).toHaveAttribute('data-survey', '');
   await expect(contours).toBeHidden();
+  await expect(stage.locator('.trail svg')).toHaveCSS('clip-path', /inset\(/);
   await scroll(125);
   await expect(contours).toBeVisible();
   await expect(dial).toHaveCSS('--separation', '1');
@@ -153,7 +154,7 @@ test('the instrument unwinds into the Atlas and rewinds with native scroll', asy
   await stage.locator('.pause').click();
   await expect(contours).toBeHidden();
   await expect(dial).toHaveCSS('opacity', '1');
-  await expect(stage.locator('.atlas-route')).toHaveCSS('clip-path', 'none');
+  await expect(stage.locator('.trail svg')).toHaveCSS('clip-path', 'none');
   await stage.locator('.pause').click();
   await expect(contours).toBeVisible();
   await scroll(0);
@@ -219,6 +220,11 @@ test('Atlas selection follows the theme switch from desktop to mobile and back',
   await page.setViewportSize({ width: 1200, height: 760 });
   await expect(page.locator('.pin[aria-current]')).toHaveAttribute('href', '#note-codecalc');
   await expect(page.locator('.open-project')).toHaveAttribute('href', /\/codecalc\/$/);
+  // Browser scroll anchoring during a resize can leave the dial mid-transition.
+  // Inspect the finished pose at a known position on the ridge.
+  await page.locator('.scene').evaluate((scene) => {
+    scene.scrollIntoView({ behavior: 'instant' });
+  });
   await expect(page.locator('.dial')).toHaveCSS('opacity', '0');
   await page.locator('.pin[href="#note-agent-graph"]').hover();
   await expect(picker).toHaveValue('agent-graph');
@@ -243,6 +249,9 @@ test('compact Atlas keeps the project picker and respects reduced motion without
   await page.locator('.map-toggle').click();
   await page.locator('.atlas-choice').selectOption({ index: 1 });
   const slug = await page.locator('.atlas-choice').inputValue();
+  const revision = await page.locator('.pin').first().getAttribute('data-revision');
+  await expect(page.locator('.task code')).toBeVisible();
+  await expect(page.locator('.task code')).toHaveText(revision ?? 'missing');
   await expect(page.locator('.open-project')).toHaveAttribute(
     'href',
     new URL('/' + slug + '/', page.url()).href,
@@ -257,7 +266,7 @@ test('compact Atlas keeps the project picker and respects reduced motion without
 test('the instrument cancels pending rendering and can retry after a network error', async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   test.skip(
     !(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))),
@@ -283,6 +292,8 @@ test('the instrument cancels pending rendering and can retry after a network err
     };
   });
   const live = page.locator('.live');
+  await live.hover();
+  await expect(live).toHaveText('3D');
   await live.click();
   await expect(page.locator('body')).toHaveAttribute('data-model', 'loading');
   await live.click();
@@ -291,4 +302,31 @@ test('the instrument cancels pending rendering and can retry after a network err
   await expect(live).toHaveText('2D');
   await live.click();
   await expect(live).toHaveAttribute('aria-pressed', 'true', { timeout: 15000 });
+  await expect(live).toHaveAttribute('title', '3D instrument and live reflections');
+  await expect(page.locator('.dawn')).toHaveCSS('--instrument-void', '#050608');
+  await page.locator('#theme-toggle').click();
+  await expect(page.locator('.dawn')).toHaveCSS('--instrument-void', '#f1efe9');
+});
+
+test('missing optional artwork and motion preserve the site title and Atlas controls', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/brand/obsidian-night*.webp', (route) => route.abort());
+  await page.route('**/atlas-motion.*.js', (route) => route.abort());
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('#site-name .bezel span')).toBeVisible();
+  await page.locator('.map-toggle').click();
+  await page.locator('.atlas-choice').selectOption('codecalc');
+  await expect(page.locator('.open-project')).toHaveAttribute('href', /\/codecalc\/$/);
+  const pin = page.locator('.pin[href="#note-agent-graph"]');
+  await pin.dispatchEvent('pointermove', { pointerType: 'pen' });
+  await expect(pin).toHaveAttribute('aria-current', 'true');
+  await expect(pin.locator('b')).toBeVisible();
+  await expect(page.locator('.dawn')).not.toHaveAttribute('data-survey');
+  await page.locator('#theme-toggle').click();
+  await expect(page.locator('#site-name .bezel span')).toBeHidden();
+  expect(errors).toEqual([]);
 });

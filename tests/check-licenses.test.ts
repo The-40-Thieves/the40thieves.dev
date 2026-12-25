@@ -107,6 +107,16 @@ test('the local editor review covers only the pinned version and only unknown me
   expect(checkLicenses({ GPL: [{ ...entry, license: 'GPL-3.0' }] }, policy)).toMatchObject([
     { name, versions: ['1.2.0'], reason: 'denied' },
   ]);
+  // Reviewed missing metadata cannot waive a new compound declaration.
+  for (const [license, reason] of [
+    ['MIT AND Unknown', 'unknown'],
+    ['(Unknown AND GPL-3.0)', 'denied'],
+    ['SEE LICENSE IN LICENSE.md AND GPL-3.0', 'denied'],
+  ]) {
+    expect(checkLicenses({ [license]: [{ ...entry, license }] }, policy)).toMatchObject([
+      { name, versions: ['1.2.0'], reason },
+    ]);
+  }
 });
 
 test('an empty licence string counts as unknown, not allowed', () => {

@@ -571,6 +571,31 @@ for (const detour of [false, true]) {
   );
 }
 
+test('Back preserves a deliberate scroll away from the project directory', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.skip-points').press('Enter');
+  await expect(page.locator('#projects')).toBeInViewport();
+  await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+  await expect(page.locator('#projects')).not.toBeInViewport();
+  await page.locator('.skip-link').first().press('Enter');
+  await expect(page).toHaveURL(/#main-content$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#projects$/);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            resolve();
+          }),
+        ),
+      ),
+  );
+  await expect(page.locator('#projects')).not.toBeInViewport();
+});
+
 test('a cancelled skip link does not obscure a same-fragment jump', async ({ page }) => {
   await page.addInitScript(() => {
     history.pushState = history.replaceState = () => {

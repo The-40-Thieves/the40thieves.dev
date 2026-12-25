@@ -114,18 +114,24 @@ export function checkLicenses(report: LicenseReport, policy: LicensePolicy): Fin
       if (Object.keys(policy.exceptions).some((pattern) => matches(entry.name, pattern))) continue;
       const id = entry.license || license;
       if (isAllowed(id, policy)) continue;
-      const unknown = isUnknown(id.replace(/[()]/g, ' ').trim(), policy);
+      const clauses = id
+        .replace(/[()]/g, ' ')
+        .trim()
+        .split(/\s+(?:AND|OR|WITH)\s+/);
+      const unknown = clauses.some((part) => isUnknown(part.trim(), policy));
+      const denied = clauses.some((part) => isDeniedId(part.trim(), policy));
       // pnpm can combine several versions in one entry. Only a reviewed
       // version with missing metadata qualifies, never a denied licence.
-      const versions = unknown
-        ? entry.versions.filter((version) => !policy.exceptions[entry.name + '@' + version])
-        : entry.versions;
+      const versions =
+        unknown && !denied && clauses.length === 1
+          ? entry.versions.filter((version) => !policy.exceptions[entry.name + '@' + version])
+          : entry.versions;
       if (entry.versions.length && !versions.length) continue;
       findings.push({
         name: entry.name,
         versions,
         license: id,
-        reason: unknown ? 'unknown' : 'denied',
+        reason: unknown && !denied ? 'unknown' : 'denied',
       });
     }
   }

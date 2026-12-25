@@ -1,4 +1,3 @@
-import editor from '@animatorkit/editor/vite';
 import type { AstroIntegration } from 'astro';
 import hub from './astro.config';
 
@@ -7,8 +6,11 @@ import hub from './astro.config';
 const studio: AstroIntegration = {
   name: 'atlas-motion-editor',
   hooks: {
-    'astro:config:setup'({ command, injectScript }) {
-      if (command === 'dev') injectScript('page', "import '@animatorkit/editor';");
+    async 'astro:config:setup'({ command, injectScript, updateConfig }) {
+      if (command !== 'dev' || process.env.npm_lifecycle_event !== 'dev:motion') return;
+      const { default: editor } = await import('@animatorkit/editor/vite');
+      updateConfig({ vite: { plugins: [editor({ docked: false })] } });
+      injectScript('page', "import '@animatorkit/editor';");
     },
   },
 };
@@ -16,8 +18,4 @@ export default {
   ...hub,
   devToolbar: { enabled: false },
   integrations: [...(hub.integrations ?? []), studio],
-  vite: {
-    ...hub.vite,
-    plugins: [...(hub.vite?.plugins ?? []), editor({ docked: false })],
-  },
 };

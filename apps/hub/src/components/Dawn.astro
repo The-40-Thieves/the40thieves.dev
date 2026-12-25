@@ -42,7 +42,9 @@ function guideStamp(slug: string) {
           })}
         </svg>
         <h1 id="site-name">
-          <span class="bezel" role="img" aria-label="The 40 Thieves"></span>
+          <span class="bezel" role="img" aria-label="The 40 Thieves">
+            <span hidden>The 40 Thieves</span>
+          </span>
         </h1>
         <canvas class="optic" hidden aria-hidden="true"></canvas>
         <div class="engraving" aria-hidden="true" hidden>
@@ -94,8 +96,8 @@ function guideStamp(slug: string) {
           type="button"
           class="live"
           aria-pressed="false"
-          aria-label="3D compass and live reflections"
-          title="3D compass and live reflections"
+          aria-label="3D instrument and live reflections"
+          title="3D instrument and live reflections"
         >
           3D
         </button>
@@ -215,7 +217,8 @@ function guideStamp(slug: string) {
               </button>
             </div>
             <p class="task" aria-live="polite">
-              Explore {points.length} projects A–Z. Commit IDs shape the ridge.
+              <code></code>
+              <span>Explore {points.length} projects A–Z. Commit IDs shape the ridge.</span>
             </p>
             <a class="open-project" href="#projects">
               Directory ↓
@@ -243,7 +246,7 @@ function guideStamp(slug: string) {
               follow a point to its field note. A gold ring marks a new release since your last
               visit and a flash follows a changed commit. The picker also labels new projects and
               updated guides. Changes compare this build with the last visit saved on this device.
-              Use the 3D button above the map to toggle live reflections on the compass.
+              Use the 3D button above the map to toggle live reflections on the Obsidian Instrument.
             </p>
           </details>
         </div>
@@ -293,7 +296,7 @@ function guideStamp(slug: string) {
     opacity: 1;
     scale: 1;
   }
-  .dawn[data-survey] .atlas-route {
+  .dawn[data-survey] .trail svg {
     clip-path: inset(0 calc((1 - var(--traced, 1)) * 100%) 0 0);
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -413,6 +416,10 @@ function guideStamp(slug: string) {
     height: 100%;
   }
   .bezel {
+    display: grid;
+    place-items: center;
+    text-align: center;
+    font-size: var(--type-28);
     background: url('/brand/obsidian-night.webp') center / contain no-repeat;
   }
   :global(html[data-theme='light']) .bezel {
@@ -1278,6 +1285,11 @@ function guideStamp(slug: string) {
   }
   .pin:nth-last-of-type(-n + 4) b {
     right: 0;
+  }
+  .task code:not(:empty) {
+    font: 500 var(--type-13)/1.4 var(--code-family);
+    color: var(--folio-gold);
+    margin-inline-end: var(--space-8);
   }
   .task:after {
     content: attr(data-update);

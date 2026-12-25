@@ -3,6 +3,7 @@ import { createTimeline, stagger } from 'animejs';
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const tau = Math.PI * 2;
+const mounts = new WeakMap<HTMLElement, () => void>();
 
 // All the waypoints are in the same coordinate space as the SVG trail.
 // Sampling the server's curve keeps the contours tied to real commit revisions.
@@ -15,6 +16,7 @@ function survey(path: SVGPathElement, divisions: number) {
 }
 
 export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOpening: () => void) {
+  mounts.get(stage)?.();
   const layer = stage.querySelector<HTMLCanvasElement>('.contours');
   const path = stage.querySelector<SVGPathElement>('.atlas-route');
   const landscape = stage.querySelector<HTMLElement>('.scene');
@@ -261,7 +263,7 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
     cx = dial.offsetLeft + size / 2 + intro.offsetLeft;
     cy = dial.offsetTop + size / 2;
     const previousDistance = distance;
-    distance = Math.max(top * 0.55, top + 0.88 * depth - innerHeight * 0.84 + stage.offsetTop);
+    distance = Math.max(1, top * 0.55, top + 0.88 * depth - innerHeight * 0.84 + stage.offsetTop);
     const ratio = Math.min(devicePixelRatio, compact.matches ? 1.5 : 1.25, 1920 / width);
     const w = Math.round(width * ratio),
       h = Math.round((top + depth) * ratio);
@@ -279,33 +281,67 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
     if (progress < 0 || (!frame && previousDistance !== distance)) seek(clamp(scrollY / distance));
     else paint();
   }
-  dial.addEventListener('dial-change', () => {
-    const next = currentPin();
-    if (next !== selected) {
-      selected = next;
-      schedule();
-    }
-  });
-  window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', measure);
-  window.addEventListener('pageshow', () => {
-    progress = -1;
-    measure();
-  });
-  motion.addEventListener('change', (event) => {
-    allowMotion = event.matches;
-    measure();
-  });
-  new MutationObserver(measure).observe(stage, {
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  dial.addEventListener(
+    'dial-change',
+    () => {
+      const next = currentPin();
+      if (next !== selected) {
+        selected = next;
+        schedule();
+      }
+    },
+    { signal },
+  );
+  window.addEventListener('scroll', schedule, { passive: true, signal });
+  window.addEventListener('resize', measure, { signal });
+  window.addEventListener(
+    'pageshow',
+    () => {
+      progress = -1;
+      measure();
+    },
+    { signal },
+  );
+  motion.addEventListener(
+    'change',
+    (event) => {
+      allowMotion = event.matches;
+      measure();
+    },
+    { signal },
+  );
+  const changes = new MutationObserver(measure);
+  changes.observe(stage, {
     attributes: true,
     attributeFilter: ['data-paused'],
   });
-  new MutationObserver(measure).observe(document.documentElement, {
+  changes.observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['data-theme'],
   });
   const observer = new ResizeObserver(measure);
   observer.observe(scene);
   observer.observe(intro);
+  function unmount() {
+    if (signal.aborted) return;
+    listeners.abort();
+    changes.disconnect();
+    observer.disconnect();
+    allowMotion = false;
+    measure();
+    sequence.revert();
+    mounts.delete(stage);
+  }
+  mounts.set(stage, unmount);
+  window.addEventListener(
+    'pagehide',
+    (event) => {
+      if (!event.persisted) unmount();
+    },
+    { signal },
+  );
   measure();
+  return unmount;
 }

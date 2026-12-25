@@ -158,14 +158,10 @@ window.addEventListener('hashchange', (event) => {
     restoreOrigin(back.saved);
     return;
   }
-  // Forward may restore a scroll position captured before the skip animation
-  // finished. The directory now starts a full landscape below the introduction.
-  if (!fresh && location.hash === '#projects' && directory.id === 'projects') {
-    requestAnimationFrame(() => {
-      if (location.hash === '#projects' && directory.getBoundingClientRect().top >= innerHeight)
-        directory.scrollIntoView({ block: 'start', behavior: 'instant' });
-    });
-  }
+  // Finish a new skip before Back can capture a half-scrolled entry. Let the
+  // browser restore deliberate positions on subsequent history traversals.
+  if (fresh && location.hash === '#projects' && directory.id === 'projects')
+    directory.scrollIntoView({ block: 'start', behavior: 'instant' });
   revealNote();
 });
 window.addEventListener('popstate', (event) => {
@@ -230,8 +226,7 @@ function restoreOrigin(saved: AtlasReturn) {
     target?.focus({ preventScroll: true });
     if (visibleOrigin && visibleOrigin === origin) {
       window.scrollTo({ top: saved.top, behavior: 'instant' });
-      // Keyboard activation can interrupt a smooth focus scroll before the
-      // source point has entered the viewport. Keep the restored focus visible.
+      // Focus used preventScroll. The saved offset can leave the pin offscreen.
       const bounds = visibleOrigin.getBoundingClientRect();
       if (bounds.top < 0 || bounds.bottom > innerHeight)
         visibleOrigin.scrollIntoView({ block: 'center', behavior: 'instant' });

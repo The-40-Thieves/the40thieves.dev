@@ -98,7 +98,7 @@ function enableReflections(stage: HTMLElement, dial: HTMLElement) {
     activation = 'manual';
     stop();
     button.textContent = '2D';
-    button.title = '3D compass unavailable. Retry 3D';
+    button.title = '3D instrument unavailable. Retry 3D';
     button.setAttribute('aria-label', button.title);
   }
   button.addEventListener('click', () => {
@@ -109,8 +109,9 @@ function enableReflections(stage: HTMLElement, dial: HTMLElement) {
   async function start() {
     pending = new AbortController();
     const { signal } = pending;
+    button.title = label;
     button.textContent = '…';
-    button.setAttribute('aria-label', 'Cancel 3D compass loading');
+    button.setAttribute('aria-label', 'Cancel 3D instrument loading');
     try {
       const { createInstrument } = await import('./obsidian');
       signal.throwIfAborted();
@@ -137,14 +138,15 @@ function enableReflections(stage: HTMLElement, dial: HTMLElement) {
   dial.addEventListener('dial-change', () => {
     if (!frame) draw();
   });
-  function engage() {
+  function engage(event: Event) {
+    if (event.target instanceof Element && event.target.closest('.effects')) return;
     if (activation !== 'idle' || !desktop.matches || !moving()) return;
     activation = 'pointer';
     sync();
   }
   stage.addEventListener('wheel', engage, { passive: true });
   stage.addEventListener('pointermove', (event) => {
-    if (event.pointerType === 'mouse') engage();
+    if (event.pointerType === 'mouse') engage(event);
   });
   new MutationObserver(sync).observe(dial, {
     attributes: true,
@@ -200,7 +202,9 @@ function initCompass(stage: HTMLElement) {
   const ridges = engraving.querySelectorAll('use');
   const task = required(stage.querySelector<HTMLElement>('.task'));
   const open = required(stage.querySelector<HTMLAnchorElement>('.open-project'));
-  const initial = task.textContent;
+  const commit = required(task.querySelector('code'));
+  const description = required(task.querySelector('span'));
+  const initial = description.textContent;
   let angle = -Math.PI / 2;
   function orient() {
     const pin = select.value ? pins[select.selectedIndex - 1] : undefined;
@@ -239,11 +243,12 @@ function initCompass(stage: HTMLElement) {
     }
     task.dataset.update = pin?.dataset.changes ?? '';
     const link = document.querySelector<HTMLAnchorElement>('#project-' + slug + ' > .project-link');
-    task.textContent = link?.querySelector('.summary')?.textContent.trim() ?? initial;
+    description.textContent = link?.querySelector('.summary')?.textContent.trim() ?? initial;
     open.href = link?.href ?? '#projects';
     open.textContent = link ? 'Open project ↗' : 'Directory ↓';
     engraving.hidden = !pin;
     revision.textContent = pin?.dataset.revision ?? '';
+    commit.textContent = revision.textContent;
     for (const path of ridges) {
       if (pin) path.setAttribute('href', '#ridge-' + slug);
       else path.removeAttribute('href');
@@ -254,7 +259,11 @@ function initCompass(stage: HTMLElement) {
     // Resizing or scrolling can move a pin under a stationary mouse. Only
     // actual pointer movement should replace a keyboard or picker selection.
     pin.addEventListener('pointermove', (event) => {
-      if (event.pointerType === 'mouse' && select.selectedIndex !== i + 1) choose(i);
+      if (
+        (event.pointerType === 'mouse' || event.pointerType === 'pen') &&
+        select.selectedIndex !== i + 1
+      )
+        choose(i);
     });
     pin.addEventListener('focus', () => {
       choose(i);
@@ -340,9 +349,15 @@ function initCompass(stage: HTMLElement) {
   stage.addEventListener('landscape-pause', cancelLight);
   motion.addEventListener('change', cancelLight);
   const renderOpening = enableReflections(stage, dial);
-  void import('./atlas-motion').then(({ mountAtlasMotion }) => {
-    mountAtlasMotion(stage, dial, renderOpening);
-  });
+  void import('./atlas-motion').then(
+    ({ mountAtlasMotion }) => {
+      mountAtlasMotion(stage, dial, renderOpening);
+    },
+    () => {
+      // A stale chunk URL must leave the static map and its picker usable.
+      stage.removeAttribute('data-survey');
+    },
+  );
   required(stage.querySelector<HTMLElement>('.effects')).hidden = false;
   required(stage.querySelector<HTMLElement>('.explorer')).hidden = false;
   stage.setAttribute('data-moving', '');
@@ -354,4 +369,27 @@ function initCompass(stage: HTMLElement) {
   window.addEventListener('wheel', wake, { once: true, passive: true });
 }
 const stage = document.querySelector<HTMLElement>('.dawn');
+// Check the exact poster CSS selected, sharing the browser's image cache.
+// A failed theme or viewport variant must not leave the heading blank.
+const poster = stage?.querySelector<HTMLElement>('.bezel');
+const fallback = poster?.querySelector('span');
+if (poster && fallback) {
+  const image = new Image();
+  image.onload = () => {
+    fallback.hidden = true;
+  };
+  image.onerror = () => {
+    fallback.hidden = false;
+  };
+  const check = () => {
+    const src = getComputedStyle(poster).backgroundImage.match(/^url\("(.+)"\)$/)?.[1];
+    if (!src) fallback.hidden = false;
+    else if (image.src !== src) image.src = src;
+  };
+  new MutationObserver(check).observe(document.documentElement, {
+    attributeFilter: ['data-theme'],
+  });
+  matchMedia('(max-width: 850px)').addEventListener('change', check);
+  check();
+}
 if (stage?.querySelector('.atlas-choice')) initCompass(stage);
