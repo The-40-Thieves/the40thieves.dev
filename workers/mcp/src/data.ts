@@ -52,10 +52,17 @@ export class DataError extends Error {
   override readonly name = 'DataError';
 }
 
-let cache: { data: McpData; expiresAt: number } | undefined;
-let pending: Promise<McpData> | undefined;
+// Never put a pending promise or a request's KV reader in the isolate cache.
+// A navigation can end that request before its I/O settles.
+interface Snapshot {
+  manifest: Manifest;
+  docs: LoadedDocsIndex;
+  expiresAt: number;
+  excerpts?: EvidencePage[];
+}
+let cache: Snapshot | undefined;
 
-async function readData(kv: KvReader): Promise<McpData> {
+async function readData(kv: KvReader, expiresAt: number): Promise<Snapshot> {
   const [manifestText, docsText] = await Promise.all([
     kv.get(MANIFEST_KEY),
     kv.get(DOCS_INDEX_KEY),
@@ -72,34 +79,30 @@ async function readData(kv: KvReader): Promise<McpData> {
   } catch (error) {
     throw new DataError(`${DOCS_INDEX_KEY} is not valid`, { cause: error });
   }
-  let excerpts: Promise<EvidencePage[]> | undefined;
-  return {
-    manifest: parsed.data,
-    docs,
-    evidence: () => (excerpts ??= readEvidence(kv, parsed.data, docs)),
-  };
+  return { manifest: parsed.data, docs, expiresAt };
 }
 
-/**
- * The manifest and the docs index, parsed once per isolate and refreshed after `DATA_TTL_MS`.
- * Concurrent first calls share one read. A failed read is not cached, so the next request
- * tries KV again.
- */
-export function loadData(kv: KvReader, now = Date.now()): Promise<McpData> {
-  if (cache && cache.expiresAt > now) return Promise.resolve(cache.data);
-  pending ??= readData(kv)
-    .then((data) => {
-      cache = { data, expiresAt: now + DATA_TTL_MS };
-      return data;
-    })
-    .finally(() => {
-      pending = undefined;
-    });
-  return pending;
+/** Concurrent cache misses read independently. Only share completed snapshots. */
+export async function loadData(kv: KvReader, now = Date.now()): Promise<McpData> {
+  if (!cache || cache.expiresAt <= now) {
+    const loaded = await readData(kv, now + DATA_TTL_MS);
+    // A slower, older read must not replace a more recent refresh.
+    if (!cache || loaded.expiresAt > cache.expiresAt) cache = loaded;
+  }
+  const snapshot = cache;
+  const { manifest, docs } = snapshot;
+  return {
+    manifest,
+    docs,
+    evidence: async () => {
+      if (snapshot.excerpts) return snapshot.excerpts;
+      const pages = await readEvidence(kv, manifest, docs);
+      return (snapshot.excerpts ??= pages);
+    },
+  };
 }
 
 /** Tests only: forget the cached documents. */
 export function resetDataCache(): void {
   cache = undefined;
-  pending = undefined;
 }

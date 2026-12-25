@@ -123,8 +123,12 @@ not semver are `isError` with a message. Nothing throws through to the transport
 
 ## Data
 
-`src/data.ts` parses the manifest and docs index once per isolate and re-reads KV after 60 seconds. Either one
-missing from KV or failing validation is a `DataError`: `/mcp/healthz` answers `503` and the deploy
+`src/data.ts` caches parsed documents for 60 seconds per isolate. Concurrent cache misses each
+read KV independently so a canceled request cannot stall another page. Guide excerpts load on
+demand and share the same snapshot lifetime. Only completed data is shared across requests.
+
+If the manifest or docs index is missing from KV or fails validation, the Worker raises a
+`DataError`. The `/mcp/healthz` endpoint answers `503` and the deploy
 loop keeps waiting; `/mcp` answers `503 { "error": "data not loaded" }`.
 
 Guide results include their heading and revision. Pass the exact returned URL to `read_doc`.
