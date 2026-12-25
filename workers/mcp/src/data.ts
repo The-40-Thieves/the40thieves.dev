@@ -15,16 +15,16 @@ export interface McpData {
   evidence?: () => Promise<EvidencePage[]>;
 }
 
-/** Optional during upgrades. Never serve another release's passages. */
-export async function readEvidence(
+/** Only a fully validated publication, including an empty one, ends retries. */
+async function readEvidence(
   kv: KvReader,
   manifest: Manifest,
   docs: LoadedDocsIndex,
-): Promise<EvidencePage[]> {
-  if (manifest.generated_at !== docs.generated_at) return [];
+): Promise<{ pages: EvidencePage[]; complete: boolean } | undefined> {
+  if (manifest.generated_at !== docs.generated_at) return undefined;
   try {
     const text = await kv.get('guide-passages.json');
-    if (!text) return [];
+    if (!text) return undefined;
     const value: unknown = JSON.parse(text);
     if (
       !value ||
@@ -34,11 +34,17 @@ export async function readEvidence(
       !('pages' in value) ||
       !Array.isArray(value.pages)
     )
-      return [];
+      return undefined;
+    const pages = value.pages.filter(validPage);
+    // Distinguish a corrupt file from a valid result filtered to zero listed guides.
+    if (value.pages.length && !pages.length) return undefined;
     const listed = new Set(manifest.projects.filter((p) => p.listed && p.page).map((p) => p.slug));
-    return value.pages.filter(validPage).filter((p) => listed.has(p.id.split('/')[0] ?? ''));
+    return {
+      complete: pages.length === value.pages.length,
+      pages: pages.filter((p) => listed.has(p.id.split('/')[0] ?? '')),
+    };
   } catch {
-    return [];
+    return undefined;
   }
 }
 
@@ -52,10 +58,21 @@ export class DataError extends Error {
   override readonly name = 'DataError';
 }
 
-let cache: { data: McpData; expiresAt: number } | undefined;
-let pending: Promise<McpData> | undefined;
+// Never put a pending promise or a request's KV reader in the isolate cache.
+// A navigation can end that request before its I/O settles.
+interface Snapshot {
+  manifest: Manifest;
+  docs: LoadedDocsIndex;
+  expiresAt: number;
+  sequence: number;
+  excerpts?: { pages: EvidencePage[]; complete: boolean; sequence: number };
+}
+let cache: Snapshot | undefined;
+let sequence = 0;
 
-async function readData(kv: KvReader): Promise<McpData> {
+async function readData(kv: KvReader, expiresAt: number): Promise<Snapshot> {
+  // Capture start order before the first await, even for identical timestamps.
+  const started = ++sequence;
   const [manifestText, docsText] = await Promise.all([
     kv.get(MANIFEST_KEY),
     kv.get(DOCS_INDEX_KEY),
@@ -72,34 +89,44 @@ async function readData(kv: KvReader): Promise<McpData> {
   } catch (error) {
     throw new DataError(`${DOCS_INDEX_KEY} is not valid`, { cause: error });
   }
-  let excerpts: Promise<EvidencePage[]> | undefined;
-  return {
-    manifest: parsed.data,
-    docs,
-    evidence: () => (excerpts ??= readEvidence(kv, parsed.data, docs)),
-  };
+  return { manifest: parsed.data, docs, expiresAt, sequence: started };
 }
 
-/**
- * The manifest and the docs index, parsed once per isolate and refreshed after `DATA_TTL_MS`.
- * Concurrent first calls share one read. A failed read is not cached, so the next request
- * tries KV again.
- */
-export function loadData(kv: KvReader, now = Date.now()): Promise<McpData> {
-  if (cache && cache.expiresAt > now) return Promise.resolve(cache.data);
-  pending ??= readData(kv)
-    .then((data) => {
-      cache = { data, expiresAt: now + DATA_TTL_MS };
-      return data;
-    })
-    .finally(() => {
-      pending = undefined;
-    });
-  return pending;
+async function loadEvidence(kv: KvReader, snapshot: Snapshot): Promise<EvidencePage[]> {
+  if (snapshot.excerpts?.complete) return snapshot.excerpts.pages;
+  const started = ++sequence;
+  const result = await readEvidence(kv, snapshot.manifest, snapshot.docs);
+  // Other requests can finish during the read. A complete publication always
+  // wins. Partial rows keep citations usable while later calls retry.
+  const current = snapshot.excerpts;
+  if (result) {
+    const preferred =
+      !current ||
+      (result.complete !== current.complete ? result.complete : started > current.sequence);
+    if (preferred) snapshot.excerpts = { ...result, sequence: started };
+  }
+  if (snapshot.excerpts?.complete) return snapshot.excerpts.pages;
+  // A successful partial read is authoritative for its caller, even when empty.
+  return result?.pages ?? current?.pages ?? [];
+}
+
+/** Concurrent cache misses read independently. Only share completed snapshots. */
+export async function loadData(kv: KvReader, now = Date.now()): Promise<McpData> {
+  if (!cache || cache.expiresAt <= now) {
+    const loaded = await readData(kv, now + DATA_TTL_MS);
+    // A slower, older read must not replace a more recent refresh.
+    if (!cache || loaded.sequence > cache.sequence) cache = loaded;
+  }
+  const snapshot = cache;
+  const { manifest, docs } = snapshot;
+  return {
+    manifest,
+    docs,
+    evidence: () => loadEvidence(kv, snapshot),
+  };
 }
 
 /** Tests only: forget the cached documents. */
 export function resetDataCache(): void {
   cache = undefined;
-  pending = undefined;
 }

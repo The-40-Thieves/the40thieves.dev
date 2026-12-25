@@ -5,7 +5,7 @@ import { checkSurfaces, WEBMCP_PATH, WEBMCP_TOOL_NAMES } from '@the40thieves/man
 import type { Manifest } from '@the40thieves/schemas';
 import { beforeEach, expect, test } from 'vitest';
 
-import { resetDataCache } from '../src/data.ts';
+import { MANIFEST_KEY, resetDataCache } from '../src/data.ts';
 import { createDeps, handleRequest, type Env, type HandlerDeps } from '../src/index.ts';
 import { WEBMCP_KILL_SWITCH_KEY, type PageToolsReply } from '../src/webmcp.ts';
 import { FakeKv, FakeRateLimiter, fakeContext, fixture, loadedKv } from './fake-kv.ts';
@@ -64,6 +64,32 @@ beforeEach(() => {
 
 test('the route map constant and the Worker agree on the path', () => {
   expect(URL_).toBe('https://the40thieves.dev/mcp/webmcp');
+});
+
+test('a second page can register tools while the first page is stuck reading KV', async () => {
+  const kv = loadedKv();
+  const get = kv.get.bind(kv);
+  const started = Promise.withResolvers<undefined>();
+  const first = Promise.withResolvers<string | null>();
+  kv.get = (key) => {
+    if (key !== MANIFEST_KEY) return get(key);
+    kv.get = get;
+    started.resolve(undefined);
+    return first.promise;
+  };
+  const h = harness(kv);
+  const stalled = h.send();
+  await started.promise;
+  try {
+    const response = await h.send();
+    expect(response.status).toBe(200);
+    const reply: PageToolsReply = await response.json();
+    expect(reply.tools.map((tool) => tool.name)).toEqual([...WEBMCP_TOOL_NAMES]);
+  } finally {
+    first.resolve(null);
+    expect((await stalled).status).toBe(503);
+  }
+  expect((await h.send()).status).toBe(200);
 });
 
 test('GET answers the page subset with the Worker own descriptions and input schemas', async () => {
