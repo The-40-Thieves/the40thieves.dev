@@ -93,7 +93,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-8);
-    top: calc(100% + 11%);
+    top: calc(100% + 14%);
     left: 50%;
     translate: -50% 0;
     min-height: var(--touch-target);
@@ -108,9 +108,9 @@
     position: absolute;
     inset: 5px 0;
     z-index: -1;
-    background: color-mix(in srgb, var(--background) 96%, transparent);
-    border: 1px solid var(--folio-line);
-    border-radius: var(--radius);
+    background: var(--soft-face);
+    box-shadow: var(--soft-key);
+    border-radius: var(--radius-pill);
   }
   .unlock span::before {
     content: '';

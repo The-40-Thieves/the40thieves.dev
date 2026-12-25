@@ -298,7 +298,8 @@ test('Reliquary keeps its dial and sample distinct during theme changes', async 
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/reliquary-tc/');
-  await expect(page.locator('.stage h1')).toHaveCSS('font-family', /Inter/);
+  await expect(page.locator('.stage h1')).toHaveCSS('font-family', /Georgia/);
+  await expect(page.locator('.stage .chart .node')).toHaveCount(7);
   await expect(page.locator('.unlock')).toBeEnabled();
   for (const theme of ['light', 'dark']) {
     await page.locator('#theme-toggle').click();
