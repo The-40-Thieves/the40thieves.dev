@@ -36,6 +36,8 @@ async function readEvidence(
     )
       return undefined;
     const pages = value.pages.filter(validPage);
+    // Distinguish a corrupt file from a valid result filtered to zero listed guides.
+    if (value.pages.length && !pages.length) return undefined;
     const listed = new Set(manifest.projects.filter((p) => p.listed && p.page).map((p) => p.slug));
     return {
       complete: pages.length === value.pages.length,
@@ -97,13 +99,15 @@ async function loadEvidence(kv: KvReader, snapshot: Snapshot): Promise<EvidenceP
   // Other requests can finish during the read. A complete publication always
   // wins. Partial rows keep citations usable while later calls retry.
   const current = snapshot.excerpts;
-  if (result && (result.complete || result.pages.length)) {
+  if (result) {
     const preferred =
       !current ||
       (result.complete !== current.complete ? result.complete : started > current.sequence);
     if (preferred) snapshot.excerpts = { ...result, sequence: started };
   }
-  return snapshot.excerpts?.pages ?? [];
+  if (snapshot.excerpts?.complete) return snapshot.excerpts.pages;
+  // A successful partial read is authoritative for its caller, even when empty.
+  return result?.pages ?? current?.pages ?? [];
 }
 
 /** Concurrent cache misses read independently. Only share completed snapshots. */

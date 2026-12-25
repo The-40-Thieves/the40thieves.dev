@@ -104,6 +104,32 @@ test.each([false, true])(
   },
 );
 
+test.each([true, false])(
+  'overlapping partial reads use their own rows and retain the later fallback (listed=%s)',
+  async (listed) => {
+    resetDataCache();
+    const publication = (row: typeof page) =>
+      JSON.stringify({ generated_at: manifest.generated_at, pages: [row, null] });
+    const slow = Promise.withResolvers<string | null>();
+    const kv = loadedKv();
+    const first = await loadData(kv);
+    const next = loadedKv();
+    const second = await loadData(next);
+    next.set('guide-passages.json', publication(page));
+    await expect(second.evidence?.()).resolves.toEqual([page]);
+    kv.get = () => slow.promise;
+    const pending = first.evidence?.();
+    const id = listed ? 'codecalc/setup' : 'unlisted/setup';
+    const row = { ...page, id, href: 'https://docs.the40thieves.dev/' + id };
+    next.set('guide-passages.json', publication(row));
+    await expect(second.evidence?.()).resolves.toEqual(listed ? [row] : []);
+    slow.resolve(publication(page));
+    await expect(pending).resolves.toEqual([page]);
+    next.set('guide-passages.json', '{');
+    await expect(second.evidence?.()).resolves.toEqual(listed ? [row] : []);
+  },
+);
+
 test('missing, malformed and mismatched guides are retried within a snapshot', async () => {
   resetDataCache();
   const kv = loadedKv();
