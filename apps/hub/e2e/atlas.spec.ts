@@ -571,6 +571,46 @@ for (const detour of [false, true]) {
   );
 }
 
+test('a repeated directory skip finishes before Back and Forward', async ({ page }) => {
+  await page.goto('/');
+  const skip = page.locator('.skip-points');
+  await skip.press('Enter');
+  await expect(page.locator('#projects')).toBeInViewport();
+  await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+  await skip.press('Enter');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/#projects$/);
+  await expect(page.locator('#projects')).toBeInViewport();
+});
+
+test('the changed segment waits for the ridge to reach it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1280 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
+  await page.evaluate(() => {
+    const key = 'the40thieves.atlas.v1';
+    const record = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<
+      string,
+      { head: string }
+    >;
+    record['agent-graph'].head = 'old';
+    localStorage.setItem(key, JSON.stringify(record));
+  });
+  await page.reload();
+  const changed = page.locator('.approach.changed');
+  await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
+  await expect(changed).toHaveCSS('animation-name', 'none');
+  await page.evaluate(() => {
+    window.scrollTo({ top: 560, behavior: 'instant' });
+  });
+  await expect(changed).toHaveCSS('animation-name', /fade-trace/);
+});
+
 test('Back preserves a deliberate scroll away from the project directory', async ({ page }) => {
   await page.goto('/');
   await page.locator('.skip-points').press('Enter');

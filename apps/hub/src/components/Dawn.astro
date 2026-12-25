@@ -1231,11 +1231,11 @@ function guideStamp(slug: string) {
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .dawn:not([data-paused]) .approach:is(.changed, .selected) {
+    .dawn:not([data-paused]) .approach:is(.changed[data-reached], .selected) {
       stroke-dasharray: 100;
       animation: survey var(--motion-connection) var(--ease-glass) both;
     }
-    .dawn:not([data-paused]) .approach.changed:not(.selected) {
+    .dawn:not([data-paused]) .approach.changed[data-reached]:not(.selected) {
       opacity: 1;
       animation:
         survey var(--motion-crossing) var(--ease-glass),

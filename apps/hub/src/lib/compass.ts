@@ -356,6 +356,8 @@ function initCompass(stage: HTMLElement) {
     () => {
       // A stale chunk URL must leave the static map and its picker usable.
       stage.removeAttribute('data-survey');
+      for (const segment of stage.querySelectorAll('.approach.changed'))
+        segment.setAttribute('data-reached', '');
     },
   );
   required(stage.querySelector<HTMLElement>('.effects')).hidden = false;

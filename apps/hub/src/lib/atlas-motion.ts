@@ -28,6 +28,9 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
     scene = landscape,
     intro = layout;
   const pins = [...stage.querySelectorAll<HTMLElement>('.pin')];
+  const flashes = [...stage.querySelectorAll('.approach')]
+    .map((segment, i) => ({ segment, end: Number(pins[i].dataset.x) / 100 }))
+    .filter(({ segment }) => segment.classList.contains('changed'));
   const arrival = pins.map(() => ({ value: 0 }));
   const ridge = survey(path, 128);
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
@@ -116,6 +119,14 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
       renderOpening();
     }
     stage.style.setProperty('--traced', String(pose.trace));
+    // Wait until the entire changed segment clears the SVG clip. Rewinding
+    // the instrument should not replay a notification the visitor has seen.
+    if (!small && !listOnly) {
+      for (const { segment, end } of flashes) {
+        if (pose.trace >= end && !segment.hasAttribute('data-reached'))
+          segment.setAttribute('data-reached', '');
+      }
+    }
     pins.forEach((pin, i) => {
       pin.style.setProperty('--arrival', String(0.32 + 0.68 * arrival[i].value));
     });

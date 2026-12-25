@@ -121,6 +121,12 @@ document.addEventListener('click', (event) => {
   const anchor = event.target.closest('a');
   if (!(anchor instanceof HTMLAnchorElement) || anchor.target || anchor.hasAttribute('download'))
     return;
+  if (anchor.href === location.href && anchor.hash === '#projects' && directory.id === 'projects') {
+    // A repeated skip has no hashchange. Arrive immediately and let the
+    // native anchor action handle the keyboard focus starting point.
+    directory.scrollIntoView({ block: 'start', behavior: 'instant' });
+    return;
+  }
   if (
     anchor.hash &&
     anchor.origin === location.origin &&
