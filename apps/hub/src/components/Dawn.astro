@@ -1222,6 +1222,9 @@ function guideStamp(slug: string) {
   .approach.selected {
     opacity: 1;
   }
+  .dawn[data-survey]:not([data-paused]) .approach.changed.selected:not([data-reached]) {
+    opacity: 0;
+  }
   @keyframes survey {
     from {
       stroke-dashoffset: 100;

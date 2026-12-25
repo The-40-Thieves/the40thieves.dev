@@ -608,10 +608,12 @@ test('the changed segment waits for the ridge to reach it', async ({ page }) => 
   await page.locator('.pin[href="#note-agent-graph"]').focus();
   await expect(changed).toHaveClass(/selected/);
   await expect(changed).toHaveCSS('animation-name', 'none');
+  await expect(changed).toHaveCSS('opacity', '0');
   await page.evaluate(() => {
     window.scrollTo({ top: 560, behavior: 'instant' });
   });
   await expect(changed).toHaveCSS('animation-name', /survey/);
+  await expect(changed).toHaveCSS('opacity', '1');
   await page.keyboard.press('Escape');
   await expect(changed).toHaveCSS('animation-name', /fade-trace/);
 });
@@ -649,6 +651,30 @@ test('Back keeps the visible pin center at the lower edge of the viewport', asyn
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(offset);
 });
 
+test('keyboard return keeps the selected point clear of the sticky header', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 620 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const pin = page.locator('.pin[href="#note-agent-graph"]');
+  await pin.focus();
+  await pin.evaluate((link) => {
+    const rect = link.getBoundingClientRect();
+    window.scrollBy({ top: rect.top + rect.height / 2 - 10, behavior: 'instant' });
+  });
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#note-agent-graph summary')).toBeFocused();
+  await page.goBack();
+  await expect(pin).toBeFocused();
+  await expect
+    .poll(() =>
+      pin.evaluate((link) => {
+        const header = document.querySelector('.masthead')?.getBoundingClientRect().bottom ?? 0;
+        return link.getBoundingClientRect().top > header;
+      }),
+    )
+    .toBe(true);
+});
+
 test('Back preserves a deliberate scroll away from the project directory', async ({ page }) => {
   await page.goto('/');
   await page.locator('.skip-points').press('Enter');
@@ -672,6 +698,17 @@ test('Back preserves a deliberate scroll away from the project directory', async
       ),
   );
   await expect(page.locator('#projects')).not.toBeInViewport();
+  // A later Forward has no new click and must not reuse the first return offset.
+  await page.evaluate(() => {
+    window.scrollTo({ top: 410, behavior: 'instant' });
+  });
+  await expect(page.locator('#projects')).toBeInViewport();
+  await page.goForward();
+  await expect(page).toHaveURL(/#main-content$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/#projects$/);
+  await expect.poll(() => page.evaluate(() => Math.abs(window.scrollY - 410))).toBeLessThan(5);
 });
 
 test('a cancelled skip link does not obscure a same-fragment jump', async ({ page }) => {

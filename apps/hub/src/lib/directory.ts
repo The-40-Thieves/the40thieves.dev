@@ -174,6 +174,9 @@ window.addEventListener('hashchange', (event) => {
     // Only restore the position captured by this specific outgoing link.
     const top = back.directoryTop;
     if (top !== undefined && location.hash === '#projects') {
+      // A later Forward may leave from a different position. This override
+      // belongs to the original click, never to a subsequent traversal.
+      delete back.directoryTop;
       const key = active.key;
       requestAnimationFrame(() => {
         if (nativeKey() === key) window.scrollTo({ top, behavior: 'instant' });
@@ -253,7 +256,8 @@ function restoreOrigin(saved: AtlasReturn) {
       const bounds = visibleOrigin.getBoundingClientRect();
       // The visible point is centered inside a larger pointer target.
       const center = bounds.top + bounds.height / 2;
-      if (center < 0 || center >= innerHeight)
+      const header = document.querySelector('.masthead')?.getBoundingClientRect().bottom ?? 0;
+      if (center < header || center >= innerHeight)
         visibleOrigin.scrollIntoView({ block: 'center', behavior: 'instant' });
     } else target?.scrollIntoView({ block: 'center', behavior: 'instant' });
   });
