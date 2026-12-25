@@ -317,6 +317,23 @@ test('Reliquary keeps its dial and sample distinct during theme changes', async 
   await expect(page.locator('.unlock')).toBeFocused();
 });
 
+test('instrument labels retain a visible boundary in forced colors', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  for (const [path, selector] of [
+    ['/reliquary-tc/', '.unlock span'],
+    ['/agent-graph/', '.jump-label'],
+  ]) {
+    await page.goto(path);
+    const label = page.locator(selector);
+    await expect(label).toBeVisible();
+    const border = await label.evaluate((el) => {
+      const style = getComputedStyle(el, '::after');
+      return [style.borderTopWidth, style.borderTopStyle, style.borderTopColor === style.color];
+    });
+    expect(border).toEqual(['1px', 'solid', true]);
+  }
+});
+
 test('the Reliquary title and vault labels fit without overlap', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/reliquary-tc/');
@@ -371,7 +388,12 @@ test('one alphabetical directory links to every listed repo and its Markdown pag
   page,
 }) => {
   const manifest = (await (await page.request.get('/manifest.json')).json()) as {
-    projects: { slug: string; page: string | null; repo: string }[];
+    projects: {
+      slug: string;
+      page: string | null;
+      repo: string;
+      release: { tag: string } | null;
+    }[];
   };
   const projects = manifest.projects.filter((p) => p.page !== null);
   expect(projects.length).toBeGreaterThan(0);
@@ -390,6 +412,11 @@ test('one alphabetical directory links to every listed repo and its Markdown pag
     await expect(page.locator('main h1')).toHaveCount(1);
     await expect(page.locator('#main-nav [aria-current]')).toHaveText('Projects');
     const header = page.locator('.project-head');
+    if (p.release) {
+      await expect(header.locator('.project-trail [href="#release"]')).toHaveAccessibleName(
+        p.release.tag,
+      );
+    }
     await expect(header.getByRole('link', { name: 'Projects', exact: true })).toHaveAttribute(
       'href',
       '/projects/',

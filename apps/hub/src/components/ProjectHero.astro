@@ -60,10 +60,20 @@ const action = hasInstall
         <a href="/projects/">Projects</a>
         {project.release && (
           <a href="#release">
+            <span class="separator" aria-hidden="true">
+              /
+            </span>
             {project.release.tag} <span aria-hidden="true">↓</span>
           </a>
         )}
-        {project.license && <span>{project.license}</span>}
+        {project.license && (
+          <span>
+            <span class="separator" aria-hidden="true">
+              /
+            </span>
+            {project.license}
+          </span>
+        )}
       </div>
       <h1 class:list={{ long: heading.length > 13 }} id={vault ? 'hero-title' : 'page-title'}>
         {heading.slice(0, heading.length - suffix.length)}
@@ -270,8 +280,7 @@ const action = hasInstall
     color: var(--foreground);
     font-weight: 510;
   }
-  .project-trail > :not(:first-child)::before {
-    content: '/';
+  .project-trail .separator {
     opacity: 0.6;
     margin-right: var(--space-2);
   }
@@ -546,6 +555,9 @@ const action = hasInstall
     }
   }
   @media (forced-colors: active) {
+    .jump-label::after {
+      border: 1px solid currentColor;
+    }
     .chart,
     .range,
     .stage::before {

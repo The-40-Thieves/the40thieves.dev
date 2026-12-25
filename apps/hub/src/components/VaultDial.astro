@@ -119,6 +119,11 @@
     border-radius: 50%;
     background: var(--folio-mark);
   }
+  @media (forced-colors: active) {
+    .unlock span::after {
+      border: 1px solid currentColor;
+    }
+  }
   .unlock:is(:hover, :focus-visible) span {
     color: var(--accent);
     text-decoration: underline;
