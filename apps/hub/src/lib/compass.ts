@@ -1,5 +1,5 @@
 import { markChanges } from './atlas-changes';
-import type { createOptics } from './compass-optics';
+import type { createInstrument } from './obsidian';
 
 function required<T>(item: T | null): T {
   if (item === null) throw new Error('Missing compass element');
@@ -8,22 +8,84 @@ function required<T>(item: T | null): T {
 
 function enableReflections(stage: HTMLElement, dial: HTMLElement) {
   const button = required(stage.querySelector<HTMLButtonElement>('.live'));
-  const panel = required(stage.querySelector<HTMLDetailsElement>('.map-panel'));
   const label = button.title;
   const canvas = required(dial.querySelector<HTMLCanvasElement>('canvas'));
-  let optics: Awaited<ReturnType<typeof createOptics>> | undefined;
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const desktop = matchMedia('(min-width: 851px) and (pointer: fine)');
+  let optics: Awaited<ReturnType<typeof createInstrument>> | undefined;
   let pending: AbortController | undefined;
-  function draw() {
-    if (!optics || canvas.hidden) return;
+  let visible = false,
+    frame = 0,
+    last = 0,
+    lastScrub = 0,
+    time = 0,
+    x = 0,
+    y = 0,
+    angle = 1.12;
+  // Keep Three.js off the initial page load. Only a desktop pointer or explicit
+  // 3D request should download the model. A manual stop always wins.
+  let activation: 'idle' | 'pointer' | 'manual' = 'idle';
+  function moving() {
+    return motion.matches && !stage.hasAttribute('data-paused');
+  }
+  function draw(elapsed = 1 / 30) {
+    if (!optics || !visible || document.hidden || dial.hasAttribute('data-dissolved')) return;
     const drift = (axis: string) => Number(dial.style.getPropertyValue('--drift-' + axis));
     const bearing =
       dial.style.getPropertyValue('--project-bearing') || dial.style.getPropertyValue('--bearing');
-    optics.render(drift('x'), drift('y'), bearing ? -parseFloat(bearing) : Math.PI / 2);
+    const target = bearing ? -parseFloat(bearing) : 1.12 + 0.15 * Math.sin(time * 0.63);
+    const ease = moving() ? 1 - Math.pow(1 - 0.115, elapsed * 30) : 1;
+    angle += Math.atan2(Math.sin(target - angle), Math.cos(target - angle)) * ease;
+    x += (drift('x') - x) * ease;
+    y += (drift('y') - y) * ease;
+    optics.render(time, x, y, angle, Number(dial.style.getPropertyValue('--separation')));
+  }
+  function renderAt(now: number) {
+    const elapsed = last ? Math.min(0.08, Math.max(0, now - last) / 1000) : 0;
+    last = now;
+    time += elapsed;
+    draw(elapsed);
+  }
+  function animate(now: number) {
+    frame = 0;
+    if (!optics || !visible || document.hidden) return;
+    // A frame can observe the new media preference before the change event.
+    // Run the same teardown even if the render loop is the first to see it.
+    if (!moving()) {
+      sync();
+      return;
+    }
+    // The timeline paints the moving rings. Only take over when it rests.
+    if (now - lastScrub >= 32 && (!last || now - last >= 1000 / 31)) renderAt(now);
+    frame = requestAnimationFrame(animate);
+  }
+  function sync() {
+    cancelAnimationFrame(frame);
+    lastScrub = last = frame = 0;
+    if (activation === 'pointer' && (!desktop.matches || !motion.matches)) {
+      activation = 'idle';
+      stop();
+    }
+    if (!visible || document.hidden || dial.hasAttribute('data-dissolved')) return;
+    if (
+      !optics &&
+      !pending &&
+      activation === 'pointer' &&
+      moving() &&
+      desktop.matches &&
+      !(navigator as Navigator & { connection?: { saveData: boolean } }).connection?.saveData
+    ) {
+      void start();
+    }
+    optics?.resize();
+    draw();
+    if (optics && moving()) frame = requestAnimationFrame(animate);
   }
   function stop() {
+    cancelAnimationFrame(frame);
+    frame = 0;
     pending?.abort();
     pending = undefined;
-    button.disabled = false;
     button.textContent = '3D';
     button.title = label;
     button.setAttribute('aria-label', label);
@@ -33,53 +95,83 @@ function enableReflections(stage: HTMLElement, dial: HTMLElement) {
     optics = undefined;
   }
   function fallback() {
+    activation = 'manual';
     stop();
     button.textContent = '2D';
     button.title = '3D compass unavailable. Retry 3D';
     button.setAttribute('aria-label', button.title);
   }
   button.addEventListener('click', () => {
-    if (optics) stop();
+    activation = 'manual';
+    if (optics || pending) stop();
     else void start();
   });
   async function start() {
-    stop();
     pending = new AbortController();
     const { signal } = pending;
-    button.disabled = true;
     button.textContent = '…';
+    button.setAttribute('aria-label', 'Cancel 3D compass loading');
     try {
-      const { createOptics } = await import('./compass-optics');
+      const { createInstrument } = await import('./obsidian');
       signal.throwIfAborted();
-      const ready = await createOptics(canvas, signal);
-      if (signal.aborted || !panel.open) {
+      const ready = await createInstrument(canvas, signal);
+      if (signal.aborted) {
         ready.dispose();
         return;
       }
       optics = ready;
+      pending = undefined;
       canvas.hidden = false;
-      draw();
+      button.setAttribute('aria-label', label);
       button.setAttribute('aria-pressed', 'true');
-      button.disabled = false;
       button.textContent = '3D';
+      sync();
     } catch {
       if (!signal.aborted) fallback();
     }
   }
-  panel.addEventListener('toggle', () => {
-    if (!panel.open && pending && !optics) stop();
-  });
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
     fallback();
   });
-  dial.addEventListener('dial-change', draw);
-  new MutationObserver(draw).observe(document.documentElement, {
+  dial.addEventListener('dial-change', () => {
+    if (!frame) draw();
+  });
+  function engage() {
+    if (activation !== 'idle' || !desktop.matches || !moving()) return;
+    activation = 'pointer';
+    sync();
+  }
+  stage.addEventListener('wheel', engage, { passive: true });
+  stage.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'mouse') engage();
+  });
+  new MutationObserver(sync).observe(dial, {
+    attributes: true,
+    attributeFilter: ['data-dissolved'],
+  });
+  new MutationObserver(sync).observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['data-theme'],
   });
-  new ResizeObserver(draw).observe(dial);
+  new MutationObserver(sync).observe(stage, { attributes: true, attributeFilter: ['data-paused'] });
+  new ResizeObserver(sync).observe(dial);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe(dial);
+  motion.addEventListener('change', sync);
+  desktop.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
   window.addEventListener('pagehide', stop);
+  window.addEventListener('pageshow', sync);
+  // Share the browser's frame timestamp with the reflection loop. Keep the
+  // WebGL budget at 30 fps while the lighter contours follow every frame.
+  return () => {
+    if (!optics || !visible || document.hidden) return;
+    lastScrub = Number(document.timeline.currentTime ?? performance.now());
+    if (!moving() || !last || lastScrub - last >= 1000 / 31) renderAt(lastScrub);
+  };
 }
 
 function initCompass(stage: HTMLElement) {
@@ -159,8 +251,10 @@ function initCompass(stage: HTMLElement) {
     orient();
   }
   pins.forEach((pin, i) => {
-    pin.addEventListener('pointerenter', (event) => {
-      if (event.pointerType === 'mouse') choose(i);
+    // Resizing or scrolling can move a pin under a stationary mouse. Only
+    // actual pointer movement should replace a keyboard or picker selection.
+    pin.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'mouse' && select.selectedIndex !== i + 1) choose(i);
     });
     pin.addEventListener('focus', () => {
       choose(i);
@@ -245,7 +339,10 @@ function initCompass(stage: HTMLElement) {
   }
   stage.addEventListener('landscape-pause', cancelLight);
   motion.addEventListener('change', cancelLight);
-  enableReflections(stage, dial);
+  const renderOpening = enableReflections(stage, dial);
+  void import('./atlas-motion').then(({ mountAtlasMotion }) => {
+    mountAtlasMotion(stage, dial, renderOpening);
+  });
   required(stage.querySelector<HTMLElement>('.effects')).hidden = false;
   required(stage.querySelector<HTMLElement>('.explorer')).hidden = false;
   stage.setAttribute('data-moving', '');

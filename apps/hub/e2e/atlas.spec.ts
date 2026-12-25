@@ -135,7 +135,7 @@ test('the compass works without WebGL and respects pause and reduced motion', as
     await page.evaluate(() =>
       performance
         .getEntriesByType('resource')
-        .some((entry) => entry.name.includes('compass-optics')),
+        .some((entry) => /obsidian\.bin|obsidian[-.].*js/.test(entry.name)),
     ),
   ).toBe(false);
   await page.locator('.map-toggle').click();

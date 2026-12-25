@@ -23,6 +23,95 @@ function guideStamp(slug: string) {
   class:list={['dawn', { dense: points.length > 17 }]}
   aria-labelledby="site-name"
 >
+  <canvas class="contours" aria-hidden="true" hidden></canvas>
+  <div class="showcase">
+    <div class="intro-layout">
+      <div class="seal dial">
+        <svg aria-hidden="true" class="filings" viewBox="0 0 500 500">
+          {Array.from({ length: 52 }, (_, i) => {
+            const a = i * 2.4;
+            const r = 206 + ((37 * i) % 114);
+            return (
+              <circle
+                cx={250 + Math.cos(a) * r}
+                cy={250 + Math.sin(a) * r}
+                r={i % 7 === 0 ? 1.25 : 0.68}
+                opacity={0.28 + (i % 4) * 0.16}
+              />
+            );
+          })}
+        </svg>
+        <h1 id="site-name">
+          <span class="bezel" role="img" aria-label="The 40 Thieves"></span>
+        </h1>
+        <canvas class="optic" hidden aria-hidden="true"></canvas>
+        <div class="engraving" aria-hidden="true" hidden>
+          <svg viewBox="0 0 128 40" fill="none" stroke="currentColor">
+            {[1, 0.8, 0.6, 0.4, 0.2].map((scale) => (
+              <use
+                transform={'translate(0 36) scale(1 ' + String(scale) + ')'}
+                stroke-width={1.35 / scale}
+              />
+            ))}
+          </svg>
+          <span></span>
+        </div>
+      </div>
+      <div class="welcome">
+        <div class="label">
+          Independent developer <span>/</span> Suavecito
+        </div>
+        <p>
+          I build <span>open-source tools</span>{' '}
+          <em>
+            for coding agents<i>.</i>
+          </em>
+        </p>
+        <div class="paths folio-actions">
+          <a
+            class={buttonVariants({ size: 'lg', class: 'hero-action button-primary' })}
+            href="/projects/"
+          >
+            Explore projects <span aria-hidden="true">→</span>
+          </a>
+          <a
+            class={buttonVariants({
+              size: 'lg',
+              variant: 'outline',
+              class: 'hero-action button-secondary',
+            })}
+            href="https://github.com/The-40-Thieves"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.24c-3.34.73-4.04-1.42-4.04-1.42-.54-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.47-1.34-5.47-5.95 0-1.31.47-2.39 1.24-3.23-.12-.31-.54-1.53.12-3.19 0 0 1.01-.32 3.3 1.23a11.56 11.56 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.19a4.66 4.66 0 0 1 1.24 3.23c0 4.63-2.82 5.64-5.5 5.94.44.38.82 1.11.82 2.24v3.33c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z" />
+            </svg>
+            GitHub <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+      <div class="effects" hidden>
+        <button
+          type="button"
+          class="live"
+          aria-pressed="false"
+          aria-label="3D compass and live reflections"
+          title="3D compass and live reflections"
+        >
+          3D
+        </button>
+        <button
+          type="button"
+          class="pause"
+          aria-label="Pause landscape motion"
+          title="Pause landscape motion"
+        >
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M3 2h3v12H3zm7 0h3v12h-3z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
   <div class="scene">
     <div class="horizon" aria-hidden="true">
       <div class="mist"></div>
@@ -41,77 +130,6 @@ function guideStamp(slug: string) {
       </svg>
     </div>
     <div class="sunlight" aria-hidden="true"></div>
-    <div class="seal dial">
-      <div class="bezel" aria-hidden="true"></div>
-      <canvas class="optic" hidden aria-hidden="true"></canvas>
-      <svg
-        class="compass"
-        viewBox="0 0 480 480"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-      >
-        <g stroke-width=".7">
-          <circle cx="240" cy="240" r="181" />
-          <circle cx="240" cy="240" r="233" stroke-dasharray="1 5" />
-          <circle cx="240" cy="240" r="224" />
-        </g>
-        <circle cx="240" cy="240" r="218" stroke-width="7" stroke-dasharray=".85 6.76" />
-        <circle cx="240" cy="240" r="216" stroke-width="14" stroke-dasharray="1.4 36.3" />
-      </svg>
-      <div class="bearing" aria-hidden="true"></div>
-      <h1 id="site-name">
-        <img
-          class="hero-logo"
-          src="/brand/Veil-Stacked-Ivory.svg"
-          alt="The 40 Thieves"
-          width="1200"
-          height="760"
-          fetchpriority="high"
-        />
-      </h1>
-      <div class="engraving" aria-hidden="true" hidden>
-        <svg viewBox="0 0 128 40" fill="none" stroke="currentColor">
-          {[1, 0.8, 0.6, 0.4, 0.2].map((scale) => (
-            <use
-              transform={'translate(0 36) scale(1 ' + String(scale) + ')'}
-              stroke-width={1.35 / scale}
-            />
-          ))}
-        </svg>
-        <span></span>
-      </div>
-    </div>
-    <div class="welcome">
-      <div class="label">
-        Independent developer <span>/</span> Suavecito
-      </div>
-      <p>
-        I build <span>open-source</span> <span class="second">tools</span> for coding agents<i>.</i>
-      </p>
-      <div class="paths folio-actions">
-        <a
-          class={buttonVariants({ size: 'lg', class: 'hero-action button-primary' })}
-          href="/projects/"
-        >
-          Explore projects <span aria-hidden="true">→</span>
-        </a>
-        <a
-          class={buttonVariants({
-            size: 'lg',
-            variant: 'outline',
-            class: 'hero-action button-secondary',
-          })}
-          href="https://github.com/The-40-Thieves"
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.24c-3.34.73-4.04-1.42-4.04-1.42-.54-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.47-1.34-5.47-5.95 0-1.31.47-2.39 1.24-3.23-.12-.31-.54-1.53.12-3.19 0 0 1.01-.32 3.3 1.23a11.56 11.56 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.19a4.66 4.66 0 0 1 1.24 3.23c0 4.63-2.82 5.64-5.5 5.94.44.38.82 1.11.82 2.24v3.33c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z" />
-          </svg>
-          GitHub <span aria-hidden="true">↗</span>
-        </a>
-      </div>
-    </div>
-
     {points.length > 0 && (
       <>
         <a class="skip-points" href="#projects">
@@ -121,6 +139,7 @@ function guideStamp(slug: string) {
         <nav class="trail" aria-label="Commit Atlas">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path
+              class="atlas-route"
               d={path}
               stroke="currentColor"
               stroke-width="1.1"
@@ -213,33 +232,6 @@ function guideStamp(slug: string) {
               ))}
             </nav>
           </details>
-          <div class="effects" hidden>
-            <button
-              type="button"
-              class="live"
-              aria-pressed="false"
-              aria-label="3D compass and live reflections"
-              title="3D compass and live reflections"
-            >
-              3D
-            </button>
-            <button
-              type="button"
-              class="pause"
-              aria-label="Pause landscape motion"
-              title="Pause landscape motion"
-            >
-              <svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="currentColor"
-              >
-                <path d="M3 2h3v12H3zm7 0h3v12h-3z" />
-              </svg>
-            </button>
-          </div>
           <details name="legend" class="explain">
             <summary>
               How it’s drawn <span aria-hidden="true">?</span>
@@ -251,7 +243,7 @@ function guideStamp(slug: string) {
               follow a point to its field note. A gold ring marks a new release since your last
               visit and a flash follows a changed commit. The picker also labels new projects and
               updated guides. Changes compare this build with the last visit saved on this device.
-              Turn on 3D to steer the inner ring and see the light move across the case.
+              Use the 3D button above the map to toggle live reflections on the compass.
             </p>
           </details>
         </div>
@@ -274,12 +266,66 @@ function guideStamp(slug: string) {
   .scene {
     position: relative;
     overflow: hidden;
-    height: clamp(545px, 44vw, 830px);
+    height: clamp(375px, 31vw, 640px);
+  }
+  .contours {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .filings {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: var(--folio-gold);
+  }
+  .welcome,
+  .effects,
+  .trail {
+    z-index: 2;
+  }
+  .pin:is(:hover, :focus-visible, [aria-current])::before {
+    opacity: 1;
+    scale: 1;
+  }
+  .dawn[data-survey] .atlas-route {
+    clip-path: inset(0 calc((1 - var(--traced, 1)) * 100%) 0 0);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dawn:not([data-paused]) :is(.pin span, .pin b) {
+      transition: opacity var(--ui-fast);
+    }
+    .dawn:not([data-paused]) .seal:has(.optic:not([hidden])) .bezel {
+      transition: opacity var(--motion-control);
+    }
+    .dawn:not([data-paused]) .optic:not([hidden]) {
+      transition: opacity var(--motion-control);
+      @starting-style {
+        opacity: 0;
+      }
+    }
+    .dawn[data-moving]:not([data-paused], [data-resting]) .filings {
+      animation: sift calc(2 * var(--motion-flow)) ease-in-out infinite alternate;
+    }
+    @keyframes sift {
+      to {
+        transform: translateY(-4%) rotate(9deg);
+      }
+    }
+  }
+  @media (max-width: 850px), (prefers-reduced-motion: reduce) {
+    .filings {
+      display: none;
+    }
   }
   .horizon,
   .trail,
-  .trail svg,
-  .compass {
+  .trail svg {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -313,65 +359,71 @@ function guideStamp(slug: string) {
     mix-blend-mode: soft-light;
     opacity: 0.62;
   }
-  .seal {
+
+  .showcase {
+    position: relative;
+    overflow-x: clip;
+    background:
+      radial-gradient(ellipse 40% 70% at 73% 36%, var(--instrument-studio), transparent),
+      linear-gradient(180deg, var(--folio), var(--instrument-void) 18% 84%, var(--folio));
+  }
+  .showcase::before {
+    content: '';
     position: absolute;
-    left: min(77.5%, 50% + 550px);
-    top: 36%;
-    transform: translate(-50%, -50%);
-    width: min(22vw, 425px);
+    inset: 0;
+    pointer-events: none;
+    background: url('/brand/grain.webp') repeat;
+    mask-image: linear-gradient(var(--folio) 80%, transparent);
+    opacity: 0.045;
+  }
+  .intro-layout {
+    width: min(84%, 1490px);
+    margin: auto;
+    position: relative;
+    display: grid;
+    grid-template-columns: 53% 47%;
+    align-items: center;
+    min-height: clamp(500px, 68svh, 820px);
+    padding-block: var(--space-24);
+  }
+  .seal {
+    position: relative;
+    z-index: 1;
+    grid-column: 2;
+    grid-row: 1;
+    width: 98%;
     aspect-ratio: 1;
+    justify-self: end;
     color: var(--folio-gold);
     pointer-events: none;
   }
-  .bezel,
-  .bearing {
-    position: absolute;
-    inset: 0;
-  }
-  .bezel {
-    inset: 5%;
-    background: url('/brand/survey.webp') center / contain no-repeat;
-    filter: drop-shadow(var(--obsidian-drop));
-  }
-  .compass {
-    opacity: 0.76;
-  }
-
-  .bearing {
-    transform: rotate(var(--project-bearing, var(--bearing, -90deg)));
-  }
-  .bearing::after {
+  .seal::before {
     content: '';
     position: absolute;
-    width: 5%;
-    height: 3.6%;
-    right: 0;
-    top: 48.2%;
-    clip-path: polygon(0 0, 100% 50%, 0 100%, 22% 50%);
-    background: var(--folio-mark);
+    inset: 92% 5% -6% 8%;
+    background: radial-gradient(closest-side, var(--instrument-floor), transparent);
+    transform: rotate(-5deg);
   }
+  .bezel,
+  .optic,
   h1 {
     position: absolute;
-    inset: 31% 22% auto;
-    filter: drop-shadow(var(--obsidian-drop));
-  }
-  .hero-logo {
-    width: 100%;
-    height: auto;
-    display: block;
-  }
-  h1::after {
-    content: '';
-    position: absolute;
     inset: 0;
-    mask: url('/brand/Veil-Stacked-Ivory.svg') center / contain no-repeat;
-    background: var(--glass-logo) 50% 50% / 125% 100%;
+    width: 100%;
+    height: 100%;
   }
-
+  .bezel {
+    background: url('/brand/obsidian-night.webp') center / contain no-repeat;
+  }
+  :global(html[data-theme='light']) .bezel {
+    background-image: url('/brand/obsidian-day.webp');
+  }
+  .seal:has(.optic:not([hidden])) .bezel {
+    opacity: 0;
+  }
   .welcome {
-    position: absolute;
-    top: 12.5%;
-    left: max(6.4%, 50% - 870px);
+    grid-row: 1;
+    grid-column: 1;
   }
   .label,
   .key {
@@ -395,14 +447,21 @@ function guideStamp(slug: string) {
     border-radius: 50%;
     background: var(--folio-mark);
   }
+
   .welcome p {
-    font: 510 var(--type-summit)/1.035 var(--font-sans);
-    letter-spacing: var(--track-display);
-    word-spacing: 0.02em;
+    font:
+      400 var(--type-instrument)/1.015 Georgia,
+      'Times New Roman',
+      serif;
+    letter-spacing: -0.06em;
   }
-  .second::before {
-    content: '\A';
-    white-space: pre;
+  .welcome p span,
+  .welcome p em {
+    display: block;
+  }
+  .welcome p em {
+    font-weight: 400;
+    color: var(--instrument-sheen);
   }
   .welcome i {
     color: var(--folio-mark);
@@ -435,6 +494,8 @@ function guideStamp(slug: string) {
     font: 600 var(--type-11) var(--code-family);
   }
   .pin::before {
+    opacity: var(--arrival, 1);
+    scale: var(--arrival, 1);
     content: '';
     width: 7px;
     height: 7px;
@@ -481,6 +542,9 @@ function guideStamp(slug: string) {
   }
   .pin:is(:hover, :focus-visible) b {
     opacity: 1;
+  }
+  .dawn[data-moving] .pin:hover:not([aria-current], :focus-visible) b {
+    opacity: 0;
   }
   .map-panel {
     border-bottom: 1px solid var(--folio-line);
@@ -629,27 +693,17 @@ function guideStamp(slug: string) {
   .skip-points:focus {
     transform: none;
   }
-  .optic {
-    position: absolute;
-    inset: 5%;
-    width: 90%;
-    height: 90%;
-  }
-  .dial:has(.optic:not([hidden])) .bezel {
-    visibility: hidden;
-  }
   .engraving:not([hidden]) {
     position: absolute;
-    top: 69%;
-    left: 36%;
-    width: 28%;
+    top: 99%;
+    width: 100%;
     display: grid;
     justify-items: center;
     font: 500 var(--type-11)/1.2 var(--code-family);
     letter-spacing: 0.085em;
   }
   .engraving svg {
-    width: 70%;
+    width: 24%;
   }
   .trail .pin[aria-current='true'] span {
     background: var(--atlas-thread);
@@ -705,17 +759,36 @@ function guideStamp(slug: string) {
   .effects .live {
     font: 600 var(--type-13) var(--code-family);
   }
-  .legend button:not(:disabled):active,
-  .effects button[aria-pressed='true'] {
+
+  .effects {
+    position: absolute;
+    bottom: var(--space-8);
+    right: 0;
+  }
+  .effects button {
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+    color: var(--intro);
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+  }
+  .effects button:is(:hover, :focus-visible) {
+    background: var(--soft-face);
+  }
+  @media (max-width: 850px) {
+    .effects {
+      bottom: auto;
+      top: var(--space-12);
+      flex-direction: column;
+    }
+  }
+  .legend button:not(:disabled):active {
     box-shadow: var(--soft-well);
   }
   .effects button[aria-pressed='true'] {
-    background: var(--accent);
-    color: var(--atlas-base);
-  }
-  .effects button:disabled {
-    cursor: default;
-    color: var(--muted);
+    color: var(--folio-gold);
   }
   .task {
     flex: 1;
@@ -806,6 +879,14 @@ function guideStamp(slug: string) {
     }
   }
   @media (prefers-reduced-motion: no-preference) {
+    .dawn[data-moving]:not([data-paused], [data-resting]) .seal:has(.optic[hidden]) .bezel {
+      animation: hover-case var(--motion-flow) ease-in-out infinite alternate;
+    }
+    @keyframes hover-case {
+      to {
+        transform: translateY(-1.3%);
+      }
+    }
     .dawn[data-moving]:where(:has(.map-panel[open])) .mist {
       animation: valley-fog calc(2 * var(--motion-flow)) ease-in-out infinite alternate;
     }
@@ -815,16 +896,8 @@ function guideStamp(slug: string) {
     .dawn[data-moving]:is([data-paused], [data-resting]) :is(.mist, .motes) {
       animation-play-state: paused;
     }
-    .dawn:not([data-paused]) .bearing {
-      transition: transform var(--motion-dial) ease-out;
-    }
-
-    h1,
-    .compass {
+    h1 {
       transition: transform var(--motion-dial);
-    }
-    h1::after {
-      transition: background-position var(--motion-reflection);
     }
     .horizon {
       transition: transform var(--motion-scene);
@@ -833,14 +906,8 @@ function guideStamp(slug: string) {
       transform: scale(1.018)
         translate(calc(var(--wind, 0) * -0.65%), calc(var(--lift, 0) * -0.65%));
     }
-    .tracking .compass {
-      transform: rotate(calc(var(--wind, 0) * 3deg));
-    }
     .tracking h1 {
       transform: translate(calc(var(--wind, 0) * 1.2%), calc(var(--lift, 0) * 1.4%));
-    }
-    .tracking h1::after {
-      background-position: calc(50% + var(--wind, 0) * 45%) center;
     }
   }
   @supports not (top: calc(attr(data-y type(<number>)) * 1%)) {
@@ -878,40 +945,41 @@ function guideStamp(slug: string) {
     .scene {
       height: auto;
     }
+
+    .intro-layout {
+      width: 94%;
+      display: flex;
+      flex-direction: column;
+      padding: var(--space-24) 0 var(--space-32);
+      justify-content: center;
+      gap: var(--space-24);
+      min-height: auto;
+    }
     .welcome {
-      position: relative;
-      top: auto;
-      left: auto;
-      width: 88%;
-      margin: var(--space-40) auto 0;
+      text-align: center;
     }
     .welcome p {
-      font-size: var(--type-welcome-mobile);
-      line-height: 1.06;
-      letter-spacing: -0.05em;
+      font-size: var(--type-instrument-mobile);
     }
-    .second::before {
-      content: none;
-    }
-    .welcome p span:first-child::before,
-    .second::after {
-      content: '\A';
-      white-space: pre;
+    .label,
+    .paths {
+      justify-content: center;
     }
     .label {
-      margin-bottom: var(--space-18);
+      margin-bottom: var(--space-14);
     }
     .paths {
-      gap: var(--space-20);
+      gap: var(--space-12);
       margin-top: var(--space-24);
     }
-
     .seal {
-      top: auto;
-      bottom: min(19vw, 100px);
-      left: 48%;
-      width: min(40vw, 220px);
-      transform: translateX(-50%);
+      width: min(68vw, 320px);
+    }
+    .bezel {
+      background-image: url('/brand/obsidian-night-small.webp');
+    }
+    :global(html[data-theme='light']) .bezel {
+      background-image: url('/brand/obsidian-day-small.webp');
     }
     .horizon {
       inset: auto 0 0;
@@ -935,20 +1003,11 @@ function guideStamp(slug: string) {
     :global(html[data-theme='light']) .dawn {
       --summit: url('/brand/summit-day-small.webp');
     }
-    h1 {
-      filter: none;
-    }
     .scene::after {
       content: '';
       display: block;
       height: min(67vw, 372px);
       pointer-events: none;
-    }
-    .engraving:not([hidden]) {
-      left: 28%;
-      width: 44%;
-      top: 70%;
-      font-size: var(--type-11);
     }
     .engraving svg {
       display: none;
@@ -984,9 +1043,7 @@ function guideStamp(slug: string) {
     .explain {
       margin-left: 0;
     }
-    .effects {
-      margin-left: auto;
-    }
+
     .mobile .key {
       letter-spacing: 0.02em;
     }
@@ -1012,7 +1069,7 @@ function guideStamp(slug: string) {
     }
   }
   /* The engraved slopes share a single texture. Thin strips follow the near
-     silhouettes, masking the valley mist while the distant range stays still. */
+       silhouettes, masking the valley mist while the distant range stays still. */
   @media (min-width: 851px) {
     .foothill,
     .foreground,

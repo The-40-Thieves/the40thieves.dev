@@ -158,6 +158,14 @@ window.addEventListener('hashchange', (event) => {
     restoreOrigin(back.saved);
     return;
   }
+  // Forward may restore a scroll position captured before the skip animation
+  // finished. The directory now starts a full landscape below the introduction.
+  if (!fresh && location.hash === '#projects' && directory.id === 'projects') {
+    requestAnimationFrame(() => {
+      if (location.hash === '#projects' && directory.getBoundingClientRect().top >= innerHeight)
+        directory.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+  }
   revealNote();
 });
 window.addEventListener('popstate', (event) => {
@@ -220,9 +228,14 @@ function restoreOrigin(saved: AtlasReturn) {
     }
     const target = visibleOrigin ?? select;
     target?.focus({ preventScroll: true });
-    if (visibleOrigin && visibleOrigin === origin)
+    if (visibleOrigin && visibleOrigin === origin) {
       window.scrollTo({ top: saved.top, behavior: 'instant' });
-    else target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      // Keyboard activation can interrupt a smooth focus scroll before the
+      // source point has entered the viewport. Keep the restored focus visible.
+      const bounds = visibleOrigin.getBoundingClientRect();
+      if (bounds.top < 0 || bounds.bottom > innerHeight)
+        visibleOrigin.scrollIntoView({ block: 'center', behavior: 'instant' });
+    } else target?.scrollIntoView({ block: 'center', behavior: 'instant' });
   });
 }
 
