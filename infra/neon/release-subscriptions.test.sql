@@ -100,9 +100,13 @@ BEGIN
  ASSERT EXISTS(SELECT FROM releases.claim('codecalc',j));
  PERFORM releases.refused(j,1,true);
  UPDATE releases.deliveries SET ready_at=now() WHERE job=j;
+ ASSERT releases.invalid_jobs('codecalc')=1;
+ ASSERT releases.invalid_jobs('other')=0;
  ASSERT (SELECT invalid_at IS NOT NULL AND first_attempt IS NULL FROM releases.deliveries WHERE job=j);
  ASSERT NOT EXISTS(SELECT FROM releases.due('codecalc',NULL) WHERE id=j);
  ASSERT NOT EXISTS(SELECT FROM releases.claim('codecalc',j));
+ PERFORM releases.reconcile('codecalc','[]');
+ ASSERT releases.invalid_jobs('codecalc')=0;
 END;
 $$;
 ROLLBACK;

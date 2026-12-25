@@ -113,6 +113,11 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
     WHERE m.project=p AND d.delivered_at IS NULL AND d.first_attempt<=now()-interval '23 hours');
 $$;
 
+CREATE FUNCTION releases.invalid_jobs(p text) RETURNS bigint
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+  SELECT count(*) FROM releases.deliveries d JOIN releases.members m ON m.stop_id=d.member
+    WHERE m.project=p AND d.active AND d.delivered_at IS NULL AND d.invalid_at IS NOT NULL;
+$$;
 -- Lease at the point of dispatch. The very first claim starts the retry clock.
 CREATE FUNCTION releases.claim(p text, job_id uuid)
 RETURNS TABLE(recipient text, unsubscribe uuid, version text, link text, attempt integer)
@@ -138,5 +143,5 @@ $$;
 
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA releases FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION releases.request(text,text,uuid), releases.cancel_pending(uuid), releases.confirm(uuid), releases.stop(uuid) TO release_signup;
-GRANT EXECUTE ON FUNCTION releases.reconcile(text,jsonb), releases.needs_review(text), releases.due(text,uuid), releases.claim(text,uuid), releases.refused(uuid,integer,boolean), releases.delivered(uuid) TO release_sender;
+GRANT EXECUTE ON FUNCTION releases.reconcile(text,jsonb), releases.needs_review(text), releases.invalid_jobs(text), releases.due(text,uuid), releases.claim(text,uuid), releases.refused(uuid,integer,boolean), releases.delivered(uuid) TO release_sender;
 COMMIT;

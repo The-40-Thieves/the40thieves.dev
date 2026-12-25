@@ -82,13 +82,19 @@ test('release mail keeps action tokens out of request URLs and carries an idempo
   expect(JSON.parse(options.body)).toMatchObject({ text: stop });
 });
 test('validation failures stop automatic retries while rate limits remain retryable', async () => {
-  for (const status of [400, 422, 429]) {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status })));
+  for (const [status, name, message, invalid] of [
+    [400, 'validation_error', 'Invalid recipient', true],
+    [422, 'invalid_parameter', 'Invalid recipient', true],
+    [422, 'invalid_from_address', '', false],
+    [400, 'validation_error', 'API key is invalid', false],
+    [429, 'rate_limit_exceeded', '', false],
+  ] as const) {
+    vi.stubGlobal('fetch', () => Promise.resolve(Response.json({ name, message }, { status })));
     const error = await mail('test', 'a@example.org', 'b@example.org', 'test', 'text', 'id').catch(
       (reason: unknown) => reason,
     );
     expect(error).toBeInstanceOf(MailRejected);
-    expect(error instanceof InvalidMail).toBe(status !== 429);
+    expect(error instanceof InvalidMail).toBe(invalid);
   }
 });
 test('failed attempts and removed members do not stall later pages', async () => {

@@ -34,6 +34,7 @@ if (
   throw Error('Unexpected production revision');
 let failures = 0;
 let held = false;
+let invalidJobs = 0;
 for (const { slug, repo, listed } of manifest.projects) {
   if (!listed || !/^[a-z0-9-]+$/.test(slug)) continue;
   try {
@@ -45,8 +46,6 @@ for (const { slug, repo, listed } of manifest.projects) {
       history.push(item);
     }
     await sql`select releases.reconcile(${slug},${JSON.stringify(history)}::jsonb)`;
-    const [review] = await sql`select releases.needs_review(${slug}) as held`;
-    if (review.held) held = true;
     failures += await drain(
       {
         async page(cursor) {
@@ -91,12 +90,21 @@ for (const { slug, repo, listed } of manifest.projects) {
   } catch {
     failures++;
   }
+  try {
+    const [review] =
+      await sql`select releases.needs_review(${slug}) as held, releases.invalid_jobs(${slug}) as invalid`;
+    if (review.held) held = true;
+    invalidJobs += Number(review.invalid);
+  } catch {
+    failures++;
+  }
 }
+if (invalidJobs) console.error('Active deliveries awaiting payload correction:', invalidJobs);
 if (held)
   throw Error(
     'Unresolved release deliveries require provider reconciliation. Check other failures before retrying.',
   );
-if (failures)
+if (failures || invalidJobs)
   throw Error(
     'Release processing incomplete. Check invalid payloads before retrying transient failures after the lease expires.',
   );

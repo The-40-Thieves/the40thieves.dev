@@ -68,8 +68,28 @@ export async function mail(
       text,
     }),
   });
-  if (response.status === 400 || response.status === 422)
+  if (response.status === 400 || response.status === 422) {
+    // Sender/auth failures are shared. Keep jobs retryable after configuration is repaired.
+    const detail = await response.json<{ name?: unknown; message?: unknown }>().catch(() => null);
+    const name = detail?.name;
+    if (
+      (typeof name === 'string' &&
+        [
+          'invalid_from_address',
+          'invalid_api_key',
+          'missing_api_key',
+          'restricted_api_key',
+          'return_path_unavailable',
+          'invalid_idempotency_key',
+          'missing_required_field',
+          'missing_required_parameter',
+        ].includes(name)) ||
+      (typeof detail?.message === 'string' &&
+        /api key|sender|from address|verify (your|a) domain/i.test(detail.message))
+    )
+      throw new MailRejected('Delivery configuration rejected');
     throw new InvalidMail('Invalid delivery payload');
+  }
   if ([401, 403, 429].includes(response.status)) throw new MailRejected('Delivery rejected');
   if (!response.ok) throw Error('Delivery uncertain');
 }
