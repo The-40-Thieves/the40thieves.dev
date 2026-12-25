@@ -65,8 +65,8 @@ for (const { slug, repo, listed } of manifest.projects) {
               }
             : null;
         },
-        async refused(id, attempt) {
-          await sql`select releases.refused(${id}::uuid,${attempt}::int)`;
+        async refused(id, attempt, invalid) {
+          await sql`select releases.refused(${id}::uuid,${attempt}::int,${invalid}::boolean)`;
         },
         async delivered(id) {
           await sql`select releases.delivered(${id}::uuid)`;
@@ -96,4 +96,7 @@ if (held)
   throw Error(
     'Unresolved release deliveries require provider reconciliation. Check other failures before retrying.',
   );
-if (failures) throw Error('Release processing incomplete. Retry after the delivery lease expires.');
+if (failures)
+  throw Error(
+    'Release processing incomplete. Check invalid payloads before retrying transient failures after the lease expires.',
+  );

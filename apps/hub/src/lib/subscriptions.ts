@@ -43,6 +43,7 @@ export async function verifyChallenge(secret: string, token: string) {
   );
 }
 export class MailRejected extends Error {}
+export class InvalidMail extends MailRejected {}
 export async function mail(
   key: string,
   from: string,
@@ -67,8 +68,9 @@ export async function mail(
       text,
     }),
   });
-  if ([400, 401, 403, 422, 429].includes(response.status))
-    throw new MailRejected('Delivery rejected');
+  if (response.status === 400 || response.status === 422)
+    throw new InvalidMail('Invalid delivery payload');
+  if ([401, 403, 429].includes(response.status)) throw new MailRejected('Delivery rejected');
   if (!response.ok) throw Error('Delivery uncertain');
 }
 export async function subscribe(

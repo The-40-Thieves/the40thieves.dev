@@ -1,6 +1,7 @@
 import { expect, test, vi, afterEach } from 'vitest';
 import { drain, releaseHistory, unsubscribeLink } from '../src/lib/release-delivery.ts';
 import {
+  InvalidMail,
   MailRejected,
   subscribe,
   validToken,
@@ -80,6 +81,16 @@ test('release mail keeps action tokens out of request URLs and carries an idempo
   if (typeof options.body !== 'string') throw Error('Missing mail body');
   expect(JSON.parse(options.body)).toMatchObject({ text: stop });
 });
+test('validation failures stop automatic retries while rate limits remain retryable', async () => {
+  for (const status of [400, 422, 429]) {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status })));
+    const error = await mail('test', 'a@example.org', 'b@example.org', 'test', 'text', 'id').catch(
+      (reason: unknown) => reason,
+    );
+    expect(error).toBeInstanceOf(MailRejected);
+    expect(error instanceof InvalidMail).toBe(status !== 429);
+  }
+});
 test('failed attempts and removed members do not stall later pages', async () => {
   const jobs = Array.from({ length: 53 }, (_, i) => String(i));
   const completed: string[] = [];
@@ -100,8 +111,8 @@ test('failed attempts and removed members do not stall later pages', async () =>
                 link: 'notes',
               },
         ),
-      refused: (id, attempt) => {
-        rejected.push(id + '-' + String(attempt));
+      refused: (id, attempt, invalid) => {
+        rejected.push(id + '-' + String(attempt) + '-' + String(invalid));
         return Promise.resolve();
       },
       delivered: (id) => {
@@ -111,11 +122,13 @@ test('failed attempts and removed members do not stall later pages', async () =>
     },
     (id) =>
       Number(id) < 50
-        ? Promise.reject(id === '0' ? new MailRejected() : Error('failed'))
+        ? Promise.reject(
+            id === '0' ? new MailRejected() : id === '1' ? new InvalidMail() : Error('failed'),
+          )
         : Promise.resolve(),
   );
   expect(failures).toBe(50);
-  expect(rejected).toEqual(['0-1']);
+  expect(rejected).toEqual(['0-1-false', '1-1-true']);
   expect(completed).toEqual(['51', '52']);
 });
 test('public release history includes missed tags and skips drafts', async () => {

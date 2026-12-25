@@ -73,6 +73,7 @@ CREATE TABLE releases.deliveries (
   first_attempt timestamptz,
   prior_uncertain boolean NOT NULL DEFAULT false,
   last_refusal integer,
+  invalid_at timestamptz,
   attempts integer NOT NULL DEFAULT 0,
   delivered_at timestamptz,
   UNIQUE(member, tag)
@@ -99,7 +100,7 @@ $$;
 CREATE FUNCTION releases.due(p text, cursor_id uuid)
 RETURNS TABLE(id uuid) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
   SELECT d.job FROM releases.deliveries d JOIN releases.members m ON m.stop_id=d.member
-  WHERE m.project=p AND d.active AND d.delivered_at IS NULL AND d.ready_at<=now()
+  WHERE m.project=p AND d.active AND d.invalid_at IS NULL AND d.delivered_at IS NULL AND d.ready_at<=now()
     AND (d.first_attempt IS NULL OR d.first_attempt>now()-interval '23 hours')
     AND (cursor_id IS NULL OR d.job>cursor_id)
   ORDER BY d.job LIMIT 50;
@@ -119,14 +120,14 @@ LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
   UPDATE releases.deliveries d SET prior_uncertain=d.first_attempt IS NOT NULL,
     first_attempt=coalesce(d.first_attempt,now()),ready_at=now()+interval '15 minutes',attempts=attempts+1
   FROM releases.members m WHERE d.job=job_id AND m.stop_id=d.member AND m.project=p
-    AND d.active AND (d.first_attempt IS NULL OR d.first_attempt>now()-interval '23 hours')
+    AND d.active AND d.invalid_at IS NULL AND (d.first_attempt IS NULL OR d.first_attempt>now()-interval '23 hours')
     AND m.confirmed<d.published AND d.delivered_at IS NULL AND d.ready_at<=now()
   RETURNING m.email,m.stop_id,d.tag,d.notes,d.attempts;
 $$;
 -- A definitive refusal only clears the clock if no earlier attempt remains uncertain.
-CREATE FUNCTION releases.refused(job_id uuid, attempt_no integer) RETURNS void
+CREATE FUNCTION releases.refused(job_id uuid, attempt_no integer, invalid boolean) RETURNS void
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
-  UPDATE releases.deliveries SET last_refusal=attempt_no,
+  UPDATE releases.deliveries SET last_refusal=attempt_no, invalid_at=CASE WHEN invalid THEN now() ELSE invalid_at END,
     first_attempt=CASE WHEN prior_uncertain THEN first_attempt ELSE NULL END
   WHERE job=job_id AND attempts=attempt_no AND delivered_at IS NULL;
 $$;
@@ -137,5 +138,5 @@ $$;
 
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA releases FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION releases.request(text,text,uuid), releases.cancel_pending(uuid), releases.confirm(uuid), releases.stop(uuid) TO release_signup;
-GRANT EXECUTE ON FUNCTION releases.reconcile(text,jsonb), releases.needs_review(text), releases.due(text,uuid), releases.claim(text,uuid), releases.refused(uuid,integer), releases.delivered(uuid) TO release_sender;
+GRANT EXECUTE ON FUNCTION releases.reconcile(text,jsonb), releases.needs_review(text), releases.due(text,uuid), releases.claim(text,uuid), releases.refused(uuid,integer,boolean), releases.delivered(uuid) TO release_sender;
 COMMIT;
