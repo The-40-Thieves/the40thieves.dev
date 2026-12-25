@@ -102,6 +102,7 @@ const summaries = new Map(
   const marker = document.createElement('span');
   marker.className = 'row-bearing';
   let pointed: HTMLElement | undefined;
+  let pointerId: number | undefined;
   let preferPointer = false;
   function readBearing() {
     const visible = rows.filter((row) => !row.hidden);
@@ -122,17 +123,28 @@ const summaries = new Map(
     else if (marker.parentElement !== number) number.appendChild(marker);
   }
   for (const row of rows) {
-    row.addEventListener('pointerenter', (event) => {
+    const track = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return;
+      // Scrolling a focused row into view can move a different row under a
+      // stationary cursor. Only genuine pointer input takes priority.
+      const moved = event.type !== 'pointerenter';
+      if (pointed === row && pointerId === event.pointerId && (!moved || preferPointer)) return;
       pointed = row;
-      preferPointer = true;
+      pointerId = event.pointerId;
+      preferPointer = moved;
       readBearing();
-    });
-    row.addEventListener('pointerleave', () => {
-      if (pointed !== row) return;
+    };
+    const leave = (event: PointerEvent) => {
+      if (pointed !== row || pointerId !== event.pointerId) return;
       pointed = undefined;
+      pointerId = undefined;
       readBearing();
-    });
+    };
+    row.addEventListener('pointerenter', track);
+    row.addEventListener('pointermove', track);
+    row.addEventListener('pointerdown', track);
+    row.addEventListener('pointerleave', leave);
+    row.addEventListener('pointercancel', leave);
   }
   list.addEventListener('focusin', () => {
     preferPointer = false;
@@ -373,6 +385,12 @@ const summaries = new Map(
     background: var(--folio-mark);
     clip-path: polygon(50% 0, 84% 92%, 50% 72%, 16% 92%);
     pointer-events: none;
+  }
+  @media (forced-colors: active) {
+    .listing :global(.row-bearing) {
+      forced-color-adjust: none;
+      background: var(--forced-ink);
+    }
   }
   #no-results {
     padding-block: var(--space-32);

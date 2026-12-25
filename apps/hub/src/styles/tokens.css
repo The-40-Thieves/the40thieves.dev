@@ -411,6 +411,7 @@
 @media (forced-colors: active) {
   :root,
   :root[data-theme='light'] {
+    --forced-ink: CanvasText;
     --contours: none;
     --stock: none;
     --plate-strength: 0;

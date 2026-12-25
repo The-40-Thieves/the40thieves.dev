@@ -433,7 +433,7 @@ test('directory bearings follow the catalog, keyboard focus and search in either
   const marker = project.locator('.row-bearing');
   await expect(marker).toBeInViewport();
   await expect(marker).toHaveCSS('rotate', (await station.getAttribute('data-angle')) ?? '');
-  await page.locator('#project-agent-graph').dispatchEvent('pointerleave');
+  await page.mouse.move(0, 0);
   await expect(marker).toHaveCount(0);
   await project.focus();
   await expect(marker).toBeInViewport();
@@ -445,6 +445,23 @@ test('directory bearings follow the catalog, keyboard focus and search in either
   await page.getByRole('button', { name: 'Clear filter' }).click();
   await expect(page.locator('[data-station].dim')).toHaveCount(0);
   await expect(field).toBeFocused();
+});
+
+test('only mouse input overrides keyboard bearings on a hybrid display', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await page.goto('/projects/');
+  await page.locator('#project-agent-graph .project-link').focus();
+  const row = page.locator('#project-codecalc');
+  const mouse = { pointerType: 'mouse', pointerId: 5 };
+  await row.dispatchEvent('pointerenter', mouse);
+  const marker = page.locator('#project-agent-graph .row-bearing');
+  await expect(marker).toBeVisible();
+  await expect(marker).toHaveCSS('forced-color-adjust', 'none');
+  await row.dispatchEvent('pointermove', mouse);
+  await row.dispatchEvent('pointerleave', { pointerType: 'touch', pointerId: 6 });
+  await expect(row.locator('.row-bearing')).toBeVisible();
+  await row.dispatchEvent('pointerleave', mouse);
+  await expect(marker).toBeVisible();
 });
 
 test('the directory tools can coexist without named details support', async ({ page }) => {
