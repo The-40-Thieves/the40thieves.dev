@@ -16,7 +16,11 @@ const href = SANDBOX + '/' + slug + '/';
   <template>
     <iframe
       title={name}
-      sandbox="allow-scripts allow-same-origin"
+      sandbox={
+        slug === 'audio-forge'
+          ? 'allow-scripts allow-same-origin allow-downloads'
+          : 'allow-scripts allow-same-origin'
+      }
       referrerpolicy="no-referrer"
     ></iframe>
   </template>

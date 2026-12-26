@@ -44,6 +44,7 @@ interface Props {
 }
 
 const { project } = Astro.props;
+const replies = project.listed ? (await getCollection('replies')).filter((r) => r.data.project === project.slug).slice(0, 6) : [];
 const showcase = (await getCollection('showcases')).find((e) => e.data.slug === project.slug)?.data;
 const posts = (await getCollection('changelog'))
   .map((e) => e.data)
@@ -444,6 +445,13 @@ const steps =
         ))}
       </ul>
     </section>
+
+    {replies.length > 0 && (
+      <section aria-labelledby="community" class="mt-10">
+        <h2 id="community">Community replies</h2>
+        {replies.map(({data}) => <blockquote class="mt-4 wrap-anywhere">{data.content}</blockquote>)}
+      </section>
+    )}
 
     {project.release && (
       <section aria-labelledby="release" class="mt-10">

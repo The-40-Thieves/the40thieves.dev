@@ -1,3 +1,4 @@
+import { interruptedTone, rememberTone, forgetTone } from './sample-job.js';
 // PCM16 WAV export. The DSP uses planar PCM while WAV interleaves channels.
 /** @param {Float32Array} pcm @param {number} channels */
 function wave(pcm, channels) {
@@ -65,13 +66,26 @@ if (button && status && player && save && file && target) {
     player.hidden = save.hidden = true;
     status.value = '';
   };
-  file.onchange = target.onchange = clear;
+  let changed = false;
+  void interruptedTone().then((value) => {
+    if (!value || changed || file.files?.length) return;
+    target.value = value;
+    status.value = 'Test tone interrupted. Target restored. Choose Master audio to retry.';
+  });
+  file.onchange = target.onchange = () => {
+    changed = true;
+    clear();
+    void forgetTone();
+  };
   button.onclick = async () => {
+    changed = true;
     clear();
     button.disabled = file.disabled = target.disabled = true;
     status.value = 'Processing on this device…';
     let worker;
     try {
+      await forgetTone();
+      if (!file.files?.length) await rememberTone(target.value);
       const clip = await readClip();
       const job = new Worker('./master.mjs', { type: 'module' });
       worker = job;
@@ -82,12 +96,14 @@ if (button && status && player && save && file && target) {
           reject(Error('Cannot load processor'));
         };
         job.onmessage = (e) => {
+          if (e.origin !== '' || e.source !== null || e.ports.length || e.target !== job) return;
           clearTimeout(timer);
           resolve(e.data);
         };
         job.postMessage({ ...clip, target: Number(target.value) }, [clip.pcm.buffer]);
       });
-      if (!(result instanceof Float32Array)) throw Error('No signal');
+      if (!(result instanceof Float32Array) || result.length !== clip.channels * clip.frames)
+        throw Error('No signal');
       save.href = player.src = wave(result, clip.channels);
       player.hidden = save.hidden = false;
       status.value =
@@ -97,6 +113,7 @@ if (button && status && player && save && file && target) {
         'Unable to master this clip. Use a 0.5–30 second mono or stereo file under 12 MB, or try the test tone.';
     } finally {
       worker?.terminate();
+      await forgetTone();
       button.disabled = file.disabled = target.disabled = false;
     }
   };

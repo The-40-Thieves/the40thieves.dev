@@ -25,6 +25,11 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
       await frame.getByRole('button', { name: 'Master audio' }).click();
       await expect(frame.locator('output')).toContainText('Ready · 30.0 s', { timeout: 20000 });
       await expect(frame.locator('audio')).toHaveAttribute('src', /^blob:/);
+      const download = page.waitForEvent('download');
+      await frame.getByRole('link', { name: 'Save WAV' }).click();
+      const wav = await download;
+      expect(wav.suggestedFilename()).toBe('master.wav');
+      expect(await wav.failure()).toBeNull();
     } else {
       await expect(frame.locator('output')).toContainText('of 40 results');
       await frame.locator('input').fill('noSuchToken');
@@ -35,6 +40,45 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
     expect(sent).toEqual([]);
   });
 }
+test('recover an interrupted synthetic job and reuse the verified processor', async ({ page }) => {
+  const url = 'http://127.0.0.1:8968/audio-forge/';
+  await page.setViewportSize({ width: 390, height: 830 });
+  let loads = 0;
+  let resume!: () => void;
+  const paused = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  let discard!: () => void;
+  const discarded = new Promise<void>((resolve) => {
+    discard = resolve;
+  });
+  await page.route('**/forge_browser.wasm', async (route) => {
+    if (++loads === 1) {
+      resume();
+      await discarded;
+      return route.abort();
+    } else if (loads === 2) {
+      await route.abort();
+    } else await route.continue();
+  });
+  await page.goto(url);
+  await page.locator('select').selectOption('-20');
+  await page.locator('button').click();
+  await paused;
+  await page.reload();
+  discard();
+  await expect(page.locator('output')).toContainText('Target restored');
+  await expect(page.locator('select')).toHaveValue('-20');
+  await page.locator('button').click();
+  await expect(page.locator('output')).toContainText('Unable');
+  await page.locator('button').click();
+  await expect(page.locator('output')).toContainText('Ready', { timeout: 15000 });
+  await page.reload();
+  await page.locator('button').click();
+  await expect(page.locator('output')).toContainText('Ready', { timeout: 15000 });
+  expect(loads).toBe(3);
+});
+
 test('compare matching scores only and keep static reports', async ({ page }) => {
   for (const slug of ['alexandria-mcp', 'reliquary-tc']) {
     await page.goto('/' + slug + '/benchmarks/');

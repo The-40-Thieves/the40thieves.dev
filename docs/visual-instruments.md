@@ -36,3 +36,19 @@ Audio Forge uses the [locked browser build and notices](https://github.com/The-4
 Test production origin matching with `pnpm --filter hub e2e visual-workbench.spec.ts`. Deploy the sandbox and verify the new routes before switching the hub.
 
 The share control uses the canonical route only. It adds the source `project`, medium `share` and campaign `project_directory`. It never copies private query parameters or fragments. The tool panel lists the page declarations. Availability depends on browser support and the registration gate.
+
+## Verification notes
+
+The orthographic camera sits at (2, −3.5, 9) with scale 4.36. Three area lights give a warm key, cool edge and amber fill. Square WebP exports use the following sizes in bytes.
+
+| Study       | Day 320 | Day 640 | Night 320 | Night 640 |
+| ----------- | ------: | ------: | --------: | --------: |
+| Agent Graph |   15688 |   34562 |     17206 |     38286 |
+| Audio Forge |   19152 |   43384 |     20282 |     46898 |
+| CodeCalc    |   19138 |   42364 |     19792 |     43560 |
+
+Selecting an Atlas pin, route step or vault query briefly dims the selected label, then restores it using the shared arrival duration. Editing a stack applies the same cue to the builder title. The next input cancels the previous cue. Reduced motion skips it entirely.
+
+The Audio Forge worker verifies the WASM digest on download and reuse. When replacing the upstream build, update its SHA-256 in master.mjs. The only recoverable job is the generated test tone. After an interruption, restore its target for an explicit retry within an hour. User audio and filenames stay out of storage. WAV downloads require both the frame permission and the matching Audio Forge document policy.
+
+Community replies are disabled by default. HUB_APPROVED_REPLIES=1 is a build-time opt-in for reviewed comments. Require a private moderation queue before activation. Publish only approved comments with the exact canonical project URL as the source. Never place private submissions or editor notes in a publicly readable dataset. The hub renders plain text only and omits submitter details. A rebuild is necessary to withdraw a published reply.

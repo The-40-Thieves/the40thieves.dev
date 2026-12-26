@@ -8,13 +8,29 @@ if (input && list && status) {
     if (!input) return;
     worker.postMessage({ query: input.value, id: ++generation });
   }
-  worker.onmessage = ({ data }) => {
+  worker.onmessage = (event) => {
+    if (
+      event.origin !== '' ||
+      event.source !== null ||
+      event.ports.length ||
+      event.target !== worker
+    )
+      return;
+    const { data } = event;
+    if (!data) return;
     if (data.ready) {
       input.disabled = false;
       search();
       return;
     }
-    if (data.id !== generation) return;
+    if (
+      data.id !== generation ||
+      !Number.isSafeInteger(data.count) ||
+      !Array.isArray(data.paths) ||
+      data.paths.length > 6 ||
+      !data.paths.every((/** @type {unknown} */ path) => typeof path === 'string')
+    )
+      return;
     status.value = data.count
       ? 'Showing ' + String(data.paths.length) + ' of ' + String(data.count) + ' results'
       : 'No matching notes';

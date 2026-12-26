@@ -2,7 +2,6 @@
 import math
 from pathlib import Path
 import bpy
-from mathutils import Vector
 from PIL import Image
 
 def surface(name, rgb, metal=.67, rough=.29):

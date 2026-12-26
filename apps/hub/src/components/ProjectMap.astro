@@ -119,12 +119,24 @@ const connections = routes.reduce((n, r) => n + r.projects.length, 0);
     {routes.map(({ source, projects: targets }) => (
       <RouteStudy
         title={'Trace installation via ' + source.name}
+        explanations={[
+          'Start with the published package instructions from ' + source.name + '.',
+          source.install,
+          'Choose the command for your project. These tools can be installed independently.',
+        ]}
         steps={[source.name, 'Install command', targets.map((t) => t.name).join(' · ')]}
       />
     ))}
     {inputs.map((input) => (
       <RouteStudy
         title={'Trace ' + input.name + ' into the website'}
+        explanations={[
+          'The site uses ' + input.name + ' during the build.',
+          input.file,
+          input.slug === 'codecalc'
+            ? 'The generated manifest lists assets the calculator can use offline.'
+            : 'The availability report records which sources responded during the build.',
+        ]}
         steps={[input.name, input.label, 'Website build']}
       />
     ))}
