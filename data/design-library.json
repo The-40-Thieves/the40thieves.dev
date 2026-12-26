@@ -5647,8 +5647,8 @@
       "blurb": null,
       "use": "conditions",
       "licence": "Iconsax licence",
-      "terms": "https://docs.iconsax.io/license-and-terms/license",
-      "note": "Keep notices for free icons. Ordinary apps and sites need no visible credit. In distributed templates, themes and UI kits, visibly credit Iconsax with a working link. Use icons only as supporting assets, with up to 500 Premium icons per item. Never distribute loose icons.",
+      "terms": "https://docs.iconsax.io/license-and-terms/usage-manifesto",
+      "note": "Keep Free notices. Finished apps and sites allow unlimited integrated icons without visible credit. Distributed items such as templates and UI kits must visibly link to Iconsax, explain reuse rights and use icons only as supporting assets. Each distributed item may include up to 500 Premium icons or an equivalent Free and Premium mix. Free-only sets have no count limit. Never distribute icon files.",
       "check": "ok",
       "stacks": ["design"],
       "reviewed": "2026-12-25"
@@ -5843,7 +5843,7 @@
       "use": "conditions",
       "licence": "LTX-2.x model licence",
       "terms": "https://ltx.io/model/license",
-      "note": "At $10M or more in annual group revenue, obtain a commercial licence unless use is solely non-commercial under the agreement. At any revenue, using LTX-2.x or its derivatives in products, services or applications that directly compete with or replace Lightricks offerings requires a separate commercial licence. Follow the acceptable use policy.",
+      "note": "For LTX-2.5 and later 2.x models, groups with $10M or more in annual revenue need a paid licence. The exception covers only qualifying non-production testing, evaluation or non-commercial R&D without direct or indirect payment, end-user interaction or impact, or commercial model training. At any revenue, using LTX-2.x or its derivatives in products, services or applications that directly compete with or replace Lightricks offerings requires a separate commercial licence. Follow the acceptable use policy and check the separate terms for older versions.",
       "check": "ok",
       "stacks": ["video"],
       "reviewed": "2026-12-25"
