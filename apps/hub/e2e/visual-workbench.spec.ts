@@ -19,10 +19,30 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
     await page.locator('.lab summary').click();
     const frame = page.frameLocator('.lab iframe');
     await expect(frame.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.locator('#theme-toggle').click();
+    // Position the cross-origin frame before switching themes. An automatic scroll
+    // during the first click can cause Chromium to discard that input.
+    await page.locator('.lab iframe').scrollIntoViewIfNeeded();
+    await expect(frame.locator(slug === 'audio-forge' ? 'button' : 'input')).toBeInViewport();
+    // A crossfade can hide the first input behind a snapshot of the iframe.
+    await page.evaluate(() => {
+      const original = document.startViewTransition.bind(document);
+      document.startViewTransition = (options) => {
+        document.documentElement.dataset.labSnapshot = 'true';
+        return original(options);
+      };
+    });
+    // Click the visible sticky header without scrolling back to its document position.
+    const toggle = await page.locator('#theme-toggle').boundingBox();
+    if (!toggle) throw new Error('Theme switch is hidden');
+    const top = await page.evaluate(() => scrollY);
+    await page.mouse.click(toggle.x + toggle.width / 2, toggle.y + toggle.height / 2);
     await expect(frame.locator('html')).toHaveAttribute('data-theme', 'light');
+    expect(await page.evaluate(() => scrollY)).toBe(top);
+    await expect(page.locator('html')).not.toHaveAttribute('data-lab-snapshot', 'true');
     if (slug === 'audio-forge') {
-      await frame.getByRole('button', { name: 'Master audio' }).click();
+      const master = await frame.getByRole('button', { name: 'Master audio' }).boundingBox();
+      if (!master) throw new Error('Master audio is hidden');
+      await page.mouse.click(master.x + master.width / 2, master.y + master.height / 2);
       await expect(frame.locator('output')).toContainText('Ready · 30.0 s', { timeout: 20000 });
       await expect(frame.locator('audio')).toHaveAttribute('src', /^blob:/);
       const download = page.waitForEvent('download');

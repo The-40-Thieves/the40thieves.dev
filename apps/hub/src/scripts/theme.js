@@ -48,10 +48,11 @@
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element && event.target.closest('#theme-toggle'))) return;
     light = !light;
-    // The view-transition snapshot can intercept a second tap. On small screens
-    // and touch devices, update immediately and animate only the switch icon.
+    // A page snapshot can swallow a second tap or the first click in an open lab.
+    // Keep the switch animation but apply the palette immediately in those cases.
     if (
       document.startViewTransition &&
+      !document.querySelector('.lab iframe') &&
       !matchMedia('(max-width: 800px), (any-pointer: coarse)').matches &&
       matchMedia('(prefers-reduced-motion: no-preference)').matches
     ) {
