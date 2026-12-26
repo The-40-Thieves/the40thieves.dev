@@ -23,12 +23,19 @@
   const redirect = /^#(?:principle|sample-vault|ecosystem|tools|more|project-[a-z0-9-]+)$/.test(
     location.hash,
   );
-  if (location.pathname === '/' && !redirect && matchMedia('(max-width: 850px)').matches) {
+  const landing =
+    location.pathname === '/' && !redirect && matchMedia('(max-width: 850px)').matches;
+  // PageIntro hides the summit in forced colors. Match its mobile artwork breakpoint.
+  const summit =
+    /^\/alexandria\/try\/?$/.test(location.pathname) &&
+    matchMedia('(max-width: 760px) and (forced-colors: none)').matches;
+  if (landing || summit) {
     const poster = document.createElement('link');
     poster.rel = 'preload';
     poster.as = 'image';
     poster.fetchPriority = 'high';
-    poster.href = light ? '/brand/obsidian-day-small.webp' : '/brand/obsidian-night-small.webp';
+    const art = summit ? 'summit' : 'obsidian';
+    poster.href = '/brand/' + art + (light ? '-day-small.webp' : '-night-small.webp');
     document.head.append(poster);
   }
   window.addEventListener('pageshow', (event) => {

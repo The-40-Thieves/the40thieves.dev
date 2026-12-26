@@ -235,6 +235,33 @@ test('homepage prioritizes only the selected mobile poster', async ({ page }) =>
   await expect(hint).toHaveCount(0);
 });
 
+test('the Alexandria playground prioritizes just the visible mobile summit', async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 900 });
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/brand/summit-') && path.endsWith('.webp')) requests.push(path);
+  });
+  const hint = page.locator('link[rel=preload][as=image]');
+  await page.goto('/alexandria/try/');
+  await expect(hint).toHaveAttribute('href', '/brand/summit-night-small.webp');
+  expect(requests).toEqual(['/brand/summit-night-small.webp']);
+  await page.evaluate(() => {
+    localStorage.setItem('the40thieves.theme', 'light');
+  });
+  requests.length = 0;
+  await page.reload();
+  await expect(hint).toHaveAttribute('href', '/brand/summit-day-small.webp');
+  expect(requests).toEqual(['/brand/summit-day-small.webp']);
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.reload();
+  await expect(hint).toHaveCount(0);
+  await page.emulateMedia({ forcedColors: 'none' });
+  await page.setViewportSize({ width: 761, height: 900 });
+  await page.reload();
+  await expect(hint).toHaveCount(0);
+});
+
 test('compare matching scores only and keep static reports', async ({ page }) => {
   for (const slug of ['alexandria-mcp', 'reliquary-tc']) {
     await page.goto('/' + slug + '/benchmarks/');
