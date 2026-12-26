@@ -455,6 +455,7 @@ test.describe('search handoff with a slow catalog', () => {
     'ArrowDown',
     'composition',
     'scroll during composition',
+    'virtual click during composition',
     'Use full search',
   ] as const) {
     test('resumes search after browsing with ' + key, async ({ page }) => {
@@ -523,9 +524,12 @@ test.describe('search handoff with a slow catalog', () => {
         await expect(ready).toHaveValue('file history');
         await page.clock.runFor(200);
         await expect(ready).toHaveValue('file history');
-      } else if (key === 'composition') {
+      } else if (key === 'composition' || key === 'virtual click during composition') {
         await field.selectText();
         await startComposition();
+        if (key === 'virtual click during composition') {
+          await page.getByRole('button', { name: 'Use full search' }).dispatchEvent('click');
+        }
         await expect(field).toBeFocused();
         await expect(field).toHaveValue('に');
         await expect(ready).toHaveCount(0);

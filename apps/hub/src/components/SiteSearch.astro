@@ -113,6 +113,7 @@ const projects = catalog((await publication()).entries);
   // visitor returns to the search field, even when a tap becomes a scroll.
   let browsing = false;
   let composing = false;
+  let fullRequested = false;
   let compositionTimer: number | undefined;
   const projectList = host.querySelector<HTMLElement>('.fast-projects')!;
   // A touch pan can coast after pointercancel. Wait for a quiet interval
@@ -128,6 +129,7 @@ const projects = catalog((await publication()).entries);
   }
   projectList.addEventListener('scroll', noteScroll);
   projectList.addEventListener('pointerdown', () => {
+    fullRequested = false;
     browsing = true;
   });
   projectList.addEventListener('pointercancel', () => {
@@ -167,7 +169,14 @@ const projects = catalog((await publication()).entries);
     // Keep the final input event on this field until that move is complete.
     compositionTimer = window.setTimeout(() => {
       composing = false;
-      if (dialog.open && document.activeElement === early && !browsing) resumeSearch();
+      const requested = fullRequested;
+      fullRequested = false;
+      if (!dialog.open || browsing) return;
+      if (requested && (document.activeElement === early || document.activeElement === full)) {
+        useFullSearch();
+      } else if (document.activeElement === early) {
+        resumeSearch();
+      }
     }, 0);
   });
   early.addEventListener('input', (event) => {
@@ -178,10 +187,17 @@ const projects = catalog((await publication()).entries);
     clearTimeout(scrollTimer);
     scrollTimer = undefined;
     waitingForScroll = false;
-    composing = browsing = false;
+    fullRequested = composing = browsing = false;
   }
   function useFullSearch() {
     if (!dialog.open || !render || !early.isConnected) return;
+    // A virtual click can leave the input focused while an IME is editing it.
+    // Honor the request after the text commits, unless another action takes over.
+    if (composing) {
+      fullRequested = true;
+      browsing = false;
+      return;
+    }
     // An explicit choice takes priority over automatic scroll and focus guards.
     resetHandoff();
     render(early.value);
