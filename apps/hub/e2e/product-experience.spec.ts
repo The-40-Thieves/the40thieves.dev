@@ -445,13 +445,66 @@ test('project search works before the full index arrives and keeps keyboard focu
   await expect(page.locator('[cmdk-input]')).toBeFocused();
 });
 
+test.describe('search handoff with a slow catalog', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  for (const action of ['focus Close', 'tap a project'] as const) {
+    test('keeps the current action when visitors ' + action, async ({ page }) => {
+      let resume!: () => void;
+      const waiting = new Promise<void>((resolve) => {
+        resume = resolve;
+      });
+      await page.route('**/search.json', async (route) => {
+        await waiting;
+        await route.continue();
+      });
+      await page.goto('/');
+      await page.keyboard.press('Control+k');
+      const search = page.locator('#early-search');
+      const close = page.locator('#search-dialog [data-close]');
+      const link = page.locator('.fast-projects a[href="/agent-graph/"]');
+      const session = await page.context().newCDPSession(page);
+      try {
+        await search.fill('agent');
+        if (action === 'focus Close') {
+          await search.press('Shift+Tab');
+          await expect(close).toBeFocused();
+        } else {
+          const box = await link.boundingBox();
+          if (!box) throw Error('Project link unavailable');
+          await session.send('Input.dispatchTouchEvent', {
+            type: 'touchStart',
+            touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+          });
+        }
+      } finally {
+        resume();
+      }
+      await expect(page.getByText('Full search is ready.')).toBeVisible();
+      if (action === 'focus Close') {
+        await expect(close).toBeFocused();
+        await close.press('Tab');
+        await expect(page.locator('[cmdk-input]')).toBeFocused();
+        await expect(page.locator('[cmdk-input]')).toHaveValue('agent');
+      } else {
+        await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await expect(page).toHaveURL(/\/agent-graph\/$/);
+      }
+    });
+  }
+});
+
 test('project links survive an unavailable index and full search can retry', async ({ page }) => {
-  await page.route('**/search.json', (route) => route.fulfill({ status: 503 }), { times: 1 });
+  let requests = 0;
+  await page.route('**/search.json', (route) =>
+    ++requests === 1 ? route.fulfill({ status: 503 }) : route.continue(),
+  );
   await page.goto('/');
   await page.keyboard.press('Control+k');
   await expect(page.locator('#palette-host .initial > [role=status]')).toContainText(
     'Project search only',
   );
+  await page.locator('#early-search').fill('/');
+  await expect(page.locator('.fast-projects a:visible')).toHaveCount(0);
   await page.locator('#early-search').fill('zznomatch');
   await expect(page.locator('[data-empty]')).toBeVisible();
   await page.locator('#early-search').fill('reliquary');
@@ -461,6 +514,9 @@ test('project links survive an unavailable index and full search can retry', asy
   await page.keyboard.press('Control+k');
   await expect(page.locator('[cmdk-input]')).toBeFocused();
   await expect(page.locator('[cmdk-input]')).toHaveValue('');
+  expect(requests).toBe(2);
+  await page.locator('[cmdk-input]').fill('file history');
+  await expect(page.getByRole('option').first()).toContainText('Agent Graph');
 });
 
 test('the early search field retains text when the catalog arrives', async ({ page }) => {

@@ -12,6 +12,7 @@ document.addEventListener('landscape-pause', stop, true);
 window.addEventListener('pagehide', stop);
 document.addEventListener('click', (e) => {
   if (!(e.target instanceof Element)) return;
+  // The anchors styled as .ta-add open setup docs. Only buttons change the stack.
   const target = e.target.closest(
     '.pin, .route-study button, [data-query], button.ta-add, .ta-picked button, .ta-builder-title button',
   );

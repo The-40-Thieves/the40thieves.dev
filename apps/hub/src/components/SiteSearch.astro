@@ -44,7 +44,7 @@ const projects = catalog((await publication()).entries);
       <p role="status">Loading docs and tools…</p>
       <div class="fast-projects" role="group" aria-label="Projects">
         {projects.map((project) => (
-          <a href={'/' + project.slug + '/'}>
+          <a href={'/' + project.slug + '/'} data-slug={project.slug}>
             <svg
               viewBox="0 0 48 48"
               width="20"
@@ -88,7 +88,7 @@ const projects = catalog((await publication()).entries);
       .filter(Boolean);
     let matches = 0;
     for (const link of links) {
-      const name = (link.textContent + ' ' + link.pathname).toLowerCase();
+      const name = (link.textContent + ' ' + (link.dataset.slug ?? '')).toLowerCase();
       link.hidden = !words.every((word) => name.includes(word));
       if (!link.hidden) matches++;
     }
@@ -103,23 +103,36 @@ const projects = catalog((await publication()).entries);
   trigger.addEventListener('focus', warm, { once: true });
   let render: ((query: string) => void) | undefined;
   let loading = false;
-  // Keep the selected link in place when results arrive mid-navigation.
+  // A touch can start without moving focus. Keep the links stable until the
+  // visitor returns to the search field, even when a tap becomes a scroll.
+  let browsing = false;
+  host.querySelector('.fast-projects')!.addEventListener('pointerdown', () => {
+    browsing = true;
+  });
   function showResults() {
     if (!dialog.open || !render) return;
-    if (host.querySelector('.fast-projects :focus')) {
-      status.textContent = 'Full search is ready. Return to the search field to use it.';
+    if (early.isConnected && (browsing || document.activeElement !== early)) {
+      status.textContent = 'Full search is ready.';
       return;
     }
     render(early.isConnected ? early.value : '');
   }
-  early.addEventListener('focus', () => {
+  function resumeSearch() {
+    browsing = false;
     if (render && !loading) showResults();
-  });
+  }
+  early.addEventListener('focus', resumeSearch);
+  early.addEventListener('input', resumeSearch);
+  early.addEventListener('click', resumeSearch);
   async function openSearch() {
     dialog.showModal();
-    if (early.isConnected && !render) early.focus();
-    if (loading) return;
+    browsing = false;
+    if (loading) {
+      early.focus();
+      return;
+    }
     loading = true;
+    if (early.isConnected) early.focus();
     try {
       if (!render) {
         early.placeholder = placeholder;
