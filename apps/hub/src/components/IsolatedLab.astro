@@ -1,0 +1,89 @@
+---
+import { SANDBOX } from '../../../../workers/sandbox/public/contract/v1.js';
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+const name = slug === 'audio-forge' ? 'Audio mastering' : 'Sample vault search';
+const href = SANDBOX + '/' + slug + '/';
+---
+
+<details class="lab">
+  <summary>{name} · isolated playground</summary>
+  <a target="_blank" rel="noreferrer" href={href}>
+    Open separately ↗
+  </a>
+  <template>
+    <iframe
+      title={name}
+      sandbox={
+        slug === 'audio-forge'
+          ? 'allow-scripts allow-same-origin allow-downloads'
+          : 'allow-scripts allow-same-origin'
+      }
+      referrerpolicy="no-referrer"
+    ></iframe>
+  </template>
+</details>
+<script>
+  import {
+    SANDBOX,
+    HUB,
+    validMessage,
+    fromSandbox,
+  } from '../../../../workers/sandbox/public/contract/v1.js';
+  const lab = document.querySelector<HTMLDetailsElement>('.lab');
+  const frame = lab?.querySelector('template')?.content.querySelector('iframe');
+  const link = lab?.querySelector('a');
+  if (lab && frame && link && location.origin === HUB) {
+    const send = () =>
+      frame.contentWindow?.postMessage(
+        document.documentElement.dataset.theme === 'light' ? 'v1:light' : 'v1:dark',
+        SANDBOX,
+      );
+    window.addEventListener('message', (e) => {
+      if (e.origin === SANDBOX && validMessage(e, frame.contentWindow, fromSandbox)) send();
+    });
+    const theme = new MutationObserver(send);
+    const sync = () => {
+      if (!lab.open) {
+        theme.disconnect();
+        frame.remove();
+        return;
+      }
+      if (frame.isConnected) return;
+      theme.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme'],
+      });
+      frame.src = link.href;
+      lab.appendChild(frame);
+    };
+    lab.addEventListener('toggle', sync);
+    sync();
+  }
+</script>
+<style>
+  .lab {
+    padding-block: var(--space-16);
+    border-block: 1px solid var(--rule);
+    margin-block: var(--space-24);
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    min-height: 44px;
+    align-content: center;
+  }
+  iframe {
+    display: block;
+    width: 100%;
+    height: 36rem;
+    border: 0;
+    border-radius: var(--space-16);
+    margin-top: var(--space-16);
+  }
+  a {
+    color: var(--accent);
+  }
+</style>

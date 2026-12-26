@@ -228,6 +228,18 @@
       "path": "/codecalc/runner.js"
     },
     {
+      "name": "Content-Security-Policy",
+      "value": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+      "classes": ["sandbox"],
+      "path": "/audio-forge/master.mjs"
+    },
+    {
+      "name": "Content-Security-Policy",
+      "value": "media-src blob:; default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; manifest-src 'self'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors https://the40thieves.dev; sandbox allow-scripts allow-same-origin allow-downloads",
+      "classes": ["sandbox"],
+      "path": "/audio-forge/"
+    },
+    {
       "name": "Cross-Origin-Resource-Policy",
       "value": "cross-origin",
       "classes": ["relay"]

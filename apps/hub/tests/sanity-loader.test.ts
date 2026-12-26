@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import {
+  approvedReplies,
   QUERIES,
   SANITY_API_VERSION,
   fetchDocuments,
@@ -11,6 +12,32 @@ import {
   readFixture,
   toEntries,
 } from '../src/loaders/sanity.ts';
+
+test('only approved published comments on the canonical project URL reach the page', () => {
+  const url = new URL(queryUrl(options, 'moderationItem'));
+  expect(url.searchParams.get('perspective')).toBe('published');
+  expect(url.searchParams.get('query')).toContain('status == "approved"');
+  const reply = {
+    id: 'r1',
+    source: 'https://the40thieves.dev/codecalc/',
+    content: 'Helpful!',
+    status: 'approved',
+    kind: 'comment',
+    notes: 'private',
+    submitter: 'secret',
+  };
+  const invalid = [
+    { status: 'pending' },
+    { status: 'rejected' },
+    { kind: 'report' },
+    { id: 'drafts.r1' },
+    { source: 'https://example.com/codecalc/' },
+    { source: reply.source + '?private=1' },
+  ];
+  expect(approvedReplies([reply, ...invalid.map((fields) => ({ ...reply, ...fields }))])).toEqual([
+    { id: 'r1', project: 'codecalc', content: 'Helpful!' },
+  ]);
+});
 
 const fixturePath = resolve(import.meta.dirname, 'fixtures/sanity.json');
 const fixture = JSON.parse(readFileSync(fixturePath, 'utf8')) as Record<string, unknown[]>;

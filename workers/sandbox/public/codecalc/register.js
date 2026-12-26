@@ -1,5 +1,7 @@
 import { HUB, fromHub, validMessage, reportRejection } from '../contract/v1.js';
 
+import { describeDevice } from '../capabilities.js';
+describeDevice();
 const root = document.documentElement;
 if (parent !== window) {
   root.dataset.embedded = '';

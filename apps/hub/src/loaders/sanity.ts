@@ -12,6 +12,24 @@ import { z } from 'zod';
 /** Dated API version, as Sanity asks; bump deliberately, never to `today`. */
 export const SANITY_API_VERSION = '2026-05-09';
 
+// Never select moderator notes, contact details or submitter names.
+const publicReply = z.object({
+  id: z.string().regex(/^[a-zA-Z0-9_-]+$/),
+  kind: z.literal('comment'),
+  status: z.literal('approved'),
+  source: z.string().regex(/^https:\/\/the40thieves\.dev\/[a-z0-9-]+\/$/),
+  content: z.string().trim().min(1).max(1200),
+});
+
+export function approvedReplies(documents: unknown[]) {
+  return documents.flatMap((item) => {
+    const result = publicReply.safeParse(item);
+    if (!result.success) return [];
+    const { id, source, content } = result.data;
+    return [{ id, project: source.split('/')[3] ?? '', content }];
+  });
+}
+
 const SCHEMAS = {
   spotlight: spotlightSchema,
   changelogPost: changelogPostSchema,
@@ -43,7 +61,11 @@ function query(type: SanityType, extraFields: string[] = []): string {
 const media =
   '"public_id": asset.public_id, "version": asset.version, "format": asset.format, "width": asset.width, "height": asset.height, alt';
 const seo = `seo { title, description, image { ${media} } }`;
-export const QUERIES: Record<SanityType, string> = {
+type QueryType = SanityType | 'moderationItem';
+export const QUERIES: Record<QueryType, string> = {
+  moderationItem: `*[_type == "moderationItem" && status == "approved" && kind == "comment" && defined(source)] | order(submittedAt desc, _id asc)[0...200] {
+    "id": _id, source, kind, status, content
+  }`,
   // The alt text lives beside the asset on the document; the projection folds it in.
   spotlight: query('spotlight', [
     'link',
@@ -72,7 +94,7 @@ export interface SanityLoaderOptions extends SanityOptions {
 }
 
 /** The live API (not the CDN): a build wants what was published a minute ago. */
-export function queryUrl(options: SanityOptions, type: SanityType): string {
+export function queryUrl(options: SanityOptions, type: QueryType): string {
   const url = new URL(
     `https://${options.projectId}.api.sanity.io/v${SANITY_API_VERSION}/data/query/${options.dataset}`,
   );
@@ -83,7 +105,7 @@ export function queryUrl(options: SanityOptions, type: SanityType): string {
 
 const resultSchema = z.object({ result: z.array(z.unknown()) }).loose();
 
-export async function fetchDocuments(options: SanityOptions, type: SanityType): Promise<unknown[]> {
+export async function fetchDocuments(options: SanityOptions, type: QueryType): Promise<unknown[]> {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (options.token) headers.authorization = `Bearer ${options.token}`;
   const response = await fetch(queryUrl(options, type), { headers });

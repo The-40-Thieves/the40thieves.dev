@@ -259,6 +259,16 @@ function guideStamp(slug: string) {
   import '../lib/compass.ts';
 </script>
 <style>
+  .bezel::after {
+    content: '';
+    position: absolute;
+    inset: 3%;
+    border-radius: 50%;
+    pointer-events: none;
+    background: linear-gradient(128deg, var(--glass-rim), transparent 38%), var(--instrument-grain);
+    opacity: 0.3;
+    mask-image: radial-gradient(transparent 46%, var(--mask-opaque) 71%);
+  }
   .dawn {
     position: relative;
     isolation: isolate;

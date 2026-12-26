@@ -167,6 +167,7 @@ if (Astro.csp) {
     ))}
     {pageTools.length > 0 && <meta name={WEBMCP_TOOLS_META} content={pageTools.join(' ')} />}
     {analytics && <script src="../scripts/pageview.ts"></script>}
+    <script src="../scripts/feedback.ts"></script>
     <script src="../scripts/webmcp.ts"></script>
     <slot name="head" />
   </head>
@@ -310,7 +311,82 @@ if (Astro.csp) {
       ) : (
         <slot />
       )}
+      {pageTools.length > 0 && (
+        <details class="shell agent-info">
+          <summary>Browser tools on this page ({pageTools.length})</summary>
+          <p>Available to compatible browser agents when WebMCP is enabled.</p>
+          <ul>
+            {pageTools.map((tool) => (
+              <li>
+                <code>{tool}</code>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {Astro.props.project && (
+        <div class="shell share-action">
+          <button
+            type="button"
+            data-share={new URL('/' + Astro.props.project + '/', site).href}
+            hidden
+          >
+            Share project
+          </button>
+          <span role="status"></span>
+        </div>
+      )}
     </main>
+    <script>
+      const share = document.querySelector<HTMLButtonElement>('[data-share]');
+      if (share) {
+        const note = share.nextElementSibling!;
+        share.hidden = false;
+        share.onclick = async () => {
+          const link = new URL(String(share.dataset.share));
+          link.searchParams.set('utm_source', 'project');
+          link.searchParams.set('utm_medium', 'share');
+          link.searchParams.set('utm_campaign', 'project_directory');
+          note.textContent = '';
+          try {
+            if (typeof navigator.share === 'function')
+              await navigator.share({ title: document.title, url: link.href });
+            else {
+              await navigator.clipboard.writeText(link.href);
+              note.textContent = 'Link copied.';
+            }
+          } catch (e) {
+            if (!(e instanceof DOMException && e.name === 'AbortError'))
+              note.textContent = link.href;
+          }
+        };
+      }
+    </script>
+    <style>
+      .share-action,
+      .agent-info {
+        margin-block: var(--space-24);
+        overflow-wrap: anywhere;
+      }
+      .agent-info {
+        border-top: 1px solid var(--rule);
+        padding-block: var(--space-16);
+      }
+      .agent-info summary,
+      .share-action button {
+        cursor: pointer;
+        min-height: 44px;
+        align-content: center;
+        color: var(--accent);
+      }
+      .share-action button {
+        box-shadow: var(--soft-key);
+        background: var(--soft-face);
+        padding-inline: var(--space-16);
+        margin-inline-end: var(--space-12);
+        border-radius: var(--radius-pill);
+      }
+    </style>
     <footer class="site-footer shell">
       <div>
         <a class="footer-brand" href="/">

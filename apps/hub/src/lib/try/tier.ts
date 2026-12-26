@@ -1,3 +1,4 @@
+import { capabilityTier } from '../../../../../workers/sandbox/public/capabilities.js';
 /**
  * Capability tiers (P4-S4), from the device memory the browser reports
  * (`navigator.deviceMemory`, in GiB, rounded and capped at 8 by Chromium; absent in Firefox and
@@ -23,10 +24,5 @@ export const TIERS: Readonly<Record<TierName, Tier>> = {
 
 /** The tier for `memoryGiB`; a browser that does not say gets the middle one. */
 export function tierFor(memoryGiB: number | undefined): Tier {
-  if (memoryGiB === undefined || !Number.isFinite(memoryGiB) || memoryGiB <= 0) {
-    return TIERS.standard;
-  }
-  if (memoryGiB < 2) return TIERS.lite;
-  if (memoryGiB < 8) return TIERS.standard;
-  return TIERS.full;
+  return TIERS[capabilityTier(memoryGiB)];
 }

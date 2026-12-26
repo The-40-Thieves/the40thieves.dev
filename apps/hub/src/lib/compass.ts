@@ -355,9 +355,34 @@ function initCompass(stage: HTMLElement) {
     for (const segment of stage.querySelectorAll('.approach.changed'))
       segment.setAttribute('data-reached', '');
   }
-  void import('./atlas-motion').then(({ mountAtlasMotion }) => {
-    if (!mountAtlasMotion(stage, dial, renderOpening)) showStaticRoute();
-  }, showStaticRoute);
+  const startTimeline = () => {
+    void import('./atlas-motion').then(({ mountAtlasMotion }) => {
+      if (!mountAtlasMotion(stage, dial, renderOpening)) showStaticRoute();
+    }, showStaticRoute);
+  };
+  if (matchMedia('(max-width: 850px)').matches) {
+    // Keep the static instrument, picker and navigation available while the poster loads.
+    // A gesture starts the timeline immediately. Otherwise wait for the first idle frame.
+    const listeners = new AbortController();
+    const begin = () => {
+      if (listeners.signal.aborted) return;
+      listeners.abort();
+      startTimeline();
+    };
+    const afterLoad = () => {
+      requestAnimationFrame(() => {
+        if (typeof requestIdleCallback === 'function')
+          requestIdleCallback(begin, { timeout: 1000 });
+        else requestAnimationFrame(begin);
+      });
+    };
+    const signal = listeners.signal;
+    window.addEventListener('scroll', begin, { passive: true, signal });
+    stage.addEventListener('pointerdown', begin, { passive: true, signal });
+    stage.addEventListener('focusin', begin, { signal });
+    if (document.readyState === 'complete') afterLoad();
+    else window.addEventListener('load', afterLoad, { once: true, signal });
+  } else startTimeline();
   required(stage.querySelector<HTMLElement>('.effects')).hidden = false;
   required(stage.querySelector<HTMLElement>('.explorer')).hidden = false;
   stage.setAttribute('data-moving', '');

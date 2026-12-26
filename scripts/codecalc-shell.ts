@@ -15,6 +15,7 @@ const paths = [
   '/codecalc/manifest.webmanifest',
   '/codecalc/icon.svg',
   '/contract/v1.js',
+  '/capabilities.js',
 ];
 
 export function shellSource() {

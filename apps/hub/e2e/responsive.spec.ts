@@ -495,13 +495,13 @@ test('only mouse input overrides keyboard bearings on a hybrid display', async (
 
 test('the directory tools can coexist without named details support', async ({ page }) => {
   await page.goto('/projects/');
-  const tools = page.locator('.directory-meta details');
+  const tools = page.locator('.directory-meta details[name="directory-tools"]');
   await expect(tools).toHaveCount(2);
   await tools.evaluateAll((elements) => {
     for (const el of elements) el.removeAttribute('name');
   });
   await page.locator('#finder summary').click();
-  await page.locator('#project-map summary').click();
+  await page.locator('#project-map > summary').click();
   const panel = page.locator('#finder .panel');
   const chart = page.locator('#project-map .chart');
   await expect(panel).toBeVisible();

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/workbench.css" />
+    <title>Master a clip</title>
+  </head>
+  <body>
+    <main>
+      <h1>Master a clip</h1>
+      <p>
+        Use the 30-second test tone or choose 0.5–30 seconds of mono or stereo 16-bit PCM WAV audio
+        (44.1 or 48 kHz). Processing stays on this device.
+      </p>
+      <label>Optional local clip<input type="file" accept=".wav,audio/wav" /></label
+      ><label
+        >Target loudness<select>
+          <option value="-16">−16 LUFS</option>
+          <option value="-14">−14 LUFS</option>
+          <option value="-20">−20 LUFS</option>
+        </select></label
+      ><button>Master audio</button><output></output
+      ><audio controls hidden aria-label="Mastered clip"></audio
+      ><a hidden download="master.wav">Save WAV</a>
+      <p><small>Audio Forge · CPU limiter · −1 dBTP</small></p>
+    </main>
+    <script type="module" src="/workbench.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

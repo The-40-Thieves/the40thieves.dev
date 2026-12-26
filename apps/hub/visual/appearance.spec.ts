@@ -43,7 +43,7 @@ for (const theme of ['dark', 'light']) {
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('#projects .intro')).toHaveScreenshot('horizon-' + theme + '.png');
-    await page.locator('#project-map summary').click();
+    await page.locator('#project-map > summary').click();
     await expect(page.locator('#project-map')).toHaveScreenshot('map-' + theme + '.png');
     await page.setViewportSize({ width: 768, height: 960 });
     await page.goto('/alexandria-mcp/benchmarks/');
@@ -83,6 +83,20 @@ for (const theme of ['dark', 'light']) {
         'library-' + theme + '-' + String(width) + '.png',
       );
     }
+  });
+  test('search dial and instrument details in ' + theme, async ({ page }) => {
+    await page.setViewportSize({ width: 1080, height: 920 });
+    await page.goto('/reliquary-tc/#search-dial');
+    if (theme === 'light') await page.locator('#theme-toggle').click();
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator('#search-dial [data-query]').filter({ hasText: 'Deploy' }).click();
+    await expect(page.locator('#search-dial [data-count]')).toHaveText('20 of 200 notes');
+    await expect(page.locator('#search-dial')).toHaveScreenshot('dial-' + theme + '.png');
+    await page.goto('/codecalc/#demo');
+    const study = page.locator('[data-study]');
+    await study.scrollIntoViewIfNeeded();
+    await study.locator('img:visible').evaluate((img) => (img as HTMLImageElement).decode());
+    await expect(study).toHaveScreenshot('instrument-' + theme + '.png');
   });
   test('project introduction in ' + theme, async ({ page }) => {
     await page.goto('/reliquary-tc/');

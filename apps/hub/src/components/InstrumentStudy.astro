@@ -1,0 +1,162 @@
+---
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+const captions: Record<string, string> = {
+  'agent-graph': 'Branch study',
+  'audio-forge': 'Signal study',
+  codecalc: 'Register · C0DE',
+};
+const interactive = slug !== 'agent-graph';
+---
+
+<figure class="study" data-study={slug}>
+  <div class="object" aria-hidden="true">
+    {['day', 'night'].map((mode) => (
+      <img
+        class={mode}
+        width="320"
+        height="320"
+        loading="lazy"
+        alt=""
+        src={'/brand/objects/' + slug + '-' + mode + '-320.webp'}
+        srcset={
+          '/brand/objects/' +
+          slug +
+          '-' +
+          mode +
+          '-320.webp 320w, /brand/objects/' +
+          slug +
+          '-' +
+          mode +
+          '-640.webp 640w'
+        }
+        sizes="180px"
+      />
+    ))}
+  </div>
+  <figcaption>
+    <span>{captions[slug]}</span>
+    {interactive && (
+      <>
+        <button hidden type="button" aria-pressed="false">
+          Inspect in 3D
+        </button>
+        <small role="status"></small>
+      </>
+    )}
+  </figcaption>
+</figure>
+<script>
+  import { capabilities } from '../../../../workers/sandbox/public/capabilities.js';
+  for (const study of document.querySelectorAll<HTMLElement>('[data-study]')) {
+    const button = study?.querySelector('button');
+    const host = study?.querySelector<HTMLElement>('.object');
+    const input = study.closest('.example')?.querySelector<HTMLInputElement>('#gain, #decimal');
+    if (study && button && host && input) {
+      const label = study.querySelector('span')!;
+      const caption = label.textContent;
+      const help = study.querySelector('small')!;
+      let dispose: (() => void) | undefined;
+      let generation = 0;
+      const reset = () => {
+        generation++;
+        button.disabled = false;
+        dispose?.();
+        dispose = undefined;
+        host.querySelector('canvas')?.remove();
+        button.setAttribute('aria-pressed', 'false');
+        button.textContent = 'Inspect in 3D';
+        label.textContent = caption;
+        help.textContent = '';
+      };
+      const fallback = () => {
+        reset();
+        help.textContent = '3D unavailable. The controls still work.';
+      };
+      button.hidden = capabilities().tier === 'lite';
+      button.onclick = async () => {
+        if (dispose) {
+          reset();
+          return;
+        }
+        const attempt = ++generation;
+        button.disabled = true;
+        try {
+          const { mount } = await import('../lib/inspect');
+          if (attempt !== generation || !host.isConnected) return;
+          dispose = mount(host, input, label, fallback);
+          button.setAttribute('aria-pressed', 'true');
+
+          help.textContent =
+            input.id === 'gain'
+              ? 'Move the gain slider to scale the bars.'
+              : 'Toggle bits to raise or lower the pins.';
+        } catch {
+          if (attempt === generation) fallback();
+        } finally {
+          if (attempt === generation) button.disabled = false;
+        }
+      };
+      window.addEventListener('pagehide', reset);
+    }
+  }
+</script>
+<style>
+  .study {
+    display: flex;
+    align-items: center;
+    gap: var(--space-16);
+    margin: var(--space-16) 0;
+    flex-wrap: wrap;
+  }
+  .object {
+    width: clamp(112px, 14vw, 180px);
+    position: relative;
+    aspect-ratio: 1;
+    filter: drop-shadow(2px 10px 9px var(--plate-shadow));
+  }
+  img,
+  .object :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .day,
+  :global([data-theme='light']) .night,
+  .object:has(canvas) img {
+    display: none;
+  }
+  :global([data-theme='light']) .day {
+    display: block;
+  }
+  .object:has(canvas) .day {
+    display: none;
+  }
+  figcaption {
+    flex: 1;
+    min-width: 9rem;
+    display: grid;
+    gap: var(--space-8);
+    justify-items: start;
+  }
+  span {
+    font: var(--type-13) monospace;
+    color: var(--accent);
+  }
+  button {
+    background: var(--soft-face);
+    box-shadow: var(--soft-key);
+    border-radius: var(--radius-pill);
+    min-height: 44px;
+    padding: 0 var(--space-16);
+    cursor: pointer;
+  }
+  button[aria-pressed='true'] {
+    box-shadow: var(--soft-well);
+  }
+  small {
+    color: var(--muted);
+  }
+</style>

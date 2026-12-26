@@ -315,7 +315,9 @@
   position: sticky;
   top: 94px;
   min-width: 0;
-  background: radial-gradient(ellipse at 56% 45%, var(--soft-base), var(--folio));
+  background:
+    linear-gradient(138deg, var(--soft-glint), transparent 32%),
+    radial-gradient(ellipse at 56% 45%, var(--soft-base), var(--folio));
   box-shadow:
     inset 0 1px var(--soft-glint),
     0 12px 30px var(--soft-low);

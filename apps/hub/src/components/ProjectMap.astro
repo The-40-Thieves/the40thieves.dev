@@ -1,4 +1,5 @@
 ---
+import RouteStudy from './RouteStudy.astro';
 import type { ProjectEntry } from '@the40thieves/schemas';
 import type { PublishedGuide } from '@the40thieves/manifest/publication';
 import MapNode from './MapNode.astro';
@@ -115,6 +116,32 @@ const connections = routes.reduce((n, r) => n + r.projects.length, 0);
         </div>
       </>
     )}
+    {routes.map(({ source, projects: targets }) => (
+      <RouteStudy
+        title={'Trace installation via ' + source.name}
+        explanations={[
+          'Start with the published package instructions from ' + source.name + '.',
+          source.install,
+          'Choose the command for your project. These tools can be installed independently.',
+        ]}
+        steps={[source.name, 'Install command', targets.map((t) => t.name).join(' · ')]}
+      />
+    ))}
+    {inputs.map((input) => (
+      <RouteStudy
+        title={'Trace ' + input.name + ' into the website'}
+        explanations={[
+          input.slug === 'codecalc'
+            ? 'CodeCalc supplies files for the offline playground.'
+            : 'A separate weekly check probes the Alexandria sources.',
+          input.file,
+          input.slug === 'codecalc'
+            ? 'The generated manifest lists assets the calculator can use offline.'
+            : 'The site reads the reviewed snapshot in data/sources.json when it builds.',
+        ]}
+        steps={[input.name, input.label, 'Website build']}
+      />
+    ))}
     <a class="atlas" href="/tools/">
       Explore the Tool Atlas <span aria-hidden="true">↗</span>
     </a>

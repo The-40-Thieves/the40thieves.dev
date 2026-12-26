@@ -1,4 +1,5 @@
 ---
+import DesignStudy from '../../components/DesignStudy.astro';
 import PageIntro from '../../components/PageIntro.astro';
 import { badgeVariants } from '../../components/ui/badge';
 import Base from '../../layouts/Base.astro';
@@ -99,6 +100,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       </button>
     </div>
   </search>
+  <DesignStudy />
   <div class="provenance">
     <details class="licences">
       <summary>{useSummary(file)}</summary>
@@ -279,6 +281,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       ['stack', stack],
     ] as const;
     function restore() {
+      delete query.dataset.editing;
       const params = new URLSearchParams(location.search);
       for (const [name, field] of fields) {
         field.value = params.get(name) ?? '';
@@ -312,7 +315,12 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       shortcuts.hidden = !applied.hidden;
       if (write) {
         if (groups.some(({ group }) => url.hash === '#' + group.id)) url.hash = '';
-        history.replaceState(history.state, '', url);
+        if (url.href !== location.href) {
+          if (document.activeElement === query && query.dataset.editing)
+            history.replaceState(history.state, '', url);
+          else history.pushState(history.state, '', url);
+          if (document.activeElement === query) query.dataset.editing = 'true';
+        }
       }
       const terms = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
       const category = categories.value;
@@ -349,15 +357,18 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       for (const { group } of groups) if (!group.hidden) group.open = open;
       syncExpand();
     });
-    const reset = () => {
+    const reset = (write = true) => {
       query.value = '';
       categories.value = '';
       usage.value = '';
       stack.value = '';
-      filter(true);
+      filter(write);
     };
     controls.addEventListener('input', () => filter(true));
-    controls.querySelector('[data-reset]')!.addEventListener('click', reset);
+    controls.querySelector('[data-reset]')!.addEventListener('click', () => reset());
+    query.addEventListener('blur', () => {
+      delete query.dataset.editing;
+    });
     controls.hidden = false;
     restore();
     window.addEventListener('popstate', restore);
@@ -368,9 +379,10 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       const selected = groups.find(({ group }) => location.hash === '#' + group.id);
       if (!selected) return;
       if (selected.group.hidden) {
-        const hash = location.hash;
-        reset();
-        history.replaceState(history.state, '', hash);
+        reset(false);
+        const destination = new URL(location.href);
+        for (const [field] of fields) destination.searchParams.delete(field);
+        history.replaceState(history.state, '', destination);
       }
       selected.group.open = true;
       selected.group.scrollIntoView({ block: 'start' });
