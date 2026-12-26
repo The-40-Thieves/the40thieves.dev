@@ -17,11 +17,25 @@ for (const theme of ['dark', 'light']) {
         const search = page.locator('#search-dialog');
         await expect(search.getByText(/Project search only/)).toBeVisible();
         await expect(search.locator('#early-search')).toBeFocused();
+        const muted = await search
+          .locator('[data-message]')
+          .evaluate((el) => getComputedStyle(el).color);
+        const placeholder = (selector: string) =>
+          search.locator(selector).evaluate((el) => {
+            const style = getComputedStyle(el, '::placeholder');
+            return [style.color, style.opacity];
+          });
+        await expect(placeholder('#early-search')).resolves.toEqual([muted, '1']);
         await page.evaluate(() => document.fonts.ready);
         await expect(search).toHaveScreenshot(`quick-search-${theme}-${String(width)}.png`);
         await search.locator('#early-search').fill('agent graph');
         await search.getByRole('link', { name: 'Agent Graph' }).click();
         await expect(page).toHaveURL(/\/agent-graph\/$/);
+        await page.unroute('**/search.json');
+        await expect(page.locator('#search-toggle')).toBeVisible();
+        await page.keyboard.press('Control+k');
+        await expect(search.locator('[cmdk-input]')).toBeFocused();
+        await expect(placeholder('[cmdk-input]')).resolves.toEqual([muted, '1']);
       });
 
       test('open benchmark panels show the selected units and range', async ({ page }) => {

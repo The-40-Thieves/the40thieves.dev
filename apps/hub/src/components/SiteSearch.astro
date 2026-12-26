@@ -362,6 +362,11 @@ const projects = catalog((await publication()).entries);
     box-shadow: var(--soft-well);
     border-radius: var(--radius-pill);
   }
+  #early-search::placeholder,
+  .palette :global([cmdk-input])::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
   .search-state {
     display: flex;
     align-items: center;
