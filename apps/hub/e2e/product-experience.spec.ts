@@ -732,7 +732,7 @@ test.describe('search handoff with a slow catalog', () => {
   }
 });
 
-test('project links survive an unavailable index and full search can retry', async ({ page }) => {
+test('project links survive a 503 and reopening search retries the catalog', async ({ page }) => {
   let requests = 0;
   await page.route('**/search.json', (route) =>
     ++requests === 1 ? route.fulfill({ status: 503 }) : route.continue(),
@@ -742,6 +742,7 @@ test('project links survive an unavailable index and full search can retry', asy
   await expect(page.locator('#palette-host .initial > [role=status]')).toContainText(
     'Project search only',
   );
+  await expect(page.locator('#search-dialog [data-full]')).toBeHidden();
   await page.locator('#early-search').fill('/');
   await expect(page.locator('.fast-projects a:visible')).toHaveCount(0);
   await page.locator('#early-search').fill('zznomatch');
@@ -756,6 +757,44 @@ test('project links survive an unavailable index and full search can retry', asy
   expect(requests).toBe(2);
   await page.locator('[cmdk-input]').fill('file history');
   await expect(page.getByRole('option').first()).toContainText('Agent Graph');
+});
+
+test('Use full search switches to a recovered catalog without a third request', async ({
+  page,
+}) => {
+  let requests = 0;
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/search.json', async (route) => {
+    if (++requests === 1) return route.fulfill({ status: 503 });
+    await waiting;
+    await route.continue();
+  });
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  const dialog = page.locator('#search-dialog');
+  await expect(dialog.getByText(/Close and reopen to retry/)).toBeVisible();
+  await expect(dialog.locator('[data-full]')).toBeHidden();
+  expect(requests).toBe(1);
+
+  // Reopening retries the fetch. Keep focus on a project until it completes
+  // so switching to the recovered catalog requires explicit activation.
+  try {
+    await dialog.locator('[data-close]').click();
+    await page.keyboard.press('Control+k');
+    await expect.poll(() => requests).toBe(2);
+    await dialog.locator('#early-search').fill('agent');
+    await dialog.getByRole('link', { name: 'Agent Graph' }).focus();
+  } finally {
+    release();
+  }
+  await page.getByRole('button', { name: 'Use full search' }).click();
+  await expect(dialog.locator('[cmdk-input]')).toBeFocused();
+  await expect(dialog.locator('[cmdk-input]')).toHaveValue('agent');
+  await expect(dialog.getByRole('option').first()).toContainText('Agent Graph');
+  expect(requests).toBe(2);
 });
 
 test('the early search field retains text when the catalog arrives', async ({ page }) => {
