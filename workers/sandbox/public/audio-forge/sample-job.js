@@ -29,11 +29,9 @@ export async function interruptedTone() {
   }
 }
 export async function forgetTone() {
+  // Duplicated tabs inherit this pointer. Only expiry can reclaim the shared file.
   try {
-    const name = sessionStorage.getItem(key);
     sessionStorage.removeItem(key);
-    if (name && /^tone-[0-9a-f-]{36}$/.test(name))
-      await (await navigator.storage.getDirectory()).removeEntry(name);
   } catch {
     /* Private storage may be unavailable. */
   }
@@ -41,13 +39,14 @@ export async function forgetTone() {
 /** @param {string} target */
 export async function rememberTone(target) {
   await forgetTone();
+  void pruneExpired();
   try {
     const root = await navigator.storage.getDirectory();
     const name = 'tone-' + crypto.randomUUID();
-    sessionStorage.setItem(key, name);
     const stream = await (await root.getFileHandle(name, { create: true })).createWritable();
     await stream.write(target);
     await stream.close();
+    sessionStorage.setItem(key, name);
   } catch {
     /* The test tone still works without persistent storage. */
   }

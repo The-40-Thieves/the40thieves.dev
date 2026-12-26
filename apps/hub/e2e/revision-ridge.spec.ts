@@ -308,6 +308,51 @@ test('the instrument cancels pending rendering and can retry after a network err
   await expect(page.locator('.dawn')).toHaveCSS('--instrument-void', '#f1efe9');
 });
 
+test('mobile eases the first swipe even when the motion chunk arrives late', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const release = Promise.withResolvers<undefined>();
+  await page.route('**/atlas-motion.*.js', async (route) => {
+    await release.promise;
+    await route.continue();
+  });
+  await page.goto('/');
+  const dial = page.locator('.dawn .dial');
+  await dial.evaluate((el) => {
+    const poses = new Set<number>();
+    new MutationObserver(() => {
+      const value = Number(el.style.getPropertyValue('--separation'));
+      if (value > 0 && value < 1) poses.add(value);
+      el.dataset.poses = String(poses.size);
+    }).observe(el, { attributes: true, attributeFilter: ['style'] });
+    window.scrollTo({ top: 340, behavior: 'instant' });
+  });
+  release.resolve(undefined);
+  await expect.poll(() => dial.evaluate((el) => Number(el.dataset.poses))).toBeGreaterThan(2);
+  await expect(dial).toHaveCSS('--separation', '1');
+});
+
+test('an exception during Atlas startup leaves the static route usable', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    SVGPathElement.prototype.getTotalLength = function () {
+      if (this.classList.contains('atlas-route')) {
+        document.body.dataset.mountFailure = 'caught';
+        throw new Error('Unavailable SVG geometry');
+      }
+      return SVGGeometryElement.prototype.getTotalLength.call(this);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveAttribute('data-mount-failure', 'caught');
+  await expect(page.locator('.dawn')).not.toHaveAttribute('data-survey');
+  await page.locator('.map-toggle').click();
+  await page.locator('.atlas-choice').selectOption('codecalc');
+  await expect(page.locator('.open-project')).toHaveAttribute('href', /\/codecalc\/$/);
+  expect(errors).toEqual([]);
+});
+
 test('missing optional artwork and motion preserve the site title and Atlas controls', async ({
   page,
 }) => {

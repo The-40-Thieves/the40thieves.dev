@@ -15,7 +15,12 @@ function survey(path: SVGPathElement, divisions: number) {
   });
 }
 
-export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOpening: () => void) {
+export function mountAtlasMotion(
+  stage: HTMLElement,
+  dial: HTMLElement,
+  renderOpening: () => void,
+  openingY?: number,
+) {
   mounts.get(stage)?.();
   const layer = stage.querySelector<HTMLCanvasElement>('.contours');
   const path = stage.querySelector<SVGPathElement>('.atlas-route');
@@ -246,6 +251,7 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
   }
   function measure() {
     if (!enabled()) {
+      openingY = undefined;
       cancelAnimationFrame(frame);
       lastFrame = frame = 0;
       sequence.pause();
@@ -289,8 +295,19 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
     red = style.getPropertyValue('--folio-mark');
     paper = style.color;
     // Preserve the current pose during theme changes and same-size reflows.
-    if (progress < 0 || (!frame && previousDistance !== distance)) seek(clamp(scrollY / distance));
+    if (
+      progress < 0 &&
+      openingY !== undefined &&
+      !location.hash &&
+      scrollY !== openingY &&
+      scrollY < top + depth
+    ) {
+      seek(clamp(openingY / distance));
+      schedule();
+    } else if (progress < 0 || (!frame && previousDistance !== distance))
+      seek(clamp(scrollY / distance));
     else paint();
+    openingY = undefined;
   }
   const listeners = new AbortController();
   const { signal } = listeners;
@@ -353,6 +370,11 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
     },
     { signal },
   );
-  measure();
-  return unmount;
+  try {
+    measure();
+    return unmount;
+  } catch (error) {
+    unmount();
+    throw error;
+  }
 }

@@ -19,8 +19,11 @@
   }
   restore();
   // Match Dawn's CSS before stylesheet discovery without fetching both palettes.
-  // Fragment links may immediately redirect to a project. Only prioritize a direct visit.
-  if (location.pathname === '/' && !location.hash && matchMedia('(max-width: 850px)').matches) {
+  // Match followProjectBookmark in index.astro. In-page fragments still need the poster.
+  const redirect = /^#(?:principle|sample-vault|ecosystem|tools|more|project-[a-z0-9-]+)$/.test(
+    location.hash,
+  );
+  if (location.pathname === '/' && !redirect && matchMedia('(max-width: 850px)').matches) {
     const poster = document.createElement('link');
     poster.rel = 'preload';
     poster.as = 'image';
