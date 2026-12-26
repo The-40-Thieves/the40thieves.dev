@@ -584,6 +584,18 @@ const searches = [
   .register button:disabled {
     opacity: 0.5;
   }
+  @media (forced-colors: active) {
+    .register button {
+      border: 1px solid currentColor;
+    }
+    .register button[aria-pressed='true'] .lamp {
+      height: 7px;
+      border-width: 0 0 3px 3px;
+      border-radius: 0;
+      background: transparent;
+      transform: rotate(-45deg);
+    }
+  }
   .conversion label,
   .conversion output span {
     padding: var(--space-13) 0;

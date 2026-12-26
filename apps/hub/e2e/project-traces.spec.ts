@@ -52,6 +52,12 @@ test('sample searches trace back to primary citations without sending a query', 
   page,
 }) => {
   await page.goto('/alexandria-mcp/#demo');
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (['fetch', 'xhr', 'ping', 'document'].includes(request.resourceType())) {
+      requests.push(request.url());
+    }
+  });
   for (const [choice, address] of [
     ['Papers', 'https://arxiv.org/abs/1706.03762'],
     ['Medicine', 'https://europepmc.org/article/MED/23589831'],
@@ -63,6 +69,7 @@ test('sample searches trace back to primary citations without sending a query', 
     await page.getByRole('radio', { name: choice }).press('Space');
     await expect(page.locator('.citation:visible')).toHaveAttribute('href', address);
   }
+  expect(requests).toEqual([]);
 });
 
 test('toggling binary keys updates decimal, hex and the project plate', async ({ page }) => {
@@ -84,6 +91,22 @@ test('toggling binary keys updates decimal, hex and the project plate', async ({
   await number.fill('65535');
   await expect(page.locator('.register [aria-pressed="true"]')).toHaveCount(16);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('pressed bit keys keep a check mark when colors and shadows are overridden', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await page.goto('/codecalc/#demo');
+  const key = page.getByRole('button', { name: 'Bit 0, value 1', exact: true });
+  const lamp = key.locator('.lamp');
+  await expect(lamp).toHaveCSS('border-top-width', '1px');
+  await key.press('Space');
+  await expect(key).toHaveAttribute('aria-pressed', 'true');
+  await expect(lamp).toHaveCSS('border-top-width', '0px');
+  await expect(lamp).toHaveCSS('border-left-width', '3px');
+  await key.press('Space');
+  await expect(lamp).toHaveCSS('border-top-width', '1px');
 });
 
 test('the builder confirms additions, copying and removal for the current stack', async ({

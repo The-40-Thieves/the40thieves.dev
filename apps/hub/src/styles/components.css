@@ -185,6 +185,12 @@ select.quiet-action {
     0 0 0 4px var(--board-ink),
     0 0 14px var(--board-ink);
 }
+@media (forced-colors: active) {
+  .handoff-path li[aria-current],
+  .file-trace button[aria-pressed='true'] strong {
+    text-decoration: underline;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .handoff-path li + li::after {
     transition: background-position var(--motion-note) ease-out;
@@ -254,11 +260,11 @@ select.quiet-action {
 .trace-track circle:first-child {
   opacity: 0;
 }
-[aria-pressed='true'] .trace-track circle:first-child {
+.file-trace button[aria-pressed='true'] .trace-track circle:first-child {
   opacity: 1;
   filter: drop-shadow(0 0 4px var(--rail));
 }
-[aria-pressed='true'] .trace-track circle + circle {
+.file-trace button[aria-pressed='true'] .trace-track circle + circle {
   fill: currentColor;
 }
 .trace-change {
