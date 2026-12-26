@@ -343,6 +343,28 @@ for (const swipe of ['short', 'past the dial']) {
   });
 }
 
+test('initial pageshow keeps a swipe that started after the dial mounted', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
+  const pose = await page.locator('.dawn .dial').evaluate((el) => {
+    window.scrollTo({ top: 90, behavior: 'instant' });
+    // Queue a normal scroll frame, then simulate a slow image finishing before it.
+    window.dispatchEvent(new Event('scroll'));
+    window.dispatchEvent(new PageTransitionEvent('pageshow'));
+    return el.style.getPropertyValue('--separation');
+  });
+  expect(Number(pose)).toBe(0);
+  await expect
+    .poll(() =>
+      page
+        .locator('.dawn .dial')
+        .evaluate((el) => Number(el.style.getPropertyValue('--separation'))),
+    )
+    .toBeGreaterThan(0);
+});
+
 test('an exception during Atlas startup leaves the static route usable', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
