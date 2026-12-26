@@ -450,8 +450,16 @@ test('project search works before the full index arrives and keeps keyboard focu
 
 test.describe('search handoff with a slow catalog', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
-  for (const key of ['Enter', 'ArrowDown', 'composition', 'scroll during composition'] as const) {
+  for (const key of [
+    'Enter',
+    'ArrowDown',
+    'composition',
+    'scroll during composition',
+    'Use full search',
+  ] as const) {
     test('resumes search after browsing with ' + key, async ({ page }) => {
+      const controlTime = key === 'scroll during composition' || key === 'Use full search';
+      if (controlTime) await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
       let resume!: () => void;
       const waiting = new Promise<void>((resolve) => {
         resume = resolve;
@@ -464,6 +472,7 @@ test.describe('search handoff with a slow catalog', () => {
       await page.keyboard.press('Control+k');
       const field = page.locator('#early-search');
       const session = await page.context().newCDPSession(page);
+      if (controlTime) await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
       const list = page.locator('.fast-projects');
       const startComposition = () =>
         session.send('Input.imeSetComposition', {
@@ -486,22 +495,34 @@ test.describe('search handoff with a slow catalog', () => {
       await expect(page.getByRole('button', { name: 'Use full search' })).toBeVisible();
       const ready = page.locator('[cmdk-input]');
       if (key === 'scroll during composition') {
-        // Keep the list moving across the commit, including the next paint.
-        await list.evaluate((el) => {
-          el.scrollTop = 10;
-        });
-        await expect(list).toHaveJSProperty('scrollTop', 10);
+        const scroll = () =>
+          list.evaluate(async (el) => {
+            const moved = new Promise<void>((resolve) => {
+              el.addEventListener(
+                'scroll',
+                () => {
+                  resolve();
+                },
+                { once: true },
+              );
+            });
+            el.scrollTop += 10;
+            await moved;
+          });
+        await scroll();
         await session.send('Input.insertText', { text: 'a' });
-        const stayedVisible = await list.evaluate(async (el) => {
-          for (let frame = 0; frame < 12; frame++) {
-            el.scrollTop += 2;
-            await new Promise(requestAnimationFrame);
-            if (!el.isConnected) return false;
-          }
-          return el.scrollTop > 10;
-        });
-        expect(stayedVisible).toBe(true);
+        await page.clock.runFor(100);
+        await scroll();
+        await page.clock.runFor(149);
+        await expect(list).toHaveJSProperty('scrollTop', 20);
+        await expect(ready).toHaveCount(0);
+        await page.clock.runFor(1);
         await expect(ready).toHaveValue('a');
+      } else if (key === 'Use full search') {
+        await page.getByRole('button', { name: key }).press('Enter');
+        await expect(ready).toHaveValue('file history');
+        await page.clock.runFor(200);
+        await expect(ready).toHaveValue('file history');
       } else if (key === 'composition') {
         await field.selectText();
         await startComposition();

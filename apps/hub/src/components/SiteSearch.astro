@@ -173,23 +173,29 @@ const projects = catalog((await publication()).entries);
   early.addEventListener('input', (event) => {
     if (!(event instanceof InputEvent && event.isComposing)) resumeSearch();
   });
-  early.addEventListener('keydown', (event) => {
-    if (event.isComposing || composing || !render) return;
-    if (event.key === 'Enter' || event.key === 'ArrowDown') {
-      event.preventDefault();
-      resumeSearch();
-    }
-  });
-  full.addEventListener('click', () => {
-    if (document.activeElement === early) resumeSearch();
-    else early.focus();
-  });
-  async function openSearch() {
+  function resetHandoff() {
     clearTimeout(compositionTimer);
     clearTimeout(scrollTimer);
     scrollTimer = undefined;
     waitingForScroll = false;
     composing = browsing = false;
+  }
+  function useFullSearch() {
+    if (!dialog.open || !render || !early.isConnected) return;
+    // An explicit choice takes priority over automatic scroll and focus guards.
+    resetHandoff();
+    render(early.value);
+  }
+  early.addEventListener('keydown', (event) => {
+    if (event.isComposing || composing || !render) return;
+    if (event.key === 'Enter' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      useFullSearch();
+    }
+  });
+  full.addEventListener('click', useFullSearch);
+  async function openSearch() {
+    resetHandoff();
     dialog.showModal();
     if (loading) {
       early.focus();
