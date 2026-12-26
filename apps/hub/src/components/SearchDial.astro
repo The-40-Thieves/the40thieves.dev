@@ -111,6 +111,7 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
             <circle cx="240" cy="60" r="4" />
           </g>
         </svg>
+        <span class="dial-center" aria-hidden="true"></span>
       </button>
     </div>
     <figcaption>
@@ -182,6 +183,7 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
     face.onpointerdown = (e) => {
       if (!e.isPrimary || e.button !== 0) return;
       moved = false;
+      if (e.target !== root.querySelector('.render')) return;
       const a = angle(e);
       if (a === null) return;
       drag = { id: e.pointerId, angle: a, distance: 0, from: current };
@@ -491,7 +493,6 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
     border-radius: 50%;
     padding: 0;
     background: none;
-    touch-action: pinch-zoom;
     user-select: none;
   }
   .face:enabled {
@@ -502,7 +503,17 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
   }
   .face:disabled {
     cursor: default;
-    touch-action: auto;
+  }
+  .face:enabled .render {
+    touch-action: pinch-zoom;
+  }
+  .dial-center {
+    position: absolute;
+    inset: 31%;
+    border-radius: 50%;
+  }
+  .face:enabled .dial-center {
+    cursor: pointer;
   }
   .gauge,
   .render {
@@ -525,6 +536,7 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
   }
   .gauge {
     fill: var(--accent);
+    pointer-events: none;
   }
   .gauge circle:not(.stud) {
     fill: none;
