@@ -10,13 +10,30 @@ interface Props {
 }
 const { slug } = Astro.props;
 const searches = [
-  { label: 'Papers', query: 'Neural networks', sources: ['arXiv', 'OpenAlex', 'Crossref'] },
+  {
+    label: 'Papers',
+    query: 'Neural networks',
+    sources: ['arXiv', 'OpenAlex', 'Crossref'],
+    title: 'Attention Is All You Need',
+    credit: 'Vaswani et al. · arXiv · 2017',
+    href: 'https://arxiv.org/abs/1706.03762',
+  },
   {
     label: 'Medicine',
     query: 'Sleep and memory',
     sources: ['Europe PMC', 'Semantic Scholar', 'CORE'],
+    title: 'About Sleep’s Role in Memory',
+    credit: 'Rasch and Born · Europe PMC · 2013',
+    href: 'https://europepmc.org/article/MED/23589831',
   },
-  { label: 'News', query: 'Urban transport', sources: ['The Guardian'] },
+  {
+    label: 'News',
+    query: 'Urban transport',
+    sources: ['The Guardian'],
+    title: 'French city of Montpellier makes public transport free for all residents',
+    credit: 'The Guardian · 2023',
+    href: 'https://www.theguardian.com/world/2023/dec/22/montpellier-france-free-public-transport-residents',
+  },
 ];
 ---
 
@@ -53,15 +70,23 @@ const searches = [
         <svg viewBox="0 0 100 120" preserveAspectRatio="none" aria-hidden="true">
           {example.sources.map((_, i) => (
             <path
+              pathLength="1"
               d={`M0 60 C55 60 45 ${String(example.sources.length === 1 ? 60 : i * 40 + 20)} 100 ${String(example.sources.length === 1 ? 60 : i * 40 + 20)}`}
             />
           ))}
         </svg>
         <ul>
-          {example.sources.map((source) => (
-            <li>{source}</li>
+          {example.sources.map((source, i) => (
+            <li>
+              {source}
+              {i === 0 && <span aria-hidden="true"> ↓</span>}
+            </li>
           ))}
         </ul>
+        <a href={example.href} class="citation">
+          <span>Example citation · {example.credit}</span>
+          <cite>{example.title} ↗</cite>
+        </a>
       </div>
     ))}
     <a href="/alexandria/try/">Run a real search ↗</a>
@@ -101,6 +126,20 @@ const searches = [
     <label>
       Decimal <input id="decimal" type="number" min="0" max="65535" step="1" value="40" />
     </label>
+    <fieldset class="register" hidden>
+      <legend>Toggle a bit · 15 to 0</legend>
+      <div>
+        {Array.from({ length: 16 }, (_, i) => (
+          <button
+            type="button"
+            aria-label={`Bit ${String(15 - i)}, value ${String(1 << (15 - i))}`}
+          >
+            <span aria-hidden="true">{15 - i}</span>
+            <span class="lamp" aria-hidden="true"></span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
     <output for="decimal">
       <span>
         Hex <b>0x28</b>
@@ -293,6 +332,8 @@ const searches = [
   const error = document.querySelector<HTMLElement>('.conversion p');
   if (decimal && results && error) {
     const [hex, binary] = results.querySelectorAll('b');
+    const register = document.querySelector<HTMLFieldSetElement>('.conversion .register')!;
+    const keys = register.querySelectorAll('button');
     const convert = () => {
       const value = decimal.valueAsNumber;
       const valid = Number.isInteger(value) && value >= 0 && value <= 65535;
@@ -301,6 +342,11 @@ const searches = [
       error.hidden = valid;
       const hexValue = valid ? '0x' + value.toString(16).toUpperCase() : '—';
       if (display) display.textContent = hexValue;
+      keys.forEach((key, i) => {
+        const lit = valid && (value & (1 << (15 - i))) !== 0;
+        key.disabled = !valid;
+        key.setAttribute('aria-pressed', String(lit));
+      });
       bits.forEach((bit, i) => {
         const lit = valid && (value & (1 << (15 - i))) !== 0;
         bit.setAttribute('fill', lit ? 'url(#ruby)' : 'url(#glass)');
@@ -314,7 +360,14 @@ const searches = [
       }
     };
     decimal.addEventListener('input', convert);
+    keys.forEach((key, i) => {
+      key.onclick = () => {
+        decimal.valueAsNumber ^= 1 << (15 - i);
+        convert();
+      };
+    });
     convert();
+    register.hidden = false;
   }
 </script>
 
@@ -431,14 +484,41 @@ const searches = [
   }
   .route path {
     fill: none;
-    stroke: var(--accent);
+    stroke: var(--muted);
     stroke-width: 1.6;
-    stroke-dasharray: 3 4;
-    animation: flow var(--motion-flow) linear infinite;
+    stroke-dasharray: 0.04 0.04;
   }
-  @keyframes flow {
-    to {
-      stroke-dashoffset: -140;
+  .route path:first-child {
+    stroke: var(--accent);
+    stroke-dasharray: 1;
+  }
+  .route li:first-child {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .citation {
+    grid-column: 1 / -1;
+    margin-top: var(--space-18);
+    padding-block: var(--space-14);
+    border-block: 1px solid var(--line);
+  }
+  .citation span {
+    display: block;
+    font-size: var(--type-12);
+    color: var(--muted);
+    margin-bottom: var(--space-6);
+  }
+  .citation cite {
+    font: 400 var(--type-20)/1.3 var(--project-serif);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .route path:first-child {
+      animation: cite-source var(--motion-note) ease-out both;
+    }
+    @keyframes cite-source {
+      from {
+        stroke-dashoffset: 1;
+      }
     }
   }
   .waveform line {
@@ -452,6 +532,69 @@ const searches = [
     flex: 1;
     min-width: 80px;
     accent-color: var(--red);
+  }
+  .register {
+    container-type: inline-size;
+    margin-bottom: var(--space-16);
+  }
+  .register legend {
+    color: var(--muted);
+    font-size: var(--type-12);
+    margin-bottom: var(--space-10);
+  }
+  .register div {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-4);
+  }
+  @container (max-width: 260px) {
+    .register div {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .register button {
+    display: grid;
+    place-items: center;
+    min-height: 52px;
+    border-radius: var(--radius);
+    box-shadow: var(--soft-key);
+    background: var(--soft-face);
+    font: var(--type-16)/1.2 var(--ui-mono);
+  }
+  .register button span:first-child {
+    font-size: var(--type-14);
+  }
+  .register button[aria-pressed='true'],
+  .register button:active {
+    background: var(--soft-base);
+    box-shadow: var(--soft-well);
+    color: var(--accent);
+  }
+  .register .lamp {
+    width: 12px;
+    height: 5px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--muted);
+  }
+  .register button[aria-pressed='true'] .lamp {
+    background: currentColor;
+    border-color: currentColor;
+    box-shadow: 0 0 8px var(--accent-edge);
+  }
+  .register button:disabled {
+    opacity: 0.5;
+  }
+  @media (forced-colors: active) {
+    .register button {
+      border: 1px solid currentColor;
+    }
+    .register button[aria-pressed='true'] .lamp {
+      height: 7px;
+      border-width: 0 0 3px 3px;
+      border-radius: 0;
+      background: transparent;
+      transform: rotate(-45deg);
+    }
   }
   .conversion label,
   .conversion output span {

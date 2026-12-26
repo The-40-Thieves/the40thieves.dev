@@ -16,6 +16,8 @@ export default function BoardPreview() {
     setReady(true);
   }, []);
   const [cards, setCards] = useState(initial);
+  const [tracked, setTracked] = useState('search');
+  const task = cards.find((card) => card.id === tracked);
   const [message, setMessage] = useState('Move a sample task to see its handoff.');
   const animate = useReducedMotion() === false;
   return (
@@ -27,6 +29,7 @@ export default function BoardPreview() {
           className="quiet-action flex items-center gap-2"
           onClick={() => {
             setCards(initial);
+            setTracked('search');
             setMessage('Preview reset.');
           }}
         >
@@ -47,6 +50,25 @@ export default function BoardPreview() {
         >
           Return to the saved decision →
         </a>
+      )}
+      {task && (
+        <div className="handoff-path" aria-label="Task progress" role="group">
+          <p>
+            {task.task} <span className="panel-label">{task.agent}</span>
+          </p>
+          <ol>
+            {lanes.map((lane, i) => (
+              <li
+                key={lane}
+                className="panel-label"
+                aria-current={i === task.lane ? 'step' : undefined}
+                data-reached={i <= task.lane}
+              >
+                {lane}
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
       <LayoutGroup id={group}>
         <div className="grid gap-4 @lg:grid-cols-3">
@@ -82,6 +104,7 @@ export default function BoardPreview() {
                         aria-label={(i === 0 ? 'Start ' : 'Complete ') + card.task}
                         onClick={(event) => {
                           if (event.detail === 0) nextFocus.current = card.id;
+                          setTracked(card.id);
                           setCards((previous) =>
                             previous.map((item) =>
                               item.id === card.id ? { ...item, lane: i + 1 } : item,

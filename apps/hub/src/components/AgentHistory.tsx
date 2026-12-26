@@ -1,32 +1,63 @@
 import { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
+// The same agent stays on the same track as the reader switches files.
+const tracks = { 'Claude Code': 12, Codex: 42, Cursor: 27 };
 const files = [
   {
     name: 'search.ts',
     events: [
-      ['09:14', 'Claude Code', 'Added prefix matching to vault search.'],
-      ['10:06', 'Codex', 'Fixed duplicate results when titles match.'],
-      ['11:22', 'Cursor', 'Added a test for mixed-case queries.'],
+      [
+        '09:14',
+        'Claude Code',
+        'Added prefix matching to vault search.',
+        'title === query',
+        'title.startsWith(query)',
+      ],
+      [
+        '10:06',
+        'Codex',
+        'Fixed duplicate results when titles match.',
+        'return matches;',
+        'return [...new Set(matches)];',
+      ],
+      [
+        '11:22',
+        'Cursor',
+        'Added a test for mixed-case queries.',
+        '',
+        "expect(search('MAP')).toEqual(search('map'));",
+      ],
     ],
   },
   {
     name: 'theme.css',
     events: [
-      ['09:42', 'Cursor', 'Added a light palette for the project list.'],
-      ['10:31', 'Claude Code', 'Improved contrast on the selected row.'],
+      [
+        '09:42',
+        'Cursor',
+        'Added a light palette for the project list.',
+        'color-scheme: dark;',
+        'color-scheme: light dark;',
+      ],
+      [
+        '10:31',
+        'Claude Code',
+        'Improved contrast on the selected row.',
+        'color: var(--muted);',
+        'color: var(--foreground);',
+      ],
     ],
   },
-];
+] as const;
 
 export default function AgentHistory({ handoff = true }: { handoff?: boolean }) {
   const [active, setActive] = useState<string>();
+  const [selected, select] = useState(0);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     setReady(true);
   }, []);
-  const reduced = useReducedMotion();
   return (
     <section className="tool-panel" aria-label="Sample file history">
       <header className="panel-head">
@@ -38,6 +69,7 @@ export default function AgentHistory({ handoff = true }: { handoff?: boolean }) 
         value={active ?? files[0].name}
         onValueChange={(value) => {
           setActive(String(value));
+          select(0);
         }}
       >
         <TabsList aria-label="Sample files">
@@ -49,31 +81,70 @@ export default function AgentHistory({ handoff = true }: { handoff?: boolean }) 
         </TabsList>
         {files.map((file) => (
           <TabsContent key={file.name} value={file.name}>
-            <ol aria-label={file.name + ' changes'}>
-              {file.events.map(([time, agent, action], i) => (
-                <motion.li
-                  key={time}
-                  initial={!active || reduced !== false ? false : { opacity: 0.5, y: 4 }}
-                  animate={active && reduced === false ? { opacity: 1, y: 0 } : undefined}
-                  transition={{ duration: 0.16, delay: i * 0.035 }}
-                  className="relative grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 py-4 pl-6"
-                >
-                  {i < file.events.length - 1 && (
-                    <span
-                      aria-hidden
-                      className="history-line absolute left-1 top-6 h-full w-px origin-top bg-(--graph-ink)/60"
-                    />
-                  )}
-                  <span
-                    aria-hidden
-                    className="absolute top-5 left-0 size-[9px] rounded-full border border-(--graph-ink) bg-paper"
-                  />
-                  <span className="panel-label">{time}</span>
-                  <strong className="text-(--graph-ink)">{agent}</strong>
-                  <span className="col-start-2 text-ink">{action}</span>
-                </motion.li>
-              ))}
+            <ol aria-label={file.name + ' changes'} className="file-trace">
+              {file.events.map(([time, agent, action], i) => {
+                const next = file.events.at(i + 1);
+                const x = tracks[agent];
+                const end = next && tracks[next[1]];
+                const current = i === selected;
+                return (
+                  <li key={time}>
+                    <button
+                      type="button"
+                      aria-pressed={current}
+                      disabled={!ready}
+                      onClick={() => {
+                        select(i);
+                      }}
+                    >
+                      <span className="trace-track" aria-hidden>
+                        {end && (
+                          <svg width="54" viewBox="0 0 54 100" preserveAspectRatio="none">
+                            <path
+                              d={`M${String(x)} 0 C${String(x)} 54 ${String(end)} 46 ${String(end)} 100`}
+                              pathLength="1"
+                            />
+                          </svg>
+                        )}
+                        <svg width="54" height="24" viewBox="0 0 54 24">
+                          <circle cx={x} cy="12" r="9" />
+                          <circle cx={x} cy="12" r="4" />
+                        </svg>
+                      </span>
+                      <span className="trace-entry">
+                        <time className="panel-label">{time}</time>
+                        <strong>{agent}</strong>
+                        <span>{action}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
             </ol>
+            <div className="trace-change" aria-live="polite" aria-atomic="true">
+              {file.events.map(
+                ([time, agent, , before, after], i) =>
+                  i === selected && (
+                    <div key={time}>
+                      <span className="panel-label">
+                        {file.name} · {time} · {agent}
+                      </span>
+                      {before && (
+                        <code>
+                          <span className="sr-only">Removed </span>
+                          <span aria-hidden>−</span>
+                          {before}
+                        </code>
+                      )}
+                      <code>
+                        <span className="sr-only">Added </span>
+                        <span aria-hidden>+</span>
+                        {after}
+                      </code>
+                    </div>
+                  ),
+              )}
+            </div>
           </TabsContent>
         ))}
       </Tabs>
