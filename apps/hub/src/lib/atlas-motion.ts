@@ -60,7 +60,7 @@ export function mountAtlasMotion(
     frame = 0,
     lastFrame = 0,
     progress = -1;
-  const freshMobileVisit = openingY !== undefined;
+  let freshMobileVisit = openingY !== undefined;
   const pinX = (i: number) => Number(pins[i].dataset.x) / 100;
   let anchor = selected >= 0 ? pinX(selected) : 0;
   let strength = selected >= 0 ? 1 : 0;
@@ -333,6 +333,15 @@ export function mountAtlasMotion(
   );
   window.addEventListener('scroll', schedule, { passive: true, signal });
   window.addEventListener('resize', measure, { signal });
+  // Same-document traversal can restore the hashless entry before first load.
+  window.addEventListener(
+    'popstate',
+    () => {
+      freshMobileVisit = false;
+      openingY = undefined;
+    },
+    { once: true, signal },
+  );
   window.addEventListener(
     'pageshow',
     (event) => {

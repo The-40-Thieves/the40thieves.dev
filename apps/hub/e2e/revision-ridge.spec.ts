@@ -365,6 +365,37 @@ test('initial pageshow keeps a swipe that started after the dial mounted', async
     .toBeGreaterThan(0);
 });
 
+test('Back to the hashless entry before pageshow seeks the restored position', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const dial = page.locator('.dawn .dial');
+  await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
+  await page.evaluate(() => {
+    history.pushState(null, '', '#projects');
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+  });
+  await expect(dial).toHaveCSS('opacity', '0');
+  const pose = await dial.evaluate(
+    (el) =>
+      new Promise<string>((resolve) => {
+        window.addEventListener(
+          'popstate',
+          () => {
+            // Reproduce browser restoration and initial pageshow before the next frame.
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            window.dispatchEvent(new Event('scroll'));
+            window.dispatchEvent(new PageTransitionEvent('pageshow'));
+            resolve(el.style.getPropertyValue('--separation'));
+          },
+          { once: true },
+        );
+        history.back();
+      }),
+  );
+  expect(pose).toBe('0');
+});
+
 test('an exception during Atlas startup leaves the static route usable', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
