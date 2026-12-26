@@ -113,7 +113,12 @@ const projects = catalog((await publication()).entries);
   // visitor returns to the search field, even when a tap becomes a scroll.
   let browsing = false;
   let composing = false;
+  // Virtual activation may leave focus on the dialog or document. Only a
+  // subsequent choice of another control should supersede that request.
   let fullRequested = false;
+  dialog.addEventListener('focusin', (event) => {
+    if (event.target !== full && event.target !== early) fullRequested = false;
+  });
   let compositionTimer: number | undefined;
   const projectList = host.querySelector<HTMLElement>('.fast-projects')!;
   // A touch pan can coast after pointercancel. Wait for a quiet interval
@@ -172,7 +177,7 @@ const projects = catalog((await publication()).entries);
       const requested = fullRequested;
       fullRequested = false;
       if (!dialog.open || browsing) return;
-      if (requested && (document.activeElement === early || document.activeElement === full)) {
+      if (requested) {
         useFullSearch();
       } else if (document.activeElement === early) {
         resumeSearch();

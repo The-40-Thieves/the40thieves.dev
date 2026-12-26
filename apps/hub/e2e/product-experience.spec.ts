@@ -456,10 +456,15 @@ test.describe('search handoff with a slow catalog', () => {
     'composition',
     'scroll during composition',
     'virtual click during composition',
+    'virtual click after blur',
+    'focus Close after activation',
     'Use full search',
   ] as const) {
     test('resumes search after browsing with ' + key, async ({ page }) => {
-      const controlTime = key === 'scroll during composition' || key === 'Use full search';
+      const afterBlur =
+        key === 'virtual click after blur' || key === 'focus Close after activation';
+      const controlTime =
+        afterBlur || key === 'scroll during composition' || key === 'Use full search';
       if (controlTime) await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
       let resume!: () => void;
       const waiting = new Promise<void>((resolve) => {
@@ -524,6 +529,25 @@ test.describe('search handoff with a slow catalog', () => {
         await expect(ready).toHaveValue('file history');
         await page.clock.runFor(200);
         await expect(ready).toHaveValue('file history');
+      } else if (afterBlur) {
+        await field.selectText();
+        await startComposition();
+        await field.evaluate((el) => {
+          el.blur();
+        });
+        const full = page.getByRole('button', { name: 'Use full search' });
+        await full.dispatchEvent('click');
+        await expect(full).not.toBeFocused();
+        await expect(field).not.toBeFocused();
+        const close = page.locator('#search-dialog [data-close]');
+        if (key === 'focus Close after activation') await close.focus();
+        await page.clock.runFor(200);
+        if (key === 'focus Close after activation') {
+          await expect(close).toBeFocused();
+          await expect(ready).toHaveCount(0);
+          return;
+        }
+        await expect(ready).toHaveValue('に');
       } else if (key === 'composition' || key === 'virtual click during composition') {
         await field.selectText();
         await startComposition();
