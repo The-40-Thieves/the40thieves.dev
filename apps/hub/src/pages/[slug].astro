@@ -6,6 +6,7 @@ import { verifyDownload } from '../lib/verify-download.ts';
 import ReleaseFiles from '../components/ReleaseFiles.astro';
 import ProjectHero from '../components/ProjectHero.astro';
 import VaultNote from '../components/VaultNote.astro';
+import SearchDial from '../components/SearchDial.astro';
 import {
   catalog,
   externalHomepage,
@@ -122,6 +123,7 @@ const steps =
   >
     <ProjectHero {project} {atlasIndex} {title} {summary} {docsUrl} {hasInstall} {hasDemo} />
     <nav class="shell sections" aria-label="Project sections">
+      {detail && <a href="#search-dial">Search dial</a>}
       {hasDemo && <a href="#demo">Demo</a>}
       {project.slug === 'codecalc' && <a href="/codecalc/try/">Playground</a>}
       {start && <a href="#first-task">First task</a>}
@@ -140,6 +142,7 @@ const steps =
         </a>
       )}
     </nav>
+    {detail && <SearchDial />}
     {detail && (
       <div class="shell vault-sample" id="demo">
         <div class="sample-intro">
