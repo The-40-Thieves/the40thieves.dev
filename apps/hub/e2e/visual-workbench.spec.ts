@@ -22,9 +22,13 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
     // Position the cross-origin frame before switching themes. An automatic scroll
     // during the first click can cause Chromium to discard that input.
     await page.locator('.lab iframe').scrollIntoViewIfNeeded();
-    await expect(frame.locator(slug === 'audio-forge' ? 'button' : 'input')).toBeInViewport();
+    const control = frame.locator(slug === 'audio-forge' ? 'button' : 'input');
+    await control.scrollIntoViewIfNeeded();
+    await expect(control).toBeInViewport({ ratio: 1 });
+    if (slug === 'audio-forge') await control.click({ trial: true });
     // A crossfade can hide the first input behind a snapshot of the iframe.
     await page.evaluate(() => {
+      if (!Reflect.has(document, 'startViewTransition')) return;
       const original = document.startViewTransition.bind(document);
       document.startViewTransition = (options) => {
         document.documentElement.dataset.labSnapshot = 'true';
@@ -123,16 +127,17 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
         'Unsupported speaker layout and sample rate.',
       );
       await expect(frame.locator('output')).toContainText('44.1 or 48 kHz');
-      for (const mask of [0x3f, 0x1]) {
+      for (const mask of [0x3f, 0, 0x1]) {
         await frame.locator('input').evaluate(async (input: HTMLInputElement, layout) => {
           const file = input.files?.item(0);
           if (!file) throw new Error('Missing sample');
-          const bytes = new DataView(new ArrayBuffer(68 + 44100 * 12));
+          const rate = layout === 0 ? 32000 : 44100;
+          const bytes = new DataView(new ArrayBuffer(68 + rate * 12));
           new Uint8Array(bytes.buffer).set(new Uint8Array(await file.slice(0, 68).arrayBuffer()));
           bytes.setUint32(4, bytes.byteLength - 8, true);
           bytes.setUint16(22, 6, true);
-          bytes.setUint32(24, 44100, true);
-          bytes.setUint32(28, 44100 * 12, true);
+          bytes.setUint32(24, rate, true);
+          bytes.setUint32(28, rate * 12, true);
           bytes.setUint16(32, 12, true);
           bytes.setUint32(40, layout, true);
           bytes.setUint32(64, bytes.byteLength - 68, true);
@@ -143,7 +148,11 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
         }, mask);
         await frame.getByRole('button', { name: 'Master audio' }).click();
         await expect(frame.locator('output')).toContainText(
-          mask === 0x3f ? 'Unsupported speaker layout' : 'Unable to master',
+          mask === 0
+            ? 'Unsupported speaker layout and sample rate.'
+            : mask === 0x3f
+              ? 'Unsupported speaker layout.'
+              : 'Unable to master',
         );
       }
       await frame.locator('input').evaluate((input: HTMLInputElement) => {

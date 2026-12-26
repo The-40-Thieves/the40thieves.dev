@@ -83,13 +83,13 @@ async function readClip() {
       )
         break;
       const supportedRate = [44100, 48000].includes(rate);
-      if (layout && layout !== (count === 1 ? 4 : 3))
+      if (count > 2 || (layout && layout !== (count === 1 ? 4 : 3)))
         throw new UnsupportedLayout(
           supportedRate
             ? 'Unsupported speaker layout.'
             : 'Unsupported speaker layout and sample rate.',
         );
-      if (!supportedRate || count > 2) break;
+      if (!supportedRate) break;
     } else if (id(i) === 0x64617461 && rate) {
       const length = size / (2 * count);
       if (!Number.isInteger(length) || length < rate / 2 || length > rate * 30) break;

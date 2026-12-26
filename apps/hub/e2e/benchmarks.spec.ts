@@ -35,6 +35,10 @@ for (const [slug, result] of [
       await p.keyboard.press('ArrowRight');
       await expect(options.first()).toBeChecked();
       await expect(lens.locator('.reading-panel:visible strong')).toHaveText(result);
+      const range = lens.locator('.reading-panel:visible .scale');
+      await expect(range.locator('svg')).toBeVisible();
+      await expect(range.locator('span')).toHaveText(['0%', '50%', '100%']);
+      await expect(range.locator('path').last()).toHaveCSS('stroke-width', '4px');
     } finally {
       await p.close();
     }

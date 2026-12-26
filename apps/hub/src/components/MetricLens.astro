@@ -222,8 +222,14 @@ const metrics = [
       border-style: double;
       border-width: 3px;
     }
-    .scale {
-      display: none;
+    .scale path {
+      stroke: currentColor;
+    }
+    .scale path:first-child {
+      stroke-width: 2;
+    }
+    .scale path:last-child {
+      stroke-width: 4;
     }
   }
 </style>

@@ -52,7 +52,7 @@
     // Keep the switch animation but apply the palette immediately in those cases.
     if (
       document.startViewTransition &&
-      !document.querySelector('.lab iframe') &&
+      !document.querySelector('.lab[open] iframe') &&
       !matchMedia('(max-width: 800px), (any-pointer: coarse)').matches &&
       matchMedia('(prefers-reduced-motion: no-preference)').matches
     ) {
