@@ -1,5 +1,8 @@
 Reliquary-TC (formerly obsidian-tc)
-Copyright 2026 Mohammed Manzoorul Islam d/b/a The 40 Thieves
+Copyright 2026 The 40 Thieves
+
+Full upstream notice
+https://github.com/The-40-Thieves/reliquary-tc/blob/f8fda712d90172cfe572a48a22f5daa3172ba1d9/NOTICE
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 

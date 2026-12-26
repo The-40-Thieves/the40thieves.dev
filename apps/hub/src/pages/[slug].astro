@@ -64,6 +64,7 @@ const related: Partial<Record<string, string[]>> = {
   'the40thieves-dev': ['github'],
 };
 const detail = project.slug === 'reliquary-tc';
+if (detail) Astro.csp?.insertDirective("worker-src 'self'");
 const { entries: workflow, guides: pages } = await publication();
 const peers = workflow.filter((p) => p.listed && related[project.slug]?.includes(p.slug));
 const hasTrail = ['agent-graph', 'reliquary-tc', 'caravanserai'].every((slug) =>

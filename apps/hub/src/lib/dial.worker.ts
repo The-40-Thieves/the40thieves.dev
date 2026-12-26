@@ -13,8 +13,18 @@ index
     worker.postMessage({ failed: true });
   });
 
-self.addEventListener('message', (event: MessageEvent<{ id: number; query: string }>) => {
-  const { id, query } = event.data;
+self.addEventListener('message', (event: MessageEvent<{ id: number; query: string } | null>) => {
+  // A dedicated worker normally receives an empty origin from its owner.
+  if (event.origin !== '' && event.origin !== self.location.origin) return;
+  const message = event.data;
+  if (
+    !message ||
+    !Number.isSafeInteger(message.id) ||
+    typeof message.query !== 'string' ||
+    message.query.length > 100
+  )
+    return;
+  const { id, query } = message;
   void index
     .then((search) => {
       // The engine ranks chunks. Count each document once and retain its highest rank.
@@ -29,6 +39,6 @@ self.addEventListener('message', (event: MessageEvent<{ id: number; query: strin
       worker.postMessage({ id, matches });
     })
     .catch(() => {
-      worker.postMessage({ failed: true });
+      worker.postMessage({ id, failed: true });
     });
 });

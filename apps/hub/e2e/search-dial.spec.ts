@@ -33,6 +33,13 @@ test('local index works offline and the dial follows the selected result', async
   await page.mouse.move(rect.x + rect.width * 0.9, rect.y + rect.height * 0.5, { steps: 8 });
   await page.mouse.up();
   await expect(root.locator('[data-position]')).toHaveText('7 / 20');
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await expect(root.locator('[data-position]')).toHaveText('7 / 20');
+  await face.press('ArrowLeft');
+  await expect(root.locator('[data-position]')).toHaveText('6 / 20');
   await input.fill('nonesuch');
   await expect(count).toHaveText('0 of 200 notes');
   await expect(face).toBeDisabled();
@@ -75,5 +82,29 @@ test('small screen touch controls and both themes work with motion reduced', asy
     const result = await new AxeBuilder({ page }).include('#search-dial').analyze();
     expect(result.violations.map((v) => v.id)).toEqual([]);
   }
+  // Start at three o'clock so the initial finger movement competes with vertical scrolling.
+  const face = root.locator('.face');
+  await face.evaluate((el) => {
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+  });
+  const rect = await face.boundingBox();
+  if (!rect) throw new Error('No dial');
+  const scroll = await page.evaluate(() => scrollY);
+  const session = await ctx.newCDPSession(page);
+  for (let i = 0; i <= 10; i++) {
+    const angle = (i * Math.PI) / 20;
+    await session.send('Input.dispatchTouchEvent', {
+      type: i ? 'touchMove' : 'touchStart',
+      touchPoints: [
+        {
+          x: rect.x + rect.width * (0.5 + 0.4 * Math.cos(angle)),
+          y: rect.y + rect.height * (0.5 + 0.4 * Math.sin(angle)),
+        },
+      ],
+    });
+  }
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(root.locator('[data-position]')).toHaveText('17 / 60');
+  expect(await page.evaluate(() => scrollY)).toBe(scroll);
   await ctx.close();
 });

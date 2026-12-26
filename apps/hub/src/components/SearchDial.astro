@@ -120,8 +120,9 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
 </section>
 
 <script>
-  const root = document.querySelector<HTMLElement>('#search-dial');
-  if (root) {
+  const dial = document.querySelector<HTMLElement>('#search-dial');
+  if (dial) {
+    const root = dial;
     const input = root.querySelector('input')!;
     const presets = root.querySelectorAll<HTMLButtonElement>('[data-query]');
     const face = root.querySelector<HTMLButtonElement>('.face')!;
@@ -138,7 +139,9 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
     const pointer = root.querySelector<SVGGElement>('[data-pointer]')!;
     type Match = { path: string; title: string; text: string };
     type Message =
-      { ready: true; total: number } | { failed: true } | { id: number; matches: Match[] };
+      | { ready: true; total: number }
+      | { failed: true; id?: number }
+      | { id: number; matches: Match[] };
     let worker: Worker | undefined;
     let total = 0,
       revision = 0,
@@ -249,13 +252,22 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
     }
     function start() {
       if (worker) return;
-      root!.classList.add('loaded');
+      root.classList.add('loaded');
       retry.hidden = true;
+      if (!window.isSecureContext) {
+        count.textContent = 'Search unavailable';
+        hint.textContent = 'Secure connection required';
+        title.textContent = 'Open this page over HTTPS';
+        text.textContent =
+          'The local index needs a secure connection. You can still explore the sample vault below.';
+        return;
+      }
       count.textContent = 'Indexing sample notes…';
       try {
         worker = new Worker(new URL('../lib/dial.worker.ts', import.meta.url), { type: 'module' });
         worker.onerror = fail;
         worker.onmessage = ({ data }: MessageEvent<Message>) => {
+          if ('id' in data && data.id !== revision) return;
           if ('failed' in data) {
             fail();
             return;
@@ -267,7 +279,6 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
             query();
             return;
           }
-          if (data.id !== revision) return;
           hits = data.matches;
           const fraction = hits.length / total;
           count.textContent = `${hits.length} of ${total} notes`;
@@ -288,9 +299,8 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
       }
     });
     observer.observe(root);
-    window.addEventListener('pagehide', stop);
-    window.addEventListener('pageshow', (event) => {
-      if (event.persisted && root.classList.contains('loaded')) start();
+    window.addEventListener('pagehide', (event) => {
+      if (!event.persisted) stop();
     });
   }
 </script>
@@ -481,7 +491,7 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
     border-radius: 50%;
     padding: 0;
     background: none;
-    touch-action: pan-y pinch-zoom;
+    touch-action: pinch-zoom;
     user-select: none;
   }
   .face:enabled {
@@ -492,6 +502,7 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
   }
   .face:disabled {
     cursor: default;
+    touch-action: auto;
   }
   .gauge,
   .render {
@@ -620,10 +631,10 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
       font-size: var(--type-13);
     }
     figure {
-      order: 6;
+      order: 7;
     }
     .reading {
-      order: 7;
+      order: 6;
       padding-block: var(--space-8) 0;
       letter-spacing: 0;
     }

@@ -119,8 +119,9 @@ The search code comes from [Reliquary-TC's browser entry](https://github.com/The
 To refresh it, use a clean upstream checkout and its pinned Bun version (1.4.4 for this revision).
 Run `bun build packages/server/src/browser/index.ts --target browser --outfile browser.mjs`
 in that checkout. Copy the result to `apps/hub/src/vendor/reliquary/`, update its provenance
-comment and declaration, then format with Prettier. Copy the upstream LICENSE and NOTICE
-into `apps/hub/public/reliquary/` with the .txt suffix. Check retrieval, network isolation
+comment and declaration, then format with Prettier. Refresh `apps/hub/public/reliquary/LICENSE.txt`
+and `NOTICE.txt`. Keep the approved business attribution in the website notice and link to
+the full upstream NOTICE at the same revision as the bundle. Check retrieval, network isolation
 and keyboard controls with the search-dial tests before accepting an update.
 
 To regenerate the two faces in a fresh HeyGen Computer media sandbox, put

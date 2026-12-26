@@ -6,7 +6,7 @@ if [ ! -x .dial-env/bin/python ]; then
   uv venv --python 3.11 .dial-env
 fi
 uv pip install --python .dial-env/bin/python bpy==4.5.18 pillow==13.0.0
-SAVE_BLEND=1 .dial-env/bin/python render-dial.py
+DIAL_DIR=. SAVE_BLEND=1 .dial-env/bin/python render-dial.py
 .dial-env/bin/python - <<'PY'
 from PIL import Image
 for theme in ['light', 'dark']:
