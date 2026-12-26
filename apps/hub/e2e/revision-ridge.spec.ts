@@ -308,29 +308,40 @@ test('the instrument cancels pending rendering and can retry after a network err
   await expect(page.locator('.dawn')).toHaveCSS('--instrument-void', '#f1efe9');
 });
 
-test('mobile eases the first swipe even when the motion chunk arrives late', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  const release = Promise.withResolvers<undefined>();
-  await page.route('**/atlas-motion.*.js', async (route) => {
-    await release.promise;
-    await route.continue();
+for (const swipe of ['short', 'past the dial']) {
+  test('mobile handles a delayed Atlas chunk on a swipe ' + swipe, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const release = Promise.withResolvers<undefined>();
+    await page.route('**/atlas-motion.*.js', async (route) => {
+      await release.promise;
+      await route.continue();
+    });
+    await page.goto('/');
+    const dial = page.locator('.dawn .dial');
+    await dial.evaluate((el, short) => {
+      const poses = new Set<number>();
+      let loading = true;
+      new MutationObserver(() => {
+        const value = Number(el.style.getPropertyValue('--separation'));
+        if (value > 0 && value < 1) poses.add(value);
+        el.dataset.poses = String(poses.size);
+        if (loading && el.style.getPropertyValue('--separation')) {
+          loading = false;
+          window.dispatchEvent(new PageTransitionEvent('pageshow'));
+        }
+      }).observe(el, { attributes: true, attributeFilter: ['style'] });
+      window.scrollTo({ top: short ? 90 : 340, behavior: 'instant' });
+    }, swipe === 'short');
+    release.resolve(undefined);
+    if (swipe === 'short') {
+      await expect.poll(() => dial.evaluate((el) => Number(el.dataset.poses))).toBeGreaterThan(2);
+    } else {
+      await expect(dial).toHaveCSS('--separation', '1');
+      await expect(dial).toHaveAttribute('data-poses', '0');
+    }
   });
-  await page.goto('/');
-  const dial = page.locator('.dawn .dial');
-  await dial.evaluate((el) => {
-    const poses = new Set<number>();
-    new MutationObserver(() => {
-      const value = Number(el.style.getPropertyValue('--separation'));
-      if (value > 0 && value < 1) poses.add(value);
-      el.dataset.poses = String(poses.size);
-    }).observe(el, { attributes: true, attributeFilter: ['style'] });
-    window.scrollTo({ top: 340, behavior: 'instant' });
-  });
-  release.resolve(undefined);
-  await expect.poll(() => dial.evaluate((el) => Number(el.dataset.poses))).toBeGreaterThan(2);
-  await expect(dial).toHaveCSS('--separation', '1');
-});
+}
 
 test('an exception during Atlas startup leaves the static route usable', async ({ page }) => {
   const errors: string[] = [];

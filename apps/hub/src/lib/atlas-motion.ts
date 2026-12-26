@@ -70,6 +70,8 @@ export function mountAtlasMotion(
 
   // The editor and native scroll both scrub the same timeline. Three.js consumes
   // the resulting pose in its own render loop, never two writers on one mesh.
+  const releaseStart = 395;
+  const releaseDuration = 215;
   const traceStart = 560;
   const traceDuration = 350;
   const sequence = createTimeline({
@@ -81,7 +83,11 @@ export function mountAtlasMotion(
     .add(pose, { id: 'Separate the rings', open: 1, ease: 'inOutSine', duration: 410 }, 0)
     .add(pose, { id: 'Etch the circles', ink: 1, ease: 'outQuad', duration: 230 }, 90)
     .add(pose, { id: 'Unroll the contours', unwind: 1, ease: 'inOutSine', duration: 445 }, 285)
-    .add(pose, { id: 'Release the dial', dissolve: 1, ease: 'inOutSine', duration: 215 }, 395)
+    .add(
+      pose,
+      { id: 'Release the dial', dissolve: 1, ease: 'inOutSine', duration: releaseDuration },
+      releaseStart,
+    )
     .add(
       pose,
       { id: 'Trace the ridge', trace: 1, ease: 'linear', duration: traceDuration },
@@ -295,17 +301,19 @@ export function mountAtlasMotion(
     red = style.getPropertyValue('--folio-mark');
     paper = style.color;
     // Preserve the current pose during theme changes and same-size reflows.
+    const target = clamp(scrollY / distance);
+    // Limit cold-start catch-up to 100 ms of the 400 ms scroll response.
+    // Once the swipe has passed the dial, start directly at the current pose.
     if (
       progress < 0 &&
       openingY !== undefined &&
       !location.hash &&
-      scrollY !== openingY &&
-      scrollY < top + depth
+      target * sequence.duration < releaseStart + releaseDuration &&
+      scrollY !== openingY
     ) {
-      seek(clamp(openingY / distance));
+      seek(target + Math.max(-0.25, Math.min(0.25, clamp(openingY / distance) - target)));
       schedule();
-    } else if (progress < 0 || (!frame && previousDistance !== distance))
-      seek(clamp(scrollY / distance));
+    } else if (progress < 0 || (!frame && previousDistance !== distance)) seek(target);
     else paint();
     openingY = undefined;
   }
@@ -326,7 +334,9 @@ export function mountAtlasMotion(
   window.addEventListener('resize', measure, { signal });
   window.addEventListener(
     'pageshow',
-    () => {
+    (event) => {
+      // A gesture may already have mounted the dial before the first load ends.
+      if (!event.persisted && frame && progress >= 0) return;
       progress = -1;
       measure();
     },
