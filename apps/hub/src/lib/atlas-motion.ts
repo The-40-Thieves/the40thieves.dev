@@ -60,6 +60,7 @@ export function mountAtlasMotion(
     frame = 0,
     lastFrame = 0,
     progress = -1;
+  let catchingUp = false;
   const pinX = (i: number) => Number(pins[i].dataset.x) / 100;
   let anchor = selected >= 0 ? pinX(selected) : 0;
   let strength = selected >= 0 ? 1 : 0;
@@ -237,6 +238,7 @@ export function mountAtlasMotion(
     const elapsed = lastFrame ? Math.min(32, now - lastFrame) : 1000 / 60;
     const step = elapsed / 400;
     const follow = Math.abs(delta) > step && scrollY < top + depth;
+    if (!follow) catchingUp = false;
     // Carry the contour highlight between pins as the pointer or picker moves.
     const goal = selected >= 0 ? 1 : 0;
     const x = selected >= 0 ? pinX(selected) : anchor;
@@ -258,6 +260,7 @@ export function mountAtlasMotion(
   function measure() {
     if (!enabled()) {
       openingY = undefined;
+      catchingUp = false;
       cancelAnimationFrame(frame);
       lastFrame = frame = 0;
       sequence.pause();
@@ -311,6 +314,7 @@ export function mountAtlasMotion(
       target * sequence.duration < releaseStart + releaseDuration &&
       scrollY !== openingY
     ) {
+      catchingUp = true;
       seek(target + Math.max(-0.25, Math.min(0.25, clamp(openingY / distance) - target)));
       schedule();
     } else if (progress < 0 || (!frame && previousDistance !== distance)) seek(target);
@@ -336,7 +340,8 @@ export function mountAtlasMotion(
     'pageshow',
     (event) => {
       // A gesture may already have mounted the dial before the first load ends.
-      if (!event.persisted && frame && progress >= 0) return;
+      if (!event.persisted && catchingUp && !location.hash) return;
+      catchingUp = false;
       progress = -1;
       measure();
     },

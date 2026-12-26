@@ -74,8 +74,10 @@ async function readClip() {
       count = data.getUint16(i + 10, true);
       const layout = format === 0xfffe ? data.getUint32(i + 28, true) : 0;
       // Basic WAV exports represent only unspecified, front center or front left/right.
-      if (![1, 2].includes(count)) break;
-      if (layout !== 0 && layout !== (count === 1 ? 4 : 3)) throw new UnsupportedLayout();
+      // Each set bit names one speaker. An inconsistent count is a malformed header.
+      if (!count || (layout && layout.toString(2).replaceAll('0', '').length !== count)) break;
+      if (layout && layout !== (count === 1 ? 4 : 3)) throw new UnsupportedLayout();
+      if (count > 2) break;
       rate = data.getUint32(i + 12, true);
       if (
         ![44100, 48000].includes(rate) ||

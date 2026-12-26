@@ -87,6 +87,28 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
       await expect(frame.locator('output')).toContainText(
         'front-center mono or standard left/right stereo',
       );
+      for (const mask of [0x3f, 0x1]) {
+        await frame.locator('input').evaluate(async (input: HTMLInputElement, layout) => {
+          const file = input.files?.item(0);
+          if (!file) throw new Error('Missing sample');
+          const bytes = new DataView(new ArrayBuffer(68 + 44100 * 12));
+          new Uint8Array(bytes.buffer).set(new Uint8Array(await file.slice(0, 68).arrayBuffer()));
+          bytes.setUint32(4, bytes.byteLength - 8, true);
+          bytes.setUint16(22, 6, true);
+          bytes.setUint32(28, 44100 * 12, true);
+          bytes.setUint16(32, 12, true);
+          bytes.setUint32(40, layout, true);
+          bytes.setUint32(64, bytes.byteLength - 68, true);
+          const transfer = new DataTransfer();
+          transfer.items.add(new File([bytes.buffer], 'surround.wav', { type: 'audio/wav' }));
+          input.files = transfer.files;
+          input.dispatchEvent(new Event('change'));
+        }, mask);
+        await frame.getByRole('button', { name: 'Master audio' }).click();
+        await expect(frame.locator('output')).toContainText(
+          mask === 0x3f ? 'Unsupported speaker layout' : 'Unable to master',
+        );
+      }
       await frame.locator('input').evaluate((input: HTMLInputElement) => {
         const transfer = new DataTransfer();
         transfer.items.add(new File(['{}'], 'invalid.json', { type: 'application/json' }));
