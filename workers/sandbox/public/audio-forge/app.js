@@ -181,7 +181,7 @@ if (button && status && player && save && file && target) {
       status.value =
         error instanceof UnsupportedLayout
           ? error.message +
-            ' Re-export as front-center mono or standard left/right stereo, 16-bit PCM WAV at 44.1 or 48 kHz.'
+            ' Re-export 0.5–30 seconds as front-center mono or standard left/right stereo, 16-bit PCM WAV at 44.1 or 48 kHz.'
           : 'Unable to master this clip. Use a 0.5–30 second mono or stereo 16-bit PCM WAV at 44.1 or 48 kHz, or try the test tone.';
     } finally {
       worker?.terminate();

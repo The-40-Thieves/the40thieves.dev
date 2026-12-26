@@ -132,7 +132,8 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
           const file = input.files?.item(0);
           if (!file) throw new Error('Missing sample');
           const rate = layout === 0 ? 32000 : 44100;
-          const bytes = new DataView(new ArrayBuffer(68 + rate * 12));
+          const frames = layout === 0 ? rate / 4 : rate;
+          const bytes = new DataView(new ArrayBuffer(68 + frames * 12));
           new Uint8Array(bytes.buffer).set(new Uint8Array(await file.slice(0, 68).arrayBuffer()));
           bytes.setUint32(4, bytes.byteLength - 8, true);
           bytes.setUint16(22, 6, true);
@@ -154,6 +155,7 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
               ? 'Unsupported speaker layout.'
               : 'Unable to master',
         );
+        await expect(frame.locator('output')).toContainText('0.5–30 second');
       }
       await frame.locator('input').evaluate((input: HTMLInputElement) => {
         const transfer = new DataTransfer();
