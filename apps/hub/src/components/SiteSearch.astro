@@ -133,11 +133,21 @@ const projects = catalog((await publication()).entries);
       if (waitingForScroll) showResults();
     }, 150);
   }
+  // Only a change from the current session's position is a scroll. The
+  // browser can deliver a queued scroll event for the reset after opening.
+  const positions = new WeakMap<Element, number>();
+  function resetPosition(el: HTMLElement) {
+    el.scrollTop = 0;
+    positions.set(el, el.scrollTop);
+  }
   // At high zoom the dialog itself scrolls, even above the project list.
   dialog.addEventListener(
     'scroll',
-    () => {
-      if (early.isConnected) noteScroll();
+    ({ target }) => {
+      if (!early.isConnected || !(target instanceof Element)) return;
+      if (positions.get(target) === target.scrollTop) return;
+      positions.set(target, target.scrollTop);
+      noteScroll();
     },
     true,
   );
@@ -272,8 +282,8 @@ const projects = catalog((await publication()).entries);
     dialog.showModal();
     // Scroll offsets are writable only once the dialog has a layout box.
     if (early.isConnected) {
-      dialog.scrollTop = 0;
-      projectList.scrollTop = 0;
+      resetPosition(dialog);
+      resetPosition(projectList);
     }
     if (loading) {
       early.focus();

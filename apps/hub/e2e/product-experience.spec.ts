@@ -783,6 +783,55 @@ test('reopening an unfiltered mobile project list starts at the first project', 
   await expect(page.locator('#early-search')).toBeFocused();
 });
 
+test('resetting a scrolled project list does not delay a successful retry', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  let release!: () => void;
+  const reset = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let requests = 0;
+  await page.route('**/search.json', async (route) => {
+    if (++requests === 1) return route.fulfill({ status: 503 });
+    await reset;
+    await route.continue();
+  });
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  await expect(page.getByText(/Close and reopen to retry/)).toBeVisible();
+  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+  try {
+    await page.locator('.fast-projects').evaluate(async (list) => {
+      function moved() {
+        return new Promise<void>((resolve) => {
+          list.addEventListener(
+            'scroll',
+            () => {
+              resolve();
+            },
+            { once: true },
+          );
+        });
+      }
+      const scrolled = moved();
+      list.scrollTop = list.scrollHeight;
+      await scrolled;
+      const dialog = list.closest('dialog');
+      const trigger = document.querySelector<HTMLButtonElement>('#search-toggle');
+      if (!dialog || !trigger || !list.scrollTop) throw new Error('List did not scroll');
+      const restored = moved();
+      dialog.close();
+      trigger.click();
+      await restored;
+    });
+  } finally {
+    release();
+  }
+  // No simulated time passes between the reset and the handoff.
+  await expect(page.locator('[cmdk-input]')).toBeFocused();
+  expect(requests).toBe(2);
+});
+
 test('an immediate reopen clears the previous project filter before the queued close event', async ({
   page,
 }) => {
