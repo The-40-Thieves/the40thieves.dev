@@ -1,3 +1,9 @@
+---
+import { catalog, projectName } from '../lib/catalog.ts';
+import { publication } from '../lib/publication.ts';
+const projects = catalog((await publication()).entries);
+---
+
 <button
   hidden
   id="search-toggle"
@@ -34,7 +40,12 @@
         Search while the index loads
       </label>
       <input id="early-search" placeholder="Search projects, docs, tools" autocomplete="off" />
-      <p role="status">Loading results…</p>
+      <p role="status">Loading docs and tools…</p>
+      <div class="fast-projects" role="group" aria-label="Projects">
+        {projects.map((project) => (
+          <a href={'/' + project.slug + '/'}>{projectName(project)}</a>
+        ))}
+      </div>
     </div>
   </div>
 </dialog>
@@ -44,6 +55,20 @@
   dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
   const host = document.querySelector<HTMLElement>('#palette-host')!;
   const early = host.querySelector<HTMLInputElement>('#early-search')!;
+  const links = host.querySelectorAll<HTMLAnchorElement>('.fast-projects a');
+  const status = host.querySelector<HTMLElement>('[role="status"]')!;
+  const loadingMessage = status.textContent;
+  function filterProjects() {
+    const words = early.value
+      .toLowerCase()
+      .split(/[\s-]+/)
+      .filter(Boolean);
+    for (const link of links) {
+      const name = (link.textContent + ' ' + link.pathname).toLowerCase();
+      link.hidden = !words.every((word) => name.includes(word));
+    }
+  }
+  early.addEventListener('input', filterProjects);
   const loadPalette = () => import('./Palette.tsx');
   const warm = () => {
     void loadPalette().catch(() => {});
@@ -52,13 +77,22 @@
   trigger.addEventListener('focus', warm, { once: true });
   let render: ((query: string) => void) | undefined;
   let loading = false;
+  // Keep the selected link in place when results arrive mid-navigation.
+  function showResults() {
+    if (!dialog.open || !render || host.querySelector('.fast-projects :focus')) return;
+    render(early.isConnected ? early.value : '');
+  }
+  early.addEventListener('focus', () => {
+    if (render && !loading) showResults();
+  });
   async function openSearch() {
     dialog.showModal();
-    if (early.isConnected) early.focus();
+    if (early.isConnected && !render) early.focus();
     if (loading) return;
     loading = true;
     try {
       if (!render) {
+        status.textContent = loadingMessage;
         const [{ createPalette }, response] = await Promise.all([
           loadPalette(),
           fetch('/search.json'),
@@ -66,15 +100,18 @@
         if (!response.ok) throw new Error('Search unavailable');
         render = createPalette(dialog, host, await response.json());
       }
-      if (dialog.open) render(early.isConnected ? early.value : '');
+      showResults();
     } catch {
-      host.textContent = 'Could not load search. Close and reopen to retry.';
+      status.textContent = 'Project search only. Close and reopen to retry docs and tools.';
     } finally {
       loading = false;
     }
   }
   dialog.addEventListener('close', () => {
-    early.value = '';
+    if (early.isConnected) {
+      early.value = '';
+      filterProjects();
+    }
   });
   trigger.hidden = false;
   if (/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector('kbd')!.textContent = '⌘ K';
@@ -123,13 +160,34 @@
     border-radius: var(--radius-pill);
   }
   .initial p {
-    margin-top: var(--space-12);
+    margin-block: var(--space-12);
     color: var(--muted);
+    font: var(--type-13)/1.5 var(--ui-mono);
+  }
+  .fast-projects {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    max-height: min(50dvh, 420px);
+    overflow-y: auto;
+    gap: 0 var(--space-16);
+  }
+  .fast-projects a:not([hidden]) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--space-10);
+    border-bottom: 1px solid var(--rule);
+    overflow-wrap: anywhere;
+  }
+  .fast-projects a:is(:hover, :focus-visible) {
+    color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 var(--ring);
+    outline-offset: -2px;
   }
   #palette-host {
     min-height: 112px;
   }
-  .initial p,
   #palette-host > p {
     padding: var(--space-24);
   }

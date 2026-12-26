@@ -411,6 +411,53 @@ test('search presents a useful destination preview and only remembers public pat
   );
 });
 
+test('project search works before the full index arrives and keeps keyboard focus', async ({
+  page,
+}) => {
+  let resume!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route('**/search.json', async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  const search = page.locator('#early-search');
+  const link = page.locator('.fast-projects a:visible');
+  try {
+    await expect(search).toBeFocused();
+    await expect(link).toHaveCount(14);
+    await search.fill('agent-graph');
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAttribute('href', '/agent-graph/');
+    await search.press('Tab');
+    await expect(link).toBeFocused();
+  } finally {
+    resume();
+  }
+  await page.waitForLoadState('networkidle');
+  await expect(link).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('[cmdk-input]')).toHaveValue('agent-graph');
+  await expect(page.locator('[cmdk-input]')).toBeFocused();
+});
+
+test('project links survive an unavailable index and full search can retry', async ({ page }) => {
+  await page.route('**/search.json', (route) => route.fulfill({ status: 503 }), { times: 1 });
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#palette-host [role=status]')).toContainText('Project search only');
+  await page.locator('#early-search').fill('reliquary');
+  await expect(page.locator('.fast-projects a:visible')).toHaveAttribute('href', '/reliquary-tc/');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('[cmdk-input]')).toBeFocused();
+  await expect(page.locator('[cmdk-input]')).toHaveValue('');
+});
+
 test('the early search field retains text when the catalog arrives', async ({ page }) => {
   let resume!: () => void;
   const waiting = new Promise<void>((resolve) => {
