@@ -495,7 +495,7 @@ test.describe('search handoff with a slow catalog', () => {
       await expect(ready).toBeFocused();
     });
   }
-  for (const action of ['focus Close', 'tap a project'] as const) {
+  for (const action of ['focus Close', 'leave an IME composition', 'tap a project'] as const) {
     test('keeps the current action when visitors ' + action, async ({ page }) => {
       let resume!: () => void;
       const waiting = new Promise<void>((resolve) => {
@@ -516,6 +516,14 @@ test.describe('search handoff with a slow catalog', () => {
         if (action === 'focus Close') {
           await search.press('Shift+Tab');
           await expect(close).toBeFocused();
+        } else if (action === 'leave an IME composition') {
+          await search.selectText();
+          await session.send('Input.imeSetComposition', {
+            text: 'に',
+            selectionStart: 1,
+            selectionEnd: 1,
+          });
+          await expect(search).toHaveValue('に');
         } else {
           const box = await link.boundingBox();
           if (!box) throw Error('Project link unavailable');
@@ -528,7 +536,24 @@ test.describe('search handoff with a slow catalog', () => {
         resume();
       }
       await expect(page.getByRole('button', { name: 'Use full search' })).toBeVisible();
-      if (action === 'focus Close') {
+      if (action === 'leave an IME composition') {
+        await close.focus();
+        await page.evaluate(
+          () =>
+            new Promise<void>((resolve) => {
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => {
+                  resolve();
+                }),
+              );
+            }),
+        );
+        await expect(close).toBeFocused();
+        await expect(search).toHaveValue('に');
+        await close.press('Tab');
+        await expect(page.locator('[cmdk-input]')).toBeFocused();
+        await expect(page.locator('[cmdk-input]')).toHaveValue('に');
+      } else if (action === 'focus Close') {
         await expect(close).toBeFocused();
         await close.press('Tab');
         await expect(page.locator('[cmdk-input]')).toBeFocused();

@@ -113,6 +113,7 @@ const projects = catalog((await publication()).entries);
   // visitor returns to the search field, even when a tap becomes a scroll.
   let browsing = false;
   let composing = false;
+  let compositionTimer: number | undefined;
   host.querySelector('.fast-projects')!.addEventListener('pointerdown', () => {
     browsing = true;
   });
@@ -133,11 +134,17 @@ const projects = catalog((await publication()).entries);
   early.addEventListener('focus', resumeSearch);
   early.addEventListener('click', resumeSearch);
   early.addEventListener('compositionstart', () => {
+    clearTimeout(compositionTimer);
     composing = true;
+    browsing = false;
   });
   early.addEventListener('compositionend', () => {
-    composing = false;
-    resumeSearch();
+    // Chromium can commit the text before it moves focus to the next control.
+    // Keep the final input event on this field until that move is complete.
+    compositionTimer = window.setTimeout(() => {
+      composing = false;
+      if (dialog.open && document.activeElement === early && !browsing) resumeSearch();
+    }, 0);
   });
   early.addEventListener('input', (event) => {
     if (!(event instanceof InputEvent && event.isComposing)) resumeSearch();
@@ -154,8 +161,9 @@ const projects = catalog((await publication()).entries);
     else early.focus();
   });
   async function openSearch() {
-    dialog.showModal();
+    clearTimeout(compositionTimer);
     composing = browsing = false;
+    dialog.showModal();
     if (loading) {
       early.focus();
       return;
