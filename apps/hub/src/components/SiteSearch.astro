@@ -1,3 +1,10 @@
+---
+import { catalog, projectName } from '../lib/catalog.ts';
+import { projectGlyph } from '../lib/project-glyph';
+import { publication } from '../lib/publication.ts';
+const projects = catalog((await publication()).entries);
+---
+
 <button
   hidden
   id="search-toggle"
@@ -34,16 +41,67 @@
         Search while the index loads
       </label>
       <input id="early-search" placeholder="Search projects, docs, tools" autocomplete="off" />
-      <p role="status">Loading results…</p>
+      <div class="search-state" role="status">
+        <span data-message>Loading docs and tools…</span>
+        <button type="button" data-full hidden>
+          Use full search
+        </button>
+      </div>
+      <div class="fast-projects" role="group" aria-label="Projects">
+        {projects.map((project) => (
+          <a href={'/' + project.slug + '/'} data-slug={project.slug}>
+            <svg
+              viewBox="0 0 48 48"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                d={projectGlyph(project.slug)}
+                stroke-width="2.6"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              />
+            </svg>
+            {projectName(project)}
+          </a>
+        ))}
+        <p hidden role="status" data-empty>
+          No project name matches. Try another name.
+        </p>
+      </div>
     </div>
   </div>
 </dialog>
 <script>
   const trigger = document.querySelector<HTMLButtonElement>('#search-toggle')!;
   const dialog = document.querySelector<HTMLDialogElement>('#search-dialog')!;
-  dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+  const close = dialog.querySelector<HTMLButtonElement>('[data-close]')!;
+  close.addEventListener('click', () => dialog.close());
   const host = document.querySelector<HTMLElement>('#palette-host')!;
   const early = host.querySelector<HTMLInputElement>('#early-search')!;
+  const links = host.querySelectorAll<HTMLAnchorElement>('.fast-projects a');
+  const status = host.querySelector<HTMLElement>('[data-message]')!;
+  const full = host.querySelector<HTMLButtonElement>('[data-full]')!;
+  const empty = host.querySelector<HTMLElement>('[data-empty]')!;
+  const loadingMessage = status.textContent;
+  const placeholder = early.placeholder;
+  function filterProjects() {
+    const words = early.value
+      .toLowerCase()
+      .split(/[\s-]+/)
+      .filter(Boolean);
+    let matches = 0;
+    for (const link of links) {
+      const name = (link.textContent + ' ' + (link.dataset.slug ?? '')).toLowerCase();
+      link.hidden = !words.every((word) => name.includes(word));
+      if (!link.hidden) matches++;
+    }
+    empty.hidden = matches > 0;
+  }
+  early.addEventListener('input', filterProjects);
   const loadPalette = () => import('./Palette.tsx');
   const warm = () => {
     void loadPalette().catch(() => {});
@@ -52,13 +110,170 @@
   trigger.addEventListener('focus', warm, { once: true });
   let render: ((query: string) => void) | undefined;
   let loading = false;
+  // A touch can start without moving focus. Keep the links stable until the
+  // visitor returns to the search field, even when a tap becomes a scroll.
+  let browsing = false;
+  let composing = false;
+  // Virtual activation may leave focus on the dialog or document. Only a
+  // subsequent choice of another control should supersede that request.
+  let fullRequested = false;
+  dialog.addEventListener('focusin', (event) => {
+    if (event.target !== full && event.target !== early) fullRequested = false;
+  });
+  let compositionTimer: number | undefined;
+  const projectList = host.querySelector<HTMLElement>('.fast-projects')!;
+  // A touch pan can coast after pointercancel. Wait for a quiet interval
+  // before swapping out a list that is still moving.
+  let scrollTimer: number | undefined;
+  let waitingForScroll = false;
+  function noteScroll() {
+    clearTimeout(scrollTimer);
+    scrollTimer = window.setTimeout(() => {
+      scrollTimer = undefined;
+      if (waitingForScroll) showResults();
+    }, 150);
+  }
+  // At high zoom the dialog itself scrolls, even above the project list.
+  dialog.addEventListener(
+    'scroll',
+    () => {
+      if (early.isConnected) noteScroll();
+    },
+    true,
+  );
+  // Buttons need not take focus. Keep Close stationary through the native
+  // click, then resume a cancelled press even if it ended outside the button.
+  const closePresses = new Set<number>();
+  let closeTimer: number | undefined;
+  close.addEventListener('pointerdown', (event) => {
+    if (!early.isConnected || event.button !== 0) return;
+    fullRequested = false;
+    closePresses.add(event.pointerId);
+  });
+  function releaseClose(event: PointerEvent) {
+    if (!closePresses.delete(event.pointerId)) return;
+    if (event.type === 'pointercancel') noteScroll();
+    if (closePresses.size) return;
+    // A touch release over Close may still deliver a delayed compatibility
+    // click. Hit-test because implicit capture can retarget a drag back to Close.
+    const pendingTap =
+      event.type === 'pointerup' &&
+      event.pointerType === 'touch' &&
+      close.contains(document.elementFromPoint(event.clientX, event.clientY));
+    clearTimeout(closeTimer);
+    closeTimer = window.setTimeout(
+      () => {
+        closeTimer = undefined;
+        if (early.isConnected) showResults();
+      },
+      pendingTap ? 450 : 0,
+    );
+  }
+  window.addEventListener('pointerup', releaseClose, true);
+  window.addEventListener('pointercancel', releaseClose, true);
+  projectList.addEventListener('pointerdown', () => {
+    fullRequested = false;
+    browsing = true;
+  });
+  projectList.addEventListener('pointercancel', () => {
+    // A scroll has cancelled the tap. A pending IME commit may now resume
+    // search, but the scroll alone must never replace the list.
+    noteScroll();
+    if (composing) browsing = false;
+  });
+  function showResults() {
+    waitingForScroll = false;
+    if (!dialog.open || !render) return;
+    if (
+      early.isConnected &&
+      (browsing ||
+        composing ||
+        closePresses.size > 0 ||
+        closeTimer !== undefined ||
+        document.activeElement !== early ||
+        scrollTimer !== undefined)
+    ) {
+      waitingForScroll = scrollTimer !== undefined;
+      status.hidden = true;
+      full.hidden = false;
+      return;
+    }
+    render(early.isConnected ? early.value : '');
+  }
+  function resumeSearch() {
+    if (composing) return;
+    browsing = false;
+    if (render && !loading) showResults();
+  }
+  early.addEventListener('focus', resumeSearch);
+  early.addEventListener('click', resumeSearch);
+  early.addEventListener('compositionstart', () => {
+    clearTimeout(compositionTimer);
+    composing = true;
+    browsing = false;
+  });
+  early.addEventListener('compositionend', () => {
+    // Chromium can commit the text before it moves focus to the next control.
+    // Keep the final input event on this field until that move is complete.
+    compositionTimer = window.setTimeout(() => {
+      composing = false;
+      const requested = fullRequested;
+      fullRequested = false;
+      if (!dialog.open || browsing) return;
+      if (requested) {
+        useFullSearch();
+      } else if (document.activeElement === early) {
+        resumeSearch();
+      }
+    }, 0);
+  });
+  early.addEventListener('input', (event) => {
+    if (!(event instanceof InputEvent && event.isComposing)) resumeSearch();
+  });
+  function resetHandoff() {
+    clearTimeout(compositionTimer);
+    clearTimeout(closeTimer);
+    closeTimer = undefined;
+    closePresses.clear();
+    clearTimeout(scrollTimer);
+    scrollTimer = undefined;
+    waitingForScroll = false;
+    fullRequested = composing = browsing = false;
+  }
+  function useFullSearch() {
+    if (!dialog.open || !render || !early.isConnected) return;
+    // A virtual click can leave the input focused while an IME is editing it.
+    // Honor the request after the text commits, unless another action takes over.
+    if (composing) {
+      fullRequested = true;
+      browsing = false;
+      return;
+    }
+    // An explicit choice takes priority over automatic scroll and focus guards.
+    resetHandoff();
+    render(early.value);
+  }
+  early.addEventListener('keydown', (event) => {
+    if (event.isComposing || composing || !render) return;
+    if (event.key === 'Enter' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      useFullSearch();
+    }
+  });
+  full.addEventListener('click', useFullSearch);
   async function openSearch() {
+    resetHandoff();
     dialog.showModal();
-    if (early.isConnected) early.focus();
-    if (loading) return;
+    if (loading) {
+      early.focus();
+      return;
+    }
     loading = true;
+    if (early.isConnected) early.focus();
     try {
       if (!render) {
+        early.placeholder = placeholder;
+        status.textContent = loadingMessage;
         const [{ createPalette }, response] = await Promise.all([
           loadPalette(),
           fetch('/search.json'),
@@ -66,15 +281,19 @@
         if (!response.ok) throw new Error('Search unavailable');
         render = createPalette(dialog, host, await response.json());
       }
-      if (dialog.open) render(early.isConnected ? early.value : '');
+      showResults();
     } catch {
-      host.textContent = 'Could not load search. Close and reopen to retry.';
+      early.placeholder = 'Search projects';
+      status.textContent = 'Project search only. Close and reopen to retry docs and tools.';
     } finally {
       loading = false;
     }
   }
   dialog.addEventListener('close', () => {
-    early.value = '';
+    if (early.isConnected && !dialog.open) {
+      early.value = '';
+      filterProjects();
+    }
   });
   trigger.hidden = false;
   if (/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector('kbd')!.textContent = '⌘ K';
@@ -113,6 +332,9 @@
   .palette {
     max-width: 860px;
   }
+  .palette [data-close] {
+    touch-action: manipulation;
+  }
   #early-search {
     width: 100%;
     font-size: var(--type-16);
@@ -122,14 +344,54 @@
     box-shadow: var(--soft-well);
     border-radius: var(--radius-pill);
   }
+  .search-state {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .search-state button {
+    color: var(--accent);
+    min-height: 44px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: var(--space-4);
+  }
+  .search-state,
   .initial p {
-    margin-top: var(--space-12);
+    margin-block: var(--space-4);
     color: var(--muted);
+    font: var(--type-13)/1.5 var(--ui-mono);
+  }
+  .fast-projects {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    height: min(48dvh, 320px);
+    align-content: start;
+    overflow-y: auto;
+    gap: 0 var(--space-16);
+  }
+  .fast-projects svg {
+    flex: none;
+    color: var(--accent);
+  }
+  .fast-projects a:not([hidden]) {
+    gap: var(--space-10);
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--space-10);
+    border-bottom: 1px solid var(--rule);
+    overflow-wrap: anywhere;
+  }
+  .fast-projects a:is(:hover, :focus-visible) {
+    color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 var(--ring);
+    outline-offset: -2px;
   }
   #palette-host {
     min-height: 112px;
   }
-  .initial p,
   #palette-host > p {
     padding: var(--space-24);
   }

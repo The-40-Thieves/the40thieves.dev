@@ -12,8 +12,9 @@ document.addEventListener('landscape-pause', stop, true);
 window.addEventListener('pagehide', stop);
 document.addEventListener('click', (e) => {
   if (!(e.target instanceof Element)) return;
+  // The anchors styled as .ta-add open setup docs. Only buttons change the stack.
   const target = e.target.closest(
-    '.pin, .route-study button, [data-query], .ta-add, .ta-picked button, .ta-builder-title button',
+    '.pin, .route-study button, [data-query], button.ta-add, .ta-picked button, .ta-builder-title button',
   );
   if (!target) return;
   stop();
@@ -26,13 +27,22 @@ document.addEventListener('click', (e) => {
       : target;
   if (!el) return;
   void import('animejs')
-    .then(({ animate }) => {
+    .then(({ animate, cubicBezier }) => {
       if (sequence !== id || !el.isConnected) return;
-      const duration = parseFloat(getComputedStyle(el).getPropertyValue('--motion-arrival'));
+      const styles = getComputedStyle(el);
+      const duration = parseFloat(styles.getPropertyValue('--motion-arrival'));
+      // Use the same CSS curve as the raised panel and its controls.
+      const curve = styles
+        .getPropertyValue('--ease-glass')
+        .trim()
+        .match(/^cubic-bezier\(([^)]+)\)$/);
+      if (!curve || !Number.isFinite(duration) || duration <= 0) return;
+      const points = curve[1].split(',').map(Number);
+      if (points.length !== 4 || !points.every(Number.isFinite)) return;
       active = animate(el, {
         opacity: [0.64, 1],
         duration,
-        ease: 'outQuad',
+        ease: cubicBezier(points[0], points[1], points[2], points[3]),
         onComplete: () => {
           if (sequence === id) stop();
         },

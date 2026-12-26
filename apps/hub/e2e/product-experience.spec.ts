@@ -411,6 +411,392 @@ test('search presents a useful destination preview and only remembers public pat
   );
 });
 
+test('project search works before the full index arrives and keeps keyboard focus', async ({
+  page,
+}) => {
+  let resume!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route('**/search.json', async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  const search = page.locator('#early-search');
+  const link = page.locator('.fast-projects a:visible');
+  try {
+    await expect(search).toBeFocused();
+    await expect(link).toHaveCount(14);
+    await search.fill('agent-graph');
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAttribute('href', '/agent-graph/');
+    await search.press('Tab');
+    await expect(link).toBeFocused();
+  } finally {
+    resume();
+  }
+  const full = page.getByRole('button', { name: 'Use full search' });
+  await expect(full).toBeVisible();
+  await expect(link).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(full).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[cmdk-input]')).toHaveValue('agent-graph');
+  await expect(page.locator('[cmdk-input]')).toBeFocused();
+});
+
+test.describe('search handoff with a slow catalog', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  for (const key of [
+    'Enter',
+    'ArrowDown',
+    'composition',
+    'scroll during composition',
+    'virtual click during composition',
+    'virtual click after blur',
+    'focus Close after activation',
+    'press Close without focus',
+    'Use full search',
+  ] as const) {
+    test('resumes search after browsing with ' + key, async ({ page }) => {
+      const afterBlur =
+        key === 'virtual click after blur' || key === 'focus Close after activation';
+      const controlTime =
+        afterBlur ||
+        key === 'press Close without focus' ||
+        key === 'scroll during composition' ||
+        key === 'Use full search';
+      if (controlTime) await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+      let resume!: () => void;
+      const waiting = new Promise<void>((resolve) => {
+        resume = resolve;
+      });
+      await page.route('**/search.json', async (route) => {
+        await waiting;
+        await route.continue();
+      });
+      await page.goto('/');
+      await page.keyboard.press('Control+k');
+      const field = page.locator('#early-search');
+      const session = await page.context().newCDPSession(page);
+      if (controlTime) await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+      const list = page.locator('.fast-projects');
+      const startComposition = () =>
+        session.send('Input.imeSetComposition', {
+          text: key === 'scroll during composition' ? 'a' : 'に',
+          selectionStart: 1,
+          selectionEnd: 1,
+        });
+      try {
+        if (key === 'scroll during composition') {
+          await startComposition();
+        } else {
+          await field.fill('file history');
+        }
+        await list.dispatchEvent('pointerdown', { pointerType: 'touch' });
+        await list.dispatchEvent('pointercancel', { pointerType: 'touch' });
+        await expect(field).toBeFocused();
+      } finally {
+        resume();
+      }
+      await expect(page.getByRole('button', { name: 'Use full search' })).toBeVisible();
+      const ready = page.locator('[cmdk-input]');
+      if (key === 'scroll during composition') {
+        const scroll = () =>
+          list.evaluate(async (el) => {
+            const moved = new Promise<void>((resolve) => {
+              el.addEventListener(
+                'scroll',
+                () => {
+                  resolve();
+                },
+                { once: true },
+              );
+            });
+            el.scrollTop += 10;
+            await moved;
+          });
+        await scroll();
+        await session.send('Input.insertText', { text: 'a' });
+        await page.clock.runFor(100);
+        await scroll();
+        await page.clock.runFor(149);
+        await expect(list).toHaveJSProperty('scrollTop', 20);
+        await expect(ready).toHaveCount(0);
+        await page.clock.runFor(1);
+        await expect(ready).toHaveValue('a');
+      } else if (key === 'Use full search') {
+        await page.getByRole('button', { name: key }).press('Enter');
+        await expect(ready).toHaveValue('file history');
+        await page.clock.runFor(200);
+        await expect(ready).toHaveValue('file history');
+      } else if (key === 'press Close without focus') {
+        await field.selectText();
+        await startComposition();
+        await page.getByRole('button', { name: 'Use full search' }).dispatchEvent('click');
+        const close = page.locator('#search-dialog [data-close]');
+        const point = await close.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+        });
+        await close.dispatchEvent('pointerdown', { pointerType: 'mouse' });
+        await field.evaluate((el) => {
+          el.blur();
+        });
+        await page.clock.runFor(200);
+        await expect(close).not.toBeFocused();
+        await expect(ready).toHaveCount(0);
+        const stillUnderPointer = await close.evaluate(
+          (el, { x, y }) => el.contains(document.elementFromPoint(x, y)),
+          point,
+        );
+        expect(stillUnderPointer).toBe(true);
+        await close.dispatchEvent('pointerup', { pointerType: 'mouse' });
+        await close.dispatchEvent('click');
+        await expect(page.locator('#search-dialog')).not.toBeVisible();
+        return;
+      } else if (afterBlur) {
+        await field.selectText();
+        await startComposition();
+        await field.evaluate((el) => {
+          el.blur();
+        });
+        const full = page.getByRole('button', { name: 'Use full search' });
+        await full.dispatchEvent('click');
+        await expect(full).not.toBeFocused();
+        await expect(field).not.toBeFocused();
+        const close = page.locator('#search-dialog [data-close]');
+        if (key === 'focus Close after activation') await close.focus();
+        await page.clock.runFor(200);
+        if (key === 'focus Close after activation') {
+          await expect(close).toBeFocused();
+          await expect(ready).toHaveCount(0);
+          return;
+        }
+        await expect(ready).toHaveValue('に');
+      } else if (key === 'composition' || key === 'virtual click during composition') {
+        await field.selectText();
+        await startComposition();
+        if (key === 'virtual click during composition') {
+          await page.getByRole('button', { name: 'Use full search' }).dispatchEvent('click');
+        }
+        await expect(field).toBeFocused();
+        await expect(field).toHaveValue('に');
+        await expect(ready).toHaveCount(0);
+        await session.send('Input.insertText', { text: '日本' });
+        await expect(ready).toHaveValue('日本');
+      } else {
+        await field.press(key);
+        await expect(ready).toHaveValue('file history');
+        await expect(page.getByRole('option').first()).toContainText('Agent Graph');
+      }
+      await expect(ready).toBeFocused();
+    });
+  }
+  for (const end of ['pointercancel', 'pointerup', 'delayed tap', 'dialog pan'] as const) {
+    test('Close handles ' + end + ' while search loads', async ({ page }) => {
+      await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+      if (end === 'dialog pan') await page.setViewportSize({ width: 390, height: 320 });
+      await page.route('**/search.json', async (route) => {
+        await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+        await page.locator('#early-search').fill('agent');
+        await page.locator('#search-dialog [data-close]').dispatchEvent('pointerdown', {
+          pointerId: 7,
+          pointerType: 'touch',
+          button: 0,
+        });
+        await route.continue();
+      });
+      await page.goto('/');
+      await page.keyboard.press('Control+k');
+      const field = page.locator('#early-search');
+      await expect(page.getByRole('button', { name: 'Use full search' })).toBeVisible();
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue('agent');
+      const dialog = page.locator('#search-dialog');
+      const touch = { pointerId: 7, pointerType: 'touch' };
+      if (end === 'delayed tap') {
+        const close = dialog.locator('[data-close]');
+        const point = await close.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
+        });
+        await close.dispatchEvent('pointerup', { ...touch, ...point });
+        await page.clock.runFor(350);
+        await expect(field).toBeFocused();
+        await expect(page.locator('[cmdk-input]')).toHaveCount(0);
+        await close.dispatchEvent('click', point);
+        await page.clock.runFor(200);
+        await expect(dialog).not.toBeVisible();
+        return;
+      }
+      if (end === 'dialog pan') {
+        await dialog.dispatchEvent('pointercancel', touch);
+        await page.clock.runFor(100);
+        await dialog.evaluate(async (el) => {
+          const moved = new Promise<void>((resolve) => {
+            el.addEventListener(
+              'scroll',
+              () => {
+                resolve();
+              },
+              { once: true },
+            );
+          });
+          el.scrollTop = 20;
+          await moved;
+        });
+        await page.clock.runFor(149);
+        await expect(dialog).toHaveJSProperty('scrollTop', 20);
+        await expect(field).toBeFocused();
+      } else {
+        await dialog.dispatchEvent(end, touch);
+      }
+      await page.clock.runFor(151);
+      await expect(page.locator('[cmdk-input]')).toHaveValue('agent');
+      await expect(page.locator('[cmdk-input]')).toBeFocused();
+    });
+  }
+
+  for (const action of ['focus Close', 'leave an IME composition', 'tap a project'] as const) {
+    test('keeps the current action when visitors ' + action, async ({ page }) => {
+      let resume!: () => void;
+      const waiting = new Promise<void>((resolve) => {
+        resume = resolve;
+      });
+      await page.route('**/search.json', async (route) => {
+        await waiting;
+        await route.continue();
+      });
+      await page.goto('/');
+      await page.keyboard.press('Control+k');
+      const search = page.locator('#early-search');
+      const close = page.locator('#search-dialog [data-close]');
+      const link = page.locator('.fast-projects a[href="/agent-graph/"]');
+      const session = await page.context().newCDPSession(page);
+      try {
+        await search.fill('agent');
+        if (action === 'focus Close') {
+          await search.press('Shift+Tab');
+          await expect(close).toBeFocused();
+        } else if (action === 'leave an IME composition') {
+          await search.selectText();
+          await session.send('Input.imeSetComposition', {
+            text: 'に',
+            selectionStart: 1,
+            selectionEnd: 1,
+          });
+          await expect(search).toHaveValue('に');
+        } else {
+          const box = await link.boundingBox();
+          if (!box) throw Error('Project link unavailable');
+          await session.send('Input.dispatchTouchEvent', {
+            type: 'touchStart',
+            touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+          });
+        }
+      } finally {
+        resume();
+      }
+      await expect(page.getByRole('button', { name: 'Use full search' })).toBeVisible();
+      if (action === 'leave an IME composition') {
+        await close.focus();
+        await page.evaluate(
+          () =>
+            new Promise<void>((resolve) => {
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => {
+                  resolve();
+                }),
+              );
+            }),
+        );
+        await expect(close).toBeFocused();
+        await expect(search).toHaveValue('に');
+        await close.press('Tab');
+        await expect(page.locator('[cmdk-input]')).toBeFocused();
+        await expect(page.locator('[cmdk-input]')).toHaveValue('に');
+      } else if (action === 'focus Close') {
+        await expect(close).toBeFocused();
+        await close.press('Tab');
+        await expect(page.locator('[cmdk-input]')).toBeFocused();
+        await expect(page.locator('[cmdk-input]')).toHaveValue('agent');
+      } else {
+        await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await expect(page).toHaveURL(/\/agent-graph\/$/);
+      }
+    });
+  }
+});
+
+test('project links survive a 503 and reopening search retries the catalog', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/search.json', (route) =>
+    ++requests === 1 ? route.fulfill({ status: 503 }) : route.continue(),
+  );
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#palette-host .initial > [role=status]')).toContainText(
+    'Project search only',
+  );
+  await expect(page.locator('#search-dialog [data-full]')).toBeHidden();
+  await page.locator('#early-search').fill('/');
+  await expect(page.locator('.fast-projects a:visible')).toHaveCount(0);
+  await page.locator('#early-search').fill('zznomatch');
+  await expect(page.locator('[data-empty]')).toBeVisible();
+  await page.locator('#early-search').fill('reliquary');
+  await expect(page.locator('[data-empty]')).toBeHidden();
+  await expect(page.locator('.fast-projects a:visible')).toHaveAttribute('href', '/reliquary-tc/');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('[cmdk-input]')).toBeFocused();
+  await expect(page.locator('[cmdk-input]')).toHaveValue('');
+  expect(requests).toBe(2);
+  await page.locator('[cmdk-input]').fill('file history');
+  await expect(page.getByRole('option').first()).toContainText('Agent Graph');
+});
+
+test('Use full search switches to a recovered catalog without a third request', async ({
+  page,
+}) => {
+  let requests = 0;
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/search.json', async (route) => {
+    if (++requests === 1) return route.fulfill({ status: 503 });
+    await waiting;
+    await route.continue();
+  });
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  const dialog = page.locator('#search-dialog');
+  await expect(dialog.getByText(/Close and reopen to retry/)).toBeVisible();
+  await expect(dialog.locator('[data-full]')).toBeHidden();
+  expect(requests).toBe(1);
+
+  // Reopening retries the fetch. Keep focus on a project until it completes
+  // so switching to the recovered catalog requires explicit activation.
+  try {
+    await dialog.locator('[data-close]').click();
+    await page.keyboard.press('Control+k');
+    await expect.poll(() => requests).toBe(2);
+    await dialog.locator('#early-search').fill('agent');
+    await dialog.getByRole('link', { name: 'Agent Graph' }).focus();
+  } finally {
+    release();
+  }
+  await page.getByRole('button', { name: 'Use full search' }).click();
+  await expect(dialog.locator('[cmdk-input]')).toBeFocused();
+  await expect(dialog.locator('[cmdk-input]')).toHaveValue('agent');
+  await expect(dialog.getByRole('option').first()).toContainText('Agent Graph');
+  expect(requests).toBe(2);
+});
+
 test('the early search field retains text when the catalog arrives', async ({ page }) => {
   let resume!: () => void;
   const waiting = new Promise<void>((resolve) => {
