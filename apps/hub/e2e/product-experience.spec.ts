@@ -450,7 +450,7 @@ test('project search works before the full index arrives and keeps keyboard focu
 
 test.describe('search handoff with a slow catalog', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
-  for (const key of ['Enter', 'ArrowDown', 'composition'] as const) {
+  for (const key of ['Enter', 'ArrowDown', 'composition', 'scroll during composition'] as const) {
     test('resumes search after browsing with ' + key, async ({ page }) => {
       let resume!: () => void;
       const waiting = new Promise<void>((resolve) => {
@@ -463,8 +463,19 @@ test.describe('search handoff with a slow catalog', () => {
       await page.goto('/');
       await page.keyboard.press('Control+k');
       const field = page.locator('#early-search');
+      const session = await page.context().newCDPSession(page);
+      const startComposition = () =>
+        session.send('Input.imeSetComposition', {
+          text: 'に',
+          selectionStart: 1,
+          selectionEnd: 1,
+        });
       try {
-        await field.fill('file history');
+        if (key === 'scroll during composition') {
+          await startComposition();
+        } else {
+          await field.fill('file history');
+        }
         const list = page.locator('.fast-projects');
         await list.dispatchEvent('pointerdown', { pointerType: 'touch' });
         await list.dispatchEvent('pointercancel', { pointerType: 'touch' });
@@ -474,14 +485,11 @@ test.describe('search handoff with a slow catalog', () => {
       }
       await expect(page.getByRole('button', { name: 'Use full search' })).toBeVisible();
       const ready = page.locator('[cmdk-input]');
-      if (key === 'composition') {
-        const session = await page.context().newCDPSession(page);
-        await field.selectText();
-        await session.send('Input.imeSetComposition', {
-          text: 'に',
-          selectionStart: 1,
-          selectionEnd: 1,
-        });
+      if (key === 'composition' || key === 'scroll during composition') {
+        if (key === 'composition') {
+          await field.selectText();
+          await startComposition();
+        }
         await expect(field).toBeFocused();
         await expect(field).toHaveValue('に');
         await expect(ready).toHaveCount(0);

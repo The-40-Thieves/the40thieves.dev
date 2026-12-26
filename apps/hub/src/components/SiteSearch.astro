@@ -114,8 +114,14 @@ const projects = catalog((await publication()).entries);
   let browsing = false;
   let composing = false;
   let compositionTimer: number | undefined;
-  host.querySelector('.fast-projects')!.addEventListener('pointerdown', () => {
+  const projectList = host.querySelector<HTMLElement>('.fast-projects')!;
+  projectList.addEventListener('pointerdown', () => {
     browsing = true;
+  });
+  projectList.addEventListener('pointercancel', () => {
+    // A scroll has cancelled the tap. A pending IME commit may now resume
+    // search, but the scroll alone must never replace the list.
+    if (composing) browsing = false;
   });
   function showResults() {
     if (!dialog.open || !render) return;
