@@ -74,8 +74,8 @@ async function readClip() {
       count = data.getUint16(i + 10, true);
       const layout = format === 0xfffe ? data.getUint32(i + 28, true) : 0;
       // Basic WAV exports represent only unspecified, front center or front left/right.
-      if (![1, 2].includes(count) || (layout !== 0 && layout !== (count === 1 ? 4 : 3)))
-        throw new UnsupportedLayout();
+      if (![1, 2].includes(count)) break;
+      if (layout !== 0 && layout !== (count === 1 ? 4 : 3)) throw new UnsupportedLayout();
       rate = data.getUint32(i + 12, true);
       if (
         ![44100, 48000].includes(rate) ||
@@ -174,7 +174,7 @@ if (button && status && player && save && file && target) {
       status.value =
         error instanceof UnsupportedLayout
           ? 'Unsupported speaker layout. Re-export as front-center mono or standard left/right stereo.'
-          : 'Unable to master this clip. Use a 0.5–30 second 16-bit PCM WAV at 44.1 or 48 kHz, or try the test tone.';
+          : 'Unable to master this clip. Use a 0.5–30 second mono or stereo 16-bit PCM WAV at 44.1 or 48 kHz, or try the test tone.';
     } finally {
       worker?.terminate();
       await forgetTone();

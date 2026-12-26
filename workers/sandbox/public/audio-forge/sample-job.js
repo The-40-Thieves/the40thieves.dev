@@ -43,10 +43,16 @@ export async function rememberTone(target) {
   try {
     const root = await navigator.storage.getDirectory();
     const name = 'tone-' + crypto.randomUUID();
-    const stream = await (await root.getFileHandle(name, { create: true })).createWritable();
-    await stream.write(target);
-    await stream.close();
-    sessionStorage.setItem(key, name);
+    const entry = await root.getFileHandle(name, { create: true });
+    try {
+      const stream = await entry.createWritable();
+      await stream.write(target);
+      await stream.close();
+      sessionStorage.setItem(key, name);
+    } catch {
+      // Nothing was published to a tab, so this file is safe to reclaim now.
+      await root.removeEntry(name);
+    }
   } catch {
     /* The test tone still works without persistent storage. */
   }

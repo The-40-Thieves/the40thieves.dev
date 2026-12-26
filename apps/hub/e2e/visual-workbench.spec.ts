@@ -159,6 +159,32 @@ test('recover an interrupted synthetic job and reuse the verified processor', as
   expect(loads).toBe(3);
 });
 
+test('a blocked retry pointer leaves no orphan file and the tone still runs', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(sessionStorage, 'setItem', {
+      value: () => {
+        document.documentElement.dataset.pointerBlocked = 'true';
+        throw new DOMException('Storage full', 'QuotaExceededError');
+      },
+    });
+  });
+  await page.goto('http://127.0.0.1:8968/audio-forge/');
+  await page.locator('button').click();
+  await expect(page.locator('output')).toContainText('Ready', { timeout: 15000 });
+  await expect(page.locator('html')).toHaveAttribute('data-pointer-blocked', 'true');
+  const pending = await page.evaluate(async () => {
+    const root = (await navigator.storage.getDirectory()) as FileSystemDirectoryHandle & {
+      keys(): AsyncIterable<string>;
+    };
+    const names: string[] = [];
+    for await (const name of root.keys()) {
+      if (name.startsWith('tone-')) names.push(name);
+    }
+    return names;
+  });
+  expect(pending).toEqual([]);
+});
+
 test('homepage prioritizes only the selected mobile poster', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const posters: string[] = [];
@@ -181,6 +207,7 @@ test('homepage prioritizes only the selected mobile poster', async ({ page }) =>
   await page.goto('/#main-content');
   await expect(hint).toHaveAttribute('href', '/brand/obsidian-day-small.webp');
   await page.goto('/projects/');
+  // Start at the old homepage URL to exercise followProjectBookmark's redirect.
   await page.goto('/#project-codecalc');
   await expect(page).toHaveURL(/\/projects\/#project-codecalc$/);
   await expect(hint).toHaveCount(0);
