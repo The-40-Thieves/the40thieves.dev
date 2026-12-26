@@ -144,7 +144,7 @@ export function designLibraryLd(file: DesignLibrary, build: BuildInfo): Record<s
     '@context': CONTEXT,
     '@type': 'Dataset',
     name: 'Design resource library',
-    description: `${String(file.items.length)} design, motion and graphics resources with usage labels and licence notes.`,
+    description: `${String(file.items.length)} design, motion and graphics resources with usage labels and licence notes. Pending entries are for study only.`,
     url: `${build.site}/design/library/`,
     creator: organization(build),
     dateModified: [latestDesignReview(file), file.attribution?.imported ?? file.verified]

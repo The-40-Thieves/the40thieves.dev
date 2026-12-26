@@ -146,7 +146,24 @@ export function latestDesignReview(file: DesignLibrary): string {
 
 /** The JSON Schema served at `/schemas/design-library.json`. */
 export function designLibraryJsonSchemaDocument(): Record<string, unknown> {
-  const generated = z.toJSONSchema(designLibrarySchema, { target: 'draft-2020-12' });
+  const generated = z.toJSONSchema(designLibrarySchema, {
+    target: 'draft-2020-12',
+    override({ zodSchema, jsonSchema }) {
+      // Custom refinements are not emitted by Zod. Keep pending imports study-only
+      // in editors that validate the published schema before the hub build.
+      if (zodSchema === designItemSchema) {
+        jsonSchema.if = { properties: { check: { const: 'pending' } }, required: ['check'] };
+        jsonSchema.then = {
+          properties: {
+            use: { const: 'study' },
+            licence: { type: 'null' },
+            terms: { type: 'null' },
+            reviewed: false,
+          },
+        };
+      }
+    },
+  });
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: DESIGN_LIBRARY_SCHEMA_ID,

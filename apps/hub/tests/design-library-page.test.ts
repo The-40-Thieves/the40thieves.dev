@@ -81,6 +81,9 @@ test('imported references stay separate from reviewed commercial permissions', (
     aliases: ['Another name'],
   };
   const parsed = designLibrarySchema.parse({ ...file, items: [study] });
+  expect(designLibraryLd(parsed, build).description).toContain(
+    'Pending entries are for study only.',
+  );
   const md = designLibraryTwin(parsed, build);
   expect(md).toContain('Link and licence review pending.');
   expect(md).toContain('Another name');

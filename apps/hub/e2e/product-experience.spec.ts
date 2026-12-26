@@ -315,6 +315,23 @@ test('creative stack links restore the filter and include model names', async ({
   await expect(page).toHaveURL(/\/design\/library\/$/);
 });
 
+test('the old Godly hostname still works in both library links and site search', async ({
+  page,
+}) => {
+  await page.goto('/design/library/?q=godly.website');
+  const recent = page.getByRole('link', { name: 'Recent Design', exact: true });
+  await expect(recent).toBeVisible();
+  await page.keyboard.press('Control+k');
+  const search = page.locator('[cmdk-input]');
+  for (const query of ['Godly', 'godly.website']) {
+    await search.fill(query);
+    await expect(page.locator('[cmdk-item]').filter({ hasText: 'Recent Design' })).toBeVisible();
+  }
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/design\/library\/\?q=Recent%20Design#library-search$/);
+  await expect(recent).toBeVisible();
+});
+
 test('public filters survive reload and can be removed individually', async ({ page }) => {
   await page.goto('/design/library/');
   const input = page.getByRole('searchbox');
