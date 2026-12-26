@@ -458,13 +458,17 @@ test.describe('search handoff with a slow catalog', () => {
     'virtual click during composition',
     'virtual click after blur',
     'focus Close after activation',
+    'press Close without focus',
     'Use full search',
   ] as const) {
     test('resumes search after browsing with ' + key, async ({ page }) => {
       const afterBlur =
         key === 'virtual click after blur' || key === 'focus Close after activation';
       const controlTime =
-        afterBlur || key === 'scroll during composition' || key === 'Use full search';
+        afterBlur ||
+        key === 'press Close without focus' ||
+        key === 'scroll during composition' ||
+        key === 'Use full search';
       if (controlTime) await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
       let resume!: () => void;
       const waiting = new Promise<void>((resolve) => {
@@ -529,6 +533,31 @@ test.describe('search handoff with a slow catalog', () => {
         await expect(ready).toHaveValue('file history');
         await page.clock.runFor(200);
         await expect(ready).toHaveValue('file history');
+      } else if (key === 'press Close without focus') {
+        await field.selectText();
+        await startComposition();
+        await page.getByRole('button', { name: 'Use full search' }).dispatchEvent('click');
+        const close = page.locator('#search-dialog [data-close]');
+        const point = await close.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+        });
+        await close.dispatchEvent('pointerdown', { pointerType: 'mouse' });
+        await field.evaluate((el) => {
+          el.blur();
+        });
+        await page.clock.runFor(200);
+        await expect(close).not.toBeFocused();
+        await expect(ready).toHaveCount(0);
+        const stillUnderPointer = await close.evaluate(
+          (el, { x, y }) => el.contains(document.elementFromPoint(x, y)),
+          point,
+        );
+        expect(stillUnderPointer).toBe(true);
+        await close.dispatchEvent('pointerup', { pointerType: 'mouse' });
+        await close.dispatchEvent('click');
+        await expect(page.locator('#search-dialog')).not.toBeVisible();
+        return;
       } else if (afterBlur) {
         await field.selectText();
         await startComposition();

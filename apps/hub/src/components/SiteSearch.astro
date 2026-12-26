@@ -78,7 +78,8 @@ const projects = catalog((await publication()).entries);
 <script>
   const trigger = document.querySelector<HTMLButtonElement>('#search-toggle')!;
   const dialog = document.querySelector<HTMLDialogElement>('#search-dialog')!;
-  dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+  const close = dialog.querySelector<HTMLButtonElement>('[data-close]')!;
+  close.addEventListener('click', () => dialog.close());
   const host = document.querySelector<HTMLElement>('#palette-host')!;
   const early = host.querySelector<HTMLInputElement>('#early-search')!;
   const links = host.querySelectorAll<HTMLAnchorElement>('.fast-projects a');
@@ -133,10 +134,14 @@ const projects = catalog((await publication()).entries);
     }, 150);
   }
   projectList.addEventListener('scroll', noteScroll);
-  projectList.addEventListener('pointerdown', () => {
+  // Buttons need not take focus on press. Keep the dialog geometry stable
+  // while a visitor is pressing Close or choosing a project.
+  function holdProjectView() {
     fullRequested = false;
     browsing = true;
-  });
+  }
+  close.addEventListener('pointerdown', holdProjectView);
+  projectList.addEventListener('pointerdown', holdProjectView);
   projectList.addEventListener('pointercancel', () => {
     // A scroll has cancelled the tap. A pending IME commit may now resume
     // search, but the scroll alone must never replace the list.
