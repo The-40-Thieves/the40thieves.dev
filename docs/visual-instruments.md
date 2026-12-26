@@ -47,7 +47,17 @@ The orthographic camera sits at (2, −3.5, 9) with scale 4.36. Three area light
 | Audio Forge |   19152 |   43384 |     20282 |     46898 |
 | CodeCalc    |   19138 |   42364 |     19792 |     43560 |
 
-Selecting an Atlas pin, route step or vault query briefly dims the selected label, then restores it using the shared arrival duration. Editing a stack applies the same cue to the builder title. The next input cancels the previous cue. Reduced motion skips it entirely.
+### Interaction feedback
+
+| Trigger                                       | Start                                                            | End                                                                                          |
+| --------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Scroll from the hero toward Commit Atlas      | The assembled instrument opens into contours                     | The ridge and its project pins are visible. Reverse scrolling restores the instrument.       |
+| Select an Atlas pin                           | The pin label dims as the selection changes                      | The label returns to full opacity with the new project selected.                             |
+| Choose a route step or sample query           | The pressed control dims                                         | The control returns to full opacity. The explanation or results follow the latest selection. |
+| Add, remove or clear stack entries            | The Stack Builder title dims                                     | The title returns to full opacity above the updated stack. Setup links navigate directly.    |
+| Change theme with an isolated playground open | The parent page changes palette and sends the theme to the frame | Both surfaces use the chosen palette. The first click goes directly to the playground.       |
+
+The [scroll timeline](../apps/hub/src/lib/atlas-motion.ts) follows scroll position. The [selection cues](../apps/hub/src/scripts/feedback.ts) run from 64% to full opacity using `--motion-arrival` and `--ease-glass`. A later selection cancels the previous cue. With reduced motion or an unavailable animation module the controls still work. Check rapid keyboard reversals, a switch to reduced motion mid-cue and Back and Forward navigation before release.
 
 The Audio Forge worker verifies the WASM digest on download and reuse. When replacing the upstream build, update its SHA-256 in master.mjs. The only recoverable job is the generated test tone. After an interruption, restore its target for an explicit retry within an hour. User audio and filenames stay out of storage. WAV downloads require both the frame permission and the matching Audio Forge document policy.
 

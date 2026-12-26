@@ -2,6 +2,37 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const path = '/reliquary-tc/#search-dial';
+test('a second selection and reduced motion cancel unfinished feedback without losing focus', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(path);
+  const dial = page.locator('#search-dial');
+  const first = dial.locator('[data-query="Deploy"]');
+  const next = dial.locator('[data-query="Guide"]');
+  // Extend the duration to keep the cue observable even on a busy runner.
+  await dial.evaluate((el) => {
+    el.style.setProperty('--motion-arrival', '5000ms');
+  });
+  await expect(first).toBeEnabled();
+  await first.press('Enter');
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => first.evaluate((el) => el.style.opacity)).not.toBe('');
+  await next.press('Enter');
+  await expect(next).toBeFocused();
+  await expect(next).toHaveAttribute('aria-pressed', 'true');
+  await expect(dial.getByRole('searchbox')).toHaveValue('Guide');
+  await expect.poll(() => first.evaluate((el) => el.style.opacity)).toBe('');
+  await expect.poll(() => next.evaluate((el) => el.style.opacity)).not.toBe('');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(() => next.evaluate((el) => el.style.opacity)).toBe('');
+  await expect(next).toBeFocused();
+  await first.press('Enter');
+  await expect(dial.getByRole('searchbox')).toHaveValue('Deploy');
+  await expect(first).toBeFocused();
+  expect(await first.evaluate((el) => el.style.opacity)).toBe('');
+});
+
 test('local index works offline and the dial follows the selected result', async ({
   page,
   context,
