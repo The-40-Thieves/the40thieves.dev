@@ -344,6 +344,15 @@ const action = hasInstall
     background: radial-gradient(closest-side, var(--instrument-floor), transparent);
     opacity: 0.76;
   }
+  .instrument::before {
+    content: '';
+    position: absolute;
+    inset: -2%;
+    border-radius: 50%;
+    pointer-events: none;
+    background: var(--instrument-grain);
+    mask-image: radial-gradient(transparent 58%, var(--mask-opaque) 66%, transparent 71%);
+  }
   .instrument {
     width: 100%;
     display: block;

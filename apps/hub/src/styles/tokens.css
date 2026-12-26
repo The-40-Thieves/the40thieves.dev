@@ -367,7 +367,13 @@
     var(--glass-reflection), var(--panel-fill);
   --relief: var(--glass-lip), var(--panel-shadow);
   --soft-face:
-    linear-gradient(145deg, var(--soft-glint), transparent 44%, var(--soft-low)), var(--soft-base);
+    linear-gradient(138deg, var(--soft-glint), transparent 37%, var(--soft-low) 91%),
+    radial-gradient(ellipse at 15% 0%, var(--accent-soft), transparent 66%), var(--soft-base);
+  --instrument-grain: repeating-linear-gradient(
+    117deg,
+    transparent 0 3px,
+    var(--hatch-ink) 3px 4px
+  );
   --soft-key:
     inset 1px 1px 1px var(--soft-glint), inset -1px -1px 1px var(--soft-low),
     -3px -3px 7px var(--soft-light), 3px 4px 8px var(--soft-shade);

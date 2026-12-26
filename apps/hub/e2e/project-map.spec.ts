@@ -5,7 +5,7 @@ test('the project map is optional, keyboard accessible and links to the matching
 }) => {
   await page.goto('/projects/');
   const map = page.locator('#project-map');
-  const header = map.locator('summary');
+  const header = map.locator(':scope > summary');
   await expect(map.locator('.chart')).toBeHidden();
   await header.press('Enter');
   const link = map.locator('a[href="/tools/#server-agent-graph"]');
@@ -25,7 +25,7 @@ test('the complete map remains usable without scripting across phone and desktop
   const page = await browser.newPage({ javaScriptEnabled: false, reducedMotion: 'reduce' });
   await page.goto('/projects/');
   const map = page.locator('#project-map');
-  await map.locator('summary').click();
+  await map.locator(':scope > summary').click();
   const entries = await page
     .locator('.repositories .project-link')
     .evaluateAll((links) => links.map((a) => a.getAttribute('href')));

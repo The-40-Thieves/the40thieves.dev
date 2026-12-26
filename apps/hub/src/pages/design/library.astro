@@ -1,4 +1,5 @@
 ---
+import DesignStudy from '../../components/DesignStudy.astro';
 import PageIntro from '../../components/PageIntro.astro';
 import { badgeVariants } from '../../components/ui/badge';
 import Base from '../../layouts/Base.astro';
@@ -99,6 +100,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       </button>
     </div>
   </search>
+  <DesignStudy />
   <div class="provenance">
     <details class="licences">
       <summary>{useSummary(file)}</summary>
@@ -312,7 +314,12 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       shortcuts.hidden = !applied.hidden;
       if (write) {
         if (groups.some(({ group }) => url.hash === '#' + group.id)) url.hash = '';
-        history.replaceState(history.state, '', url);
+        if (url.href !== location.href) {
+          if (document.activeElement === query && query.dataset.editing)
+            history.replaceState(history.state, '', url);
+          else history.pushState(history.state, '', url);
+          if (document.activeElement === query) query.dataset.editing = 'true';
+        }
       }
       const terms = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
       const category = categories.value;
@@ -358,6 +365,9 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     };
     controls.addEventListener('input', () => filter(true));
     controls.querySelector('[data-reset]')!.addEventListener('click', reset);
+    query.addEventListener('blur', () => {
+      delete query.dataset.editing;
+    });
     controls.hidden = false;
     restore();
     window.addEventListener('popstate', restore);

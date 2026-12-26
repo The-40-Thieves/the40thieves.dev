@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import MetricLens from '../../components/MetricLens.astro';
 import Base from '../../layouts/Base.astro';
 import PageIntro from '../../components/PageIntro.astro';
 import { evidence, reports } from '../../lib/benchmarks.ts';
@@ -74,6 +75,7 @@ const jsonLd = {
         </div>
       ))}
     </dl>
+    <MetricLens {report} />
     <section>
       <div>
         <h2>Method</h2>

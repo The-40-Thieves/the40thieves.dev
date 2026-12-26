@@ -1,4 +1,5 @@
 ---
+import RouteStudy from './RouteStudy.astro';
 import type { ProjectEntry } from '@the40thieves/schemas';
 import type { PublishedGuide } from '@the40thieves/manifest/publication';
 import MapNode from './MapNode.astro';
@@ -115,6 +116,18 @@ const connections = routes.reduce((n, r) => n + r.projects.length, 0);
         </div>
       </>
     )}
+    {routes.map(({ source, projects: targets }) => (
+      <RouteStudy
+        title={'Trace installation via ' + source.name}
+        steps={[source.name, 'Install command', targets.map((t) => t.name).join(' · ')]}
+      />
+    ))}
+    {inputs.map((input) => (
+      <RouteStudy
+        title={'Trace ' + input.name + ' into the website'}
+        steps={[input.name, input.label, 'Website build']}
+      />
+    ))}
     <a class="atlas" href="/tools/">
       Explore the Tool Atlas <span aria-hidden="true">↗</span>
     </a>

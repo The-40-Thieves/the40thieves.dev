@@ -5,6 +5,7 @@ import { publication } from '../lib/publication';
 import { siteLd } from '../lib/json-ld';
 import { toolAtlas } from '../lib/tool-atlas';
 import { directory } from '../lib/stack';
+import Walkthrough from '../components/Walkthrough.astro';
 import ToolAtlas from '../components/ToolAtlas';
 import '../styles/atlas-horizon.css';
 import '../styles/tool-atlas.css';
@@ -35,6 +36,9 @@ const description =
 >
   <!-- AtlasHorizon provides the server-rendered heading even without hydration. -->
   <ToolAtlas {rows} client:load />
+  <div class="shell">
+    <Walkthrough name="stack" />
+  </div>
   <noscript>
     <div class="shell">
       <p>

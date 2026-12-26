@@ -25,6 +25,9 @@ import InstallTabs from '../components/InstallTabs.tsx';
 import ProjectDemo from '../components/ProjectDemo.astro';
 import Showcase from '../components/Showcase.astro';
 import Provenance from '../components/Provenance.astro';
+import Walkthrough from '../components/Walkthrough.astro';
+import InstrumentStudy from '../components/InstrumentStudy.astro';
+import IsolatedLab from '../components/IsolatedLab.astro';
 import Base from '../layouts/Base.astro';
 import { publication } from '../lib/publication.ts';
 import { projectGuides } from '../lib/mintlify.ts';
@@ -101,6 +104,8 @@ const checkLabels = {
   PENDING: 'Checks pending',
 };
 const homepage = externalHomepage(project, build.site, published);
+const isolated = ['audio-forge', 'reliquary-tc'].includes(project.slug);
+if (isolated) Astro.csp?.insertDirective('frame-src https://sandbox.the40thieves.dev');
 const day = (iso: string) => iso.slice(0, 10);
 const { installs, distributors, hasInstall } = projectInstallation(project, workflow);
 const steps =
@@ -167,6 +172,9 @@ const steps =
         <div class="sample-intro">
           <h2>{example.title}</h2>
           <p>{example.description}</p>
+          {['codecalc', 'agent-graph', 'audio-forge'].includes(project.slug) && (
+            <InstrumentStudy slug={project.slug} />
+          )}
           {project.slug === 'codecalc' && <a href="/codecalc/try/">Open the playground →</a>}
           {writesGuide && <a href={writesGuide.href}>Compare your own readings ↗</a>}
         </div>
@@ -176,6 +184,8 @@ const steps =
       </div>
     )}
 
+    {detail && <Walkthrough name="dial" />}
+    {isolated && <IsolatedLab slug={project.slug} />}
     {hasTrail && detail && <DecisionTrail step={1} />}
     {hasTrail && project.slug === 'agent-graph' && <DecisionTrail step={2} />}
     {hasTrail && project.slug === 'caravanserai' && <DecisionTrail step={3} />}

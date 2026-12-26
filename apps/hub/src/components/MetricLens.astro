@@ -1,0 +1,107 @@
+---
+import type { benchmarks } from '../lib/benchmarks';
+interface Props {
+  report: (typeof benchmarks)[keyof typeof benchmarks];
+}
+const { report } = Astro.props;
+const metrics = [
+  {
+    label: report.measure,
+    value: String(Number((100 * report.score).toFixed(2))) + '%',
+    detail: report.interpretation,
+  },
+  ...report.metrics,
+];
+const reference = report.metrics.find(
+  (m) => m.label.startsWith('Recall at ') && m.value.endsWith('%'),
+);
+const delta = reference
+  ? Number((report.score * 100 - parseFloat(reference.value)).toFixed(2))
+  : null;
+---
+
+<details class="lens">
+  <summary>Compare measurements</summary>
+  <p>Recorded {report.date} · Higher is better within each metric.</p>
+  <fieldset>
+    <legend class="sr-only">Choose a measurement</legend>
+    {metrics.map((m, i) => (
+      <label>
+        <input type="radio" name="metric" checked={i === 0} />
+        {m.label}
+      </label>
+    ))}
+    {metrics.map((m) => (
+      <div class="reading-panel">
+        <strong>
+          {m.value}
+          {m.label === 'Indexing rate' ? ' notes/s' : ''}
+        </strong>
+        {m.label !== 'Indexing rate' && (
+          <meter
+            aria-label={m.label}
+            min="0"
+            max={m.value.endsWith('%') ? 100 : 1}
+            value={parseFloat(m.value)}
+          />
+        )}
+        <p>{m.detail}</p>
+        {m.label.startsWith('Recall') && delta !== null && reference ? (
+          <p>
+            {reference.label} measured {reference.value}. {report.measure} measured{' '}
+            {metrics[0]?.value}.{' '}
+            {delta === 0
+              ? 'The two scores tie.'
+              : 'Difference of ' + String(Math.abs(delta)) + ' percentage points.'}
+          </p>
+        ) : (
+          <p>No second measurement with matching units and workload.</p>
+        )}
+      </div>
+    ))}
+  </fieldset>
+</details>
+<style>
+  .lens {
+    margin-block: var(--space-32);
+    border-block: 1px solid var(--rule);
+    padding: var(--space-16) 0;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    line-height: 2.75rem;
+  }
+  fieldset {
+    margin-top: var(--space-16);
+    min-width: 0;
+  }
+  label {
+    display: inline-flex;
+    gap: var(--space-8);
+    min-height: 44px;
+    align-items: center;
+    margin-inline-end: var(--space-16);
+  }
+  input {
+    accent-color: var(--accent);
+  }
+  .reading-panel {
+    display: none;
+    padding-block: var(--space-16);
+  }
+  fieldset:has(label:nth-of-type(1) input:checked) div:nth-of-type(1),
+  fieldset:has(label:nth-of-type(2) input:checked) div:nth-of-type(2),
+  fieldset:has(label:nth-of-type(3) input:checked) div:nth-of-type(3) {
+    display: block;
+  }
+  strong {
+    font-size: var(--type-24);
+    color: var(--accent);
+  }
+  meter {
+    display: block;
+    width: 100%;
+    margin-block: var(--space-8);
+  }
+</style>

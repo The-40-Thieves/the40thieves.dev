@@ -1,0 +1,89 @@
+<details class="study">
+  <summary>Try a design technique</summary>
+  <p>Original studies · Adjust the mix to explore color, spacing and the timing of a cut.</p>
+  <label>
+    Study{' '}
+    <select>
+      <option>Color</option>
+      <option>Spacing</option>
+      <option>Video cut</option>
+    </select>
+  </label>
+  <label>
+    Mix <input type="range" min="0" max="100" value="45" />
+  </label>
+  <span role="status"></span>
+  <div class="preview" aria-hidden="true">
+    {Array.from({ length: 12 }, () => (
+      <i></i>
+    ))}
+  </div>
+</details>
+<script>
+  const study = document.querySelector('.study');
+  const track = study?.querySelector('input');
+  const mode = study?.querySelector('select');
+  const readout = study?.querySelector('[role=status]');
+  if (study && track && mode && readout) {
+    const draw = () => {
+      const value = track.valueAsNumber;
+      const cut = Math.round(value * 0.12);
+      readout.textContent =
+        [
+          track.value + '% gold',
+          String(1 + Math.round(value * 0.12)) + ' px between bars',
+          'Cut at frame ' + String(cut) + ' of 12',
+        ][mode.selectedIndex] ?? '';
+      study.querySelectorAll('i').forEach((el, i) => {
+        el.style.marginInlineEnd =
+          mode.selectedIndex === 1 ? String(1 + Math.round(value * 0.12)) + 'px' : '2px';
+        const mix =
+          mode.selectedIndex === 0 ? value : mode.selectedIndex === 1 ? 100 : i < cut ? 0 : 100;
+        el.style.backgroundColor =
+          'color-mix(in oklch, var(--accent) ' + String(mix) + '%, var(--primary))';
+      });
+    };
+    track.oninput = mode.onchange = draw;
+    draw();
+  }
+</script>
+<style>
+  .study {
+    margin-block: var(--space-16);
+    padding: var(--space-16);
+    border-block: 1px solid var(--rule);
+  }
+  summary {
+    min-height: 44px;
+    cursor: pointer;
+    align-content: center;
+  }
+  label,
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    margin: var(--space-12) var(--space-16) var(--space-12) 0;
+  }
+  select {
+    background: var(--card);
+    min-height: 44px;
+  }
+  .preview {
+    display: flex;
+    height: 4rem;
+    align-items: center;
+  }
+  i {
+    flex: 1;
+    height: 100%;
+    border-radius: var(--space-4);
+    background: var(--accent);
+  }
+  i:nth-child(3n) {
+    height: 44%;
+  }
+  i:nth-child(3n + 1) {
+    height: 72%;
+  }
+</style>

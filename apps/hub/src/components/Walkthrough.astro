@@ -1,0 +1,104 @@
+---
+interface Props {
+  name: 'dial' | 'stack';
+}
+const clip = Astro.props.name;
+const dial = clip === 'dial';
+const steps = dial
+  ? [
+      'Open the sample vault.',
+      'Select Deploy to filter the notes.',
+      'Press the right arrow to read the next match.',
+    ]
+  : [
+      'Find Agent Graph in the directory.',
+      'Add the server using the plus button.',
+      'Check the generated configuration in Stack Builder.',
+    ];
+const walkthroughLabel: string = dial ? 'Search the sample vault' : 'Build an Agent Graph stack';
+---
+
+<details class="walk" data-walk={clip}>
+  <summary>
+    {walkthroughLabel} <span>Silent walkthrough · 12 s</span>
+  </summary>
+  <div>
+    <ol>
+      {steps.map((step) => (
+        <li>{step}</li>
+      ))}
+    </ol>
+    <video
+      controls
+      muted
+      playsinline
+      preload="none"
+      width="1280"
+      height="800"
+      aria-label={walkthroughLabel}
+      src={'/walkthroughs/' + clip + '.mp4'}
+    ></video>
+  </div>
+</details>
+<script>
+  for (const walk of document.querySelectorAll<HTMLDetailsElement>('[data-walk]')) {
+    const video = walk.querySelector('video')!;
+    const sync = () => {
+      if (walk.open)
+        video.poster =
+          '/walkthroughs/' +
+          String(walk.dataset.walk) +
+          (document.documentElement.dataset.theme === 'light' ? '-light' : '-0') +
+          '.webp';
+      else video.pause();
+    };
+    walk.addEventListener('toggle', sync);
+    new MutationObserver(sync).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+  }
+</script>
+<style>
+  .walk {
+    margin-block: var(--space-24);
+    border-block: 1px solid var(--rule);
+  }
+  summary {
+    cursor: pointer;
+    line-height: 1.6;
+    padding-block: var(--space-16);
+  }
+  span {
+    color: var(--accent);
+    font-size: var(--type-13);
+    padding-inline: var(--space-8);
+  }
+  div {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: var(--space-24);
+    padding-block: var(--space-16);
+    align-items: center;
+  }
+  ol {
+    list-style: decimal;
+    padding-left: var(--space-24);
+  }
+  li {
+    margin-bottom: var(--space-12);
+  }
+  li::marker {
+    color: var(--accent);
+  }
+  video {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-panel);
+  }
+  @media (max-width: 760px) {
+    div {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
