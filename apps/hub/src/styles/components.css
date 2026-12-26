@@ -120,16 +120,180 @@ select.quiet-action {
 .install-set [data-snippet] {
   margin-block: var(--space-10);
 }
+.handoff-path {
+  background: var(--soft-base);
+  border-radius: var(--radius);
+  box-shadow: var(--soft-well);
+  padding: var(--space-14) var(--space-16);
+  margin-bottom: var(--space-20);
+}
+.handoff-path p {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  justify-content: space-between;
+  font-weight: 600;
+}
+.handoff-path ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: var(--space-14);
+}
+.handoff-path li {
+  position: relative;
+  text-align: center;
+  padding-top: var(--space-20);
+}
+.handoff-path li::before,
+.handoff-path li + li::after {
+  content: '';
+  position: absolute;
+  top: var(--space-6);
+  translate: -50% -50%;
+}
+.handoff-path li::before {
+  z-index: 1;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background: var(--soft-base);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.handoff-path li + li::after {
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--board-ink) 50%, var(--control-line) 50%) right / 200%
+    100%;
+}
+.handoff-path li[data-reached='true']::after {
+  background-position: left;
+}
+.handoff-path li[data-reached='true']::before {
+  background: var(--board-ink);
+  border-color: var(--board-ink);
+}
+.handoff-path li[aria-current] {
+  color: var(--board-ink);
+  font-weight: 600;
+}
+.handoff-path li[aria-current]::before {
+  box-shadow:
+    0 0 0 3px var(--soft-base),
+    0 0 0 4px var(--board-ink),
+    0 0 14px var(--board-ink);
+}
 @media (prefers-reduced-motion: no-preference) {
-  .history-line {
+  .handoff-path li + li::after {
+    transition: background-position var(--motion-note) ease-out;
+  }
+}
+.file-trace {
+  --rail: color-mix(in oklch, var(--graph-ink) 42%, transparent);
+  margin-block: var(--space-6) var(--space-12);
+}
+.file-trace button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 54px minmax(0, 1fr);
+  text-align: left;
+  color: inherit;
+  border-radius: var(--radius);
+}
+.file-trace button:is(:hover, :focus-visible) {
+  background-color: var(--ice);
+}
+.file-trace button[aria-pressed='true'] {
+  background: linear-gradient(95deg, var(--ice), transparent);
+}
+.trace-entry {
+  padding: var(--space-12) var(--space-8);
+}
+.trace-entry strong {
+  color: var(--graph-ink);
+  margin-inline-start: var(--space-12);
+}
+.trace-entry > span {
+  display: block;
+  margin-top: var(--space-4);
+}
+.trace-track {
+  position: relative;
+  color: var(--graph-ink);
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 11.5px,
+    var(--ice) 11.5px 12.5px,
+    transparent 12.5px 15px
+  );
+}
+.trace-track svg {
+  position: absolute;
+  inset: var(--space-12) auto auto 0;
+  overflow: visible;
+}
+.trace-track svg:first-child:not(:last-child) {
+  top: var(--space-24);
+  height: 100%;
+}
+.trace-track path {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: var(--rail);
+  stroke-width: 1.5;
+}
+.file-trace li:has(~ li [aria-pressed='true']) path {
+  stroke: currentColor;
+}
+.trace-track circle {
+  stroke: currentColor;
+  fill: var(--soft-base);
+}
+.trace-track circle:first-child {
+  opacity: 0;
+}
+[aria-pressed='true'] .trace-track circle:first-child {
+  opacity: 1;
+  filter: drop-shadow(0 0 4px var(--rail));
+}
+[aria-pressed='true'] .trace-track circle + circle {
+  fill: currentColor;
+}
+.trace-change {
+  border-radius: var(--radius);
+  padding: var(--space-12) var(--space-16);
+  box-shadow: var(--soft-well);
+  background: var(--soft-base);
+  overflow-wrap: anywhere;
+}
+.trace-change code {
+  display: grid;
+  grid-template-columns: var(--space-16) minmax(0, 1fr);
+  margin-top: var(--space-4);
+  font: var(--type-13)/1.55 var(--ui-mono);
+  color: var(--graph-ink);
+}
+.trace-change code:not(:last-child) {
+  color: var(--board-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .file-trace li:has(~ li [aria-pressed='true']) path {
+    stroke-dasharray: 1;
     animation: draw-history var(--motion-note) ease-out both;
   }
-  li + li .history-line {
-    animation-delay: var(--motion-note);
+  .trace-change > div {
+    animation: reveal-edit var(--motion-note) ease-out;
+  }
+  @keyframes reveal-edit {
+    from {
+      transform: translateY(3px);
+    }
   }
   @keyframes draw-history {
     from {
-      transform: scaleY(0);
+      stroke-dashoffset: 1;
     }
   }
 }

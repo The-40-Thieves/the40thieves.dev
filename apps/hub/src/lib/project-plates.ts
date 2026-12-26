@@ -21,7 +21,7 @@ export const plates: Partial<Record<string, Plate>> = {
     example: {
       title: 'Who edited the file?',
       description:
-        'Choose a file to see who read it, who edited it, and in which order. The timeline uses sample coding sessions.',
+        'Follow a file across coding sessions. Select an edit to see exactly what changed in this sample.',
     },
   },
   'alexandria-mcp': {

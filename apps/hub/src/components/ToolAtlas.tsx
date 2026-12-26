@@ -375,10 +375,14 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     }
   }
   function toggle(id: ServerId) {
+    const removing = chosen.includes(id);
     update({
       client,
-      servers: chosen.includes(id) ? chosen.filter((k) => k !== id) : [...chosen, id],
+      servers: removing ? chosen.filter((k) => k !== id) : [...chosen, id],
     });
+    setStatus(
+      servers[id].name + (removing ? ' removed from your stack.' : ' added to your stack.'),
+    );
   }
   async function copy(value: string, message: string, version = revision.current) {
     try {
@@ -596,8 +600,15 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
                     aria-label="Copy configuration"
                     onClick={() => void copy(config, 'Configuration copied.')}
                   >
-                    <Copy size={16} />
-                    Copy
+                    {status === 'Configuration copied.' ? (
+                      <>
+                        <Check size={16} /> Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={16} /> Copy
+                      </>
+                    )}
                   </button>
                 </div>
                 {preview && <Preview config={config} />}

@@ -495,6 +495,15 @@
   display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .ta-picked li {
+    animation: join-stack var(--motion-note) ease-out;
+  }
+  @keyframes join-stack {
+    from {
+      transform: translateY(-4px);
+      background-color: var(--ice);
+    }
+  }
   .ta-mark,
   .ta-label svg {
     transition: transform var(--motion-control) ease;
