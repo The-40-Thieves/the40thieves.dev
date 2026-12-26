@@ -5648,7 +5648,7 @@
       "use": "conditions",
       "licence": "Iconsax licence",
       "terms": "https://docs.iconsax.io/license-and-terms/usage-manifesto",
-      "note": "Keep Free notices. Finished apps and sites allow unlimited integrated icons without visible credit. Distributed items such as templates and UI kits must visibly link to Iconsax, explain reuse rights and use icons only as supporting assets. Each distributed item may include up to 500 Premium icons or an equivalent Free and Premium mix. Free-only sets have no count limit. Never distribute icon files.",
+      "note": "Finished apps and sites allow unlimited integrated icons without visible credit. You can share source code with integrated Free icons if you keep the notice. Never redistribute standalone icons or packs. Distributed digital items such as templates and UI kits must visibly link to Iconsax, explain reuse rights and integrate icons as functional elements. Each such item may include up to 500 Premium icons or an equivalent mix of Free and Premium icons. Free-only items have no count limit.",
       "check": "ok",
       "stacks": ["design"],
       "reviewed": "2026-12-25"
@@ -5843,7 +5843,7 @@
       "use": "conditions",
       "licence": "LTX-2.x model licence",
       "terms": "https://ltx.io/model/license",
-      "note": "For LTX-2.5 and later 2.x models, groups with $10M or more in annual revenue need a paid licence. The exception covers only qualifying non-production testing, evaluation or non-commercial R&D without direct or indirect payment, end-user interaction or impact, or commercial model training. At any revenue, using LTX-2.x or its derivatives in products, services or applications that directly compete with or replace Lightricks offerings requires a separate commercial licence. Follow the acceptable use policy and check the separate terms for older versions.",
+      "note": "LTX-2.5 and later 2.x models and derivatives require a paid licence for entities with $10M or more in annual revenue, including subsidiaries, affiliates and companies under common control. See §2.2 for the full exception covering only qualifying non-production testing, evaluation or non-commercial R&D. It excludes direct or indirect payment or revenue generation, end-user interaction or impact, and training, fine-tuning or distilling any model for commercial use. At any revenue, using the model or derivatives in products, services or applications that directly compete with or are designed to replace Lightricks offerings requires a separate commercial licence. Check the acceptable use policy and version-specific terms.",
       "check": "ok",
       "stacks": ["video"],
       "reviewed": "2026-12-25"
