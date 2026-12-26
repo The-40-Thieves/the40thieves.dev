@@ -596,9 +596,12 @@ test.describe('search handoff with a slow catalog', () => {
       await expect(ready).toBeFocused();
     });
   }
-  for (const end of ['pointercancel', 'pointerup'] as const) {
-    test('a Close press abandoned with ' + end + ' releases the search field', async ({ page }) => {
+  for (const end of ['pointercancel', 'pointerup', 'delayed tap', 'dialog pan'] as const) {
+    test('Close handles ' + end + ' while search loads', async ({ page }) => {
+      await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+      if (end === 'dialog pan') await page.setViewportSize({ width: 390, height: 320 });
       await page.route('**/search.json', async (route) => {
+        await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
         await page.locator('#early-search').fill('agent');
         await page.locator('#search-dialog [data-close]').dispatchEvent('pointerdown', {
           pointerId: 7,
@@ -613,9 +616,46 @@ test.describe('search handoff with a slow catalog', () => {
       await expect(page.getByRole('button', { name: 'Use full search' })).toBeVisible();
       await expect(field).toBeFocused();
       await expect(field).toHaveValue('agent');
-      await page
-        .locator('#search-dialog')
-        .dispatchEvent(end, { pointerId: 7, pointerType: 'touch' });
+      const dialog = page.locator('#search-dialog');
+      const touch = { pointerId: 7, pointerType: 'touch' };
+      if (end === 'delayed tap') {
+        const close = dialog.locator('[data-close]');
+        const point = await close.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
+        });
+        await close.dispatchEvent('pointerup', { ...touch, ...point });
+        await page.clock.runFor(350);
+        await expect(field).toBeFocused();
+        await expect(page.locator('[cmdk-input]')).toHaveCount(0);
+        await close.dispatchEvent('click', point);
+        await page.clock.runFor(200);
+        await expect(dialog).not.toBeVisible();
+        return;
+      }
+      if (end === 'dialog pan') {
+        await dialog.dispatchEvent('pointercancel', touch);
+        await page.clock.runFor(100);
+        await dialog.evaluate(async (el) => {
+          const moved = new Promise<void>((resolve) => {
+            el.addEventListener(
+              'scroll',
+              () => {
+                resolve();
+              },
+              { once: true },
+            );
+          });
+          el.scrollTop = 20;
+          await moved;
+        });
+        await page.clock.runFor(149);
+        await expect(dialog).toHaveJSProperty('scrollTop', 20);
+        await expect(field).toBeFocused();
+      } else {
+        await dialog.dispatchEvent(end, touch);
+      }
+      await page.clock.runFor(151);
       await expect(page.locator('[cmdk-input]')).toHaveValue('agent');
       await expect(page.locator('[cmdk-input]')).toBeFocused();
     });

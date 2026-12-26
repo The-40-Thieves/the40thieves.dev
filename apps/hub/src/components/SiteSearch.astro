@@ -133,7 +133,14 @@ const projects = catalog((await publication()).entries);
       if (waitingForScroll) showResults();
     }, 150);
   }
-  projectList.addEventListener('scroll', noteScroll);
+  // At high zoom the dialog itself scrolls, even above the project list.
+  dialog.addEventListener(
+    'scroll',
+    () => {
+      if (early.isConnected) noteScroll();
+    },
+    true,
+  );
   // Buttons need not take focus. Keep Close stationary through the native
   // click, then resume a cancelled press even if it ended outside the button.
   const closePresses = new Set<number>();
@@ -144,12 +151,23 @@ const projects = catalog((await publication()).entries);
     closePresses.add(event.pointerId);
   });
   function releaseClose(event: PointerEvent) {
-    if (!closePresses.delete(event.pointerId) || closePresses.size) return;
+    if (!closePresses.delete(event.pointerId)) return;
+    if (event.type === 'pointercancel') noteScroll();
+    if (closePresses.size) return;
+    // A touch release over Close may still deliver a delayed compatibility
+    // click. Hit-test because implicit capture can retarget a drag back to Close.
+    const pendingTap =
+      event.type === 'pointerup' &&
+      event.pointerType === 'touch' &&
+      close.contains(document.elementFromPoint(event.clientX, event.clientY));
     clearTimeout(closeTimer);
-    closeTimer = window.setTimeout(() => {
-      closeTimer = undefined;
-      if (early.isConnected) showResults();
-    }, 0);
+    closeTimer = window.setTimeout(
+      () => {
+        closeTimer = undefined;
+        if (early.isConnected) showResults();
+      },
+      pendingTap ? 450 : 0,
+    );
   }
   window.addEventListener('pointerup', releaseClose, true);
   window.addEventListener('pointercancel', releaseClose, true);
@@ -313,6 +331,9 @@ const projects = catalog((await publication()).entries);
   }
   .palette {
     max-width: 860px;
+  }
+  .palette [data-close] {
+    touch-action: manipulation;
   }
   #early-search {
     width: 100%;
