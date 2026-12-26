@@ -759,6 +759,115 @@ test('project links survive a 503 and reopening search retries the catalog', asy
   await expect(page.getByRole('option').first()).toContainText('Agent Graph');
 });
 
+test('reopening an unfiltered mobile project list starts at the first project', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/search.json', (route) => route.fulfill({ status: 503 }));
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  const offline = page.getByText(/Close and reopen to retry/);
+  await expect(offline).toBeVisible();
+  const list = page.locator('.fast-projects');
+  const offset = await list.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  });
+  expect(offset).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#search-dialog')).not.toBeVisible();
+  await page.keyboard.press('Control+k');
+  await expect(offline).toBeVisible();
+  await expect(list).toHaveJSProperty('scrollTop', 0);
+  await expect(list.getByRole('link').first()).toBeInViewport();
+  await expect(page.locator('#early-search')).toBeFocused();
+});
+
+test('resetting a scrolled project list does not delay a successful retry', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  let release!: () => void;
+  const reset = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let requests = 0;
+  await page.route('**/search.json', async (route) => {
+    if (++requests === 1) return route.fulfill({ status: 503 });
+    await reset;
+    await route.continue();
+  });
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  await expect(page.getByText(/Close and reopen to retry/)).toBeVisible();
+  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+  try {
+    await page.locator('.fast-projects').evaluate(async (list) => {
+      function moved() {
+        return new Promise<void>((resolve) => {
+          list.addEventListener(
+            'scroll',
+            () => {
+              resolve();
+            },
+            { once: true },
+          );
+        });
+      }
+      const scrolled = moved();
+      list.scrollTop = list.scrollHeight;
+      await scrolled;
+      const dialog = list.closest('dialog');
+      const trigger = document.querySelector<HTMLButtonElement>('#search-toggle');
+      if (!dialog || !trigger || !list.scrollTop) throw new Error('List did not scroll');
+      const restored = moved();
+      dialog.close();
+      trigger.click();
+      await restored;
+    });
+  } finally {
+    release();
+  }
+  // No simulated time passes between the reset and the handoff.
+  await expect(page.locator('[cmdk-input]')).toBeFocused();
+  expect(requests).toBe(2);
+});
+
+test('an immediate reopen clears the previous project filter before the queued close event', async ({
+  page,
+}) => {
+  await page.route('**/search.json', (route) => route.fulfill({ status: 503 }));
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  await expect(page.getByText(/Close and reopen to retry/)).toBeVisible();
+  const field = page.locator('#early-search');
+  await field.fill('reliquary');
+  const reopened = await field.evaluate(async (input: HTMLInputElement) => {
+    const dialog = input.closest('dialog');
+    const trigger = document.querySelector<HTMLButtonElement>('#search-toggle');
+    if (!dialog || !trigger) throw new Error('Missing search controls');
+    const closed = new Promise<void>((resolve) => {
+      dialog.addEventListener(
+        'close',
+        () => {
+          resolve();
+        },
+        { once: true },
+      );
+    });
+    dialog.close();
+    trigger.click();
+    const previous = input.value;
+    input.value = 'agent';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await closed;
+    return { open: dialog.open, previous };
+  });
+  expect(reopened).toEqual({ open: true, previous: '' });
+  await expect(page.getByText(/Close and reopen to retry/)).toBeVisible();
+  await expect(field).toHaveValue('agent');
+  await expect(page.locator('.fast-projects a:visible')).toHaveAttribute('href', '/agent-graph/');
+});
+
 test('Use full search switches to a recovered catalog without a third request', async ({
   page,
 }) => {

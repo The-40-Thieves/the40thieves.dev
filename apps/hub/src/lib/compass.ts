@@ -1,4 +1,5 @@
 import { markChanges } from './atlas-changes';
+import { motionMilliseconds } from './motion-duration';
 import type { createInstrument } from './obsidian';
 
 function required<T>(item: T | null): T {
@@ -326,10 +327,19 @@ function initCompass(stage: HTMLElement) {
   // Keep the theme switch immediate on touch. The light moves independently.
   const light = required(scene.querySelector<HTMLElement>('.sunlight'));
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  let wasDaylight = document.documentElement.dataset.theme === 'light';
   new MutationObserver(() => {
-    if (!motion.matches || stage.hasAttribute('data-paused')) return;
     const daylight = document.documentElement.dataset.theme === 'light';
+    // A history restore can reapply the same theme. Track changes even
+    // while paused so resuming never replays a suppressed transition.
+    if (daylight === wasDaylight) return;
+    wasDaylight = daylight;
+    if (!motion.matches || stage.hasAttribute('data-paused')) return;
     for (const animation of light.getAnimations()) animation.cancel();
+    const duration = motionMilliseconds(
+      getComputedStyle(light).getPropertyValue('--motion-reflection'),
+    );
+    if (!duration) return;
     light.animate(
       [
         { opacity: 0, transform: 'translateX(-60%)' },
@@ -337,7 +347,7 @@ function initCompass(stage: HTMLElement) {
         { opacity: 0, transform: 'translateX(60%)' },
       ],
       {
-        duration: parseFloat(getComputedStyle(light).getPropertyValue('--motion-reflection')),
+        duration,
         direction: daylight ? 'normal' : 'reverse',
         easing: 'ease-in-out',
       },

@@ -2,6 +2,25 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const path = '/reliquary-tc/#search-dial';
+test('the built arrival cue is still visible midway through its 340 ms duration', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(path);
+  const deploy = page.locator('#search-dial [data-query="Deploy"]');
+  await expect(deploy).toBeEnabled();
+  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+  await deploy.press('Enter');
+  const opacity = () => deploy.evaluate((el) => el.style.opacity);
+  await expect.poll(opacity).not.toBe('');
+  await page.clock.runFor(170);
+  expect(await opacity()).not.toBe('');
+  await page.clock.runFor(250);
+  expect(await opacity()).toBe('');
+  await expect(deploy).toBeFocused();
+});
+
 test('a second selection and reduced motion cancel unfinished feedback without losing focus', async ({
   page,
 }) => {

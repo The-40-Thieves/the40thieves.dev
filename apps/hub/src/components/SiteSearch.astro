@@ -133,11 +133,21 @@ const projects = catalog((await publication()).entries);
       if (waitingForScroll) showResults();
     }, 150);
   }
+  // Only a change from the current session's position is a scroll. The
+  // browser can deliver a queued scroll event for the reset after opening.
+  const positions = new WeakMap<Element, number>();
+  function resetPosition(el: HTMLElement) {
+    el.scrollTop = 0;
+    positions.set(el, el.scrollTop);
+  }
   // At high zoom the dialog itself scrolls, even above the project list.
   dialog.addEventListener(
     'scroll',
-    () => {
-      if (early.isConnected) noteScroll();
+    ({ target }) => {
+      if (!early.isConnected || !(target instanceof Element)) return;
+      if (positions.get(target) === target.scrollTop) return;
+      positions.set(target, target.scrollTop);
+      noteScroll();
     },
     true,
   );
@@ -263,7 +273,18 @@ const projects = catalog((await publication()).entries);
   full.addEventListener('click', useFullSearch);
   async function openSearch() {
     resetHandoff();
+    // Close events are queued and can arrive after a fast reopen. Initialize
+    // the new session before showModal can focus a field or start the handoff.
+    if (early.isConnected) {
+      early.value = '';
+      filterProjects();
+    }
     dialog.showModal();
+    // Scroll offsets are writable only once the dialog has a layout box.
+    if (early.isConnected) {
+      resetPosition(dialog);
+      resetPosition(projectList);
+    }
     if (loading) {
       early.focus();
       return;
@@ -290,10 +311,7 @@ const projects = catalog((await publication()).entries);
     }
   }
   dialog.addEventListener('close', () => {
-    if (early.isConnected && !dialog.open) {
-      early.value = '';
-      filterProjects();
-    }
+    if (!dialog.open) early.value = '';
   });
   trigger.hidden = false;
   if (/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector('kbd')!.textContent = '⌘ K';
