@@ -5648,7 +5648,7 @@
       "use": "conditions",
       "licence": "Iconsax licence",
       "terms": "https://docs.iconsax.io/license-and-terms/license",
-      "note": "Keep notices for free icons. Ordinary apps and sites need no visible credit. Distributed templates, themes and UI kits require visible attribution with a working link. Do not distribute loose icons.",
+      "note": "Keep notices for free icons. Ordinary apps and sites need no visible credit. In distributed templates, themes and UI kits, visibly credit Iconsax with a working link. Use icons only as supporting assets, with up to 500 Premium icons per item. Never distribute loose icons.",
       "check": "ok",
       "stacks": ["design"],
       "reviewed": "2026-12-25"
@@ -5843,7 +5843,7 @@
       "use": "conditions",
       "licence": "LTX-2.x model licence",
       "terms": "https://ltx.io/model/license",
-      "note": "A separate commercial licence is required at $10M in annual group revenue or for products that directly compete with or replace Lightricks products at any revenue. Follow the acceptable use policy.",
+      "note": "At $10M or more in annual group revenue, obtain a commercial licence unless use is solely non-commercial under the agreement. At any revenue, using LTX-2.x or its derivatives in products, services or applications that directly compete with or replace Lightricks offerings requires a separate commercial licence. Follow the acceptable use policy.",
       "check": "ok",
       "stacks": ["video"],
       "reviewed": "2026-12-25"
