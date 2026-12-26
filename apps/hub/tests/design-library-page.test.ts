@@ -2,6 +2,7 @@ import type { BuildInfo } from '@the40thieves/manifest';
 import {
   DESIGN_LIBRARY_SCHEMA_ID,
   designLibrarySchema,
+  latestDesignReview,
   type DesignLibrary,
 } from '@the40thieves/schemas';
 import { expect, test } from 'vitest';
@@ -83,6 +84,19 @@ test('imported references stay separate from reviewed commercial permissions', (
   const md = designLibraryTwin(parsed, build);
   expect(md).toContain('Link and licence review pending.');
   expect(md).toContain('Another name');
+});
+
+test('a partial review dates only the entries checked and cannot coexist with pending status', () => {
+  const reviewed = '2026-12-25';
+  const first = { ...file.items[0], reviewed };
+  const updated = designLibrarySchema.parse({ ...file, items: [first, file.items[1]] });
+  expect(latestDesignReview(updated)).toBe(reviewed);
+  expect(designLibraryLd(updated, build).dateModified).toBe(reviewed);
+  const md = designLibraryTwin(updated, build);
+  expect(md).toContain('Full review on ' + file.verified);
+  expect(md.match(/Reviewed 2026-12-25/g)).toHaveLength(1);
+  const pending = { ...file.items[1], check: 'pending', reviewed };
+  expect(designLibrarySchema.safeParse({ ...file, items: [pending] }).success).toBe(false);
 });
 
 test('the attribution label follows the source licence', () => {

@@ -622,7 +622,7 @@ export function designLibraryTwin(file: DesignLibrary, build: BuildInfo): string
   const lines = [
     '# Design resource library',
     '',
-    `Design, motion and video tools. Last licence review on ${file.verified}. Pending references have not been reviewed.`,
+    `Design, motion and video tools. Full review on ${file.verified}. Later review dates appear beside individual entries.`,
     ...(file.attribution
       ? [
           '',
@@ -656,6 +656,7 @@ export function designLibraryTwin(file: DesignLibrary, build: BuildInfo): string
       const note =
         [
           item.note,
+          item.reviewed ? `Reviewed ${item.reviewed}.` : null,
           item.check === 'bot-wall' ? 'Confirmed through a browser fetch.' : null,
           item.check === 'pending' ? 'Link and licence review pending.' : null,
           item.stacks?.join(', '),
