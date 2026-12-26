@@ -73,6 +73,17 @@ for (const theme of ['dark', 'light']) {
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('#show')).toHaveScreenshot('showcase-' + theme + '.png');
   });
+  test('design library introduction in ' + theme, async ({ page }) => {
+    await page.goto('/design/library/');
+    if (theme === 'light') await page.locator('#theme-toggle').click();
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(page.locator('.page-intro')).toHaveScreenshot(
+        'library-' + theme + '-' + String(width) + '.png',
+      );
+    }
+  });
   test('project introduction in ' + theme, async ({ page }) => {
     await page.goto('/reliquary-tc/');
     if (theme === 'light') await page.locator('#theme-toggle').click();

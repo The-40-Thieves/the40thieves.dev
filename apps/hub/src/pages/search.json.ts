@@ -15,6 +15,7 @@ export interface Destination {
   revision?: string;
   claim?: string;
   tasks?: string[];
+  aliases?: string;
   slug?: string;
   suggest?: boolean;
   actions?: { label: string; href: string }[];
@@ -122,6 +123,7 @@ export async function GET() {
       kind: 'Resource',
       href: '/design/library/?q=' + encodeURIComponent(item.title) + '#library-search',
       text: item.blurb ?? '',
+      aliases: item.aliases?.join(' '),
     })),
   ];
   for (const project of destinations.slice(0, projects.length)) {

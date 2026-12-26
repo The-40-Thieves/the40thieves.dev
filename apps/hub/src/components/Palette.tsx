@@ -261,7 +261,9 @@ function Palette({
 }
 
 export function createPalette(dialog: HTMLDialogElement, host: HTMLElement, items: Destination[]) {
-  const index = new MiniSearch({ fields: ['title', 'slug', 'kind', 'text', 'tasks', 'claim'] });
+  const index = new MiniSearch({
+    fields: ['title', 'slug', 'kind', 'text', 'tasks', 'claim', 'aliases'],
+  });
   index.addAll(items.map((item, id) => ({ ...item, tasks: item.tasks?.join(' '), id })));
   const root = createRoot(host);
   let key = 0;

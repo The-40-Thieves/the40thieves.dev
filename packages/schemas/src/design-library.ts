@@ -3,9 +3,8 @@ import { z } from 'zod';
 /**
  * `data/design-library.json`: the design, motion and graphics resource library rendered at
  * `/design/library/`. Every row records whether the resource may ship in commercial work, under
- * which licence, and what the last verification pass changed. A human pass re-fetches every link
- * and re-reads every licence; `verified` is the date of that pass. Later imports stay pending
- * and reference-only until reviewed.
+ * which licence, and what the last verification pass changed. `verified` dates the last full
+ * pass. An individual review may find no clear reuse grant.
  */
 
 /** What a reader may do with the resource in paid work. Exactly one per item. */
@@ -49,6 +48,7 @@ export const designItemSchema = z
     terms: z.url({ protocol: /^https$/ }).nullable(),
     note: textOrNull,
     check: z.enum(DESIGN_CHECKS),
+    reviewed: z.iso.date().optional(),
     stacks: z.array(z.enum(['color', 'design', 'video', 'featured'])).optional(),
     aliases: z.array(z.string().trim().min(1)).optional(),
   })
@@ -95,7 +95,10 @@ export const designLibrarySchema = z
     file.items.forEach((item, i) => {
       if (
         item.check === 'pending' &&
-        (item.use !== 'study' || item.licence !== null || item.terms !== null)
+        (item.use !== 'study' ||
+          item.licence !== null ||
+          item.terms !== null ||
+          item.reviewed !== undefined)
       ) {
         ctx.addIssue({
           code: 'custom',
@@ -133,9 +136,34 @@ export type DesignCategory = z.infer<typeof designCategorySchema>;
 export type DesignItem = z.infer<typeof designItemSchema>;
 export type DesignLibrary = z.infer<typeof designLibrarySchema>;
 
+/** ISO dates sort chronologically. An import alone is not a licence review. */
+export function latestDesignReview(file: DesignLibrary): string {
+  return file.items.reduce(
+    (latest, item) => (item.reviewed && item.reviewed > latest ? item.reviewed : latest),
+    file.verified,
+  );
+}
+
 /** The JSON Schema served at `/schemas/design-library.json`. */
 export function designLibraryJsonSchemaDocument(): Record<string, unknown> {
-  const generated = z.toJSONSchema(designLibrarySchema, { target: 'draft-2020-12' });
+  const generated = z.toJSONSchema(designLibrarySchema, {
+    target: 'draft-2020-12',
+    override({ zodSchema, jsonSchema }) {
+      // Custom refinements are not emitted by Zod. Keep pending imports study-only
+      // in editors that validate the published schema before the hub build.
+      if (zodSchema === designItemSchema) {
+        jsonSchema.if = { properties: { check: { const: 'pending' } }, required: ['check'] };
+        jsonSchema.then = {
+          properties: {
+            use: { const: 'study' },
+            licence: { type: 'null' },
+            terms: { type: 'null' },
+            reviewed: false,
+          },
+        };
+      }
+    },
+  });
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: DESIGN_LIBRARY_SCHEMA_ID,

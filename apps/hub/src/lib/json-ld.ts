@@ -1,4 +1,5 @@
 import type { BuildInfo } from '@the40thieves/manifest';
+import { latestDesignReview } from '@the40thieves/schemas';
 import type {
   ChangelogPost,
   DesignLibrary,
@@ -143,10 +144,12 @@ export function designLibraryLd(file: DesignLibrary, build: BuildInfo): Record<s
     '@context': CONTEXT,
     '@type': 'Dataset',
     name: 'Design resource library',
-    description: `${String(file.items.length)} design, motion and graphics resources with commercial use labels. Pending entries are for study only.`,
+    description: `${String(file.items.length)} design, motion and graphics resources with usage labels and licence notes. Pending entries are for study only.`,
     url: `${build.site}/design/library/`,
     creator: organization(build),
-    dateModified: file.attribution?.imported ?? file.verified,
+    dateModified: [latestDesignReview(file), file.attribution?.imported ?? file.verified]
+      .sort()
+      .at(-1),
     distribution: {
       '@type': 'DataDownload',
       contentUrl: `${build.site}/design/library.json`,

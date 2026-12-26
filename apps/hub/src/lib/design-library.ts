@@ -28,13 +28,16 @@ export function licenceLabel(url: string): string {
 export const USE_NOTES: Record<DesignUse, { label: string; note: string }> = {
   clear: {
     label: 'Clear',
-    note: 'an open licence, or terms that allow commercial use without a notable condition',
+    note: 'commercial use is allowed under the stated terms. Keep required notices with distributed copies',
   },
   conditions: {
     label: 'Conditions',
-    note: 'commercial use is allowed with a condition to know first: a paid tier, a size cap, copyleft, a Commons Clause or attribution',
+    note: 'check attribution, plan limits, revenue thresholds or source disclosure before use',
   },
-  study: { label: 'Study', note: 'reference or inspiration only; no reuse rights are granted' },
+  study: {
+    label: 'Study',
+    note: 'for reference only until you confirm permission for your specific use',
+  },
 };
 
 /** `205 resources: 61 clear, 19 conditions, 125 study.` */

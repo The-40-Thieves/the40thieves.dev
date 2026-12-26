@@ -61,7 +61,7 @@
   --type-directory-display: clamp(56px, 8.3vw, 144px);
   --type-directory-name: clamp(23px, 1.94vw, 31px);
   --type-page-title: clamp(2.25rem, 5vw, 5.5rem);
-  --type-intro-title: min(10cqi, var(--type-page-title));
+  --type-intro-title: min(15cqi, var(--type-directory-display));
   --type-intro-compact: min(17cqi, var(--type-compact-title));
   --project-serif: Georgia, 'Times New Roman', serif;
   --type-project: min(17cqi, 7.75rem);

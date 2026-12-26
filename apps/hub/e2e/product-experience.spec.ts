@@ -292,14 +292,44 @@ test('creative stack links restore the filter and include model names', async ({
   await page.getByRole('searchbox').fill('Veo 3.1');
   const openArt = page.getByRole('link', { name: 'OpenArt', exact: true });
   await expect(openArt).toBeVisible();
-  await expect(openArt.locator('..').locator('..')).toContainText('review pending');
+  const resource = page.locator('li[data-use]').filter({ has: openArt });
+  await expect(resource).toHaveAttribute('data-use', 'conditions');
+  await expect(resource).toContainText('Plus or above');
+  await expect(resource.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
+  await expect(resource.getByRole('link', { name: 'terms read' })).toHaveAttribute(
+    'href',
+    'https://openart.ai/terms/',
+  );
   await stack.selectOption('color');
   await expect(openArt).toBeHidden();
   await page.getByRole('searchbox').clear();
   await expect(page.getByRole('link', { name: 'Flexoki', exact: true })).toBeVisible();
+  await stack.selectOption('design');
+  await page.getByRole('searchbox').fill('blender-mcp');
+  await expect(page.locator('li[data-use]:visible')).toHaveCount(1);
+  await expect(page.locator('li[data-use]:visible')).toContainText('GPL-3.0-or-later');
+  await page.getByRole('searchbox').fill('Godly');
+  await expect(page.getByRole('link', { name: 'Recent Design', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect(stack).toHaveValue('');
   await expect(page).toHaveURL(/\/design\/library\/$/);
+});
+
+test('the old Godly hostname still works in both library links and site search', async ({
+  page,
+}) => {
+  await page.goto('/design/library/?q=godly.website');
+  const recent = page.getByRole('link', { name: 'Recent Design', exact: true });
+  await expect(recent).toBeVisible();
+  await page.keyboard.press('Control+k');
+  const search = page.locator('[cmdk-input]');
+  for (const query of ['Godly', 'godly.website']) {
+    await search.fill(query);
+    await expect(page.locator('[cmdk-item]').filter({ hasText: 'Recent Design' })).toBeVisible();
+  }
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/design\/library\/\?q=Recent%20Design#library-search$/);
+  await expect(recent).toBeVisible();
 });
 
 test('public filters survive reload and can be removed individually', async ({ page }) => {

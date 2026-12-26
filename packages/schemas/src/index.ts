@@ -6,6 +6,7 @@ export {
   designItemSchema,
   designLibraryJsonSchemaDocument,
   designLibrarySchema,
+  latestDesignReview,
   type DesignCategory,
   type DesignCheck,
   type DesignItem,

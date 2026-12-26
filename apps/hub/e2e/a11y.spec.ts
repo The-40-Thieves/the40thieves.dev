@@ -49,5 +49,5 @@ for (const theme of ['dark', 'light']) {
 test('the 404 route answers with status 404', async ({ page }) => {
   const response = await page.goto('/nope');
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Not found');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Not found');
 });

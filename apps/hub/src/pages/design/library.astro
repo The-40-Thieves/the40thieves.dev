@@ -11,9 +11,13 @@ import {
   useSummary,
 } from '../../lib/design-library.ts';
 import { designLibraryLd } from '../../lib/json-ld.ts';
-import { DESIGN_USES } from '@the40thieves/schemas';
+import { DESIGN_USES, latestDesignReview } from '@the40thieves/schemas';
 
 const file = designLibrary;
+const latest = latestDesignReview(file);
+const reviewed = file.items.filter(
+  (item) => (item.reviewed ?? file.verified) === latest && item.check !== 'pending',
+).length;
 const jsonLd = designLibraryLd(file, __BUILD_INFO__);
 const groups = byCategory(file);
 const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' });
@@ -29,8 +33,11 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       {file.items.length} resources · {groups.length} categories
     </p>
     <p>
-      Explore design, color and video tools. Last licence review{' '}
-      <time datetime={file.verified}>{file.verified}</time>. New references are marked pending.
+      Explore tools for design, color and video.
+      <span class="review">
+        Last licence review <time datetime={latest}>{latest}</time> · {reviewed}{' '}
+        {reviewed === 1 ? 'entry' : 'entries'}
+      </span>
     </p>
   </PageIntro>
   <search id="library-search" aria-label="Design resources" hidden>
@@ -92,32 +99,39 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       </button>
     </div>
   </search>
-  {file.attribution && (
-    <p class="text-sm text-ink/80">
-      Stacks adapted from{' '}
-      <a class="underline" href={file.attribution.source}>
-        {file.attribution.author}
-      </a>{' '}
-      ·{' '}
-      <a class="underline" href={file.attribution.licence}>
-        {licenceLabel(file.attribution.licence)}
-      </a>
-      . {file.attribution.changes}
-    </p>
-  )}
-  <details class="licences">
-    <summary>{useSummary(file)}</summary>
-    <dl class="mt-4 space-y-2 text-sm text-ink/80">
-      {DESIGN_USES.map((use) => (
-        <div>
-          <dt class="license-tag" data-license={use}>
-            {USE_NOTES[use].label}
-          </dt>
-          <dd class="inline">: {USE_NOTES[use].note}.</dd>
-        </div>
-      ))}
-    </dl>
-  </details>
+  <div class="provenance">
+    <details class="licences">
+      <summary>{useSummary(file)}</summary>
+      <p class="mt-4 text-sm">
+        Full library review on <time datetime={file.verified}>{file.verified}</time>. Later reviews
+        are dated individually.
+      </p>
+      <dl class="mt-4 space-y-2 text-sm text-ink/80">
+        {DESIGN_USES.map((use) => (
+          <div>
+            <dt class="license-tag" data-license={use}>
+              {USE_NOTES[use].label}
+            </dt>
+            <dd class="inline"> {USE_NOTES[use].note}.</dd>
+          </div>
+        ))}
+      </dl>
+      {file.attribution && <p class="mt-4 text-sm">{file.attribution.changes}</p>}
+    </details>
+
+    {file.attribution && (
+      <p class="credit">
+        Stacks adapted from{' '}
+        <a class="underline" href={file.attribution.source}>
+          {file.attribution.author}
+        </a>{' '}
+        ·{' '}
+        <a class="underline" href={file.attribution.licence}>
+          {licenceLabel(file.attribution.licence)}
+        </a>
+      </p>
+    )}
+  </div>
 
   <noscript>
     <nav class="mt-8 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Categories">
@@ -129,10 +143,13 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     </nav>
   </noscript>
 
-  {groups.map((group) => (
+  {groups.map((group, index) => (
     <details class="category" id={group.category.id} open>
       <summary>
-        <h2 class="text-xl font-semibold">{group.category.name}</h2>
+        <span class="number" aria-hidden="true">
+          {String(index + 1).padStart(2, '0')}
+        </span>
+        <h2>{group.category.name}</h2>
         <span class={countBadge}>{group.items.length}</span>
       </summary>
       <p class="mt-1 text-sm text-ink/70">
@@ -145,10 +162,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
         {group.items.map((item) => (
           <li class="py-3" data-use={item.use} data-stacks={item.stacks?.join(' ')}>
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <a
-                class="font-medium underline underline-offset-2 [overflow-wrap:anywhere]"
-                href={item.url}
-              >
+              <a class="resource" href={item.url}>
                 {item.title}
               </a>
               <span class="license-tag" data-license={item.use}>
@@ -159,7 +173,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
             {item.aliases && <p class="mt-1 text-sm text-ink/80">{item.aliases.join(' · ')}</p>}
             <p class="mt-1 font-mono text-xs text-ink/70">
               {hostOf(item.url)}
-              {item.licence && <span> · {item.licence}</span>}
+              {item.licence && <span class="grant"> · {item.licence}</span>}
               {item.terms && (
                 <span>
                   {' · '}
@@ -170,6 +184,12 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
               )}
               {item.check === 'bot-wall' && <span> · confirmed through a browser fetch</span>}
               {item.check === 'pending' && <span> · link and licence review pending</span>}
+              {item.reviewed && (
+                <span>
+                  {' '}
+                  · reviewed <time datetime={item.reviewed}>{item.reviewed}</time>
+                </span>
+              )}
             </p>
             {item.note && <p class="mt-1 text-sm">{item.note}</p>}
           </li>
@@ -367,9 +387,49 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     color: var(--accent);
     font: var(--type-13)/1.6 var(--code-family);
   }
-  .licences {
-    margin-top: var(--space-24);
-    font-size: var(--type-14);
+  .review {
+    display: block;
+    font: var(--type-13)/1.6 var(--ui-mono);
+    margin-top: var(--space-8);
+  }
+  time {
+    white-space: nowrap;
+  }
+  .provenance {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    column-gap: var(--space-16);
+    margin-bottom: var(--space-16);
+    font-size: var(--type-13);
+  }
+  .licences[open] {
+    flex-basis: 100%;
+    margin-bottom: var(--space-12);
+  }
+  .credit {
+    font-size: var(--type-13);
+    color: var(--folio-muted);
+  }
+  .number {
+    font: var(--type-12) var(--ui-mono);
+    color: var(--folio-gold);
+  }
+  .category h2,
+  .resource {
+    font: 400 var(--type-directory-name)/1.15 var(--project-serif);
+    letter-spacing: var(--track-heading);
+    overflow-wrap: anywhere;
+  }
+  .resource {
+    font-size: var(--type-23);
+    text-decoration: underline;
+    text-decoration-color: var(--folio-line);
+    text-underline-offset: 0.18em;
+  }
+  .grant {
+    color: var(--folio-gold);
   }
   .license-tag {
     display: inline-flex;
@@ -389,13 +449,14 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
   }
   .licences summary {
     color: var(--accent);
+    padding-block: var(--space-10);
   }
   search:not([hidden]) {
     display: grid;
     grid-template-columns: 1.5fr 1fr 0.8fr 1fr auto;
     align-items: end;
     gap: var(--space-12);
-    margin: var(--space-12) 0 var(--space-20);
+    margin: var(--space-12) 0 var(--space-6);
     padding-bottom: var(--space-10);
     border-bottom: 1px solid var(--folio-line);
   }
@@ -475,7 +536,10 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     justify-content: space-between;
   }
   .category {
-    border-bottom: 1px solid var(--line);
+    border-top: 1px solid var(--folio-line);
+  }
+  .category[open] {
+    border-top-color: var(--folio-gold);
   }
   .category summary {
     display: flex;
@@ -490,10 +554,19 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
   }
   .category summary::after {
     content: '+';
-    font: var(--type-24) var(--symbol-family);
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--space-32);
+    height: var(--space-32);
+    border-radius: 50%;
+    background: var(--soft-face);
+    box-shadow: var(--soft-key);
+    font: var(--type-20) var(--symbol-family);
   }
   .category[open] summary::after {
     content: '−';
+    box-shadow: var(--soft-well);
   }
   .result-count {
     margin-left: auto;
@@ -508,14 +581,15 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
     label:first-child {
       grid-column: 1/-1;
     }
-    .category summary h2 {
-      font-size: var(--type-17);
+    .category summary {
+      gap: var(--space-10);
+    }
+    .category summary h2,
+    .resource {
+      font-size: var(--type-20);
     }
     .shortcuts {
       row-gap: 0;
-    }
-    .library-count {
-      letter-spacing: 0.04em;
     }
   }
   @media (max-width: 360px) {

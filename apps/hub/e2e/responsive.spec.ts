@@ -153,7 +153,8 @@ for (const width of [320, 768, 1440]) {
       const intro = page.locator('.page-intro');
       if (await intro.count()) {
         const title = intro.getByRole('heading', { level: 1 });
-        await expect(title).toHaveCSS('font-family', /Inter/);
+        await expect(title).toHaveCSS('font-family', /Georgia/);
+        await expect(title.locator('[aria-hidden="true"]')).toHaveText('.');
         const art = intro.locator('.emblem svg:last-child');
         await expect(art).toBeVisible();
         const [textBox, artBox] = await Promise.all([title.boundingBox(), art.boundingBox()]);

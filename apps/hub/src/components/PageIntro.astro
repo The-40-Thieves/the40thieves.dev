@@ -15,27 +15,33 @@ const { title, accent, art } = Astro.props;
   <div class="shell inner">
     <div class="heading">
       <slot name="label" />
-      <h1 id={art === 'atlas' ? 'atlas-title' : 'page-title'}>
+      <h1
+        id={art === 'atlas' ? 'atlas-title' : 'page-title'}
+        class:list={{ long: title.length + (accent?.length ?? 0) > 15 }}
+      >
         {title}
-        {accent && <span> {accent}</span>}
+        {accent && (
+          <>
+            {' '}
+            <em>{accent}</em>
+          </>
+        )}
+        <span aria-hidden="true">.</span>
       </h1>
     </div>
     <div class="emblem" aria-hidden="true">
-      <svg viewBox="-230 -180 460 360" fill="none" stroke="currentColor" class="coordinates">
-        <g opacity=".65" stroke-width=".9">
-          <path d="M-192 0h32m320 0h32M0 -180v22M0 158v22" />
-          <circle r="168" stroke-dasharray="1 5" />
-          <path d="M-182 48A188 188 0 0 1 -73 -173 M115 -149A188 188 0 0 1 113 150" />
-          <path d="M-219 34L-180 -45L-148 -70M138 73L189 41L216 -58" />
+      <svg viewBox="-300 -180 600 360" fill="none" stroke="currentColor" class="coordinates">
+        <g transform="rotate(-12)" stroke-width=".8">
+          <ellipse rx="282" ry="104" opacity=".65" />
+          <ellipse rx="265" ry="92" stroke-dasharray="1 6" />
+          <circle r="153" stroke-dasharray="1 4" opacity=".8" />
+          <path d="M-295 0h29m532 0h29M0 -172v32M0 140v32" />
+          <path d="M-161 25A163 163 0 0 1 -45 -157 M161 -25A163 163 0 0 1 45 157" />
+          <circle cx="282" r="4" fill="var(--folio-mark)" stroke="none" />
+          <circle cx="-282" r="4" fill="var(--folio)" />
+          <circle cy="-153" r="3" fill="currentColor" />
         </g>
-        {[
-          [-219, 34],
-          [-180, -45],
-          [189, 41],
-          [216, -58],
-        ].map(([x, y]) => (
-          <circle cx={x} cy={y} r="3" fill="var(--folio)" />
-        ))}
+        <ellipse rx="227" ry="131" transform="rotate(16)" opacity=".4" stroke-width=".8" />
       </svg>
       {art === 'alexandria-mcp' || art === 'codecalc' ? (
         <ProjectPlate slug={art} />
@@ -57,21 +63,31 @@ const { title, accent, art } = Astro.props;
     position: relative;
     overflow: clip;
     border-bottom: 1px solid var(--folio-line);
-    background: var(--folio);
+    background:
+      radial-gradient(ellipse at 76% 42%, var(--instrument-studio), transparent 64%),
+      var(--instrument-void);
+  }
+  .page-intro::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: url('/brand/grain-small.webp');
+    opacity: 0.065;
   }
   .peaks {
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: url('/brand/summit-night.webp') right 66% / 87% auto no-repeat;
+    background: url('/brand/summit-night.webp') right 10% / 87% auto no-repeat;
     mask-image:
       linear-gradient(
         90deg,
-        transparent 25%,
-        color-mix(in srgb, var(--mask-opaque) 18%, transparent) 46%,
-        var(--mask-opaque) 66%
+        transparent 27%,
+        color-mix(in srgb, var(--mask-opaque) 15%, transparent) 46%,
+        var(--mask-opaque) 69%
       ),
-      linear-gradient(transparent, var(--mask-opaque) 46%, var(--mask-opaque) 80%, transparent 106%);
+      linear-gradient(transparent 16%, var(--mask-opaque) 91%);
     mask-composite: intersect;
     pointer-events: none;
   }
@@ -86,24 +102,44 @@ const { title, accent, art } = Astro.props;
     column-gap: var(--space-24);
     row-gap: var(--space-16);
     grid-template-rows: auto auto;
-    min-height: clamp(300px, 25vw, 374px);
+    min-height: clamp(300px, 25vw, 440px);
   }
   .heading {
     align-self: end;
     container-type: inline-size;
     overflow-wrap: anywhere;
   }
+  .heading :global(.page-label) {
+    color: var(--folio-muted);
+    font: 500 var(--type-13)/1.5 var(--font-sans);
+    text-transform: none;
+    letter-spacing: normal;
+    gap: var(--space-10);
+  }
+  .heading :global(.page-label)::before {
+    width: 6px;
+    height: 6px;
+    background: var(--folio-mark);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
   h1 {
-    font: 510 var(--type-intro-title)/1.06 var(--display);
-    letter-spacing: var(--track-display);
+    font: 400 var(--type-intro-title)/1 var(--project-serif);
+    letter-spacing: -0.065em;
     text-wrap: balance;
     margin-top: var(--space-16);
   }
+  h1.long {
+    font-size: var(--type-project-long);
+  }
+  h1 em {
+    color: var(--instrument-sheen);
+  }
   h1 span {
-    color: var(--accent);
+    color: var(--folio-mark);
   }
   .copy {
-    color: var(--intro);
+    color: var(--folio-muted);
     font: 430 var(--type-hero-description)/1.55 var(--font-sans);
     text-wrap: pretty;
     max-width: min(48ch, 90%);
@@ -115,7 +151,7 @@ const { title, accent, art } = Astro.props;
     position: relative;
     align-self: center;
     justify-self: center;
-    width: min(20vw, 292px);
+    width: min(20vw, 310px);
     aspect-ratio: 1;
     height: 0;
     display: grid;
@@ -124,9 +160,9 @@ const { title, accent, art } = Astro.props;
   }
   .coordinates {
     position: absolute;
-    width: 148%;
+    width: 196%;
     max-width: none;
-    color: var(--accent);
+    color: var(--folio-gold);
     z-index: -1;
     opacity: 0.84;
     pointer-events: none;
@@ -135,9 +171,9 @@ const { title, accent, art } = Astro.props;
     content: '';
     z-index: -2;
     position: absolute;
-    width: 160%;
+    width: 136%;
     aspect-ratio: 1;
-    background: radial-gradient(closest-side, var(--folio) 33%, transparent);
+    background: radial-gradient(closest-side, var(--instrument-void) 20%, transparent);
   }
   .emblem :global(.project-artwork),
   .emblem :global(.illustration) {
@@ -183,14 +219,10 @@ const { title, accent, art } = Astro.props;
     }
     .heading :global(.page-label) {
       font-size: var(--type-11);
-      letter-spacing: 0.06em;
       gap: var(--space-6);
     }
-    .heading :global(.page-label)::before {
-      width: 14px;
-      flex-shrink: 0;
-    }
-    h1 {
+    h1,
+    h1.long {
       font-size: var(--type-intro-compact);
       margin-top: var(--space-10);
     }
@@ -203,10 +235,10 @@ const { title, accent, art } = Astro.props;
       height: min(54vw, 240px);
       background-image: url('/brand/summit-night-small.webp');
       background-size: auto 105%;
-      background-position: right bottom;
+      background-position: right 12%;
       mask-image:
         linear-gradient(90deg, transparent 50%, var(--mask-opaque) 94%),
-        linear-gradient(transparent, var(--mask-opaque) 42%, transparent 72%);
+        linear-gradient(transparent, var(--mask-opaque) 44%, transparent 79%);
     }
     :global(html[data-theme='light']) .peaks {
       background-image: url('/brand/summit-day-small.webp');
