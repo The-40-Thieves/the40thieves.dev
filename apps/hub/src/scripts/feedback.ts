@@ -1,3 +1,5 @@
+import { motionMilliseconds } from '../lib/motion-duration';
+
 // Functional state changes precede this optional, interruptible feedback.
 let active: { revert(): unknown } | undefined;
 let sequence = 0;
@@ -30,13 +32,13 @@ document.addEventListener('click', (e) => {
     .then(({ animate, cubicBezier }) => {
       if (sequence !== id || !el.isConnected) return;
       const styles = getComputedStyle(el);
-      const duration = parseFloat(styles.getPropertyValue('--motion-arrival'));
+      const duration = motionMilliseconds(styles.getPropertyValue('--motion-arrival'));
       // Use the same CSS curve as the raised panel and its controls.
       const curve = styles
         .getPropertyValue('--ease-glass')
         .trim()
         .match(/^cubic-bezier\(([^)]+)\)$/);
-      if (!curve || !Number.isFinite(duration) || duration <= 0) return;
+      if (!curve || duration <= 0) return;
       const points = curve[1].split(',').map(Number);
       if (points.length !== 4 || !points.every(Number.isFinite)) return;
       active = animate(el, {

@@ -1,4 +1,5 @@
 import { markChanges } from './atlas-changes';
+import { motionMilliseconds } from './motion-duration';
 import type { createInstrument } from './obsidian';
 
 function required<T>(item: T | null): T {
@@ -330,6 +331,10 @@ function initCompass(stage: HTMLElement) {
     if (!motion.matches || stage.hasAttribute('data-paused')) return;
     const daylight = document.documentElement.dataset.theme === 'light';
     for (const animation of light.getAnimations()) animation.cancel();
+    const duration = motionMilliseconds(
+      getComputedStyle(light).getPropertyValue('--motion-reflection'),
+    );
+    if (!duration) return;
     light.animate(
       [
         { opacity: 0, transform: 'translateX(-60%)' },
@@ -337,7 +342,7 @@ function initCompass(stage: HTMLElement) {
         { opacity: 0, transform: 'translateX(60%)' },
       ],
       {
-        duration: parseFloat(getComputedStyle(light).getPropertyValue('--motion-reflection')),
+        duration,
         direction: daylight ? 'normal' : 'reverse',
         easing: 'ease-in-out',
       },

@@ -1,5 +1,31 @@
 import { expect, test } from '@playwright/test';
 
+test('the homepage reflection keeps its 760 ms duration after CSS minification', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
+  const duration = await page.locator('.dawn .sunlight').evaluate(async (light) => {
+    const changed = new Promise<void>((resolve) => {
+      const observer = new MutationObserver(() => {
+        observer.disconnect();
+        resolve();
+      });
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme'],
+      });
+    });
+    const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle');
+    if (!toggle) throw new Error('Missing theme control');
+    toggle.click();
+    await changed;
+    return light.getAnimations().map((animation) => animation.effect?.getTiming().duration);
+  });
+  expect(duration).toContain(760);
+});
+
 test('directory navigation pairs two heading snapshots and releases them on arrival', async ({
   page,
 }) => {
