@@ -115,17 +115,35 @@ const projects = catalog((await publication()).entries);
   let composing = false;
   let compositionTimer: number | undefined;
   const projectList = host.querySelector<HTMLElement>('.fast-projects')!;
+  // A touch pan can coast after pointercancel. Wait for a quiet interval
+  // before swapping out a list that is still moving.
+  let scrollTimer: number | undefined;
+  let waitingForScroll = false;
+  function noteScroll() {
+    clearTimeout(scrollTimer);
+    scrollTimer = window.setTimeout(() => {
+      scrollTimer = undefined;
+      if (waitingForScroll) showResults();
+    }, 150);
+  }
+  projectList.addEventListener('scroll', noteScroll);
   projectList.addEventListener('pointerdown', () => {
     browsing = true;
   });
   projectList.addEventListener('pointercancel', () => {
     // A scroll has cancelled the tap. A pending IME commit may now resume
     // search, but the scroll alone must never replace the list.
+    noteScroll();
     if (composing) browsing = false;
   });
   function showResults() {
+    waitingForScroll = false;
     if (!dialog.open || !render) return;
-    if (early.isConnected && (browsing || composing || document.activeElement !== early)) {
+    if (
+      early.isConnected &&
+      (browsing || composing || document.activeElement !== early || scrollTimer !== undefined)
+    ) {
+      waitingForScroll = scrollTimer !== undefined;
       status.hidden = true;
       full.hidden = false;
       return;
@@ -168,6 +186,9 @@ const projects = catalog((await publication()).entries);
   });
   async function openSearch() {
     clearTimeout(compositionTimer);
+    clearTimeout(scrollTimer);
+    scrollTimer = undefined;
+    waitingForScroll = false;
     composing = browsing = false;
     dialog.showModal();
     if (loading) {

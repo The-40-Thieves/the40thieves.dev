@@ -464,9 +464,10 @@ test.describe('search handoff with a slow catalog', () => {
       await page.keyboard.press('Control+k');
       const field = page.locator('#early-search');
       const session = await page.context().newCDPSession(page);
+      const list = page.locator('.fast-projects');
       const startComposition = () =>
         session.send('Input.imeSetComposition', {
-          text: 'に',
+          text: key === 'scroll during composition' ? 'a' : 'に',
           selectionStart: 1,
           selectionEnd: 1,
         });
@@ -476,7 +477,6 @@ test.describe('search handoff with a slow catalog', () => {
         } else {
           await field.fill('file history');
         }
-        const list = page.locator('.fast-projects');
         await list.dispatchEvent('pointerdown', { pointerType: 'touch' });
         await list.dispatchEvent('pointercancel', { pointerType: 'touch' });
         await expect(field).toBeFocused();
@@ -485,11 +485,26 @@ test.describe('search handoff with a slow catalog', () => {
       }
       await expect(page.getByRole('button', { name: 'Use full search' })).toBeVisible();
       const ready = page.locator('[cmdk-input]');
-      if (key === 'composition' || key === 'scroll during composition') {
-        if (key === 'composition') {
-          await field.selectText();
-          await startComposition();
-        }
+      if (key === 'scroll during composition') {
+        // Keep the list moving across the commit, including the next paint.
+        await list.evaluate((el) => {
+          el.scrollTop = 10;
+        });
+        await expect(list).toHaveJSProperty('scrollTop', 10);
+        await session.send('Input.insertText', { text: 'a' });
+        const stayedVisible = await list.evaluate(async (el) => {
+          for (let frame = 0; frame < 12; frame++) {
+            el.scrollTop += 2;
+            await new Promise(requestAnimationFrame);
+            if (!el.isConnected) return false;
+          }
+          return el.scrollTop > 10;
+        });
+        expect(stayedVisible).toBe(true);
+        await expect(ready).toHaveValue('a');
+      } else if (key === 'composition') {
+        await field.selectText();
+        await startComposition();
         await expect(field).toBeFocused();
         await expect(field).toHaveValue('に');
         await expect(ready).toHaveCount(0);
