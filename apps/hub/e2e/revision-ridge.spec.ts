@@ -365,6 +365,44 @@ test('initial pageshow keeps a swipe that started after the dial mounted', async
     .toBeGreaterThan(0);
 });
 
+test('native Back and Forward restore the Atlas before the next paint', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const dial = page.locator('.dawn .dial');
+  await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
+  await page.evaluate(() => {
+    // Isolate an instant browser restoration from the site's smooth anchor scroll.
+    document.documentElement.style.scrollBehavior = 'auto';
+    history.pushState(null, '', '#projects');
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+  });
+  await expect(dial).toHaveCSS('opacity', '0');
+  for (const direction of ['back', 'forward'] as const) {
+    const restored = await dial.evaluate(
+      (el, step) =>
+        new Promise<number[]>((resolve) => {
+          window.addEventListener(
+            'popstate',
+            () => {
+              requestAnimationFrame(() => {
+                resolve([window.scrollY, Number(el.style.getPropertyValue('--separation'))]);
+              });
+            },
+            { once: true },
+          );
+          history[step]();
+        }),
+      direction,
+    );
+    if (direction === 'back') expect(restored).toEqual([0, 0]);
+    else {
+      expect(restored[0]).toBeGreaterThan(340);
+      expect(restored[1]).toBe(1);
+    }
+  }
+});
+
 test('Back to the hashless entry before pageshow seeks the restored position', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });

@@ -61,6 +61,7 @@ export function mountAtlasMotion(
     lastFrame = 0,
     progress = -1;
   let freshMobileVisit = openingY !== undefined;
+  let restoreFrame = false;
   const pinX = (i: number) => Number(pins[i].dataset.x) / 100;
   let anchor = selected >= 0 ? pinX(selected) : 0;
   let strength = selected >= 0 ? 1 : 0;
@@ -237,7 +238,8 @@ export function mountAtlasMotion(
     const delta = target - progress;
     const elapsed = lastFrame ? Math.min(32, now - lastFrame) : 1000 / 60;
     const step = elapsed / 400;
-    const follow = Math.abs(delta) > step && scrollY < top + depth;
+    const follow = !restoreFrame && Math.abs(delta) > step && scrollY < top + depth;
+    restoreFrame = false;
     // Carry the contour highlight between pins as the pointer or picker moves.
     const goal = selected >= 0 ? 1 : 0;
     const x = selected >= 0 ? pinX(selected) : anchor;
@@ -259,6 +261,7 @@ export function mountAtlasMotion(
   function measure() {
     if (!enabled()) {
       openingY = undefined;
+      restoreFrame = false;
       cancelAnimationFrame(frame);
       lastFrame = frame = 0;
       sequence.pause();
@@ -339,8 +342,12 @@ export function mountAtlasMotion(
     () => {
       freshMobileVisit = false;
       openingY = undefined;
+      // The browser applies the persisted offset after popstate. Sample it at
+      // the next paint, even when no pageshow follows this history traversal.
+      restoreFrame = enabled();
+      schedule();
     },
-    { once: true, signal },
+    { signal },
   );
   window.addEventListener(
     'pageshow',
