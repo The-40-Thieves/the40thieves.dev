@@ -108,6 +108,30 @@ Use the [section illustrations](../apps/hub/src/components/SectionPlate.astro) f
 
 These pages preload Inter only. On phones, use the small summit image for the active theme. The Alexandria playground keeps analytics disabled. Preview the calculator with both local Workers and the origin mapping in the [sandbox test](../apps/hub/e2e/sandbox.spec.ts).
 
+## Reliquary search dial
+
+Open `/reliquary-tc/#search-dial` to search 200 synthetic Markdown notes in a same-origin worker.
+The red arc shows the fraction that match. The gold marker tracks the selected result.
+Tap the face, turn the rim, or use the arrow buttons. The original `#sample-vault-search`
+bookmark still opens the two-session memory example.
+
+The search code comes from [Reliquary-TC's browser entry](https://github.com/The-40-Thieves/reliquary-tc/tree/f8fda712d90172cfe572a48a22f5daa3172ba1d9/packages/server/src/browser).
+To refresh it, use a clean upstream checkout and its pinned Bun version (1.4.4 for this revision).
+Run `bun build packages/server/src/browser/index.ts --target browser --outfile browser.mjs`
+in that checkout. Copy the result to `apps/hub/src/vendor/reliquary/`, update its provenance
+comment and declaration, then format with Prettier. Refresh `apps/hub/public/reliquary/LICENSE.txt`
+and `NOTICE.txt`. Keep the approved business attribution in the website notice and link to
+the full upstream NOTICE at the same revision as the bundle. Check retrieval, network isolation
+and keyboard controls with the search-dial tests before accepting an update.
+
+To regenerate the two faces in a fresh HeyGen Computer media sandbox, put
+[`heygen-dial.sh`](../scripts/heygen-dial.sh) and [`render-dial.py`](../scripts/render-dial.py)
+in the same empty folder and run `sh heygen-dial.sh`. This uses uv to create a local Python
+3.11 environment with Blender 4.5.18 LTS and Pillow. Save the two editable .blend scenes
+and the four WebP exports to the HeyGen library before the session expires. Only the four
+WebP files belong in `apps/hub/public/brand/`. The face uses a 4.8-unit orthographic camera.
+Keep its center and 200 divisions aligned with the component's 480-unit SVG.
+
 ## Sharing and release feeds
 
 For Home, Projects, Tool Atlas, Scoop and the two benchmark reports, the default social image is a

@@ -1,0 +1,707 @@
+---
+const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
+---
+
+<section class="search-dial shell ph-no-capture" id="search-dial" aria-labelledby="dial-heading">
+  <div class="controls">
+    <p class="eyebrow">
+      Reliquary-TC <span>/</span> Local search
+    </p>
+    <h2 id="dial-heading">
+      Search <em>dial</em>
+      <span aria-hidden="true">.</span>
+    </h2>
+    <p id="dial-help">
+      Search 200 sample notes on this device. The red arc shows how many match your search.
+    </p>
+    <div class="well">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="7" />
+        <path d="m16 16 5 5" />
+      </svg>
+      <input
+        type="search"
+        aria-label="Search sample notes"
+        aria-describedby="dial-help"
+        maxlength="100"
+        autocomplete="off"
+        spellcheck="false"
+        value="Offline"
+        placeholder="Search all notes"
+        disabled
+      />
+    </div>
+    <div class="examples" role="group" aria-label="Example searches">
+      {examples.map((label) => (
+        <button
+          type="button"
+          disabled
+          aria-pressed={label === 'Offline'}
+          data-query={label === 'All' ? '' : label}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+    <div class="reading">
+      <span role="status" aria-atomic="true" data-count>
+        200 sample notes
+      </span>
+      <div class="stepper">
+        <button type="button" data-prev disabled aria-label="Previous search result">
+          ←
+        </button>
+        <span data-position></span>
+        <button type="button" data-next disabled aria-label="Next search result">
+          →
+        </button>
+      </div>
+    </div>
+    <div class="note-preview" aria-live="polite" aria-atomic="true">
+      <h3 data-note>Offline index</h3>
+      <p data-text>
+        Build a local index of the trail maps. Keep the titles searchable when the connection drops.
+      </p>
+    </div>
+    <button type="button" hidden data-retry>
+      Retry search
+    </button>
+    <noscript>Enable JavaScript for live search or explore the sample vault below.</noscript>
+  </div>
+  <figure>
+    <div class="instrument-face">
+      <svg class="threads" viewBox="0 0 600 500" aria-hidden="true">
+        {Array.from({ length: 12 }, (_, i) => (
+          <path
+            d={`M0 ${String(303 + i * 4)} Q57 ${String(264 + i * 2)} 106 ${String(287 + i * 4)} T304 320 T500 ${String(287 + i * 4)} Q555 ${String(260 + i * 2)} 600 ${String(300 + i * 4)}`}
+          />
+        ))}
+      </svg>
+      <button class="face" aria-label="Show next matching note" type="button" disabled>
+        <span class="render"></span>
+        <svg class="gauge" viewBox="0 0 480 480" aria-hidden="true">
+          <circle cx="240" cy="240" r="238" class="rim" />
+          <circle cx="240" cy="240" r="234" class="rim" />
+          {Array.from({ length: 20 }, (_, i) => (
+            <circle
+              class="stud"
+              cx="240"
+              cy="4"
+              r={i % 5 === 0 ? 3 : 1.4}
+              transform={`rotate(${String(i * 18)} 240 240)`}
+            />
+          ))}
+          <g class="needle" data-idle>
+            <circle class="stud" cx="240" cy="5" r="6" />
+            <path d="M235 12 L240 22 245 12Z" />
+          </g>
+          <circle class="track" cx="240" cy="240" r="180" />
+          <circle
+            data-sweep
+            cx="240"
+            cy="240"
+            r="180"
+            pathLength="1"
+            stroke-dasharray="1"
+            stroke-dashoffset="1"
+            transform="rotate(-90 240 240)"
+          />
+          <g data-pointer data-idle>
+            <path d="M240 71 232 50H248Z" />
+            <circle cx="240" cy="60" r="4" />
+          </g>
+        </svg>
+        <span class="dial-center" aria-hidden="true"></span>
+      </button>
+    </div>
+    <figcaption>
+      <span data-hint>Tap the dial or drag to browse</span>
+    </figcaption>
+  </figure>
+</section>
+
+<script>
+  const dial = document.querySelector<HTMLElement>('#search-dial');
+  if (dial) {
+    const root = dial;
+    const input = root.querySelector('input')!;
+    const presets = root.querySelectorAll<HTMLButtonElement>('[data-query]');
+    const face = root.querySelector<HTMLButtonElement>('.face')!;
+    const prev = root.querySelector<HTMLButtonElement>('[data-prev]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-next]')!;
+    const retry = root.querySelector<HTMLButtonElement>('[data-retry]')!;
+    const count = root.querySelector<HTMLElement>('[data-count]')!;
+    const position = root.querySelector<HTMLElement>('[data-position]')!;
+    const title = root.querySelector<HTMLElement>('[data-note]')!;
+    const text = root.querySelector<HTMLElement>('[data-text]')!;
+    const sweep = root.querySelector<SVGCircleElement>('[data-sweep]')!;
+    const hint = root.querySelector<HTMLElement>('[data-hint]')!;
+    const needle = root.querySelector<SVGGElement>('.needle')!;
+    const pointer = root.querySelector<SVGGElement>('[data-pointer]')!;
+    type Match = { path: string; title: string; text: string };
+    type Message =
+      | { ready: true; total: number }
+      | { failed: true; id?: number }
+      | { id: number; matches: Match[] };
+    let worker: Worker | undefined;
+    let total = 0,
+      revision = 0,
+      current = 0;
+    let hits: Match[] = [];
+    function show(index: number) {
+      const n = hits.length;
+      current = n ? ((index % n) + n) % n : 0;
+      needle.toggleAttribute('data-idle', n < 2);
+      needle.style.transform = 'rotate(' + String(n ? (current * 360) / n : 0) + 'deg)';
+      const note = hits[current];
+      hint.textContent =
+        n > 1
+          ? 'Tap the dial or drag to browse'
+          : n === 1
+            ? 'One matching note'
+            : 'No matching notes';
+      position.textContent = n ? `${current + 1} / ${n}` : '';
+      prev.disabled = next.disabled = face.disabled = n < 2;
+      title.textContent = note ? note.title + ' · ' + note.path.split('/')[0] : 'No matches';
+      text.textContent = note
+        ? note.text
+        : 'Try another keyword or select All to browse the sample notes.';
+    }
+    function step(direction: number) {
+      show(current + direction);
+    }
+    next.onclick = () => step(1);
+    // A tap advances one note. Drag the rim to scrub through the ranked set.
+    let drag: { id: number; angle: number; distance: number; from: number } | undefined;
+    let moved = false;
+    function angle(e: PointerEvent) {
+      const rect = face.getBoundingClientRect();
+      const x = e.clientX - rect.left - rect.width / 2;
+      const y = e.clientY - rect.top - rect.height / 2;
+      return Math.hypot(x, y) < rect.width * 0.13 ? null : Math.atan2(y, x);
+    }
+    face.onpointerdown = (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      moved = false;
+      if (e.pointerType === 'touch' && e.target !== root.querySelector('.render')) return;
+      const a = angle(e);
+      if (a === null) return;
+      drag = { id: e.pointerId, angle: a, distance: 0, from: current };
+      face.setPointerCapture(e.pointerId);
+    };
+    face.onpointermove = (e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const a = angle(e);
+      if (a === null) return;
+      const delta = a - drag.angle;
+      drag.angle = a;
+      drag.distance += Math.atan2(Math.sin(delta), Math.cos(delta));
+      if (!moved && Math.abs(drag.distance) < 0.055) return;
+      moved = true;
+      const target = drag.from + Math.round((drag.distance * hits.length) / (2 * Math.PI));
+      if (hits.length && (target - current) % hits.length !== 0) show(target);
+    };
+    face.onlostpointercapture = () => {
+      drag = undefined;
+    };
+    face.onclick = (e) => {
+      if (!moved || e.detail === 0) step(1);
+      moved = false;
+    };
+    prev.onclick = () => step(-1);
+    for (const control of [face, next, prev]) {
+      control.onkeydown = (event) => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          step(event.key === 'ArrowRight' ? 1 : -1);
+        }
+      };
+    }
+    function query() {
+      const value = input.value.trim();
+      for (const choice of presets)
+        choice.setAttribute(
+          'aria-pressed',
+          String(value.toLowerCase() === choice.dataset.query?.toLowerCase()),
+        );
+      worker?.postMessage({ id: ++revision, query: value });
+    }
+    for (const choice of presets)
+      choice.onclick = () => {
+        input.value = choice.dataset.query ?? '';
+        query();
+      };
+    input.oninput = query;
+
+    function stop() {
+      worker?.terminate();
+      worker = undefined;
+      revision++;
+    }
+    function fail() {
+      stop();
+      hits = [];
+      show(0);
+      count.textContent = 'Search unavailable';
+      hint.textContent = 'Index unavailable';
+      title.textContent = 'The local index did not load';
+      text.textContent = 'Retry or explore the sample vault below.';
+      sweep.style.strokeDashoffset = '1';
+      pointer.setAttribute('data-idle', '');
+      input.disabled = true;
+      for (const choice of presets) choice.disabled = true;
+      retry.hidden = false;
+    }
+    function start() {
+      if (worker) return;
+      root.classList.add('loaded');
+      retry.hidden = true;
+      if (!window.isSecureContext) {
+        count.textContent = 'Search unavailable';
+        hint.textContent = 'Secure connection required';
+        title.textContent = 'Open this page over HTTPS';
+        text.textContent =
+          'The local index needs a secure connection. You can still explore the sample vault below.';
+        return;
+      }
+      count.textContent = 'Indexing sample notes…';
+      try {
+        worker = new Worker(new URL('../lib/dial.worker.ts', import.meta.url), { type: 'module' });
+        worker.onerror = fail;
+        worker.onmessage = ({ data }: MessageEvent<Message>) => {
+          if ('id' in data && data.id !== revision) return;
+          if ('failed' in data) {
+            fail();
+            return;
+          }
+          if ('ready' in data) {
+            total = data.total;
+            input.disabled = false;
+            for (const choice of presets) choice.disabled = false;
+            query();
+            return;
+          }
+          hits = data.matches;
+          const fraction = hits.length / total;
+          count.textContent = `${hits.length} of ${total} notes`;
+          sweep.style.strokeDashoffset = String(1 - fraction);
+          pointer.toggleAttribute('data-idle', !hits.length);
+          pointer.style.transform = `rotate(${fraction * 360}deg)`;
+          show(0);
+        };
+      } catch {
+        fail();
+      }
+    }
+    retry.onclick = start;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        observer.disconnect();
+        start();
+      }
+    });
+    observer.observe(root);
+    window.addEventListener('pagehide', (event) => {
+      if (!event.persisted) stop();
+    });
+  }
+</script>
+<style>
+  .search-dial {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-48);
+    padding-block: var(--space-editorial);
+    border-bottom: 1px solid var(--rule);
+    color: var(--foreground);
+    scroll-margin-top: calc(-1 * var(--space-32));
+  }
+  .controls {
+    min-width: 0;
+    max-width: 535px;
+  }
+  .eyebrow,
+  .reading,
+  figcaption {
+    font: var(--type-12)/1.5 var(--ui-mono);
+    color: var(--accent);
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+  }
+  .eyebrow span {
+    margin-inline: var(--space-8);
+    color: var(--muted);
+  }
+  h2 {
+    font: 400 var(--type-summit)/1.06 var(--project-serif);
+    letter-spacing: var(--track-heading);
+    margin-block: var(--space-12);
+  }
+  h2 em {
+    color: var(--accent);
+  }
+  h2 span {
+    color: var(--atlas-thread);
+  }
+  #dial-help,
+  .note-preview p {
+    color: var(--intro);
+    line-height: 1.55;
+    max-width: 46ch;
+    text-wrap: pretty;
+  }
+  .well {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--soft-base);
+    box-shadow: var(--soft-well);
+    margin-top: var(--space-24);
+  }
+  .well:focus-within,
+  button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 4px;
+  }
+  .well svg {
+    flex: none;
+    width: 21px;
+    height: 21px;
+    stroke: var(--accent);
+    fill: none;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    margin-left: var(--space-20);
+  }
+  input {
+    min-width: 0;
+    width: 100%;
+    padding: var(--space-12) var(--space-20) var(--space-12) var(--space-12);
+    height: 52px;
+    font: inherit;
+    background: transparent;
+    border: 0;
+    outline: none;
+  }
+  input::placeholder {
+    color: var(--muted);
+  }
+  .examples,
+  .reading,
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+  }
+  .examples {
+    margin-block: var(--space-16) var(--space-24);
+    flex-wrap: wrap;
+  }
+  button {
+    cursor: pointer;
+  }
+  .examples button,
+  .stepper button,
+  [data-retry] {
+    min-height: 44px;
+    min-width: 44px;
+    background: var(--soft-face);
+    box-shadow: var(--soft-key);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    color: var(--foreground);
+    font-size: var(--type-14);
+    font-weight: 520;
+    padding-inline: var(--space-16);
+  }
+  .examples [aria-pressed='true'],
+  .controls button:enabled:active {
+    background: var(--soft-base);
+    box-shadow: var(--soft-well);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .controls button:enabled:hover {
+    color: var(--accent);
+    border-color: var(--accent-edge);
+  }
+  .controls button:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .reading {
+    justify-content: space-between;
+    border-top: 1px solid var(--folio-line);
+    padding-block: var(--space-16) var(--space-10);
+    font-variant-numeric: tabular-nums;
+  }
+  .stepper {
+    color: var(--muted);
+    letter-spacing: 0;
+  }
+  .stepper button {
+    font-size: var(--type-20);
+    padding: 0;
+  }
+  .note-preview {
+    min-height: 8em;
+  }
+  .note-preview h3 {
+    font: 400 var(--type-24)/1.24 var(--project-serif);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .note-preview p {
+    margin-top: var(--space-8);
+    font-size: var(--type-15);
+  }
+  figure {
+    min-width: 0;
+    margin: 0;
+    text-align: center;
+  }
+  .instrument-face {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(ellipse closest-side, var(--accent-edge), transparent);
+  }
+  .threads {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--accent-edge);
+    stroke-width: 0.7;
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      var(--foreground) 16%,
+      var(--foreground) 84%,
+      transparent
+    );
+  }
+  .face {
+    width: min(83%, 454px);
+    aspect-ratio: 1;
+    position: relative;
+    display: block;
+    border-radius: 50%;
+    padding: 0;
+    background: none;
+    user-select: none;
+  }
+  .face:enabled {
+    cursor: grab;
+  }
+  .face:enabled:active {
+    cursor: grabbing;
+  }
+  .face:disabled {
+    cursor: default;
+  }
+  .face:enabled .render {
+    touch-action: pinch-zoom;
+  }
+  .dial-center {
+    position: absolute;
+    /* Touch scrolling covers the engraved hub. Fine pointers can turn closer to the axis. */
+    inset: 31%;
+    border-radius: 50%;
+  }
+  .face:enabled .dial-center::after {
+    content: '';
+    position: absolute;
+    inset: 16%;
+    border-radius: inherit;
+    cursor: pointer;
+  }
+  .gauge,
+  .render {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .render {
+    filter: drop-shadow(7px 16px 16px var(--plate-shadow));
+    background-size: contain;
+    background-repeat: no-repeat;
+  }
+  .loaded .render {
+    background-image: url('/brand/search-dark-760.webp');
+  }
+  :global([data-theme='light']) .loaded .render {
+    background-image: url('/brand/search-light-760.webp');
+  }
+  .gauge {
+    fill: var(--accent);
+    pointer-events: none;
+  }
+  .gauge circle:not(.stud) {
+    fill: none;
+  }
+  .rim {
+    stroke: var(--accent-edge);
+    stroke-width: 0.6;
+  }
+  .needle {
+    transform-origin: 240px 240px;
+    fill: var(--accent-lit);
+    stroke: var(--background);
+    stroke-width: 1.2;
+  }
+  .needle[data-idle] {
+    display: none;
+  }
+  .track {
+    stroke: var(--accent-edge);
+    stroke-width: 1;
+  }
+  [data-sweep] {
+    stroke: var(--atlas-thread);
+    stroke-width: 4;
+    stroke-linecap: butt;
+  }
+  [data-pointer] {
+    transform-origin: 240px 240px;
+    fill: var(--atlas-thread);
+  }
+  [data-pointer][data-idle] {
+    display: none;
+  }
+  figcaption {
+    margin-top: var(--space-24);
+    text-transform: none;
+    color: var(--muted);
+    letter-spacing: 0.025em;
+  }
+  figcaption [aria-hidden] {
+    color: var(--accent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-sweep] {
+      transition: stroke-dashoffset var(--motion-dial) var(--ease-glass);
+    }
+    [data-pointer] {
+      transition: transform var(--motion-dial) var(--ease-glass);
+    }
+    button {
+      transition: transform var(--motion-control) var(--ease-glass);
+    }
+    button:enabled:active {
+      transform: scale(0.975);
+    }
+  }
+  @media (max-width: 955px) {
+    .search-dial {
+      column-gap: var(--space-16);
+    }
+    .examples {
+      gap: var(--space-8);
+    }
+    .examples button {
+      padding-inline: var(--space-10);
+    }
+    .face {
+      width: 95%;
+    }
+  }
+  @media (max-width: 760px) {
+    .search-dial {
+      grid-template-columns: 1fr;
+      position: relative;
+      gap: var(--space-8);
+    }
+    .controls {
+      display: contents;
+    }
+    .eyebrow {
+      order: 1;
+    }
+    h2 {
+      order: 2;
+      margin: 0;
+      font-size: var(--type-48);
+    }
+    #dial-help {
+      order: 3;
+      font-size: var(--type-14);
+    }
+    .well {
+      order: 4;
+      margin-top: var(--space-6);
+    }
+    .examples {
+      order: 5;
+      margin-block: var(--space-6);
+      gap: var(--space-7);
+    }
+    .examples button {
+      flex: 1 1 auto;
+      padding-inline: var(--space-7);
+      font-size: var(--type-13);
+    }
+    figure {
+      order: 7;
+    }
+    .reading {
+      order: 6;
+      padding-block: var(--space-8) 0;
+      letter-spacing: 0;
+    }
+    .note-preview {
+      order: 8;
+    }
+    .note-preview h3 {
+      font-size: var(--type-23);
+    }
+    [data-retry],
+    noscript {
+      order: 9;
+    }
+    .face {
+      width: min(70vw, 265px);
+    }
+    figcaption {
+      margin-block: var(--space-12) var(--space-6);
+    }
+    .stepper {
+      gap: var(--space-8);
+    }
+    .loaded .render {
+      background-image: url('/brand/search-dark-480.webp');
+    }
+    :global([data-theme='light']) .loaded .render {
+      background-image: url('/brand/search-light-480.webp');
+    }
+  }
+  @media (max-width: 370px) {
+    .examples {
+      gap: var(--space-4);
+    }
+    .examples button {
+      padding-inline: var(--space-3);
+      font-size: var(--type-12);
+    }
+    .reading {
+      font-size: var(--type-11);
+    }
+  }
+  @media (forced-colors: active) {
+    .face {
+      border: 1px solid;
+    }
+    .gauge {
+      display: none;
+    }
+    .examples [aria-pressed='true'] {
+      outline: 2px solid;
+    }
+  }
+</style>
