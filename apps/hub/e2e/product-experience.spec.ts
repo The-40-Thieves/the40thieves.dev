@@ -438,15 +438,63 @@ test('project search works before the full index arrives and keeps keyboard focu
   } finally {
     resume();
   }
-  await expect(page.getByText('Full search is ready.', { exact: false })).toBeVisible();
+  const full = page.getByRole('button', { name: 'Use full search' });
+  await expect(full).toBeVisible();
   await expect(link).toBeFocused();
   await page.keyboard.press('Shift+Tab');
+  await expect(full).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.locator('[cmdk-input]')).toHaveValue('agent-graph');
   await expect(page.locator('[cmdk-input]')).toBeFocused();
 });
 
 test.describe('search handoff with a slow catalog', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  for (const key of ['Enter', 'ArrowDown', 'composition'] as const) {
+    test('resumes search after browsing with ' + key, async ({ page }) => {
+      let resume!: () => void;
+      const waiting = new Promise<void>((resolve) => {
+        resume = resolve;
+      });
+      await page.route('**/search.json', async (route) => {
+        await waiting;
+        await route.continue();
+      });
+      await page.goto('/');
+      await page.keyboard.press('Control+k');
+      const field = page.locator('#early-search');
+      try {
+        await field.fill('file history');
+        const list = page.locator('.fast-projects');
+        await list.dispatchEvent('pointerdown', { pointerType: 'touch' });
+        await list.dispatchEvent('pointercancel', { pointerType: 'touch' });
+        await expect(field).toBeFocused();
+      } finally {
+        resume();
+      }
+      await expect(page.getByRole('button', { name: 'Use full search' })).toBeVisible();
+      const ready = page.locator('[cmdk-input]');
+      if (key === 'composition') {
+        const session = await page.context().newCDPSession(page);
+        await field.selectText();
+        await session.send('Input.imeSetComposition', {
+          text: 'に',
+          selectionStart: 1,
+          selectionEnd: 1,
+        });
+        await expect(field).toBeFocused();
+        await expect(field).toHaveValue('に');
+        await expect(ready).toHaveCount(0);
+        await session.send('Input.insertText', { text: '日本' });
+        await expect(ready).toHaveValue('日本');
+      } else {
+        await field.press(key);
+        await expect(ready).toHaveValue('file history');
+        await expect(page.getByRole('option').first()).toContainText('Agent Graph');
+      }
+      await expect(ready).toBeFocused();
+    });
+  }
   for (const action of ['focus Close', 'tap a project'] as const) {
     test('keeps the current action when visitors ' + action, async ({ page }) => {
       let resume!: () => void;
@@ -479,7 +527,7 @@ test.describe('search handoff with a slow catalog', () => {
       } finally {
         resume();
       }
-      await expect(page.getByText('Full search is ready.')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Use full search' })).toBeVisible();
       if (action === 'focus Close') {
         await expect(close).toBeFocused();
         await close.press('Tab');

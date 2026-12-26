@@ -41,7 +41,12 @@ const projects = catalog((await publication()).entries);
         Search while the index loads
       </label>
       <input id="early-search" placeholder="Search projects, docs, tools" autocomplete="off" />
-      <p role="status">Loading docs and tools…</p>
+      <div class="search-state" role="status">
+        <span data-message>Loading docs and tools…</span>
+        <button type="button" data-full hidden>
+          Use full search
+        </button>
+      </div>
       <div class="fast-projects" role="group" aria-label="Projects">
         {projects.map((project) => (
           <a href={'/' + project.slug + '/'} data-slug={project.slug}>
@@ -77,7 +82,8 @@ const projects = catalog((await publication()).entries);
   const host = document.querySelector<HTMLElement>('#palette-host')!;
   const early = host.querySelector<HTMLInputElement>('#early-search')!;
   const links = host.querySelectorAll<HTMLAnchorElement>('.fast-projects a');
-  const status = host.querySelector<HTMLElement>('[role="status"]')!;
+  const status = host.querySelector<HTMLElement>('[data-message]')!;
+  const full = host.querySelector<HTMLButtonElement>('[data-full]')!;
   const empty = host.querySelector<HTMLElement>('[data-empty]')!;
   const loadingMessage = status.textContent;
   const placeholder = early.placeholder;
@@ -106,27 +112,50 @@ const projects = catalog((await publication()).entries);
   // A touch can start without moving focus. Keep the links stable until the
   // visitor returns to the search field, even when a tap becomes a scroll.
   let browsing = false;
+  let composing = false;
   host.querySelector('.fast-projects')!.addEventListener('pointerdown', () => {
     browsing = true;
   });
   function showResults() {
     if (!dialog.open || !render) return;
-    if (early.isConnected && (browsing || document.activeElement !== early)) {
-      status.textContent = 'Full search is ready.';
+    if (early.isConnected && (browsing || composing || document.activeElement !== early)) {
+      status.hidden = true;
+      full.hidden = false;
       return;
     }
     render(early.isConnected ? early.value : '');
   }
   function resumeSearch() {
+    if (composing) return;
     browsing = false;
     if (render && !loading) showResults();
   }
   early.addEventListener('focus', resumeSearch);
-  early.addEventListener('input', resumeSearch);
   early.addEventListener('click', resumeSearch);
+  early.addEventListener('compositionstart', () => {
+    composing = true;
+  });
+  early.addEventListener('compositionend', () => {
+    composing = false;
+    resumeSearch();
+  });
+  early.addEventListener('input', (event) => {
+    if (!(event instanceof InputEvent && event.isComposing)) resumeSearch();
+  });
+  early.addEventListener('keydown', (event) => {
+    if (event.isComposing || composing || !render) return;
+    if (event.key === 'Enter' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      resumeSearch();
+    }
+  });
+  full.addEventListener('click', () => {
+    if (document.activeElement === early) resumeSearch();
+    else early.focus();
+  });
   async function openSearch() {
     dialog.showModal();
-    browsing = false;
+    composing = browsing = false;
     if (loading) {
       early.focus();
       return;
@@ -153,7 +182,7 @@ const projects = catalog((await publication()).entries);
     }
   }
   dialog.addEventListener('close', () => {
-    if (early.isConnected) {
+    if (early.isConnected && !dialog.open) {
       early.value = '';
       filterProjects();
     }
@@ -204,8 +233,21 @@ const projects = catalog((await publication()).entries);
     box-shadow: var(--soft-well);
     border-radius: var(--radius-pill);
   }
+  .search-state {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .search-state button {
+    color: var(--accent);
+    min-height: 44px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: var(--space-4);
+  }
+  .search-state,
   .initial p {
-    margin-block: var(--space-12);
+    margin-block: var(--space-4);
     color: var(--muted);
     font: var(--type-13)/1.5 var(--ui-mono);
   }
