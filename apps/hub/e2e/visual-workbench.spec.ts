@@ -87,6 +87,22 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
       await expect(frame.locator('output')).toContainText(
         'front-center mono or standard left/right stereo',
       );
+      await frame.locator('input').evaluate(async (input: HTMLInputElement) => {
+        const file = input.files?.item(0);
+        if (!file) throw new Error('Missing front-left sample');
+        const bytes = new DataView(await file.arrayBuffer());
+        bytes.setUint32(24, 22050, true);
+        bytes.setUint32(28, 44100, true);
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([bytes.buffer], 'low-rate.wav', { type: 'audio/wav' }));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change'));
+      });
+      await frame.getByRole('button', { name: 'Master audio' }).click();
+      await expect(frame.locator('output')).toContainText(
+        'Unsupported speaker layout and sample rate.',
+      );
+      await expect(frame.locator('output')).toContainText('44.1 or 48 kHz');
       for (const mask of [0x3f, 0x1]) {
         await frame.locator('input').evaluate(async (input: HTMLInputElement, layout) => {
           const file = input.files?.item(0);
@@ -95,6 +111,7 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
           new Uint8Array(bytes.buffer).set(new Uint8Array(await file.slice(0, 68).arrayBuffer()));
           bytes.setUint32(4, bytes.byteLength - 8, true);
           bytes.setUint16(22, 6, true);
+          bytes.setUint32(24, 44100, true);
           bytes.setUint32(28, 44100 * 12, true);
           bytes.setUint16(32, 12, true);
           bytes.setUint32(40, layout, true);
