@@ -23,12 +23,19 @@
   const redirect = /^#(?:principle|sample-vault|ecosystem|tools|more|project-[a-z0-9-]+)$/.test(
     location.hash,
   );
-  if (location.pathname === '/' && !redirect && matchMedia('(max-width: 850px)').matches) {
+  const landing =
+    location.pathname === '/' && !redirect && matchMedia('(max-width: 850px)').matches;
+  // PageIntro hides the summit in forced colors. Match its mobile artwork breakpoint.
+  const summit =
+    /^\/alexandria\/try\/?$/.test(location.pathname) &&
+    matchMedia('(max-width: 760px) and (forced-colors: none)').matches;
+  if (landing || summit) {
     const poster = document.createElement('link');
     poster.rel = 'preload';
     poster.as = 'image';
     poster.fetchPriority = 'high';
-    poster.href = light ? '/brand/obsidian-day-small.webp' : '/brand/obsidian-night-small.webp';
+    const art = summit ? 'summit' : 'obsidian';
+    poster.href = '/brand/' + art + (light ? '-day-small.webp' : '-night-small.webp');
     document.head.append(poster);
   }
   window.addEventListener('pageshow', (event) => {
@@ -41,10 +48,11 @@
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element && event.target.closest('#theme-toggle'))) return;
     light = !light;
-    // The view-transition snapshot can intercept a second tap. On small screens
-    // and touch devices, update immediately and animate only the switch icon.
+    // A page snapshot can swallow a second tap or the first click in an open lab.
+    // Keep the switch animation but apply the palette immediately in those cases.
     if (
       document.startViewTransition &&
+      !document.querySelector('.lab[open] iframe') &&
       !matchMedia('(max-width: 800px), (any-pointer: coarse)').matches &&
       matchMedia('(prefers-reduced-motion: no-preference)').matches
     ) {

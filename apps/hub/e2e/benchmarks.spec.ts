@@ -3,6 +3,46 @@ for (const [slug, result] of [
   ['reliquary-tc', '96%'],
   ['alexandria-mcp', '95.5%'],
 ] as const) {
+  test(slug + ' exposes all readings by keyboard without scripts', async ({ browser }) => {
+    const p = await browser.newPage({
+      javaScriptEnabled: false,
+      viewport: { width: 320, height: 760 },
+    });
+    try {
+      await p.goto('/' + slug + '/benchmarks/');
+      const lens = p.locator('.lens');
+      await lens.locator('summary').press('Enter');
+      const options = lens.getByRole('radio');
+      await options.first().focus();
+      const values =
+        slug === 'reliquary-tc' ? [result, '0.841', '822.6 notes/s'] : [result, '92.7%', '0.885'];
+      for (const [idx, value] of values.entries()) {
+        if (idx) await p.keyboard.press('ArrowRight');
+        await expect(options.nth(idx)).toBeChecked();
+        const active = lens.locator('.reading-panel:visible');
+        await expect(active).toHaveCount(1);
+        await expect(active.locator('strong')).toHaveText(value);
+        if (value.endsWith('notes/s')) {
+          await expect(active.locator('meter')).toHaveCount(0);
+        } else {
+          const meter = active.locator('meter');
+          await expect(meter).toHaveAttribute('max', value.endsWith('%') ? '100' : '1');
+          await expect(meter).toHaveAttribute('value', String(parseFloat(value)));
+        }
+        expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+      await p.emulateMedia({ forcedColors: 'active' });
+      await p.keyboard.press('ArrowRight');
+      await expect(options.first()).toBeChecked();
+      await expect(lens.locator('.reading-panel:visible strong')).toHaveText(result);
+      const range = lens.locator('.reading-panel:visible .scale');
+      await expect(range.locator('svg')).toBeVisible();
+      await expect(range.locator('span')).toHaveText(['0%', '50%', '100%']);
+      await expect(range.locator('path').last()).toHaveCSS('stroke-width', '4px');
+    } finally {
+      await p.close();
+    }
+  });
   test(slug + ' keeps the unit with its score at tablet and zoom breakpoints', async ({ page }) => {
     await page.goto('/' + slug + '/benchmarks/');
     await page.evaluate(() => document.fonts.ready.then(() => undefined));

@@ -76,15 +76,20 @@ async function readClip() {
       // Basic WAV exports represent only unspecified, front center or front left/right.
       // Each set bit names one speaker. An inconsistent count is a malformed header.
       if (!count || (layout && layout.toString(2).replaceAll('0', '').length !== count)) break;
-      if (layout && layout !== (count === 1 ? 4 : 3)) throw new UnsupportedLayout();
-      if (count > 2) break;
       rate = data.getUint32(i + 12, true);
       if (
-        ![44100, 48000].includes(rate) ||
         data.getUint16(i + 20, true) !== count * 2 ||
         data.getUint32(i + 16, true) !== rate * count * 2
       )
         break;
+      const supportedRate = [44100, 48000].includes(rate);
+      if (count > 2 || (layout && layout !== (count === 1 ? 4 : 3)))
+        throw new UnsupportedLayout(
+          supportedRate
+            ? 'Unsupported speaker layout.'
+            : 'Unsupported speaker layout and sample rate.',
+        );
+      if (!supportedRate) break;
     } else if (id(i) === 0x64617461 && rate) {
       const length = size / (2 * count);
       if (!Number.isInteger(length) || length < rate / 2 || length > rate * 30) break;
@@ -175,7 +180,8 @@ if (button && status && player && save && file && target) {
     } catch (error) {
       status.value =
         error instanceof UnsupportedLayout
-          ? 'Unsupported speaker layout. Re-export as front-center mono or standard left/right stereo.'
+          ? error.message +
+            ' Re-export 0.5–30 seconds as front-center mono or standard left/right stereo, 16-bit PCM WAV at 44.1 or 48 kHz.'
           : 'Unable to master this clip. Use a 0.5–30 second mono or stereo 16-bit PCM WAV at 44.1 or 48 kHz, or try the test tone.';
     } finally {
       worker?.terminate();

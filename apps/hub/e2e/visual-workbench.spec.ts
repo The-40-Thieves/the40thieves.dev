@@ -19,10 +19,34 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
     await page.locator('.lab summary').click();
     const frame = page.frameLocator('.lab iframe');
     await expect(frame.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.locator('#theme-toggle').click();
+    // Position the cross-origin frame before switching themes. An automatic scroll
+    // during the first click can cause Chromium to discard that input.
+    await page.locator('.lab iframe').scrollIntoViewIfNeeded();
+    const control = frame.locator(slug === 'audio-forge' ? 'button' : 'input');
+    await control.scrollIntoViewIfNeeded();
+    await expect(control).toBeInViewport({ ratio: 1 });
+    if (slug === 'audio-forge') await control.click({ trial: true });
+    // A crossfade can hide the first input behind a snapshot of the iframe.
+    await page.evaluate(() => {
+      if (!Reflect.has(document, 'startViewTransition')) return;
+      const original = document.startViewTransition.bind(document);
+      document.startViewTransition = (options) => {
+        document.documentElement.dataset.labSnapshot = 'true';
+        return original(options);
+      };
+    });
+    // Click the visible sticky header without scrolling back to its document position.
+    const toggle = await page.locator('#theme-toggle').boundingBox();
+    if (!toggle) throw new Error('Theme switch is hidden');
+    const top = await page.evaluate(() => scrollY);
+    await page.mouse.click(toggle.x + toggle.width / 2, toggle.y + toggle.height / 2);
     await expect(frame.locator('html')).toHaveAttribute('data-theme', 'light');
+    expect(await page.evaluate(() => scrollY)).toBe(top);
+    await expect(page.locator('html')).not.toHaveAttribute('data-lab-snapshot', 'true');
     if (slug === 'audio-forge') {
-      await frame.getByRole('button', { name: 'Master audio' }).click();
+      const master = await frame.getByRole('button', { name: 'Master audio' }).boundingBox();
+      if (!master) throw new Error('Master audio is hidden');
+      await page.mouse.click(master.x + master.width / 2, master.y + master.height / 2);
       await expect(frame.locator('output')).toContainText('Ready · 30.0 s', { timeout: 20000 });
       await expect(frame.locator('audio')).toHaveAttribute('src', /^blob:/);
       const download = page.waitForEvent('download');
@@ -87,15 +111,34 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
       await expect(frame.locator('output')).toContainText(
         'front-center mono or standard left/right stereo',
       );
-      for (const mask of [0x3f, 0x1]) {
+      await frame.locator('input').evaluate(async (input: HTMLInputElement) => {
+        const file = input.files?.item(0);
+        if (!file) throw new Error('Missing front-left sample');
+        const bytes = new DataView(await file.arrayBuffer());
+        bytes.setUint32(24, 22050, true);
+        bytes.setUint32(28, 44100, true);
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([bytes.buffer], 'low-rate.wav', { type: 'audio/wav' }));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change'));
+      });
+      await frame.getByRole('button', { name: 'Master audio' }).click();
+      await expect(frame.locator('output')).toContainText(
+        'Unsupported speaker layout and sample rate.',
+      );
+      await expect(frame.locator('output')).toContainText('44.1 or 48 kHz');
+      for (const mask of [0x3f, 0, 0x1]) {
         await frame.locator('input').evaluate(async (input: HTMLInputElement, layout) => {
           const file = input.files?.item(0);
           if (!file) throw new Error('Missing sample');
-          const bytes = new DataView(new ArrayBuffer(68 + 44100 * 12));
+          const rate = layout === 0 ? 32000 : 44100;
+          const frames = layout === 0 ? rate / 4 : rate;
+          const bytes = new DataView(new ArrayBuffer(68 + frames * 12));
           new Uint8Array(bytes.buffer).set(new Uint8Array(await file.slice(0, 68).arrayBuffer()));
           bytes.setUint32(4, bytes.byteLength - 8, true);
           bytes.setUint16(22, 6, true);
-          bytes.setUint32(28, 44100 * 12, true);
+          bytes.setUint32(24, rate, true);
+          bytes.setUint32(28, rate * 12, true);
           bytes.setUint16(32, 12, true);
           bytes.setUint32(40, layout, true);
           bytes.setUint32(64, bytes.byteLength - 68, true);
@@ -106,8 +149,13 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
         }, mask);
         await frame.getByRole('button', { name: 'Master audio' }).click();
         await expect(frame.locator('output')).toContainText(
-          mask === 0x3f ? 'Unsupported speaker layout' : 'Unable to master',
+          mask === 0
+            ? 'Unsupported speaker layout and sample rate.'
+            : mask === 0x3f
+              ? 'Unsupported speaker layout.'
+              : 'Unable to master',
         );
+        await expect(frame.locator('output')).toContainText('0.5–30 second');
       }
       await frame.locator('input').evaluate((input: HTMLInputElement) => {
         const transfer = new DataTransfer();
@@ -232,6 +280,33 @@ test('homepage prioritizes only the selected mobile poster', async ({ page }) =>
   // Start at the old homepage URL to exercise followProjectBookmark's redirect.
   await page.goto('/#project-codecalc');
   await expect(page).toHaveURL(/\/projects\/#project-codecalc$/);
+  await expect(hint).toHaveCount(0);
+});
+
+test('the Alexandria playground prioritizes just the visible mobile summit', async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 900 });
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/brand/summit-') && path.endsWith('.webp')) requests.push(path);
+  });
+  const hint = page.locator('link[rel=preload][as=image]');
+  await page.goto('/alexandria/try/');
+  await expect(hint).toHaveAttribute('href', '/brand/summit-night-small.webp');
+  expect(requests).toEqual(['/brand/summit-night-small.webp']);
+  await page.evaluate(() => {
+    localStorage.setItem('the40thieves.theme', 'light');
+  });
+  requests.length = 0;
+  await page.reload();
+  await expect(hint).toHaveAttribute('href', '/brand/summit-day-small.webp');
+  expect(requests).toEqual(['/brand/summit-day-small.webp']);
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.reload();
+  await expect(hint).toHaveCount(0);
+  await page.emulateMedia({ forcedColors: 'none' });
+  await page.setViewportSize({ width: 761, height: 900 });
+  await page.reload();
   await expect(hint).toHaveCount(0);
 });
 

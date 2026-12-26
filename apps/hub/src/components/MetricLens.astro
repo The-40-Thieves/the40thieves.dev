@@ -16,83 +16,220 @@ const metrics = [
 ---
 
 <details class="lens">
-  <summary>Compare measurements</summary>
-  <p>Recorded {report.date} · Higher is better within each metric.</p>
+  <summary>Explore measurements</summary>
+  <header>
+    <span>{report.name}</span>
+    <time datetime={report.date}>{report.date}</time>
+  </header>
   <fieldset>
     <legend class="sr-only">Choose a measurement</legend>
-    {metrics.map((m, i) => (
-      <label>
-        <input type="radio" name="metric" checked={i === 0} />
-        {m.label}
-      </label>
-    ))}
-    {metrics.map((m) => (
-      <div class="reading-panel">
-        <strong>
-          {m.value}
-          {m.label === 'Indexing rate' ? ' notes/s' : ''}
-        </strong>
-        {m.label !== 'Indexing rate' && (
-          <meter
-            aria-label={m.label}
-            min="0"
-            max={m.value.endsWith('%') ? 100 : 1}
-            value={parseFloat(m.value)}
-          />
-        )}
-        <p>{m.detail}</p>
-        <p>No second measurement with matching units, cutoff and workload.</p>
-        {m.label.startsWith('Recall') && report.measure === 'Recall at 20' && (
-          <p>
-            The cutoffs use different list lengths. The same evaluation returned 5 or 20 suggestions
-            per query.
-          </p>
-        )}
-      </div>
-    ))}
+    {metrics.map((m, i) => {
+      const rate = m.label === 'Indexing rate';
+      const percentage = m.value.endsWith('%');
+      const max = percentage ? 100 : 1;
+      const value = parseFloat(m.value);
+      const position = (500 * value) / max;
+      const ticks = ['', ''];
+      if (!rate) {
+        for (let n = 0; n <= 50; n++) {
+          const x = n * 10;
+          const y = n % 10 === 0 ? 9 : n % 5 === 0 ? 16 : 22;
+          ticks[x <= position ? 0 : 1] += 'M' + String(x) + ' 30V' + String(y);
+        }
+      }
+      return (
+        <>
+          <label>
+            <input
+              type="radio"
+              name="metric"
+              checked={i === 0}
+              aria-controls={'metric-' + String(i)}
+            />
+            {m.label}
+          </label>
+          <div id={'metric-' + String(i)} class="reading-panel" role="group" aria-label={m.label}>
+            <div class="readout">
+              <strong>
+                {m.value}
+                {rate ? ' notes/s' : ''}
+              </strong>
+              <span>Higher is better</span>
+            </div>
+            {!rate && (
+              <>
+                <meter class="sr-only" aria-label={m.label} min="0" max={max} value={value} />
+                <div aria-hidden="true" class="scale">
+                  <svg viewBox="0 0 500 32" preserveAspectRatio="none">
+                    <path d={ticks[0]} stroke="var(--accent)" />
+                    <path d={ticks[1]} stroke="var(--intro)" />
+                    <path
+                      d={'M' + String(position) + ' 0v32'}
+                      stroke="var(--folio-mark)"
+                      stroke-width="2"
+                    />
+                  </svg>
+                  <span>{percentage ? '0%' : '0'}</span>
+                  <span>{percentage ? '50%' : '0.5'}</span>
+                  <span>{percentage ? '100%' : '1'}</span>
+                </div>
+              </>
+            )}
+            <p>{m.detail}</p>
+            <p class="baseline">
+              No second measurement with matching units, cutoff and workload.
+              {m.label.startsWith('Recall') && report.measure === 'Recall at 20' && (
+                <span> Recall at 5 and Recall at 20 use different list lengths.</span>
+              )}
+            </p>
+          </div>
+        </>
+      );
+    })}
   </fieldset>
 </details>
 <style>
   .lens {
     margin-block: var(--space-32);
     border-block: 1px solid var(--rule);
-    padding: var(--space-16) 0;
+    padding: var(--space-12) 0;
   }
   summary {
     cursor: pointer;
-    font-weight: 600;
-    line-height: 2.75rem;
+    font: 400 var(--type-directory-name)/1.3 var(--project-serif);
+    letter-spacing: var(--track-heading);
+    padding-block: var(--space-8);
+  }
+  summary::marker {
+    color: var(--accent);
+    font-size: var(--type-14);
+  }
+  header,
+  .readout,
+  .scale {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-8);
+    flex-wrap: wrap;
+    color: var(--intro);
+    font: var(--type-13)/1.4 var(--code-family);
+  }
+  header {
+    margin-block: var(--space-8) var(--space-20);
   }
   fieldset {
-    margin-top: var(--space-16);
     min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
   }
   label {
-    display: inline-flex;
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
     gap: var(--space-8);
     min-height: 44px;
     align-items: center;
-    margin-inline-end: var(--space-16);
+    justify-content: center;
+    border: 1px solid var(--rule);
+    padding: var(--space-8) var(--space-12);
+    border-radius: var(--radius-panel);
+    font: var(--type-13)/1.4 var(--code-family);
+    cursor: pointer;
   }
   input {
     accent-color: var(--accent);
+    margin: 0;
+    flex: none;
+    min-height: 0;
+    width: var(--space-14);
+    height: var(--space-14);
+    cursor: pointer;
+  }
+  label:has(:checked) {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--soft-base);
+    box-shadow: var(--soft-well);
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  @supports selector(label:has(:focus-visible)) {
+    label input:focus-visible {
+      outline: none;
+    }
   }
   .reading-panel {
     display: none;
+    flex: 0 0 100%;
+    order: 1;
+    min-width: 0;
     padding-block: var(--space-16);
   }
-  fieldset:has(label:nth-of-type(1) input:checked) div:nth-of-type(1),
-  fieldset:has(label:nth-of-type(2) input:checked) div:nth-of-type(2),
-  fieldset:has(label:nth-of-type(3) input:checked) div:nth-of-type(3) {
+  label:has(input:checked) + .reading-panel {
     display: block;
   }
   strong {
-    font-size: var(--type-24);
+    font: 500 var(--type-principle)/1.1 var(--font-sans);
     color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--track-heading);
   }
-  meter {
-    display: block;
+  .scale {
+    margin-top: var(--space-8);
+    font-size: var(--type-12);
+    position: relative;
+  }
+  .scale span:nth-of-type(2) {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+  }
+  svg {
     width: 100%;
-    margin-block: var(--space-8);
+    height: 32px;
+    overflow: visible;
+    flex-basis: 100%;
+  }
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+  p {
+    margin-top: var(--space-16);
+    line-height: 1.6;
+    max-width: 62ch;
+  }
+  .baseline {
+    border-inline-start: 2px solid var(--rule);
+    padding-inline-start: var(--space-12);
+    color: var(--intro);
+    font-size: var(--type-14);
+  }
+  @media (max-width: 560px) {
+    label {
+      flex-direction: column;
+      padding-inline: var(--space-4);
+      font-size: var(--type-12);
+    }
+  }
+  @media (forced-colors: active) {
+    label:has(:checked) {
+      border-style: double;
+      border-width: 3px;
+    }
+    .scale path {
+      stroke: currentColor;
+    }
+    .scale path:first-child {
+      stroke-width: 2;
+    }
+    .scale path:last-child {
+      stroke-width: 4;
+    }
   }
 </style>
