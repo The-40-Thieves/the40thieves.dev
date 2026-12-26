@@ -435,7 +435,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     <>
       <AtlasHorizon rows={rows} visible={visible} active={active} pointed={pointed} />
       <div className="ta-work shell">
-        <section aria-label="Server directory" className="ta-directory">
+        <section id="server-directory" aria-label="Server directory" className="ta-directory">
           <div className="ta-filters">
             <label className="ta-search">
               <Search size={19} />

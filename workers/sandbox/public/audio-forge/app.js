@@ -55,30 +55,51 @@ async function readClip() {
     const size = data.getUint32(i + 4, true);
     if (i + 8 + size > data.byteLength) break;
     if (id(i) === 0x666d7420) {
-      if (
-        size < 16 ||
-        rate ||
-        data.getUint16(i + 8, true) !== 1 ||
-        data.getUint16(i + 22, true) !== 16
-      )
-        break;
+      if (size < 16 || rate || data.getUint16(i + 22, true) !== 16) break;
+      const format = data.getUint16(i + 8, true);
+      if (format === 0xfffe) {
+        // WAVEFORMATEXTENSIBLE, 16 valid bits, KSDATAFORMAT_SUBTYPE_PCM.
+        if (
+          size < 40 ||
+          data.getUint16(i + 24, true) !== 22 ||
+          data.getUint16(i + 26, true) !== 16 ||
+          id(i + 32) !== 0x01000000 ||
+          id(i + 36) !== 0x00001000 ||
+          id(i + 40) !== 0x800000aa ||
+          id(i + 44) !== 0x00389b71
+        )
+          break;
+      } else if (format !== 1) break;
       count = data.getUint16(i + 10, true);
       rate = data.getUint32(i + 12, true);
-      if (![1, 2].includes(count) || ![44100, 48000].includes(rate)) break;
+      if (
+        ![1, 2].includes(count) ||
+        ![44100, 48000].includes(rate) ||
+        data.getUint16(i + 20, true) !== count * 2 ||
+        data.getUint32(i + 16, true) !== rate * count * 2
+      )
+        break;
     } else if (id(i) === 0x64617461 && rate) {
       const length = size / (2 * count);
       if (!Number.isInteger(length) || length < rate / 2 || length > rate * 30) break;
       const frames = Math.round((length * 48000) / rate);
       const pcm = new Float32Array(frames * count);
-      const sample = (/** @type {number} */ f, /** @type {number} */ c) =>
-        data.getInt16(i + 8 + 2 * (f * count + c), true) / 32768;
-      for (let c = 0; c < count; c++)
-        for (let j = 0; j < frames; j++) {
-          const pos = (j * rate) / 48000;
-          const a = Math.floor(pos);
-          const t = pos - a;
-          pcm[c * frames + j] = sample(a, c) * (1 - t) + sample(Math.min(a + 1, length - 1), c) * t;
-        }
+      // Resample only after validating the declared PCM dimensions.
+      const context = rate === 48000 ? null : new OfflineAudioContext(count, frames, 48000);
+      const buffer = context?.createBuffer(count, length, rate);
+      for (let c = 0; c < count; c++) {
+        const channel = buffer?.getChannelData(c) ?? pcm.subarray(c * frames, (c + 1) * frames);
+        for (let j = 0; j < length; j++)
+          channel[j] = data.getInt16(i + 8 + 2 * (j * count + c), true) / 32768;
+      }
+      if (context && buffer) {
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(context.destination);
+        source.start();
+        const output = await context.startRendering();
+        for (let c = 0; c < count; c++) pcm.set(output.getChannelData(c), c * frames);
+      }
       return { pcm, frames, channels: count };
     }
     i += 8 + size + (size % 2);

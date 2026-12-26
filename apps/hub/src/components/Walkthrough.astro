@@ -25,7 +25,9 @@ const walkthroughLabel: string = dial ? 'Search the sample vault' : 'Build an Ag
   <div>
     <ol>
       {steps.map((step, index) => (
-        <li>{index === 0 ? <a href={dial ? '#search-dial' : '#builder'}>{step}</a> : step}</li>
+        <li>
+          {index === 0 ? <a href={dial ? '#search-dial' : '#server-directory'}>{step}</a> : step}
+        </li>
       ))}
     </ol>
     <video
