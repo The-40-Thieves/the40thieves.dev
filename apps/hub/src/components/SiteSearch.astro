@@ -263,6 +263,13 @@ const projects = catalog((await publication()).entries);
   full.addEventListener('click', useFullSearch);
   async function openSearch() {
     resetHandoff();
+    // Close events are queued and can arrive after a fast reopen. Initialize
+    // the new session before showModal can focus a field or start the handoff.
+    if (early.isConnected) {
+      early.value = '';
+      filterProjects();
+      projectList.scrollTop = 0;
+    }
     dialog.showModal();
     if (loading) {
       early.focus();
@@ -290,10 +297,7 @@ const projects = catalog((await publication()).entries);
     }
   }
   dialog.addEventListener('close', () => {
-    if (early.isConnected && !dialog.open) {
-      early.value = '';
-      filterProjects();
-    }
+    if (!dialog.open) early.value = '';
   });
   trigger.hidden = false;
   if (/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector('kbd')!.textContent = '⌘ K';

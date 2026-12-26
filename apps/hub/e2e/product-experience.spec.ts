@@ -759,6 +759,42 @@ test('project links survive a 503 and reopening search retries the catalog', asy
   await expect(page.getByRole('option').first()).toContainText('Agent Graph');
 });
 
+test('an immediate reopen clears the previous project filter before the queued close event', async ({
+  page,
+}) => {
+  await page.route('**/search.json', (route) => route.fulfill({ status: 503 }));
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  await expect(page.getByText(/Close and reopen to retry/)).toBeVisible();
+  const field = page.locator('#early-search');
+  await field.fill('reliquary');
+  const reopened = await field.evaluate(async (input: HTMLInputElement) => {
+    const dialog = input.closest('dialog');
+    const trigger = document.querySelector<HTMLButtonElement>('#search-toggle');
+    if (!dialog || !trigger) throw new Error('Missing search controls');
+    const closed = new Promise<void>((resolve) => {
+      dialog.addEventListener(
+        'close',
+        () => {
+          resolve();
+        },
+        { once: true },
+      );
+    });
+    dialog.close();
+    trigger.click();
+    const previous = input.value;
+    input.value = 'agent';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await closed;
+    return { open: dialog.open, previous };
+  });
+  expect(reopened).toEqual({ open: true, previous: '' });
+  await expect(page.getByText(/Close and reopen to retry/)).toBeVisible();
+  await expect(field).toHaveValue('agent');
+  await expect(page.locator('.fast-projects a:visible')).toHaveAttribute('href', '/agent-graph/');
+});
+
 test('Use full search switches to a recovered catalog without a third request', async ({
   page,
 }) => {
