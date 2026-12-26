@@ -1,6 +1,21 @@
 // Persist only the test tone's target for a discarded tab. Never store file data or names.
 const key = 'forge-test-tone';
+async function pruneExpired() {
+  try {
+    const root = /** @type {FileSystemDirectoryHandle & {keys(): AsyncIterable<string>}} */ (
+      await navigator.storage.getDirectory()
+    );
+    for await (const name of root.keys()) {
+      if (!/^tone-[0-9a-f-]{36}$/.test(name)) continue;
+      const entry = await (await root.getFileHandle(name)).getFile();
+      if (Date.now() - entry.lastModified > 3600000) await root.removeEntry(name);
+    }
+  } catch {
+    /* Another tab may already have removed a checkpoint. */
+  }
+}
 export async function interruptedTone() {
+  void pruneExpired();
   try {
     const name = sessionStorage.getItem(key);
     if (!name || !/^tone-[0-9a-f-]{36}$/.test(name)) return;

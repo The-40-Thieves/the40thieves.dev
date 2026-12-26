@@ -326,7 +326,11 @@ if (Astro.csp) {
       )}
       {Astro.props.project && (
         <div class="shell share-action">
-          <button type="button" data-share={canonical} hidden>
+          <button
+            type="button"
+            data-share={new URL('/' + Astro.props.project + '/', site).href}
+            hidden
+          >
             Share project
           </button>
           <span role="status"></span>

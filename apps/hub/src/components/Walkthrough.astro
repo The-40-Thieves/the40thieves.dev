@@ -6,9 +6,9 @@ const clip = Astro.props.name;
 const dial = clip === 'dial';
 const steps = dial
   ? [
-      'Open the sample vault.',
+      'Go to the Search dial.',
       'Select Deploy to filter the notes.',
-      'Press the right arrow to read the next match.',
+      'Activate Next search result to read the next match.',
     ]
   : [
       'Find Agent Graph in the directory.',
@@ -24,8 +24,8 @@ const walkthroughLabel: string = dial ? 'Search the sample vault' : 'Build an Ag
   </summary>
   <div>
     <ol>
-      {steps.map((step) => (
-        <li>{step}</li>
+      {steps.map((step, index) => (
+        <li>{index === 0 ? <a href={dial ? '#search-dial' : '#builder'}>{step}</a> : step}</li>
       ))}
     </ol>
     <video
@@ -53,6 +53,7 @@ const walkthroughLabel: string = dial ? 'Search the sample vault' : 'Build an Ag
       else video.pause();
     };
     walk.addEventListener('toggle', sync);
+    sync();
     new MutationObserver(sync).observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['data-theme'],

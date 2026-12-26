@@ -30,6 +30,12 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
       const wav = await download;
       expect(wav.suggestedFilename()).toBe('master.wav');
       expect(await wav.failure()).toBeNull();
+      await frame.locator('input').setInputFiles(await wav.path());
+      await frame.getByRole('button', { name: 'Master audio' }).click();
+      await expect(frame.locator('output')).toContainText('Ready · 30.0 s', { timeout: 20000 });
+      await frame.locator('input').setInputFiles('tests/fixtures/sanity.json');
+      await frame.getByRole('button', { name: 'Master audio' }).click();
+      await expect(frame.locator('output')).toContainText('Unable to master');
     } else {
       await expect(frame.locator('output')).toContainText('of 40 results');
       await frame.locator('input').fill('noSuchToken');
@@ -84,9 +90,9 @@ test('compare matching scores only and keep static reports', async ({ page }) =>
     await page.goto('/' + slug + '/benchmarks/');
     await page.locator('.lens summary').click();
     const panel = page.locator('.reading-panel:visible');
-    await expect(panel).toContainText(
-      slug === 'alexandria-mcp' ? '2.8 percentage points' : 'No second measurement',
-    );
+    await expect(panel).toContainText('No second measurement');
+    await expect(panel).not.toContainText('percentage points');
+    if (slug === 'alexandria-mcp') await expect(panel).toContainText('different list lengths');
     await page.locator('.lens input').last().check();
     await expect(panel).toContainText('No second measurement');
   }

@@ -25,11 +25,8 @@ export function mount(
     alpha: true,
     powerPreference: 'low-power',
   });
-  renderer.setSize(
-    Math.min(480, Math.round(host.clientWidth * devicePixelRatio)),
-    Math.min(480, Math.round(host.clientWidth * devicePixelRatio)),
-    false,
-  );
+  let disposed = false;
+  let width = 0;
   const scene = new Scene(),
     plate = new Group(),
     camera = new OrthographicCamera(-2.45, 2.45, 2.45, -2.45, 0.1, 20);
@@ -57,7 +54,13 @@ export function mount(
   });
   let visible = true;
   const render = () => {
-    if (!visible || document.hidden) return;
+    if (disposed || !visible || document.hidden) return;
+    const size = Math.min(480, Math.round(host.clientWidth * devicePixelRatio));
+    if (!size) return;
+    if (size !== width) {
+      renderer.setSize(size, size, false);
+      width = size;
+    }
     const value = input.valueAsNumber,
       valid = input.validity.valid && Number.isFinite(value);
     label.textContent = valid
@@ -86,17 +89,13 @@ export function mount(
   const change = () => {
     queueMicrotask(render);
   };
-  const register = document.querySelector('.conversion .register');
+  const register = input.closest('.conversion')?.querySelector('.register');
+  const resize = new ResizeObserver(render);
   const theme = new MutationObserver(render);
-  theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  host.appendChild(canvas);
-  observer.observe(host);
-  input.addEventListener('input', change);
-  register?.addEventListener('click', change);
-  document.addEventListener('visibilitychange', render);
-  canvas.addEventListener('webglcontextlost', failed);
-  render();
-  return () => {
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    resize.disconnect();
     observer.disconnect();
     theme.disconnect();
     input.removeEventListener('input', change);
@@ -112,4 +111,19 @@ export function mount(
     renderer.forceContextLoss();
     canvas.remove();
   };
+  try {
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    host.appendChild(canvas);
+    observer.observe(host);
+    resize.observe(host);
+    input.addEventListener('input', change);
+    register?.addEventListener('click', change);
+    document.addEventListener('visibilitychange', render);
+    canvas.addEventListener('webglcontextlost', failed);
+    render();
+    return dispose;
+  } catch (error) {
+    dispose();
+    throw error;
+  }
 }

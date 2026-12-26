@@ -45,19 +45,22 @@ const href = SANDBOX + '/' + slug + '/';
       if (e.origin === SANDBOX && validMessage(e, frame.contentWindow, fromSandbox)) send();
     });
     const theme = new MutationObserver(send);
-    lab.addEventListener('toggle', () => {
+    const sync = () => {
       if (!lab.open) {
         theme.disconnect();
         frame.remove();
         return;
       }
+      if (frame.isConnected) return;
       theme.observe(document.documentElement, {
         attributes: true,
         attributeFilter: ['data-theme'],
       });
       frame.src = link.href;
       lab.appendChild(frame);
-    });
+    };
+    lab.addEventListener('toggle', sync);
+    sync();
   }
 </script>
 <style>

@@ -11,6 +11,7 @@ function truncateWords(text, limit) {
 }
 
 // packages/server/src/search/chunk-core.ts
+// Local change: match closing fence length and reject trailing non-whitespace.
 var DEFAULT_CHUNK_TOKENS = 512;
 function estimateTokens(text) {
   return Math.ceil(text.trim().length / 4);
@@ -23,13 +24,13 @@ function splitSections(body) {
   let inFence = false;
   let fenceMarker = '';
   for (const line of lines) {
-    const fence = /^\s*(```|~~~)/.exec(line);
+    const fence = /^\s*(`{3,}|~{3,})/.exec(line);
     if (fence) {
       const marker = fence[1] ?? '```';
       if (!inFence) {
         inFence = true;
         fenceMarker = marker;
-      } else if (line.trimStart().startsWith(fenceMarker)) {
+      } else if (marker.startsWith(fenceMarker) && line.trim() === marker) {
         inFence = false;
         fenceMarker = '';
       }

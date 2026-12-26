@@ -131,11 +131,13 @@ const connections = routes.reduce((n, r) => n + r.projects.length, 0);
       <RouteStudy
         title={'Trace ' + input.name + ' into the website'}
         explanations={[
-          'The site uses ' + input.name + ' during the build.',
+          input.slug === 'codecalc'
+            ? 'CodeCalc supplies files for the offline playground.'
+            : 'A separate weekly check probes the Alexandria sources.',
           input.file,
           input.slug === 'codecalc'
             ? 'The generated manifest lists assets the calculator can use offline.'
-            : 'The availability report records which sources responded during the build.',
+            : 'The site reads the reviewed snapshot in data/sources.json when it builds.',
         ]}
         steps={[input.name, input.label, 'Website build']}
       />

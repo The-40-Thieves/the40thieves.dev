@@ -41,14 +41,49 @@ async function readClip() {
     return { frames, channels: 1, pcm };
   }
   if (file.size > 12000000) throw Error('Clip too large');
-  const decoded = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(
-    await file.arrayBuffer(),
-  );
-  const { length: frames, numberOfChannels: channels } = decoded;
-  if (channels > 2 || frames < 24000 || frames > 1440000) throw Error('Unsupported dimensions');
-  const pcm = new Float32Array(frames * channels);
-  for (let i = 0; i < channels; i++) pcm.set(decoded.getChannelData(i), i * frames);
-  return { pcm, frames, channels };
+  const data = new DataView(await file.arrayBuffer());
+  const id = (/** @type {number} */ offset) => data.getUint32(offset, false);
+  if (
+    id(0) !== 0x52494646 ||
+    id(8) !== 0x57415645 ||
+    data.getUint32(4, true) !== data.byteLength - 8
+  )
+    throw Error('Expected WAV');
+  let rate = 0,
+    count = 0;
+  for (let i = 12; i + 8 <= data.byteLength;) {
+    const size = data.getUint32(i + 4, true);
+    if (i + 8 + size > data.byteLength) break;
+    if (id(i) === 0x666d7420) {
+      if (
+        size < 16 ||
+        rate ||
+        data.getUint16(i + 8, true) !== 1 ||
+        data.getUint16(i + 22, true) !== 16
+      )
+        break;
+      count = data.getUint16(i + 10, true);
+      rate = data.getUint32(i + 12, true);
+      if (![1, 2].includes(count) || ![44100, 48000].includes(rate)) break;
+    } else if (id(i) === 0x64617461 && rate) {
+      const length = size / (2 * count);
+      if (!Number.isInteger(length) || length < rate / 2 || length > rate * 30) break;
+      const frames = Math.round((length * 48000) / rate);
+      const pcm = new Float32Array(frames * count);
+      const sample = (/** @type {number} */ f, /** @type {number} */ c) =>
+        data.getInt16(i + 8 + 2 * (f * count + c), true) / 32768;
+      for (let c = 0; c < count; c++)
+        for (let j = 0; j < frames; j++) {
+          const pos = (j * rate) / 48000;
+          const a = Math.floor(pos);
+          const t = pos - a;
+          pcm[c * frames + j] = sample(a, c) * (1 - t) + sample(Math.min(a + 1, length - 1), c) * t;
+        }
+      return { pcm, frames, channels: count };
+    }
+    i += 8 + size + (size % 2);
+  }
+  throw Error('Unsupported WAV');
 }
 const button = document.querySelector('button');
 const player = document.querySelector('audio');
@@ -110,7 +145,7 @@ if (button && status && player && save && file && target) {
         'Ready · ' + (clip.frames / 48000).toFixed(1) + ' s at ' + target.value + ' LUFS target';
     } catch {
       status.value =
-        'Unable to master this clip. Use a 0.5–30 second mono or stereo file under 12 MB, or try the test tone.';
+        'Unable to master this clip. Use a 0.5–30 second 16-bit PCM WAV at 44.1 or 48 kHz, or try the test tone.';
     } finally {
       worker?.terminate();
       await forgetTone();

@@ -12,12 +12,7 @@ const metrics = [
   },
   ...report.metrics,
 ];
-const reference = report.metrics.find(
-  (m) => m.label.startsWith('Recall at ') && m.value.endsWith('%'),
-);
-const delta = reference
-  ? Number((report.score * 100 - parseFloat(reference.value)).toFixed(2))
-  : null;
+// Each report currently has one measurement per metric and cutoff.
 ---
 
 <details class="lens">
@@ -46,16 +41,12 @@ const delta = reference
           />
         )}
         <p>{m.detail}</p>
-        {m.label.startsWith('Recall') && delta !== null && reference ? (
+        <p>No second measurement with matching units, cutoff and workload.</p>
+        {m.label.startsWith('Recall') && report.measure === 'Recall at 20' && (
           <p>
-            {reference.label} measured {reference.value}. {report.measure} measured{' '}
-            {metrics[0]?.value}.{' '}
-            {delta === 0
-              ? 'The two scores tie.'
-              : 'Difference of ' + String(Math.abs(delta)) + ' percentage points.'}
+            The cutoffs use different list lengths. The same evaluation returned 5 or 20 suggestions
+            per query.
           </p>
-        ) : (
-          <p>No second measurement with matching units and workload.</p>
         )}
       </div>
     ))}

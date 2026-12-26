@@ -50,51 +50,52 @@ const interactive = slug !== 'agent-graph';
 </figure>
 <script>
   import { capabilities } from '../../../../workers/sandbox/public/capabilities.js';
-  const study = document.querySelector<HTMLElement>('[data-study]');
-  const button = study?.querySelector('button');
-  const host = study?.querySelector<HTMLElement>('.object');
-  const input = document.querySelector<HTMLInputElement>('#gain, #decimal');
-  if (study && button && host && input) {
-    const label = study.querySelector('span')!;
-    const caption = label.textContent;
-    const help = study.querySelector('small')!;
-    let dispose: (() => void) | undefined;
-    const reset = () => {
-      dispose?.();
-      dispose = undefined;
-      host.querySelector('canvas')?.remove();
-      button.setAttribute('aria-pressed', 'false');
-      button.textContent = 'Inspect in 3D';
-      label.textContent = caption;
-      help.textContent = '';
-    };
-    const fallback = () => {
-      reset();
-      help.textContent = '3D unavailable. The controls still work.';
-    };
-    button.hidden = capabilities().tier === 'lite';
-    button.onclick = async () => {
-      if (dispose) {
+  for (const study of document.querySelectorAll<HTMLElement>('[data-study]')) {
+    const button = study?.querySelector('button');
+    const host = study?.querySelector<HTMLElement>('.object');
+    const input = study.closest('.example')?.querySelector<HTMLInputElement>('#gain, #decimal');
+    if (study && button && host && input) {
+      const label = study.querySelector('span')!;
+      const caption = label.textContent;
+      const help = study.querySelector('small')!;
+      let dispose: (() => void) | undefined;
+      const reset = () => {
+        dispose?.();
+        dispose = undefined;
+        host.querySelector('canvas')?.remove();
+        button.setAttribute('aria-pressed', 'false');
+        button.textContent = 'Inspect in 3D';
+        label.textContent = caption;
+        help.textContent = '';
+      };
+      const fallback = () => {
         reset();
-        return;
-      }
-      button.disabled = true;
-      try {
-        const { mount } = await import('../lib/inspect');
-        dispose = mount(host, input, label, fallback);
-        button.setAttribute('aria-pressed', 'true');
-        button.textContent = 'Show artwork';
-        help.textContent =
-          input.id === 'gain'
-            ? 'Move the gain slider to scale the bars.'
-            : 'Toggle bits to raise or lower the pins.';
-      } catch {
-        fallback();
-      } finally {
-        button.disabled = false;
-      }
-    };
-    window.addEventListener('pagehide', reset);
+        help.textContent = '3D unavailable. The controls still work.';
+      };
+      button.hidden = capabilities().tier === 'lite';
+      button.onclick = async () => {
+        if (dispose) {
+          reset();
+          return;
+        }
+        button.disabled = true;
+        try {
+          const { mount } = await import('../lib/inspect');
+          dispose = mount(host, input, label, fallback);
+          button.setAttribute('aria-pressed', 'true');
+
+          help.textContent =
+            input.id === 'gain'
+              ? 'Move the gain slider to scale the bars.'
+              : 'Toggle bits to raise or lower the pins.';
+        } catch {
+          fallback();
+        } finally {
+          button.disabled = false;
+        }
+      };
+      window.addEventListener('pagehide', reset);
+    }
   }
 </script>
 <style>

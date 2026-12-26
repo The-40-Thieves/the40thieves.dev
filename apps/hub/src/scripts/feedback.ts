@@ -8,6 +8,7 @@ function stop() {
   active = undefined;
 }
 reduce.addEventListener('change', stop);
+document.addEventListener('landscape-pause', stop, true);
 window.addEventListener('pagehide', stop);
 document.addEventListener('click', (e) => {
   if (!(e.target instanceof Element)) return;
@@ -16,7 +17,7 @@ document.addEventListener('click', (e) => {
   );
   if (!target) return;
   stop();
-  if (reduce.matches) return;
+  if (reduce.matches || target.closest('.dawn[data-paused]')) return;
   const id = sequence;
   const el = target.closest('.ta-directory, #builder')
     ? document.querySelector('#builder-title')
@@ -28,7 +29,14 @@ document.addEventListener('click', (e) => {
     .then(({ animate }) => {
       if (sequence !== id || !el.isConnected) return;
       const duration = parseFloat(getComputedStyle(el).getPropertyValue('--motion-arrival'));
-      active = animate(el, { opacity: [0.64, 1], duration, ease: 'outQuad' });
+      active = animate(el, {
+        opacity: [0.64, 1],
+        duration,
+        ease: 'outQuad',
+        onComplete: () => {
+          if (sequence === id) stop();
+        },
+      });
     })
     .catch(() => {
       /* feedback is optional */

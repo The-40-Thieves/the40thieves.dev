@@ -1,4 +1,4 @@
-<details class="study">
+<details class="study" hidden>
   <summary>Try a design technique</summary>
   <p>Original studies · Adjust the mix to explore color, spacing and the timing of a cut.</p>
   <label>
@@ -20,7 +20,7 @@
   </div>
 </details>
 <script>
-  const study = document.querySelector('.study');
+  const study = document.querySelector<HTMLDetailsElement>('details.study');
   const track = study?.querySelector('input');
   const mode = study?.querySelector('select');
   const readout = study?.querySelector('[role=status]');
@@ -45,6 +45,7 @@
     };
     track.oninput = mode.onchange = draw;
     draw();
+    study.hidden = false;
   }
 </script>
 <style>

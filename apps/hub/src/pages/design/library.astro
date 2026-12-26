@@ -281,6 +281,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       ['stack', stack],
     ] as const;
     function restore() {
+      delete query.dataset.editing;
       const params = new URLSearchParams(location.search);
       for (const [name, field] of fields) {
         field.value = params.get(name) ?? '';
@@ -356,15 +357,15 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       for (const { group } of groups) if (!group.hidden) group.open = open;
       syncExpand();
     });
-    const reset = () => {
+    const reset = (write = true) => {
       query.value = '';
       categories.value = '';
       usage.value = '';
       stack.value = '';
-      filter(true);
+      filter(write);
     };
     controls.addEventListener('input', () => filter(true));
-    controls.querySelector('[data-reset]')!.addEventListener('click', reset);
+    controls.querySelector('[data-reset]')!.addEventListener('click', () => reset());
     query.addEventListener('blur', () => {
       delete query.dataset.editing;
     });
@@ -378,9 +379,10 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
       const selected = groups.find(({ group }) => location.hash === '#' + group.id);
       if (!selected) return;
       if (selected.group.hidden) {
-        const hash = location.hash;
-        reset();
-        history.replaceState(history.state, '', hash);
+        reset(false);
+        const destination = new URL(location.href);
+        for (const [field] of fields) destination.searchParams.delete(field);
+        history.replaceState(history.state, '', destination);
       }
       selected.group.open = true;
       selected.group.scrollIntoView({ block: 'start' });

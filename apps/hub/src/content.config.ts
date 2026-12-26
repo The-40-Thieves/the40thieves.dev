@@ -45,7 +45,14 @@ const sanity = {
 const replies = defineCollection({
   loader: async () => {
     if (process.env.HUB_APPROVED_REPLIES !== '1' || sanity.fixturePath) return [];
-    return approvedReplies(await fetchDocuments(sanity, 'moderationItem'));
+    const dataset = process.env.SANITY_MODERATION_DATASET;
+    const token = process.env.SANITY_MODERATION_READ_TOKEN;
+    if (!dataset || dataset === sanity.dataset || !/^[a-z0-9-]+$/.test(dataset) || !token) {
+      throw new Error('Replies require a dedicated private moderation dataset and reader.');
+    }
+    return approvedReplies(
+      await fetchDocuments({ projectId: sanity.projectId, dataset, token }, 'moderationItem'),
+    );
   },
   schema: z.object({ id: z.string(), project: z.string(), content: z.string() }),
 });
