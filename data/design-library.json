@@ -5648,7 +5648,7 @@
       "use": "conditions",
       "licence": "Iconsax licence",
       "terms": "https://docs.iconsax.io/license-and-terms/usage-manifesto",
-      "note": "Finished apps and sites allow unlimited integrated icons without visible credit. You can share source code with integrated Free icons if you keep the notice. Never redistribute standalone icons or packs. Distributed digital items such as templates and UI kits must visibly link to Iconsax, explain reuse rights and integrate icons as functional elements. Each such item may include up to 500 Premium icons or an equivalent mix of Free and Premium icons. Free-only items have no count limit.",
+      "note": "Finished apps and sites allow unlimited integrated icons without visible credit. You can share source code with integrated Free icons if you keep the notice. Never redistribute standalone icons or packs, or hand over Premium source files even bundled with a project. Clients need their own licence for reuse. Distributed digital items such as templates and UI kits must visibly link to Iconsax, explain reuse rights and integrate icons as functional elements. Each such item may include up to 500 Premium icons or an equivalent mix of Free and Premium icons. Free-only items have no count limit.",
       "check": "ok",
       "stacks": ["design"],
       "reviewed": "2026-12-25"
