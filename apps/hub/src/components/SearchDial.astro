@@ -183,7 +183,7 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
     face.onpointerdown = (e) => {
       if (!e.isPrimary || e.button !== 0) return;
       moved = false;
-      if (e.target !== root.querySelector('.render')) return;
+      if (e.pointerType === 'touch' && e.target !== root.querySelector('.render')) return;
       const a = angle(e);
       if (a === null) return;
       drag = { id: e.pointerId, angle: a, distance: 0, from: current };
@@ -509,7 +509,8 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
   }
   .dial-center {
     position: absolute;
-    inset: 31%;
+    /* Match the dead zone in angle() so the visible grab cursor starts at its edge. */
+    inset: 37%;
     border-radius: 50%;
   }
   .face:enabled .dial-center {

@@ -33,13 +33,19 @@ test('local index works offline and the dial follows the selected result', async
   await page.mouse.move(rect.x + rect.width * 0.9, rect.y + rect.height * 0.5, { steps: 8 });
   await page.mouse.up();
   await expect(root.locator('[data-position]')).toHaveText('7 / 20');
+  // The inner edge just outside the tap target also accepts mouse turns.
+  await page.mouse.move(rect.x + rect.width * 0.66, rect.y + rect.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(rect.x + rect.width * 0.5, rect.y + rect.height * 0.66, { steps: 8 });
+  await page.mouse.up();
+  await expect(root.locator('[data-position]')).toHaveText('12 / 20');
   await page.evaluate(() => {
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
     window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
   });
-  await expect(root.locator('[data-position]')).toHaveText('7 / 20');
+  await expect(root.locator('[data-position]')).toHaveText('12 / 20');
   await face.press('ArrowLeft');
-  await expect(root.locator('[data-position]')).toHaveText('6 / 20');
+  await expect(root.locator('[data-position]')).toHaveText('11 / 20');
   await input.fill('nonesuch');
   await expect(count).toHaveText('0 of 200 notes');
   await expect(face).toBeDisabled();
