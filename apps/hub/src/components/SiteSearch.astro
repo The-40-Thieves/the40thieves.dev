@@ -1,5 +1,6 @@
 ---
 import { catalog, projectName } from '../lib/catalog.ts';
+import { projectGlyph } from '../lib/project-glyph';
 import { publication } from '../lib/publication.ts';
 const projects = catalog((await publication()).entries);
 ---
@@ -43,8 +44,28 @@ const projects = catalog((await publication()).entries);
       <p role="status">Loading docs and tools…</p>
       <div class="fast-projects" role="group" aria-label="Projects">
         {projects.map((project) => (
-          <a href={'/' + project.slug + '/'}>{projectName(project)}</a>
+          <a href={'/' + project.slug + '/'}>
+            <svg
+              viewBox="0 0 48 48"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                d={projectGlyph(project.slug)}
+                stroke-width="2.6"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              />
+            </svg>
+            {projectName(project)}
+          </a>
         ))}
+        <p hidden role="status" data-empty>
+          No project name matches. Try another name.
+        </p>
       </div>
     </div>
   </div>
@@ -57,16 +78,21 @@ const projects = catalog((await publication()).entries);
   const early = host.querySelector<HTMLInputElement>('#early-search')!;
   const links = host.querySelectorAll<HTMLAnchorElement>('.fast-projects a');
   const status = host.querySelector<HTMLElement>('[role="status"]')!;
+  const empty = host.querySelector<HTMLElement>('[data-empty]')!;
   const loadingMessage = status.textContent;
+  const placeholder = early.placeholder;
   function filterProjects() {
     const words = early.value
       .toLowerCase()
       .split(/[\s-]+/)
       .filter(Boolean);
+    let matches = 0;
     for (const link of links) {
       const name = (link.textContent + ' ' + link.pathname).toLowerCase();
       link.hidden = !words.every((word) => name.includes(word));
+      if (!link.hidden) matches++;
     }
+    empty.hidden = matches > 0;
   }
   early.addEventListener('input', filterProjects);
   const loadPalette = () => import('./Palette.tsx');
@@ -79,7 +105,11 @@ const projects = catalog((await publication()).entries);
   let loading = false;
   // Keep the selected link in place when results arrive mid-navigation.
   function showResults() {
-    if (!dialog.open || !render || host.querySelector('.fast-projects :focus')) return;
+    if (!dialog.open || !render) return;
+    if (host.querySelector('.fast-projects :focus')) {
+      status.textContent = 'Full search is ready. Return to the search field to use it.';
+      return;
+    }
     render(early.isConnected ? early.value : '');
   }
   early.addEventListener('focus', () => {
@@ -92,6 +122,7 @@ const projects = catalog((await publication()).entries);
     loading = true;
     try {
       if (!render) {
+        early.placeholder = placeholder;
         status.textContent = loadingMessage;
         const [{ createPalette }, response] = await Promise.all([
           loadPalette(),
@@ -102,6 +133,7 @@ const projects = catalog((await publication()).entries);
       }
       showResults();
     } catch {
+      early.placeholder = 'Search projects';
       status.textContent = 'Project search only. Close and reopen to retry docs and tools.';
     } finally {
       loading = false;
@@ -167,11 +199,17 @@ const projects = catalog((await publication()).entries);
   .fast-projects {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-    max-height: min(50dvh, 420px);
+    height: min(48dvh, 320px);
+    align-content: start;
     overflow-y: auto;
     gap: 0 var(--space-16);
   }
+  .fast-projects svg {
+    flex: none;
+    color: var(--accent);
+  }
   .fast-projects a:not([hidden]) {
+    gap: var(--space-10);
     display: flex;
     align-items: center;
     min-height: 44px;

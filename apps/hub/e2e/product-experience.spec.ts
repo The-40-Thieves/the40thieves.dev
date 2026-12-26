@@ -438,7 +438,7 @@ test('project search works before the full index arrives and keeps keyboard focu
   } finally {
     resume();
   }
-  await page.waitForLoadState('networkidle');
+  await expect(page.getByText('Full search is ready.', { exact: false })).toBeVisible();
   await expect(link).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(page.locator('[cmdk-input]')).toHaveValue('agent-graph');
@@ -449,8 +449,13 @@ test('project links survive an unavailable index and full search can retry', asy
   await page.route('**/search.json', (route) => route.fulfill({ status: 503 }), { times: 1 });
   await page.goto('/');
   await page.keyboard.press('Control+k');
-  await expect(page.locator('#palette-host [role=status]')).toContainText('Project search only');
+  await expect(page.locator('#palette-host .initial > [role=status]')).toContainText(
+    'Project search only',
+  );
+  await page.locator('#early-search').fill('zznomatch');
+  await expect(page.locator('[data-empty]')).toBeVisible();
   await page.locator('#early-search').fill('reliquary');
+  await expect(page.locator('[data-empty]')).toBeHidden();
   await expect(page.locator('.fast-projects a:visible')).toHaveAttribute('href', '/reliquary-tc/');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+k');
