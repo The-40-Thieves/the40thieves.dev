@@ -759,6 +759,30 @@ test('project links survive a 503 and reopening search retries the catalog', asy
   await expect(page.getByRole('option').first()).toContainText('Agent Graph');
 });
 
+test('reopening an unfiltered mobile project list starts at the first project', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/search.json', (route) => route.fulfill({ status: 503 }));
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  const offline = page.getByText(/Close and reopen to retry/);
+  await expect(offline).toBeVisible();
+  const list = page.locator('.fast-projects');
+  const offset = await list.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  });
+  expect(offset).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#search-dialog')).not.toBeVisible();
+  await page.keyboard.press('Control+k');
+  await expect(offline).toBeVisible();
+  await expect(list).toHaveJSProperty('scrollTop', 0);
+  await expect(list.getByRole('link').first()).toBeInViewport();
+  await expect(page.locator('#early-search')).toBeFocused();
+});
+
 test('an immediate reopen clears the previous project filter before the queued close event', async ({
   page,
 }) => {

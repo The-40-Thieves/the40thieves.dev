@@ -268,9 +268,13 @@ const projects = catalog((await publication()).entries);
     if (early.isConnected) {
       early.value = '';
       filterProjects();
-      projectList.scrollTop = 0;
     }
     dialog.showModal();
+    // Scroll offsets are writable only once the dialog has a layout box.
+    if (early.isConnected) {
+      dialog.scrollTop = 0;
+      projectList.scrollTop = 0;
+    }
     if (loading) {
       early.focus();
       return;
