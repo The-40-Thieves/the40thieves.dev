@@ -119,6 +119,27 @@ test('recover an interrupted synthetic job and reuse the verified processor', as
   expect(loads).toBe(3);
 });
 
+test('homepage prioritizes only the selected mobile poster', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const posters: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/brand/obsidian-')) posters.push(new URL(request.url()).pathname);
+  });
+  const hint = page.locator('link[rel=preload][as=image]');
+  await page.goto('/');
+  await expect(hint).toHaveAttribute('href', '/brand/obsidian-night-small.webp');
+  expect(posters).toEqual(['/brand/obsidian-night-small.webp']);
+  await page.evaluate(() => {
+    localStorage.setItem('the40thieves.theme', 'light');
+  });
+  posters.length = 0;
+  await page.reload();
+  await expect(hint).toHaveAttribute('href', '/brand/obsidian-day-small.webp');
+  expect(posters).toEqual(['/brand/obsidian-day-small.webp']);
+  await page.goto('/projects/');
+  await expect(hint).toHaveCount(0);
+});
+
 test('compare matching scores only and keep static reports', async ({ page }) => {
   for (const slug of ['alexandria-mcp', 'reliquary-tc']) {
     await page.goto('/' + slug + '/benchmarks/');
