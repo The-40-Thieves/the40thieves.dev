@@ -59,7 +59,10 @@ const interactive = slug !== 'agent-graph';
       const caption = label.textContent;
       const help = study.querySelector('small')!;
       let dispose: (() => void) | undefined;
+      let generation = 0;
       const reset = () => {
+        generation++;
+        button.disabled = false;
         dispose?.();
         dispose = undefined;
         host.querySelector('canvas')?.remove();
@@ -78,9 +81,11 @@ const interactive = slug !== 'agent-graph';
           reset();
           return;
         }
+        const attempt = ++generation;
         button.disabled = true;
         try {
           const { mount } = await import('../lib/inspect');
+          if (attempt !== generation || !host.isConnected) return;
           dispose = mount(host, input, label, fallback);
           button.setAttribute('aria-pressed', 'true');
 
@@ -89,9 +94,9 @@ const interactive = slug !== 'agent-graph';
               ? 'Move the gain slider to scale the bars.'
               : 'Toggle bits to raise or lower the pins.';
         } catch {
-          fallback();
+          if (attempt === generation) fallback();
         } finally {
-          button.disabled = false;
+          if (attempt === generation) button.disabled = false;
         }
       };
       window.addEventListener('pagehide', reset);

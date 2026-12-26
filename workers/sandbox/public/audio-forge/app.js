@@ -71,6 +71,9 @@ async function readClip() {
           break;
       } else if (format !== 1) break;
       count = data.getUint16(i + 10, true);
+      const layout = format === 0xfffe ? data.getUint32(i + 28, true) : 0;
+      // Basic WAV exports represent only unspecified, front center or front left/right.
+      if (layout !== 0 && layout !== (count === 1 ? 4 : 3)) break;
       rate = data.getUint32(i + 12, true);
       if (
         ![1, 2].includes(count) ||
@@ -86,11 +89,13 @@ async function readClip() {
       const pcm = new Float32Array(frames * count);
       // Resample only after validating the declared PCM dimensions.
       const context = rate === 48000 ? null : new OfflineAudioContext(count, frames, 48000);
-      const buffer = context?.createBuffer(count, length, rate);
+      // Hold the last sample through the final fractional output frame.
+      const buffer = context?.createBuffer(count, length + 1, rate);
       for (let c = 0; c < count; c++) {
         const channel = buffer?.getChannelData(c) ?? pcm.subarray(c * frames, (c + 1) * frames);
         for (let j = 0; j < length; j++)
           channel[j] = data.getInt16(i + 8 + 2 * (j * count + c), true) / 32768;
+        if (buffer) channel[length] = channel[length - 1] ?? 0;
       }
       if (context && buffer) {
         const source = context.createBufferSource();
@@ -140,8 +145,8 @@ if (button && status && player && save && file && target) {
     status.value = 'Processing on this device…';
     let worker;
     try {
-      await forgetTone();
-      if (!file.files?.length) await rememberTone(target.value);
+      if (file.files?.length) await forgetTone();
+      else await rememberTone(target.value);
       const clip = await readClip();
       const job = new Worker('./master.mjs', { type: 'module' });
       worker = job;

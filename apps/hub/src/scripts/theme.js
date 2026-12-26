@@ -19,7 +19,8 @@
   }
   restore();
   // Match Dawn's CSS before stylesheet discovery without fetching both palettes.
-  if (location.pathname === '/' && matchMedia('(max-width: 850px)').matches) {
+  // Fragment links may immediately redirect to a project. Only prioritize a direct visit.
+  if (location.pathname === '/' && !location.hash && matchMedia('(max-width: 850px)').matches) {
     const poster = document.createElement('link');
     poster.rel = 'preload';
     poster.as = 'image';

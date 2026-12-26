@@ -40,6 +40,7 @@ export async function forgetTone() {
 }
 /** @param {string} target */
 export async function rememberTone(target) {
+  await forgetTone();
   try {
     const root = await navigator.storage.getDirectory();
     const name = 'tone-' + crypto.randomUUID();

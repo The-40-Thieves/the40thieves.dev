@@ -35,7 +35,7 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
       await expect(frame.locator('output')).toContainText('Ready · 30.0 s', { timeout: 20000 });
       // Windows extensible mono PCM, one second at 44.1 kHz.
       await frame.locator('input').evaluate((input: HTMLInputElement) => {
-        const data = new DataView(new ArrayBuffer(68 + 88200));
+        const data = new DataView(new ArrayBuffer(68 + 88212));
         const tag = (i: number, value: string) => {
           new Uint8Array(data.buffer, i, 4).set(new TextEncoder().encode(value));
         };
@@ -57,7 +57,9 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
         new Uint8Array(data.buffer, 44, 16).set([
           1, 0, 0, 0, 0, 0, 16, 0, 128, 0, 0, 170, 0, 56, 155, 113,
         ]);
-        data.setUint32(64, 88200, true);
+        data.setUint32(64, 88212, true);
+        data.setInt16(data.byteLength - 4, -32768, true);
+        data.setInt16(data.byteLength - 2, 32767, true);
         for (let f = 0; f < 44100; f++)
           data.setInt16(68 + 2 * f, Math.round(7000 * Math.sin((f * 440 * Math.PI) / 44100)), true);
         const transfer = new DataTransfer();
@@ -67,6 +69,18 @@ for (const slug of ['audio-forge', 'reliquary-tc']) {
       });
       await frame.getByRole('button', { name: 'Master audio' }).click();
       await expect(frame.locator('output')).toContainText('Ready · 1.0 s', { timeout: 15000 });
+      await frame.locator('input').evaluate(async (input: HTMLInputElement) => {
+        const file = input.files?.item(0);
+        if (!file) throw new Error('Missing sample');
+        const bytes = await file.arrayBuffer();
+        new DataView(bytes).setUint32(40, 1, true);
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([bytes], 'front-left.wav', { type: 'audio/wav' }));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change'));
+      });
+      await frame.getByRole('button', { name: 'Master audio' }).click();
+      await expect(frame.locator('output')).toContainText('Unable to master');
       await frame.locator('input').setInputFiles('tests/fixtures/sanity.json');
       await frame.getByRole('button', { name: 'Master audio' }).click();
       await expect(frame.locator('output')).toContainText('Unable to master');
