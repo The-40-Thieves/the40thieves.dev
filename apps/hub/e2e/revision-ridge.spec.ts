@@ -308,6 +308,153 @@ test('the instrument cancels pending rendering and can retry after a network err
   await expect(page.locator('.dawn')).toHaveCSS('--instrument-void', '#f1efe9');
 });
 
+for (const swipe of ['short', 'past the dial']) {
+  test('mobile handles a delayed Atlas chunk on a swipe ' + swipe, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const release = Promise.withResolvers<undefined>();
+    await page.route('**/atlas-motion.*.js', async (route) => {
+      await release.promise;
+      await route.continue();
+    });
+    await page.goto('/');
+    const dial = page.locator('.dawn .dial');
+    await dial.evaluate((el, short) => {
+      const poses = new Set<number>();
+      let loading = true;
+      new MutationObserver(() => {
+        const value = Number(el.style.getPropertyValue('--separation'));
+        if (value > 0 && value < 1) poses.add(value);
+        el.dataset.poses = String(poses.size);
+        if (loading && el.style.getPropertyValue('--separation')) {
+          loading = false;
+          window.dispatchEvent(new PageTransitionEvent('pageshow'));
+        }
+      }).observe(el, { attributes: true, attributeFilter: ['style'] });
+      window.scrollTo({ top: short ? 90 : 340, behavior: 'instant' });
+    }, swipe === 'short');
+    release.resolve(undefined);
+    if (swipe === 'short') {
+      await expect.poll(() => dial.evaluate((el) => Number(el.dataset.poses))).toBeGreaterThan(2);
+    } else {
+      await expect(dial).toHaveCSS('--separation', '1');
+      await expect(dial).toHaveAttribute('data-poses', '0');
+    }
+  });
+}
+
+test('initial pageshow keeps a swipe that started after the dial mounted', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
+  const pose = await page.locator('.dawn .dial').evaluate((el) => {
+    window.scrollTo({ top: 90, behavior: 'instant' });
+    // Queue a normal scroll frame, then simulate a slow image finishing before it.
+    window.dispatchEvent(new Event('scroll'));
+    window.dispatchEvent(new PageTransitionEvent('pageshow'));
+    return el.style.getPropertyValue('--separation');
+  });
+  expect(Number(pose)).toBe(0);
+  await expect
+    .poll(() =>
+      page
+        .locator('.dawn .dial')
+        .evaluate((el) => Number(el.style.getPropertyValue('--separation'))),
+    )
+    .toBeGreaterThan(0);
+});
+
+test('native Back and Forward restore the Atlas before the next paint', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const dial = page.locator('.dawn .dial');
+  await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
+  await page.evaluate(() => {
+    // Isolate an instant browser restoration from the site's smooth anchor scroll.
+    document.documentElement.style.scrollBehavior = 'auto';
+    history.pushState(null, '', '#projects');
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+  });
+  await expect(dial).toHaveCSS('opacity', '0');
+  for (const direction of ['back', 'forward'] as const) {
+    const restored = await dial.evaluate(
+      (el, step) =>
+        new Promise<number[]>((resolve) => {
+          window.addEventListener(
+            'popstate',
+            () => {
+              requestAnimationFrame(() => {
+                resolve([window.scrollY, Number(el.style.getPropertyValue('--separation'))]);
+              });
+            },
+            { once: true },
+          );
+          history[step]();
+        }),
+      direction,
+    );
+    if (direction === 'back') expect(restored).toEqual([0, 0]);
+    else {
+      expect(restored[0]).toBeGreaterThan(340);
+      expect(restored[1]).toBe(1);
+    }
+  }
+});
+
+test('Back to the hashless entry before pageshow seeks the restored position', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const dial = page.locator('.dawn .dial');
+  await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
+  await page.evaluate(() => {
+    history.pushState(null, '', '#projects');
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+  });
+  await expect(dial).toHaveCSS('opacity', '0');
+  const pose = await dial.evaluate(
+    (el) =>
+      new Promise<string>((resolve) => {
+        window.addEventListener(
+          'popstate',
+          () => {
+            // Reproduce browser restoration and initial pageshow before the next frame.
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            window.dispatchEvent(new Event('scroll'));
+            window.dispatchEvent(new PageTransitionEvent('pageshow'));
+            resolve(el.style.getPropertyValue('--separation'));
+          },
+          { once: true },
+        );
+        history.back();
+      }),
+  );
+  expect(pose).toBe('0');
+});
+
+test('an exception during Atlas startup leaves the static route usable', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    SVGPathElement.prototype.getTotalLength = function () {
+      if (this.classList.contains('atlas-route')) {
+        document.body.dataset.mountFailure = 'caught';
+        throw new Error('Unavailable SVG geometry');
+      }
+      return SVGGeometryElement.prototype.getTotalLength.call(this);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveAttribute('data-mount-failure', 'caught');
+  await expect(page.locator('.dawn')).not.toHaveAttribute('data-survey');
+  await page.locator('.map-toggle').click();
+  await page.locator('.atlas-choice').selectOption('codecalc');
+  await expect(page.locator('.open-project')).toHaveAttribute('href', /\/codecalc\/$/);
+  expect(errors).toEqual([]);
+});
+
 test('missing optional artwork and motion preserve the site title and Atlas controls', async ({
   page,
 }) => {

@@ -15,7 +15,12 @@ function survey(path: SVGPathElement, divisions: number) {
   });
 }
 
-export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOpening: () => void) {
+export function mountAtlasMotion(
+  stage: HTMLElement,
+  dial: HTMLElement,
+  renderOpening: () => void,
+  openingY?: number,
+) {
   mounts.get(stage)?.();
   const layer = stage.querySelector<HTMLCanvasElement>('.contours');
   const path = stage.querySelector<SVGPathElement>('.atlas-route');
@@ -55,6 +60,8 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
     frame = 0,
     lastFrame = 0,
     progress = -1;
+  let freshMobileVisit = openingY !== undefined;
+  let restoreFrame = false;
   const pinX = (i: number) => Number(pins[i].dataset.x) / 100;
   let anchor = selected >= 0 ? pinX(selected) : 0;
   let strength = selected >= 0 ? 1 : 0;
@@ -65,6 +72,8 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
 
   // The editor and native scroll both scrub the same timeline. Three.js consumes
   // the resulting pose in its own render loop, never two writers on one mesh.
+  const releaseStart = 395;
+  const releaseDuration = 215;
   const traceStart = 560;
   const traceDuration = 350;
   const sequence = createTimeline({
@@ -76,7 +85,11 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
     .add(pose, { id: 'Separate the rings', open: 1, ease: 'inOutSine', duration: 410 }, 0)
     .add(pose, { id: 'Etch the circles', ink: 1, ease: 'outQuad', duration: 230 }, 90)
     .add(pose, { id: 'Unroll the contours', unwind: 1, ease: 'inOutSine', duration: 445 }, 285)
-    .add(pose, { id: 'Release the dial', dissolve: 1, ease: 'inOutSine', duration: 215 }, 395)
+    .add(
+      pose,
+      { id: 'Release the dial', dissolve: 1, ease: 'inOutSine', duration: releaseDuration },
+      releaseStart,
+    )
     .add(
       pose,
       { id: 'Trace the ridge', trace: 1, ease: 'linear', duration: traceDuration },
@@ -225,7 +238,8 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
     const delta = target - progress;
     const elapsed = lastFrame ? Math.min(32, now - lastFrame) : 1000 / 60;
     const step = elapsed / 400;
-    const follow = Math.abs(delta) > step && scrollY < top + depth;
+    const follow = !restoreFrame && Math.abs(delta) > step && scrollY < top + depth;
+    restoreFrame = false;
     // Carry the contour highlight between pins as the pointer or picker moves.
     const goal = selected >= 0 ? 1 : 0;
     const x = selected >= 0 ? pinX(selected) : anchor;
@@ -246,6 +260,8 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
   }
   function measure() {
     if (!enabled()) {
+      openingY = undefined;
+      restoreFrame = false;
       cancelAnimationFrame(frame);
       lastFrame = frame = 0;
       sequence.pause();
@@ -289,8 +305,21 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
     red = style.getPropertyValue('--folio-mark');
     paper = style.color;
     // Preserve the current pose during theme changes and same-size reflows.
-    if (progress < 0 || (!frame && previousDistance !== distance)) seek(clamp(scrollY / distance));
+    const target = clamp(scrollY / distance);
+    // Limit cold-start catch-up to 100 ms of the 400 ms scroll response.
+    // Once the swipe has passed the dial, start directly at the current pose.
+    if (
+      progress < 0 &&
+      openingY !== undefined &&
+      !location.hash &&
+      target * sequence.duration < releaseStart + releaseDuration &&
+      scrollY !== openingY
+    ) {
+      seek(target + Math.max(-0.25, Math.min(0.25, clamp(openingY / distance) - target)));
+      schedule();
+    } else if (progress < 0 || (!frame && previousDistance !== distance)) seek(target);
     else paint();
+    openingY = undefined;
   }
   const listeners = new AbortController();
   const { signal } = listeners;
@@ -307,9 +336,24 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
   );
   window.addEventListener('scroll', schedule, { passive: true, signal });
   window.addEventListener('resize', measure, { signal });
+  // Same-document traversal can restore the hashless entry before first load.
+  window.addEventListener(
+    'popstate',
+    () => {
+      freshMobileVisit = false;
+      openingY = undefined;
+      // The browser applies the persisted offset after popstate. Sample it at
+      // the next paint, even when no pageshow follows this history traversal.
+      restoreFrame = enabled();
+      schedule();
+    },
+    { signal },
+  );
   window.addEventListener(
     'pageshow',
-    () => {
+    (event) => {
+      // A gesture may already have mounted the dial before the first load ends.
+      if (!event.persisted && freshMobileVisit && !location.hash && frame && progress >= 0) return;
       progress = -1;
       measure();
     },
@@ -353,6 +397,11 @@ export function mountAtlasMotion(stage: HTMLElement, dial: HTMLElement, renderOp
     },
     { signal },
   );
-  measure();
-  return unmount;
+  try {
+    measure();
+    return unmount;
+  } catch (error) {
+    unmount();
+    throw error;
+  }
 }

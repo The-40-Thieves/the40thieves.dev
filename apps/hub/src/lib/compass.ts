@@ -355,19 +355,26 @@ function initCompass(stage: HTMLElement) {
     for (const segment of stage.querySelectorAll('.approach.changed'))
       segment.setAttribute('data-reached', '');
   }
-  const startTimeline = () => {
-    void import('./atlas-motion').then(({ mountAtlasMotion }) => {
-      if (!mountAtlasMotion(stage, dial, renderOpening)) showStaticRoute();
-    }, showStaticRoute);
+  const startTimeline = (openingY?: number) => {
+    void import('./atlas-motion')
+      .then(({ mountAtlasMotion }) => {
+        if (!mountAtlasMotion(stage, dial, renderOpening, openingY)) showStaticRoute();
+      })
+      .catch(showStaticRoute);
   };
   if (matchMedia('(max-width: 850px)').matches) {
     // Keep the static instrument, picker and navigation available while the poster loads.
     // A gesture starts the timeline immediately. Otherwise wait for the first idle frame.
+    // Retain the visible pose while the chunk loads, even if the idle import wins
+    // the race with the first swipe. Restores and hash jumps seek immediately.
+    const navigation = performance.getEntriesByType('navigation')[0] as
+      PerformanceNavigationTiming | undefined;
+    const openingY = navigation?.type === 'navigate' && !location.hash ? scrollY : undefined;
     const listeners = new AbortController();
     const begin = () => {
       if (listeners.signal.aborted) return;
       listeners.abort();
-      startTimeline();
+      startTimeline(openingY);
     };
     const afterLoad = () => {
       requestAnimationFrame(() => {

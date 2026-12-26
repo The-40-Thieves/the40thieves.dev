@@ -1,4 +1,5 @@
 import { interruptedTone, rememberTone, forgetTone } from './sample-job.js';
+class UnsupportedLayout extends Error {}
 // PCM16 WAV export. The DSP uses planar PCM while WAV interleaves channels.
 /** @param {Float32Array} pcm @param {number} channels */
 function wave(pcm, channels) {
@@ -73,10 +74,12 @@ async function readClip() {
       count = data.getUint16(i + 10, true);
       const layout = format === 0xfffe ? data.getUint32(i + 28, true) : 0;
       // Basic WAV exports represent only unspecified, front center or front left/right.
-      if (layout !== 0 && layout !== (count === 1 ? 4 : 3)) break;
+      // Each set bit names one speaker. An inconsistent count is a malformed header.
+      if (!count || (layout && layout.toString(2).replaceAll('0', '').length !== count)) break;
+      if (layout && layout !== (count === 1 ? 4 : 3)) throw new UnsupportedLayout();
+      if (count > 2) break;
       rate = data.getUint32(i + 12, true);
       if (
-        ![1, 2].includes(count) ||
         ![44100, 48000].includes(rate) ||
         data.getUint16(i + 20, true) !== count * 2 ||
         data.getUint32(i + 16, true) !== rate * count * 2
@@ -169,9 +172,11 @@ if (button && status && player && save && file && target) {
       player.hidden = save.hidden = false;
       status.value =
         'Ready · ' + (clip.frames / 48000).toFixed(1) + ' s at ' + target.value + ' LUFS target';
-    } catch {
+    } catch (error) {
       status.value =
-        'Unable to master this clip. Use a 0.5–30 second 16-bit PCM WAV at 44.1 or 48 kHz, or try the test tone.';
+        error instanceof UnsupportedLayout
+          ? 'Unsupported speaker layout. Re-export as front-center mono or standard left/right stereo.'
+          : 'Unable to master this clip. Use a 0.5–30 second mono or stereo 16-bit PCM WAV at 44.1 or 48 kHz, or try the test tone.';
     } finally {
       worker?.terminate();
       await forgetTone();
