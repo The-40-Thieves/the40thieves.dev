@@ -596,6 +596,31 @@ test.describe('search handoff with a slow catalog', () => {
       await expect(ready).toBeFocused();
     });
   }
+  for (const end of ['pointercancel', 'pointerup'] as const) {
+    test('a Close press abandoned with ' + end + ' releases the search field', async ({ page }) => {
+      await page.route('**/search.json', async (route) => {
+        await page.locator('#early-search').fill('agent');
+        await page.locator('#search-dialog [data-close]').dispatchEvent('pointerdown', {
+          pointerId: 7,
+          pointerType: 'touch',
+          button: 0,
+        });
+        await route.continue();
+      });
+      await page.goto('/');
+      await page.keyboard.press('Control+k');
+      const field = page.locator('#early-search');
+      await expect(page.getByRole('button', { name: 'Use full search' })).toBeVisible();
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue('agent');
+      await page
+        .locator('#search-dialog')
+        .dispatchEvent(end, { pointerId: 7, pointerType: 'touch' });
+      await expect(page.locator('[cmdk-input]')).toHaveValue('agent');
+      await expect(page.locator('[cmdk-input]')).toBeFocused();
+    });
+  }
+
   for (const action of ['focus Close', 'leave an IME composition', 'tap a project'] as const) {
     test('keeps the current action when visitors ' + action, async ({ page }) => {
       let resume!: () => void;

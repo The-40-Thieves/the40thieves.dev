@@ -134,14 +134,29 @@ const projects = catalog((await publication()).entries);
     }, 150);
   }
   projectList.addEventListener('scroll', noteScroll);
-  // Buttons need not take focus on press. Keep the dialog geometry stable
-  // while a visitor is pressing Close or choosing a project.
-  function holdProjectView() {
+  // Buttons need not take focus. Keep Close stationary through the native
+  // click, then resume a cancelled press even if it ended outside the button.
+  const closePresses = new Set<number>();
+  let closeTimer: number | undefined;
+  close.addEventListener('pointerdown', (event) => {
+    if (!early.isConnected || event.button !== 0) return;
+    fullRequested = false;
+    closePresses.add(event.pointerId);
+  });
+  function releaseClose(event: PointerEvent) {
+    if (!closePresses.delete(event.pointerId) || closePresses.size) return;
+    clearTimeout(closeTimer);
+    closeTimer = window.setTimeout(() => {
+      closeTimer = undefined;
+      if (early.isConnected) showResults();
+    }, 0);
+  }
+  window.addEventListener('pointerup', releaseClose, true);
+  window.addEventListener('pointercancel', releaseClose, true);
+  projectList.addEventListener('pointerdown', () => {
     fullRequested = false;
     browsing = true;
-  }
-  close.addEventListener('pointerdown', holdProjectView);
-  projectList.addEventListener('pointerdown', holdProjectView);
+  });
   projectList.addEventListener('pointercancel', () => {
     // A scroll has cancelled the tap. A pending IME commit may now resume
     // search, but the scroll alone must never replace the list.
@@ -153,7 +168,12 @@ const projects = catalog((await publication()).entries);
     if (!dialog.open || !render) return;
     if (
       early.isConnected &&
-      (browsing || composing || document.activeElement !== early || scrollTimer !== undefined)
+      (browsing ||
+        composing ||
+        closePresses.size > 0 ||
+        closeTimer !== undefined ||
+        document.activeElement !== early ||
+        scrollTimer !== undefined)
     ) {
       waitingForScroll = scrollTimer !== undefined;
       status.hidden = true;
@@ -194,6 +214,9 @@ const projects = catalog((await publication()).entries);
   });
   function resetHandoff() {
     clearTimeout(compositionTimer);
+    clearTimeout(closeTimer);
+    closeTimer = undefined;
+    closePresses.clear();
     clearTimeout(scrollTimer);
     scrollTimer = undefined;
     waitingForScroll = false;
