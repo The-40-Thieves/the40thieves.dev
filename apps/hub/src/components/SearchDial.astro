@@ -509,11 +509,15 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
   }
   .dial-center {
     position: absolute;
-    /* Match the dead zone in angle() so the visible grab cursor starts at its edge. */
-    inset: 37%;
+    /* Touch scrolling covers the engraved hub. Fine pointers can turn closer to the axis. */
+    inset: 31%;
     border-radius: 50%;
   }
-  .face:enabled .dial-center {
+  .face:enabled .dial-center::after {
+    content: '';
+    position: absolute;
+    inset: 16%;
+    border-radius: inherit;
     cursor: pointer;
   }
   .gauge,

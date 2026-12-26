@@ -112,16 +112,22 @@ test('small screen touch controls and both themes work with motion reduced', asy
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect(root.locator('[data-position]')).toHaveText('17 / 60');
   expect(await page.evaluate(() => scrollY)).toBe(scroll);
-  const center = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [center] });
-  for (const dy of [16, 32, 48, 64, 80]) {
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ x: center.x, y: center.y - dy }],
+  // Both the axis and the edge of the engraved center allow vertical touch scrolling.
+  for (const fraction of [0.5, 0.66]) {
+    await face.evaluate((el) => {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
     });
+    const center = { x: rect.x + rect.width * fraction, y: rect.y + rect.height / 2 };
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [center] });
+    for (const dy of [16, 32, 48, 64, 80]) {
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: center.x, y: center.y - dy }],
+      });
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(scroll);
+    await expect(root.locator('[data-position]')).toHaveText('17 / 60');
   }
-  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(scroll);
-  await expect(root.locator('[data-position]')).toHaveText('17 / 60');
   await ctx.close();
 });
