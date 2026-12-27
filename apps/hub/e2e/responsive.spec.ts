@@ -32,6 +32,133 @@ test('mobile menu stays open on panel padding and closes outside', async ({ page
   await expect(nav).toBeHidden();
 });
 
+test('mobile navigation returns focus to Menu after a search interruption', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 500 });
+  await page.goto('/tools/');
+  const menu = page.locator('.menu-toggle');
+  const nav = page.locator('#main-nav');
+  const dialog = page.locator('#search-dialog');
+  await menu.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(nav.getByRole('link').first()).toBeFocused();
+  await menu.evaluate((el) => {
+    el.addEventListener(
+      'focus',
+      () => {
+        el.setAttribute('data-refocused', '');
+      },
+      { once: true },
+    );
+  });
+  await page.keyboard.press('Control+k');
+  await expect(dialog).toBeVisible();
+  await expect(menu).not.toHaveAttribute('data-refocused', '');
+  await expect(nav).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(menu).toBeFocused();
+  await menu.press('Enter');
+  const last = nav.getByRole('link').last();
+  await last.focus();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#search-toggle')).toBeFocused();
+  await expect(nav).toBeHidden();
+});
+
+test('reverse tabbing stays open on Menu and closes at the logo', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/tools/');
+  const menu = page.locator('.menu-toggle');
+  await menu.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(menu).toBeFocused();
+  await expect(page.locator('#main-nav')).toBeVisible();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('.masthead .brand')).toBeFocused();
+  await expect(page.locator('#main-nav')).toBeHidden();
+});
+
+test('search restores the visible navigation control after a breakpoint change', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/tools/');
+  const menu = page.locator('.menu-toggle');
+  const first = page.locator('#main-nav a').first();
+  const dialog = page.locator('#search-dialog');
+  await menu.press('Enter');
+  await first.press('Control+k');
+  await expect(dialog).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(menu).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(first).toBeFocused();
+  await first.press('Control+k');
+  await expect(dialog).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(first).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+});
+
+test('search distinguishes an unfocused open menu from direct activation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/tools/');
+  const menu = page.locator('.menu-toggle');
+  const search = page.locator('#search-toggle');
+  const dialog = page.locator('#search-dialog');
+  await menu.dispatchEvent('click');
+  await expect(page.locator('#main-nav')).toBeVisible();
+  await expect(page.locator('body')).toBeFocused();
+  await page.keyboard.press('Meta+k');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await menu.press('Enter');
+  await search.dispatchEvent('click');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(search).toBeFocused();
+});
+
+test('enlarged navigation labels wrap without horizontal scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/reliquary-tc/benchmarks/');
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('.menu-toggle').press('Enter');
+  const nav = page.locator('#main-nav');
+  const footer = page.locator('.site-footer nav');
+  await expect(nav).toBeVisible();
+  await expect(footer.getByRole('link').nth(1)).toBeVisible();
+  const columns = () =>
+    footer.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  expect(await columns()).toBe(2);
+  await page.locator('#main-nav, .site-footer').evaluateAll((panels) => {
+    for (const panel of panels) {
+      if (!(panel instanceof HTMLElement)) throw new Error('Unexpected navigation panel');
+      for (const token of ['--type-12', '--type-14', '--type-20']) {
+        panel.style.setProperty(token, '32px');
+      }
+    }
+  });
+  expect(await columns()).toBe(1);
+  for (const panel of [nav, footer, page.locator('html')]) {
+    expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  }
+});
+
+test('desktop search returns to its original navigation link', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/tools/');
+  const first = page.locator('#main-nav a').first();
+  await first.press('Control+k');
+  await expect(page.locator('#search-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(first).toBeFocused();
+});
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   test('mobile navigation stays available', async ({ page }) => {

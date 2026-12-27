@@ -184,7 +184,15 @@ test('coarse scroll steps keep intermediate instrument frames and respect interr
   });
   expect(frames).toBeGreaterThan(2);
   await expect(dial).toHaveCSS('opacity', '0');
-  await page.locator('#theme-toggle').click();
+  // Locator clicks can scroll the sticky header out of the scroll-padding
+  // region, rewinding the dial before pointerdown. Hit the visible switch.
+  const toggle = page.locator('#theme-toggle');
+  await expect(toggle).toBeInViewport({ ratio: 1 });
+  const button = await toggle.boundingBox();
+  if (!button) throw new Error('Theme switch has no visible bounds');
+  await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await page.evaluate(() => window.scrollY)).toBe(240);
   await expect(dial).toHaveCSS('opacity', '0');
   await page.evaluate(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });

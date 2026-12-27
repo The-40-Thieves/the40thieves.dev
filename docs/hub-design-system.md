@@ -58,6 +58,10 @@ Use semantic variables such as `var(--primary-hover)` for component colors. Keep
 
 [components.css](../apps/hub/src/styles/components.css) defines the shared panel, dialog, labels, actions and tab treatments. Use the shared `--radius` for controls and 1.4 times that radius for raised panels. `--card` is a solid shadcn surface. Use `--panel-fill` for a gradient and `--accent-soft` behind gold text. Interactive controls generally have a 44px minimum height. The navigation collapses at 960px. Verify wrapping at 320px, including long install commands.
 
+Opening Menu reveals the links from 4px above their resting position at 55% opacity using `--motion-note` and `--ease-glass`. Reduced motion shows the final state immediately. An underline beneath the current page number stays visible while the inset focus ring moves between rows. Tabbing past the last link closes the panel without moving focus back.
+
+Test an interruption by pressing Ctrl+K or ⌘K on a navigation link as the panel opens. Search should replace the panel immediately. Escape returns focus to Menu on phones and to the original link on desktop. Check the first and last rows on a short screen and compare both themes against the [mobile menu captures](../apps/hub/visual/baselines/win32).
+
 ### Type and spacing
 
 Use the shared scales in `tokens.css` for font sizes, padding, margins and gaps. Fixed scales use pixel values as keys, so `--type-14` sets 14px text and `--space-16` sets 16px of space. Responsive values have names that describe where they belong, such as `--type-hero` and `--space-nav-gap`. Use `--code-family` for compact labels and `--ui-mono` for code in shared panels.
