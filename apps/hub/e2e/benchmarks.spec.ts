@@ -32,6 +32,7 @@ for (const [slug, result] of [
         expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       }
       await p.emulateMedia({ forcedColors: 'active' });
+      await expect(p.locator('.score-scale line')).toHaveCSS('stroke-width', '4px');
       await p.keyboard.press('ArrowRight');
       await expect(options.first()).toBeChecked();
       await expect(lens.locator('.reading-panel:visible strong')).toHaveText(result);
@@ -46,7 +47,15 @@ for (const [slug, result] of [
   test(slug + ' keeps the unit with its score at tablet and zoom breakpoints', async ({ page }) => {
     await page.goto('/' + slug + '/benchmarks/');
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    for (const width of [320, 640, 661, 768, 1024, 1920, 2560]) {
+    const chart = page.locator('.score-scale');
+    await expect(chart.locator('.graduations span')).toHaveText([
+      '0%',
+      '25%',
+      '50%',
+      '75%',
+      '100%',
+    ]);
+    for (const width of [320, 390, 660, 661, 768, 1024, 1920, 2560]) {
       await page.setViewportSize({ width, height: 900 });
       const reading = page.locator('article .reading strong');
       await expect(reading).toHaveText(result);
@@ -61,6 +70,18 @@ for (const [slug, result] of [
         );
       });
       expect(sameLine, String(width)).toBe(true);
+      const scale = await chart.evaluate((el) => {
+        const track = el.querySelector('svg')?.getBoundingClientRect();
+        const dot = el.querySelector('circle')?.getBoundingClientRect();
+        if (!track || !dot) throw new Error('Missing score scale or marker');
+        return {
+          percent: ((dot.left + dot.width / 2 - track.left) * 100) / track.width,
+          diameter: [dot.width, dot.height],
+        };
+      });
+      expect(scale.percent).toBeCloseTo(parseFloat(result), 2);
+      expect(scale.diameter).toEqual([8, 8]);
+      await expect(chart.locator('.fine').first()).toBeVisible({ visible: width > 660 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     }
   });

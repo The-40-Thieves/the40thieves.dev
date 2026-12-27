@@ -13,6 +13,16 @@ export async function getStaticPaths() {
 }
 type Props = Pick<ReturnType<typeof reports>[number], 'slug' | 'report'>;
 const { slug, report } = Astro.props;
+const percent = Number((report.score * 100).toFixed(2));
+const marker = String(percent) + '%';
+// Keep the 5% graduations on phones. Wide charts also have room for 1% ticks.
+const major = { filled: '', remaining: '' };
+const fine = { filled: '', remaining: '' };
+for (let i = 0; i <= 100; i++) {
+  const ticks = i % 5 === 0 ? major : fine;
+  const height = i % 10 === 0 ? 27 : i % 5 === 0 ? 18 : 10;
+  ticks[i <= percent ? 'filled' : 'remaining'] += 'M' + String(i * 10) + ' 36v-' + String(height);
+}
 const title = report.name + ' benchmarks';
 const url = new URL(Astro.url.pathname, Astro.site).href;
 const jsonLd = {
@@ -44,26 +54,31 @@ const jsonLd = {
     </div>
     <div class="reading">
       <strong>
-        {report.score * 100}
+        {percent}
         <span>%</span>
       </strong>
       <p>{report.interpretation}</p>
     </div>
-    <svg viewBox="0 0 1000 58" preserveAspectRatio="none" aria-hidden="true">
-      {Array.from({ length: 101 }, (_, i) => (
-        <path
-          stroke={i <= report.score * 100 ? 'var(--accent)' : 'var(--line)'}
-          d={'M' + String(i * 10) + ' 42v-' + String(i % 10 === 0 ? 30 : i % 5 === 0 ? 22 : 13)}
-        />
-      ))}
-      <path stroke="var(--line)" d="M0 42H1000" />
-      <path
-        stroke="var(--folio-mark)"
-        stroke-width="2.5"
-        d={'M' + String(report.score * 1000) + ' 4v48'}
-      />
-      <circle fill="var(--folio-mark)" cx={report.score * 1000} cy="5" r="5" />
-    </svg>
+    <div class="score-scale" aria-hidden="true">
+      <svg width="100%" height="42">
+        <svg viewBox="0 0 1000 42" preserveAspectRatio="none">
+          <path d={major.remaining} />
+          <path class="fine" d={fine.remaining} />
+          <path class="filled" d={major.filled} />
+          <path class="filled fine" d={fine.filled} />
+          <path d="M0 36H1000" />
+        </svg>
+        <line x1={marker} x2={marker} y1="5" y2="41" stroke-width="2" />
+        <circle cx={marker} cy="5" r="4" />
+      </svg>
+      <div class="graduations">
+        <span>0%</span>
+        <span>25%</span>
+        <span>50%</span>
+        <span>75%</span>
+        <span>100%</span>
+      </div>
+    </div>
     <dl>
       {report.metrics.map((m) => (
         <div>
@@ -147,9 +162,46 @@ const jsonLd = {
     line-height: 1.65;
     max-width: 48ch;
   }
-  article svg {
-    width: 100%;
-    height: 54px;
+  .score-scale {
+    color: var(--folio-mark);
+  }
+  .score-scale svg {
+    overflow: visible;
+  }
+  .score-scale path {
+    stroke: var(--muted);
+    vector-effect: non-scaling-stroke;
+  }
+  .score-scale .filled {
+    stroke: var(--accent);
+  }
+  .score-scale line {
+    stroke: currentColor;
+  }
+  .score-scale circle {
+    fill: currentColor;
+  }
+  .graduations {
+    display: grid;
+    grid-template-columns: 1fr repeat(3, 2fr) 1fr;
+    text-align: center;
+    margin-top: var(--space-4);
+    color: var(--intro);
+    font: var(--type-12)/1.5 var(--code-family);
+  }
+  .graduations span:first-child {
+    text-align: start;
+  }
+  .graduations span:last-child {
+    text-align: end;
+  }
+  @media (forced-colors: active) {
+    .score-scale path {
+      stroke: currentColor;
+    }
+    .score-scale line {
+      stroke-width: 4;
+    }
   }
   dl,
   section {
@@ -188,6 +240,9 @@ const jsonLd = {
     margin-top: var(--space-24);
   }
   @media (max-width: 660px) {
+    .score-scale .fine {
+      display: none;
+    }
     .reading {
       display: grid;
       gap: var(--space-12);
