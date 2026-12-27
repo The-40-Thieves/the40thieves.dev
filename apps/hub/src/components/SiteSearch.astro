@@ -271,6 +271,9 @@ const projects = catalog((await publication()).entries);
     }
   });
   full.addEventListener('click', useFullSearch);
+  const menu = document.querySelector<HTMLButtonElement>('.menu-toggle');
+  const navigation = document.getElementById('main-nav');
+  let navOpener: HTMLElement | null = null;
   async function openSearch() {
     resetHandoff();
     // Close events are queued and can arrive after a fast reopen. Initialize
@@ -279,12 +282,16 @@ const projects = catalog((await publication()).entries);
       early.value = '';
       filterProjects();
     }
-    // A mobile menu link will be hidden when focus enters the dialog. Give
-    // the browser a visible return target before it records the opener.
-    if (document.getElementById('main-nav')?.contains(document.activeElement)) {
-      document.querySelector<HTMLButtonElement>('.menu-toggle[aria-expanded="true"]')?.focus({
-        preventScroll: true,
-      });
+    // Safari can leave focus on the body after a pointer opens the menu.
+    // Save the link too, in case a resize hides Menu while search is open.
+    const active = document.activeElement;
+    navOpener =
+      active instanceof HTMLElement && (active === menu || navigation?.contains(active))
+        ? active
+        : null;
+    if (menu?.getAttribute('aria-expanded') === 'true' && (navOpener || active === document.body)) {
+      navOpener ??= menu;
+      menu.focus({ preventScroll: true });
     }
     dialog.showModal();
     // Scroll offsets are writable only once the dialog has a layout box.
@@ -318,11 +325,23 @@ const projects = catalog((await publication()).entries);
     }
   }
   dialog.addEventListener('close', () => {
-    if (!dialog.open) early.value = '';
+    if (dialog.open) return;
+    early.value = '';
+    const opener = navOpener;
+    navOpener = null;
+    // Let native dialog restoration win whenever it has a visible destination.
+    const active = document.activeElement;
+    if (opener && (active === document.body || dialog.contains(active))) {
+      const target = [opener, menu, trigger].find((el) => el?.getClientRects().length);
+      target?.focus({ preventScroll: true });
+    }
   });
   trigger.hidden = false;
   if (/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector('kbd')!.textContent = '⌘ K';
-  trigger.addEventListener('click', () => void openSearch());
+  trigger.addEventListener('click', () => {
+    trigger.focus({ preventScroll: true });
+    void openSearch();
+  });
   document.addEventListener('keydown', (event) => {
     if (
       (event.ctrlKey || event.metaKey) &&

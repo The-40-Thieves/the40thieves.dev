@@ -20,6 +20,8 @@
     if (panel.contains(target) && !target.closest('a')) return;
     close();
   });
+  // The disclosure includes the toggle and its links. Exit in either
+  // direction when Tab reaches a sibling control, even inside the header.
   document.addEventListener('focusin', (event) => {
     if (menu.getAttribute('aria-expanded') !== 'true') return;
     if (
