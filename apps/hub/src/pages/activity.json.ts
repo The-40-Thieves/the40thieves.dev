@@ -1,4 +1,12 @@
+import policy from '../../../../security/headers.policy.json' with { type: 'json' };
+
 export const prerender = false;
+
+// This public feed is generated on demand. Share the static policy without
+// opting in unrelated Worker responses such as private stack lookups.
+const contentSignal = policy.headers.find(
+  (rule) => rule.name === 'Content-Signal' && rule.classes.includes('static'),
+)?.value;
 
 function hasSnapshot(data: unknown): data is { at: string; rows: unknown[] } {
   return (
@@ -26,7 +34,10 @@ export async function GET(): Promise<Response> {
       if (age >= -60_000 && age < 900_000) {
         const ttl = Math.min(60, Math.floor((900_000 - age) / 1000));
         return Response.json(data, {
-          headers: { 'cache-control': 'public, max-age=' + String(ttl) },
+          headers: {
+            'cache-control': 'public, max-age=' + String(ttl),
+            ...(contentSignal ? { 'Content-Signal': contentSignal } : {}),
+          },
         });
       }
     }

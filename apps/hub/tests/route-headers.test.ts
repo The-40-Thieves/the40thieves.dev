@@ -7,6 +7,7 @@ const policy = loadPolicy();
 
 test('withRouteHeaders adds every ssr-class header from the policy to a response', () => {
   const response = withRouteHeaders(new Response('{}', { status: 200 }), policy, 'ssr');
+  expect(response.headers.has('content-signal')).toBe(false);
   for (const rule of policy.headers.filter((rule) => rule.classes.includes('ssr'))) {
     expect(response.headers.get(rule.name), rule.name).toBe(rule.value);
   }
