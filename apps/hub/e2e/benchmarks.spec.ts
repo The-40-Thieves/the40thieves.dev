@@ -32,6 +32,7 @@ for (const [slug, result] of [
         expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       }
       await p.emulateMedia({ forcedColors: 'active' });
+      await expect(p.locator('.score-scale line')).toHaveCSS('stroke-width', '4px');
       await p.keyboard.press('ArrowRight');
       await expect(options.first()).toBeChecked();
       await expect(lens.locator('.reading-panel:visible strong')).toHaveText(result);
@@ -46,7 +47,15 @@ for (const [slug, result] of [
   test(slug + ' keeps the unit with its score at tablet and zoom breakpoints', async ({ page }) => {
     await page.goto('/' + slug + '/benchmarks/');
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    for (const width of [320, 640, 661, 768, 1024, 1920, 2560]) {
+    const chart = page.locator('.score-scale');
+    await expect(chart.locator('.graduations span')).toHaveText([
+      '0%',
+      '25%',
+      '50%',
+      '75%',
+      '100%',
+    ]);
+    for (const width of [320, 390, 660, 661, 768, 1024, 1920, 2560]) {
       await page.setViewportSize({ width, height: 900 });
       const reading = page.locator('article .reading strong');
       await expect(reading).toHaveText(result);
@@ -61,7 +70,57 @@ for (const [slug, result] of [
         );
       });
       expect(sameLine, String(width)).toBe(true);
+      const scale = await chart.evaluate((el) => {
+        const track = el.querySelector('svg')?.getBoundingClientRect();
+        const dot = el.querySelector('circle')?.getBoundingClientRect();
+        if (!track || !dot) throw new Error('Missing score scale or marker');
+        return {
+          percent: ((dot.left + dot.width / 2 - track.left) * 100) / track.width,
+          diameter: [dot.width, dot.height],
+        };
+      });
+      expect(scale.percent).toBeCloseTo(parseFloat(result), 2);
+      expect(scale.diameter).toEqual([8, 8]);
+      const fineTicks = chart.locator('.fine').first();
+      if (width > 660) await expect(fineTicks).toBeVisible();
+      else await expect(fineTicks).toBeHidden();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  });
+  test(slug + ' keeps scale labels aligned with enlarged text on mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto('/' + slug + '/benchmarks/');
+    await page.evaluate(() => document.fonts.ready);
+    const scale = page.locator('.graduations');
+    for (const size of [16, 24]) {
+      await scale.evaluate((el, px) => {
+        el.style.fontSize = String(px) + 'px';
+      }, size);
+      const ticks = await scale.evaluate((el) => {
+        const { left, width } = el.getBoundingClientRect();
+        return Array.from(el.querySelectorAll('span'))
+          .filter((span) => getComputedStyle(span).visibility === 'visible')
+          .map((span) => {
+            const box = span.getBoundingClientRect();
+            const pct = parseFloat(span.innerText);
+            const x = pct === 0 ? box.left : pct === 100 ? box.right : box.left + box.width / 2;
+            return {
+              pct,
+              position: ((x - left) * 100) / width,
+              left: box.left,
+              right: box.right,
+              height: box.height,
+            };
+          });
+      });
+      expect(ticks.map((tick) => tick.pct)).toEqual(
+        size === 16 ? [0, 25, 50, 75, 100] : [0, 50, 100],
+      );
+      for (const [i, tick] of ticks.entries()) {
+        expect(tick.position).toBeCloseTo(tick.pct, 1);
+        expect(tick.height).toBe(size * 1.5);
+        if (i) expect(tick.left).toBeGreaterThan(ticks[i - 1].right);
+      }
     }
   });
   test(

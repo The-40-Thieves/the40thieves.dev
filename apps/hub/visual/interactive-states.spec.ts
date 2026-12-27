@@ -56,6 +56,10 @@ for (const theme of ['dark', 'light']) {
       test('open benchmark panels show the selected units and range', async ({ page }) => {
         for (const slug of ['alexandria-mcp', 'reliquary-tc']) {
           await page.goto('/' + slug + '/benchmarks/');
+          await page.evaluate(() => document.fonts.ready);
+          await expect(page.locator('.score-scale')).toHaveScreenshot(
+            `score-${slug}-${theme}-${String(width)}.png`,
+          );
           const lens = page.locator('.lens');
           await lens.locator('summary').press('Enter');
           const options = lens.getByRole('radio');
