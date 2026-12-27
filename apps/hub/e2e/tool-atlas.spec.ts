@@ -62,6 +62,14 @@ for (const width of [390, 1280]) {
 
       await page.keyboard.press('Tab');
       await expect(remove.first()).toBeFocused();
+      // A fractional translation during join-stack can round a 44px target
+      // down in the viewport. Measure the final geometry without delaying Tab.
+      await builder
+        .locator('.ta-picked li')
+        .first()
+        .evaluate(async (row) => {
+          await Promise.all(row.getAnimations().map((animation) => animation.finished));
+        });
       const box = await remove.first().boundingBox();
       expect(box?.width).toBeGreaterThanOrEqual(44);
       expect(box?.height).toBeGreaterThanOrEqual(44);

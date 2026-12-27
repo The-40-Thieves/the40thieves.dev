@@ -316,6 +316,25 @@ for (const [route, breakpoint] of [
   });
 }
 
+test('Reliquary prioritizes the summit only for hero visits without forced-colors support', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = (query) => match(query.includes('forced-colors') ? 'not all' : query);
+  });
+  const hint = page.locator('link[rel=preload][as=image]');
+  await page.goto('/reliquary-tc/#hero-title');
+  await expect(hint).toHaveAttribute('href', '/brand/summit-night-small.webp');
+  for (const target of ['sample-vault-search', 'install']) {
+    // Navigate from another page so the head script sees the incoming hash.
+    await page.goto('/projects/');
+    await page.goto('/reliquary-tc/#' + target);
+    await expect(hint).toHaveCount(0);
+  }
+});
+
 test('compare matching scores only and keep static reports', async ({ page }) => {
   for (const slug of ['alexandria-mcp', 'reliquary-tc']) {
     await page.goto('/' + slug + '/benchmarks/');

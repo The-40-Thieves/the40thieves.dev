@@ -16,10 +16,15 @@ test('Reliquary keeps the display face and extended characters on demand', async
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   expect(fonts).toEqual(['/fonts/inter-core.woff2']);
 
-  await page.evaluate(async () => {
-    await document.fonts.load('oblique 7deg 480 40px "Thieves Incised"', 'Vault');
+  // FontFaceSet.load can fetch every face whose unicode-range overlaps the
+  // sample. Render real text so the browser chooses the face used for layout.
+  await page.evaluate(() => {
+    const sample = document.createElement('span');
+    sample.style.font = 'oblique 7deg 480 40px "Thieves Incised"';
+    sample.textContent = 'Vault';
+    document.body.insertBefore(sample, document.body.firstChild);
   });
-  expect(fonts[1]).toBe('/fonts/ThievesIncised-core.woff2');
+  await expect.poll(() => fonts.slice(1)).toEqual(['/fonts/ThievesIncised-core.woff2']);
 
   await page.evaluate(async () => {
     await document.fonts.load('oblique 7deg 480 40px "Thieves Incised"', 'Å');
