@@ -219,8 +219,10 @@ test('the library fan stays in the page without navigation details', async ({ pa
   await expect(artwork).toHaveCount(0);
 });
 
-test('the library fan also waits on an uncached Forward navigation from Home', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+test('the library fan also waits on an uncached Forward at the scene breakpoint', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 801, height: 800 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   await page.locator('.library-card a[href="/design/library/"]').click();
@@ -261,7 +263,7 @@ test('the library fan never delays direct visits, reloads or hidden artwork', as
       forcedColors: mode === 'forced-colors' ? 'active' : 'none',
       reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference',
     });
-    if (mode === 'mobile') await page.setViewportSize({ width: 390, height: 844 });
+    if (mode === 'mobile') await page.setViewportSize({ width: 800, height: 844 });
     await page.goto('/');
     await page.locator('.library-card a[href="/design/library/"]').click();
     await expect(page).toHaveURL('/design/library/');

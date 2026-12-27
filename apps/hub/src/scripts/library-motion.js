@@ -1,7 +1,7 @@
 // A streamed response can reveal the library before the incoming fan exists.
 // The homepage supplies the swatch, including on uncached history traversals.
 (() => {
-  const key = 'the40thieves.project-transition';
+  const key = 'the40thieves.library-transition';
   const media = matchMedia(
     '(min-width: 801px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)',
   );
@@ -15,7 +15,7 @@
         media.matches &&
         activation?.from?.key &&
         activation.navigationType !== 'reload' &&
-        marker === activation.from.key + '/design/library'
+        marker === activation.from.key
       );
     } catch {
       return false;
@@ -34,8 +34,8 @@
     if (!paired(true) || !viewTransition) return;
     const artwork = document.getElementById('library-fan');
     if (!artwork) return;
-    // History can restore the reader deep in the resource list. Never send
-    // visible swatches to an engraving outside the restored viewport.
+    // Require artwork in the content area on both pages. The transparent gap
+    // above the compact pill is part of the navigation band, not a destination.
     const box = artwork.getBoundingClientRect();
     const header = document.querySelector('.masthead')?.getBoundingClientRect();
     if (
