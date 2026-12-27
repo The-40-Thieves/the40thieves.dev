@@ -38,6 +38,19 @@ for (const theme of ['dark', 'light']) {
         await expect(placeholder('[cmdk-input]')).resolves.toEqual([muted, '1']);
       });
 
+      test('the research stack shows keyboard focus and the configuration', async ({ page }) => {
+        await page.goto('/tools/');
+        const builder = page.locator('#builder');
+        const preset = builder.getByRole('button', { name: 'Try a research stack' });
+        await expect(preset).toBeEnabled();
+        await preset.press('Enter');
+        await expect(builder.getByRole('combobox')).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(builder.getByRole('button', { name: 'Remove Alexandria MCP' })).toBeFocused();
+        await page.evaluate(() => document.fonts.ready);
+        await expect(builder).toHaveScreenshot(`research-stack-${theme}-${String(width)}.png`);
+      });
+
       test('open benchmark panels show the selected units and range', async ({ page }) => {
         for (const slug of ['alexandria-mcp', 'reliquary-tc']) {
           await page.goto('/' + slug + '/benchmarks/');
