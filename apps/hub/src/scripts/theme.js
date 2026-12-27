@@ -50,14 +50,20 @@
     matchMedia('(max-width: 800px)').matches &&
     !jumpsPastVault();
   const summit = (playground || vault) && !matchMedia('(forced-colors: active)').matches;
-  if (landing || summit) {
+  function preloadImage(href, priority) {
     const poster = document.createElement('link');
     poster.rel = 'preload';
     poster.as = 'image';
-    poster.fetchPriority = 'high';
-    const art = summit ? 'summit' : 'obsidian';
-    poster.href = '/brand/' + art + (light ? '-day-small.webp' : '-night-small.webp');
+    poster.fetchPriority = priority;
+    poster.href = href;
     document.head.append(poster);
+  }
+  if (landing || summit) {
+    const art = summit ? 'summit' : 'obsidian';
+    preloadImage('/brand/' + art + (light ? '-day-small.webp' : '-night-small.webp'), 'high');
+    // VaultDial uses this same image for the metal face and its reflection mask.
+    // Start it before CSS discovery, behind the summit and critical styles.
+    if (vault) preloadImage(light ? '/brand/vault-light-420.webp' : '/brand/vault-420.webp', 'low');
   }
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) restore();
