@@ -317,7 +317,7 @@ for (const [route, breakpoint] of [
           dial,
         );
       }
-      expect([...requests].sort()).toEqual(expected);
+      await expect.poll(() => [...requests].sort()).toEqual(expected);
     }
     await page.goto(route);
     await checkArtwork(false);
@@ -337,7 +337,30 @@ for (const [route, breakpoint] of [
   });
 }
 
-test('Reliquary leaves the dial to CSS on constrained or unknown connections', async ({ page }) => {
+test('Reliquary honors reduced data even without the Network Information API', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: undefined });
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = (query) =>
+      query === '(prefers-reduced-data: reduce)'
+        ? match(sessionStorage.getItem('reduceData') ? 'all' : 'not all')
+        : match(query);
+  });
+  await page.goto('/reliquary-tc/');
+  const dial = page.locator('link[rel=preload][href="/brand/vault-420.webp"]');
+  await expect(dial).toHaveAttribute('fetchpriority', 'low');
+  await page.evaluate(() => {
+    sessionStorage.setItem('reduceData', '1');
+  });
+  await page.reload();
+  await expect(dial).toHaveCount(0);
+  await expect(page.locator('.dial .metal')).toHaveCSS('background-image', /vault-420\.webp/);
+});
+
+test('Reliquary leaves the dial to CSS on constrained or unmeasured connections', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     const network = sessionStorage.getItem('testNetwork');
@@ -352,7 +375,7 @@ test('Reliquary leaves the dial to CSS on constrained or unknown connections', a
     await route.continue();
   });
   for (const network of [
-    null,
+    {},
     { effectiveType: '4g', rtt: 50 },
     { downlink: 10, effectiveType: '4g', rtt: 0, saveData: false },
     { downlink: 10, effectiveType: '4g' },
@@ -364,8 +387,7 @@ test('Reliquary leaves the dial to CSS on constrained or unknown connections', a
     { downlink: 10, effectiveType: '4g', rtt: 50, saveData: true },
   ]) {
     await page.evaluate((value) => {
-      if (value) sessionStorage.setItem('testNetwork', JSON.stringify(value));
-      else sessionStorage.removeItem('testNetwork');
+      sessionStorage.setItem('testNetwork', JSON.stringify(value));
     }, network);
     dials.length = 0;
     await page.goto('/reliquary-tc/');
@@ -373,7 +395,7 @@ test('Reliquary leaves the dial to CSS on constrained or unknown connections', a
     await expect(hint).toHaveCount(1);
     await expect(hint).toHaveAttribute('href', '/brand/summit-night-small.webp');
     await expect(page.locator('.dial .metal')).toHaveCSS('background-image', /vault-420\.webp/);
-    expect(dials).toEqual(['/brand/vault-420.webp']);
+    await expect.poll(() => [...dials]).toEqual(['/brand/vault-420.webp']);
     await expect(page.locator('.unlock')).toBeEnabled();
   }
 });
