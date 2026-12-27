@@ -101,12 +101,19 @@ test('the library fan keeps its scene timing and returns instantly with reduced 
   await page.goto('/');
   await page.locator('.library-card a[href="/design/library/"]').click();
   await expect(page).toHaveURL('/design/library/');
+  const artwork = page.locator('head link[rel="expect"][href="#library-fan"]');
+  await expect(artwork).toHaveAttribute('blocking', 'render');
+  await expect(page.locator('#library-fan .fan')).toHaveCount(1);
+  const waitsForFan = () =>
+    artwork.evaluate((link) => matchMedia(link.getAttribute('media') ?? '').matches);
+  expect(await waitsForFan()).toBe(true);
   await expect(page.locator('html')).toHaveAttribute('data-test-fan', 'group old new');
   await expect(page.locator('html')).toHaveAttribute(
     'data-test-scene',
     '0.52s cubic-bezier(0.2, 0.78, 0.25, 1)',
   );
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await waitsForFan()).toBe(false);
   await page.locator('.brand').click();
   await expect(page).toHaveURL('/');
   await expect(page.locator('html')).toHaveAttribute('data-test-scene', 'instant');
