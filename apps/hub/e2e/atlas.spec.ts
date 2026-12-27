@@ -571,6 +571,28 @@ for (const detour of [false, true]) {
   );
 }
 
+for (const [start, destination] of [
+  ['/projects/', '/projects/#projects'],
+  ['/', '/projects/#projects'],
+  ['/', '/?view=all#projects'],
+] as const) {
+  test(`directory history leaves ${start} to ${destination} alone`, async ({ page }) => {
+    await page.goto(start);
+    await page.evaluate((url) => {
+      history.pushState(null, '', url);
+      window.addEventListener('popstate', () => {
+        const root = document.documentElement;
+        const name = location.hash ? 'forward' : 'back';
+        root.dataset[name] = root.hasAttribute('data-directory-history') ? 'override' : 'native';
+      });
+    }, destination);
+    await page.goBack();
+    await expect(page.locator('html')).toHaveAttribute('data-back', 'native');
+    await page.goForward();
+    await expect(page.locator('html')).toHaveAttribute('data-forward', 'native');
+  });
+}
+
 test('a repeated directory skip finishes before Back and Forward', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
