@@ -51,6 +51,19 @@
     const sheen = dial.querySelector<HTMLElement>('.shine')!;
     const ticks = dial.querySelector<SVGGElement>('.ticks')!;
     let step = 0;
+    function clearReflection() {
+      sheen.parentElement?.classList.remove('active');
+    }
+    reduced.addEventListener('change', (event) => {
+      // Removing the CSS animation alone would replay it when motion resumes.
+      if (event.matches) clearReflection();
+    });
+    sheen.addEventListener('animationend', () => {
+      // A queued end event may belong to a reflection already restarted.
+      if (!sheen.getAnimations().some((animation) => animation.playState === 'running')) {
+        clearReflection();
+      }
+    });
     function reflect() {
       if (reduced.matches) return;
       sheen.parentElement?.classList.add('active');

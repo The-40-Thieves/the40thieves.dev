@@ -42,6 +42,8 @@ When adjusting the timing, try reversing a wheel step, changing themes midway, m
 
 Define custom CSS Bézier curves in `tokens.css`. Use `--ease-glass` for controls and heading transitions, `--ease-scene` for shared artwork between pages, `--ease-swatch` for the color fan and `--ease-dial` for the spring motion of the Reliquary dial. Stylelint checks CSS and Astro styles for inline curves.
 
+On desktop, follow the homepage Design Library link from the compact header. The small color fan should move into the larger library illustration over 520 ms. The destination header appears immediately so the two sets of links never overlap. The `page-navigation` transition type limits this rule to page changes. Switching themes on one page retains the header crossfade. With reduced motion, navigation is immediate.
+
 Run [the instrument generator](../scripts/obsidian.py) with Blender 4.5 from the repository root using `blender -b --factory-startup -P scripts/obsidian.py -- apps/hub/public/brand`. It turns the case and gimbal, extrudes the original emblem and produces a gzip-compressed GLB in `obsidian.bin`. With the hub dev server on port 4399, run `node scripts/render-obsidian.mjs` from `apps/hub` to capture both themes at 1024 and 540 pixels.
 
 Each project's 3D ridge opens an interactive relief using the seven samples in its commit stamp. These peaks describe an identifier, never a ranking. Drag or use the arrow keys to turn and tilt. The slider separates the case, sighting ring and bearing.
@@ -115,6 +117,8 @@ Use the [section illustrations](../apps/hub/src/components/SectionPlate.astro) f
 These pages preload Inter only. On phones, use the small summit image for the active theme. The Alexandria playground keeps analytics disabled. Preview the calculator with both local Workers and the origin mapping in the [sandbox test](../apps/hub/e2e/sandbox.spec.ts).
 
 ## Reliquary search dial
+
+On the project hero, changing the theme or recalling a match sweeps a reflection across the vault. Repeated input restarts the sweep without resetting the dial angle. The reflection layer rests after the sweep and disappears when reduced motion is enabled. Restoring motion should leave it still until the next interaction.
 
 Open `/reliquary-tc/#search-dial` to search 200 synthetic Markdown notes in a same-origin worker.
 The red arc shows the fraction that match. The gold marker tracks the selected result.
