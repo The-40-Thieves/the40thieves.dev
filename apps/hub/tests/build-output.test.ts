@@ -40,6 +40,17 @@ test('home links to a separate project catalog and carries the hub copy', () => 
   }
 });
 
+test('only directories and project landing pages load the heading transition', () => {
+  const marker = 'the40thieves.project-transition';
+  expect(html()).toContain(marker);
+  for (const route of ['projects', ...products]) {
+    expect(readFileSync(`${dist}/${route}/index.html`, 'utf8'), route).toContain(marker);
+  }
+  for (const route of ['alexandria/try', 'tools', 'codecalc/try', 'reliquary-tc/benchmarks']) {
+    expect(readFileSync(`${dist}/${route}/index.html`, 'utf8'), route).not.toContain(marker);
+  }
+});
+
 test('build ships 404.html, _headers and the well-known files', () => {
   for (const file of [
     '404.html',
