@@ -1,11 +1,7 @@
 // Only animate a directory row into a project. Site navigation, fragment
 // links and history traversal keep their normal page transition.
 (() => {
-  if (!window.navigation) return;
-  // Both pages must support the same-tab check in library-motion.js.
-  if (location.pathname === '/' && window.navigation.activation) {
-    document.documentElement.setAttribute('data-fan-motion', '');
-  }
+  if (!('navigation' in window)) return;
   const key = 'the40thieves.project-transition';
   const enabled = matchMedia('(min-width: 851px) and (prefers-reduced-motion: no-preference)');
   // On a streamed page, wait for the destination heading before taking
