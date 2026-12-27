@@ -135,6 +135,7 @@ if (Astro.csp) {
         href={`/fonts/${file}.woff2`}
         media={media}
         as="font"
+        fetchpriority={pathname === '/reliquary-tc/' && file === 'inter-core' ? 'low' : undefined}
         type="font/woff2"
         crossorigin
       />

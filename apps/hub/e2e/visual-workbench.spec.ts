@@ -293,7 +293,7 @@ for (const [route, breakpoint] of [
     await page.setViewportSize({ width: breakpoint, height: 900 });
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'connection', {
-        value: { downlink: 5, effectiveType: '4g' },
+        value: { downlink: 5, effectiveType: '4g', rtt: 50 },
       });
     });
     const requests: string[] = [];
@@ -348,11 +348,14 @@ test('Reliquary leaves the dial to CSS on constrained or unknown connections', a
   await page.goto('/projects/');
   for (const network of [
     null,
-    { effectiveType: '4g' },
-    { downlink: 1.6, effectiveType: '4g' },
-    { downlink: 4.9 },
-    { downlink: 10, effectiveType: '3g' },
-    { downlink: 10, saveData: true },
+    { effectiveType: '4g', rtt: 50 },
+    { downlink: 10, effectiveType: '4g', rtt: 0, saveData: false },
+    { downlink: 10, effectiveType: '4g' },
+    { downlink: 10, rtt: 50 },
+    { downlink: 1.6, effectiveType: '4g', rtt: 100 },
+    { downlink: 4.9, effectiveType: '4g', rtt: 50 },
+    { downlink: 10, effectiveType: '3g', rtt: 50 },
+    { downlink: 10, effectiveType: '4g', rtt: 50, saveData: true },
   ]) {
     await page.evaluate((value) => {
       if (value) sessionStorage.setItem('testNetwork', JSON.stringify(value));
@@ -372,7 +375,9 @@ test('Reliquary prioritizes the summit only for hero visits without forced-color
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'connection', { value: { downlink: 10 } });
+    Object.defineProperty(navigator, 'connection', {
+      value: { downlink: 10, effectiveType: '4g', rtt: 50 },
+    });
     const match = window.matchMedia.bind(window);
     window.matchMedia = (query) => match(query.includes('forced-colors') ? 'not all' : query);
   });

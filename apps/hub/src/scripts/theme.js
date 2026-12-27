@@ -63,12 +63,13 @@
     preloadImage('/brand/' + art + (light ? '-day-small.webp' : '-night-small.webp'), 'high');
     if (vault) {
       // Even a low-priority dial competed with the summit at 1.6 and 4 Mbps.
-      // Leave discovery to CSS unless the browser reports enough bandwidth.
+      // Chromium can report 10 Mbps and 4g before measuring a round trip.
       const network = navigator.connection;
       if (
         network?.downlink >= 5 &&
+        network.rtt > 0 &&
         !network.saveData &&
-        (!network.effectiveType || network.effectiveType === '4g')
+        network.effectiveType === '4g'
       ) {
         preloadImage(light ? '/brand/vault-light-420.webp' : '/brand/vault-420.webp', 'low');
       }
