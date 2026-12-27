@@ -133,6 +133,84 @@ test('a hide while observers download preserves paint without inventing an inter
   expect(events.some((e) => '$web_vitals_INP_value' in e.properties)).toBe(false);
 });
 
+test('a restore before observer setup cannot replay the original visit', async ({
+  page,
+  baseURL,
+}) => {
+  const { events } = await intercept(page, baseURL);
+  await page.route('**/_astro/web-vitals.*.js', async (route) => {
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+    await route.fulfill({
+      contentType: 'text/javascript',
+      body: `
+        export const onFCP = () => {}, onLCP = () => {}, onCLS = () => {};
+        export function onINP(collect) { collect({name:'INP', value:80}); }
+        setTimeout(() => { document.documentElement.dataset.chunkLoaded = 'true'; }, 0);
+      `,
+    });
+  });
+  await page.goto(production + '/');
+  await expect(page.locator('html')).toHaveAttribute('data-chunk-loaded', 'true');
+  await hideWithoutDelivery(page);
+  expect(events.map((e) => e.event)).toEqual(['$pageview']);
+});
+
+test('paint after an earlier hidden state is excluded from the fallback', async ({
+  page,
+  baseURL,
+}) => {
+  const { events } = await intercept(page, baseURL);
+  await page.addInitScript(() => {
+    const entries: (type: string) => PerformanceEntryList =
+      window.performance.getEntriesByType.bind(window.performance);
+    window.performance.getEntriesByType = (type: string): PerformanceEntryList =>
+      type === 'visibility-state'
+        ? [new PerformanceMark('hidden', { startTime: 0 })]
+        : entries(type);
+  });
+  await page.route('**/_astro/web-vitals.*.js', (route) => route.abort());
+  await page.goto(production + '/');
+  await page.waitForFunction(
+    () => performance.getEntriesByName('first-contentful-paint').length > 0,
+  );
+  await hideWithoutDelivery(page);
+  expect(events.map((e) => e.event)).toEqual(['$pageview']);
+});
+
+test('a background start waits for a visible visit and its next hide', async ({
+  page,
+  baseURL,
+}) => {
+  const { events } = await intercept(page, baseURL);
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+  });
+  await page.route('**/_astro/web-vitals.*.js', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `
+        export const onFCP = () => {}, onLCP = () => {}, onINP = () => {};
+        export function onCLS(collect) {
+          collect({name:'CLS', value:0});
+          document.documentElement.dataset.observedCls = 'true';
+        }
+      `,
+    }),
+  );
+  await page.goto(production + '/');
+  await expect(page.locator('html')).toHaveAttribute('data-observed-cls', 'true');
+  await hideWithoutDelivery(page);
+  expect(events.map((e) => e.event)).toEqual(['$pageview']);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+  });
+  await hide(page);
+  await expect.poll(() => events[1]?.properties.$web_vitals_CLS_value).toBe(0);
+});
+
 test('an INP reversal is deduplicated only within its own view', async ({ page, baseURL }) => {
   const { events } = await intercept(page, baseURL);
   await page.route('**/_astro/web-vitals.*.js', (route) =>

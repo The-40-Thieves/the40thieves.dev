@@ -15,7 +15,9 @@ export function observeVitals(path: string, initialId: string, allowed: () => bo
   const pending = new Map<keyof Values, number>();
   let sent: Values = {};
   let firstForeground = document.visibilityState === 'visible';
-  let hidden = !firstForeground;
+  let foregrounded = firstForeground;
+  let hidden = false;
+  let restored = false;
   function collect({ name, value }: Pick<Metric, 'name' | 'value'>) {
     if (name === 'TTFB' || !Number.isFinite(value) || value < 0) return;
     const key = `$web_vitals_${name}_value` as const;
@@ -27,7 +29,7 @@ export function observeVitals(path: string, initialId: string, allowed: () => bo
   }
 
   function flush() {
-    if (!hidden) return;
+    if (!hidden || !foregrounded) return;
     if (!pending.size) return;
     const values = Object.fromEntries(pending);
     pending.clear();
@@ -59,7 +61,10 @@ export function observeVitals(path: string, initialId: string, allowed: () => bo
   // The library finalizes INP and CLS in capture. Flush in the bubble phase.
   document.addEventListener('visibilitychange', () => {
     hidden = document.visibilityState === 'hidden';
-    if (!hidden) return;
+    if (!hidden) {
+      foregrounded = true;
+      return;
+    }
     if (firstForeground) {
       firstForeground = false;
       // Preserve the first visible paint even if the library is still in flight.
@@ -68,7 +73,14 @@ export function observeVitals(path: string, initialId: string, allowed: () => bo
         const nav = performance.getEntriesByType('navigation')[0] as
           PerformanceNavigationTiming | undefined;
         const paint = performance.getEntriesByName('first-contentful-paint', 'paint').at(0);
-        if (paint && !(nav && 'activationStart' in nav && nav.activationStart))
+        const firstHidden = performance
+          .getEntriesByType('visibility-state')
+          .find((entry) => entry.name === 'hidden');
+        if (
+          paint &&
+          (!firstHidden || paint.startTime < firstHidden.startTime) &&
+          !(nav && 'activationStart' in nav && nav.activationStart)
+        )
           collect({ name: 'FCP', value: paint.startTime });
       }
     }
@@ -76,15 +88,19 @@ export function observeVitals(path: string, initialId: string, allowed: () => bo
   });
   window.addEventListener('pageshow', (event) => {
     if (!event.persisted) return;
+    restored = true;
     pending.clear();
     sent = {};
     hidden = document.visibilityState === 'hidden';
+    foregrounded = !hidden;
     firstForeground = false;
     view = newViewId();
   });
   void import('web-vitals')
     .then(({ onFCP, onLCP, onCLS, onINP }) => {
-      if (!allowed()) return;
+      // A late observer missed pageshow and would replay the original document's
+      // buffered entries under a new ID. Only already-installed observers can reset.
+      if (restored || !allowed()) return;
       onFCP(collect);
       onLCP(collect, { reportAllChanges: true });
       onCLS(collect, { reportAllChanges: true });

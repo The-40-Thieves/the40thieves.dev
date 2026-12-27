@@ -2,8 +2,11 @@
 
 The hub uses the [standard web-vitals build](https://github.com/GoogleChrome/web-vitals)
 and the existing shared PostHog project. On eligible pages the anonymous page-view
-script loads the observers. When the document becomes hidden, a single
+script loads the observers. When the document becomes hidden, a
 `$web_vitals` event carries only the measurements that became available or changed.
+Late observers can send an additional update while hidden. If the browser restores
+the page from cache before observers load, measurement stops for that document
+to avoid attributing the previous visit's buffered entries to a new visit.
 INP, LCP and FCP are milliseconds. CLS is unitless. No interaction means no INP sample.
 
 The event contains a canonical path, host, library name, a per-view random ID,
