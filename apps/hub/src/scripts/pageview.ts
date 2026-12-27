@@ -23,7 +23,7 @@ function sendPageview(): void {
   if (canonical?.href !== location.origin + path || path === '/404/') return;
   const distinctId = newViewId();
   if (!distinctId) return;
-  // No second network round trip between the page view and its observers.
+  // Register the lifecycle handlers before starting either network request.
   observeVitals(path, distinctId, allowed);
   const event = pageviewEvent({
     url: location.href,

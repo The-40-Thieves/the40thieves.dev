@@ -1,4 +1,4 @@
-import { onCLS, onFCP, onINP, onLCP, type Metric } from 'web-vitals';
+import type { Metric } from 'web-vitals';
 import { POSTHOG_CAPTURE_URL, POSTHOG_TOKEN } from '../lib/analytics.ts';
 
 type Name = Exclude<Metric['name'], 'TTFB'>;
@@ -12,25 +12,27 @@ export function newViewId(source: Partial<Crypto> = crypto): string | undefined 
 /** Only changed numeric values are retained. Never serialize entries, targets or input text. */
 export function observeVitals(path: string, initialId: string, allowed: () => boolean): void {
   let view: string | undefined = initialId;
-  let pending: Values = {};
-  function collect({ name, value }: Metric) {
-    if (name !== 'TTFB' && Number.isFinite(value) && value >= 0)
-      pending[`$web_vitals_${name}_value`] = value;
+  const pending = new Map<keyof Values, number>();
+  let sent: Values = {};
+  let firstForeground = document.visibilityState === 'visible';
+  let hidden = !firstForeground;
+  function collect({ name, value }: Pick<Metric, 'name' | 'value'>) {
+    if (name === 'TTFB' || !Number.isFinite(value) || value < 0) return;
+    const key = `$web_vitals_${name}_value` as const;
+    // Several estimates can arrive before the next hide, including a reversal.
+    if (sent[key] === value) pending.delete(key);
+    else pending.set(key, value);
+    // An observer installed after a hide may still deliver buffered entries.
+    if (hidden) queueMicrotask(flush);
   }
-  onFCP(collect);
-  onLCP(collect);
-  onCLS(collect);
-  // An input awaiting idle time can finish during the last capture listener.
-  // Retain the latest value locally and still send only on hide.
-  onINP(collect, { reportAllChanges: true });
 
-  // web-vitals finalizes INP and CLS during capture. Flush after those callbacks.
-  // A page that never received an interaction has no INP, not a zero score.
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'hidden') return;
-    const values = pending;
-    pending = {};
-    if (!view || !allowed() || !Object.keys(values).length) return;
+  function flush() {
+    if (!hidden) return;
+    if (!pending.size) return;
+    const values = Object.fromEntries(pending);
+    pending.clear();
+    if (!view || !allowed()) return;
+    Object.assign(sent, values);
     const body = JSON.stringify({
       api_key: POSTHOG_TOKEN,
       event: '$web_vitals',
@@ -53,10 +55,43 @@ export function observeVitals(path: string, initialId: string, allowed: () => bo
     }).catch(() => {
       // Offline and blocked requests are dropped without local storage or retries.
     });
+  }
+  // The library finalizes INP and CLS in capture. Flush in the bubble phase.
+  document.addEventListener('visibilitychange', () => {
+    hidden = document.visibilityState === 'hidden';
+    if (!hidden) return;
+    if (firstForeground) {
+      firstForeground = false;
+      // Preserve the first visible paint even if the library is still in flight.
+      // Leave prerenders and cache restores to the library's adjusted clock.
+      if (!pending.has('$web_vitals_FCP_value')) {
+        const nav = performance.getEntriesByType('navigation')[0] as
+          PerformanceNavigationTiming | undefined;
+        const paint = performance.getEntriesByName('first-contentful-paint', 'paint').at(0);
+        if (paint && !(nav && 'activationStart' in nav && nav.activationStart))
+          collect({ name: 'FCP', value: paint.startTime });
+      }
+    }
+    flush();
   });
   window.addEventListener('pageshow', (event) => {
     if (!event.persisted) return;
-    pending = {};
+    pending.clear();
+    sent = {};
+    hidden = document.visibilityState === 'hidden';
+    firstForeground = false;
     view = newViewId();
   });
+  void import('web-vitals')
+    .then(({ onFCP, onLCP, onCLS, onINP }) => {
+      if (!allowed()) return;
+      onFCP(collect);
+      onLCP(collect, { reportAllChanges: true });
+      onCLS(collect, { reportAllChanges: true });
+      // An input awaiting idle time can finish during the last capture listener.
+      onINP(collect, { reportAllChanges: true });
+    })
+    .catch(() => {
+      // Blocked performance observers must never interrupt navigation.
+    });
 }

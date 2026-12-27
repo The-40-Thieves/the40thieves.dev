@@ -10,10 +10,12 @@ async function intercept(page: Page, baseURL: string | undefined) {
   if (!baseURL || new URL(baseURL).hostname !== '127.0.0.1')
     throw new Error('Local Worker required');
   const events: { event: string; distinct_id: string; properties: Record<string, unknown> }[] = [];
+  const chunks: string[] = [];
   await page.addInitScript(() => {
     window.PerformanceObserver = class extends PerformanceObserver {
       override observe(options?: PerformanceObserverInit) {
-        if (options?.type === 'first-input') document.documentElement.dataset.observedInput = 'true';
+        if (options?.type === 'first-input')
+          document.documentElement.dataset.observedInput = 'true';
         super.observe(options);
       }
     };
@@ -25,6 +27,7 @@ async function intercept(page: Page, baseURL: string | undefined) {
       events.push(JSON.parse(request.postData() ?? '') as (typeof events)[number]);
       await route.fulfill({ body: '{}', headers: { 'access-control-allow-origin': production } });
     } else if (url.origin === production || url.origin === baseURL) {
+      if (url.pathname.startsWith('/_astro/web-vitals.')) chunks.push(url.pathname);
       const response = await route.fetch({
         url: baseURL + url.pathname + url.search,
         maxRedirects: 0,
@@ -32,7 +35,7 @@ async function intercept(page: Page, baseURL: string | undefined) {
       await route.fulfill({ response });
     } else await route.abort();
   });
-  return { events };
+  return { events, chunks };
 }
 
 async function hide(page: Page) {
@@ -100,20 +103,77 @@ test('an interaction sends numeric vitals without inputs, queries, fragments or 
   expect(events).toHaveLength(2);
 });
 
-test('a read-only visit never manufactures an interaction', async ({ page, baseURL }) => {
-  const { events } = await intercept(page, baseURL);
-  await page.goto(production + '/projects/');
+test('a hide while observers download preserves paint without inventing an interaction', async ({
+  page,
+  baseURL,
+}) => {
+  const { events, chunks } = await intercept(page, baseURL);
+  const gate = Promise.withResolvers<undefined>();
+  await page.route('**/_astro/web-vitals.*.js', async (route) => {
+    await gate.promise;
+    await route.fallback();
+  });
+  const download = page.waitForRequest('**/_astro/web-vitals.*.js');
+  await page.goto(production + '/projects/', { waitUntil: 'domcontentloaded' });
+  await download;
   await page.waitForFunction(
     () => performance.getEntriesByName('first-contentful-paint').length > 0,
   );
+  try {
+    await hide(page);
+    await expect
+      .poll(() => events.find((e) => e.event === '$web_vitals')?.properties)
+      .toMatchObject({ $pathname: '/projects/', $web_vitals_FCP_value: expect.any(Number) });
+  } finally {
+    gate.resolve(undefined);
+  }
+  await expect(page.locator('html')).toHaveAttribute('data-observed-input', 'true');
+  expect(chunks).toHaveLength(1);
+  expect(events.filter((e) => '$web_vitals_FCP_value' in e.properties)).toHaveLength(1);
+  expect(events.some((e) => '$web_vitals_INP_value' in e.properties)).toBe(false);
+});
+
+test('an INP reversal is deduplicated only within its own view', async ({ page, baseURL }) => {
+  const { events } = await intercept(page, baseURL);
+  await page.route('**/_astro/web-vitals.*.js', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `
+      export const onFCP = () => {}, onLCP = () => {}, onCLS = () => {};
+      export function onINP(collect) {
+        window.addEventListener('estimate', e => collect({name:'INP', value:e.detail}));
+        document.documentElement.dataset.readyForEstimate = 'true';
+      }
+    `,
+    }),
+  );
+  await page.goto(production + '/');
+  await expect(page.locator('html')).toHaveAttribute('data-ready-for-estimate', 'true');
+  const estimate = async (values: number[], restored = false) => {
+    await page.evaluate(
+      ({ values, restored }) => {
+        Object.defineProperty(document, 'visibilityState', {
+          configurable: true,
+          value: 'visible',
+        });
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+        if (restored)
+          window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+        for (const detail of values) window.dispatchEvent(new CustomEvent('estimate', { detail }));
+      },
+      { values, restored },
+    );
+  };
+  const reports = () => events.filter((e) => e.properties.$web_vitals_INP_value === 64);
+  await estimate([64]);
   await hide(page);
-  await expect
-    .poll(() => events.find((e) => e.event === '$web_vitals')?.properties)
-    .toMatchObject({
-      $pathname: '/projects/',
-      $web_vitals_FCP_value: expect.any(Number),
-    });
-  expect(events[1]?.properties).not.toHaveProperty('$web_vitals_INP_value');
+  await expect.poll(reports).toHaveLength(1);
+  await estimate([96, 64]);
+  await hideWithoutDelivery(page);
+  await estimate([64], true);
+  await hide(page);
+  await expect.poll(reports).toHaveLength(2);
+  expect(reports()[0].distinct_id).not.toBe(reports()[1].distinct_id);
 });
 
 test('a privacy signal set after paint prevents delivery', async ({ page, baseURL }) => {
@@ -134,7 +194,7 @@ test('private routes, unknown paths and nonproduction visits never start measure
   page,
   baseURL,
 }) => {
-  const { events } = await intercept(page, baseURL);
+  const { events, chunks } = await intercept(page, baseURL);
   for (const path of [
     '/',
     ...['/tools/', '/alexandria/try/', '/codecalc/try/', '/unknown-id/'].map(
@@ -146,17 +206,19 @@ test('private routes, unknown paths and nonproduction visits never start measure
     await expect(page.locator('html')).not.toHaveAttribute('data-observed-input', 'true');
   }
   expect(events).toEqual([]);
+  expect(chunks).toEqual([]);
 });
 
 for (const property of ['globalPrivacyControl', 'doNotTrack']) {
   test(property + ' suppresses analytics before observation', async ({ page, baseURL }) => {
-    const { events } = await intercept(page, baseURL);
+    const { events, chunks } = await intercept(page, baseURL);
     await page.addInitScript((key) => {
       Object.defineProperty(navigator, key, { value: key === 'doNotTrack' ? '1' : true });
     }, property);
     await page.goto(production + '/');
     await hideWithoutDelivery(page);
     expect(events).toEqual([]);
+    expect(chunks).toEqual([]);
     await expect(page.locator('html')).not.toHaveAttribute('data-observed-input', 'true');
   });
 }
