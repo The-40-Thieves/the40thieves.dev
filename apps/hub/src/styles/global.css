@@ -664,7 +664,8 @@ html[data-theme='light'] .theme-track path {
 }
 @media (max-width: 700px) {
   .site-footer nav {
-    grid-template-columns: repeat(2, 1fr);
+    /* Keep two columns until enlarged text needs a full row. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(40%, 14ch)), 1fr));
     gap: 0 var(--space-16);
   }
   .site-footer nav a {
@@ -790,6 +791,10 @@ html[data-theme='light'] .theme-track path {
   .site-nav a[aria-current] {
     color: var(--accent);
   }
+  .site-nav a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .site-nav {
     order: 3;
     flex-wrap: wrap;
@@ -798,7 +803,8 @@ html[data-theme='light'] .theme-track path {
     gap: var(--space-8);
   }
   .site-footer {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: var(--space-28);
   }
 }

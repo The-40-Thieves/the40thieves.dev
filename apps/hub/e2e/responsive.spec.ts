@@ -56,6 +56,31 @@ test('mobile navigation returns focus to Menu after a search interruption', asyn
   await expect(nav).toBeHidden();
 });
 
+test('enlarged navigation labels wrap without horizontal scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/reliquary-tc/benchmarks/');
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('.menu-toggle').press('Enter');
+  const nav = page.locator('#main-nav');
+  const footer = page.locator('.site-footer nav');
+  await expect(footer.getByRole('link').nth(1)).toBeVisible();
+  const columns = () =>
+    footer.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  expect(await columns()).toBe(2);
+  await page.locator('#main-nav, .site-footer').evaluateAll((panels) => {
+    for (const panel of panels) {
+      if (!(panel instanceof HTMLElement)) throw new Error('Unexpected navigation panel');
+      for (const token of ['--type-12', '--type-14', '--type-20']) {
+        panel.style.setProperty(token, '32px');
+      }
+    }
+  });
+  expect(await columns()).toBe(1);
+  for (const panel of [nav, footer, page.locator('html')]) {
+    expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  }
+});
+
 test('desktop search returns to its original navigation link', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/tools/');
