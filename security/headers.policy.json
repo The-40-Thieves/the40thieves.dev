@@ -28,6 +28,12 @@
       "classes": ["static", "ssr", "mcp"]
     },
     {
+      "$comment": "Match Mintlify on public static assets. Use the response header because Lighthouse rejects Content-Signal as a robots.txt directive.",
+      "name": "Content-Signal",
+      "value": "ai-train=yes, search=yes, ai-input=yes",
+      "classes": ["static"]
+    },
+    {
       "name": "Permissions-Policy",
       "value": "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()",
       "classes": ["static", "ssr", "mcp", "sandbox"]
