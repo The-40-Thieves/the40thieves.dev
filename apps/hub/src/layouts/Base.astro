@@ -125,21 +125,20 @@ if (Astro.csp) {
     {!playground && <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64 128x128" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
     <link rel="apple-touch-icon" href="/brand/icon-180.png" />
+    {/* The wordmark is an SVG. Leave Thieves Incised to CSS when actually used. */}
     {[
-      ['(max-width: 800px)', 'ThievesIncised-core', 'inter-core'],
-      ['not all and (max-width: 800px)', 'ThievesIncised-Variable', 'inter-latin'],
-    ].map(([media, display, body]) =>
-      (hasIntro || pathname === '/tools/' ? [body] : [display, body]).map((file) => (
-        <link
-          rel="preload"
-          href={`/fonts/${file}.woff2`}
-          media={media}
-          as="font"
-          type="font/woff2"
-          crossorigin
-        />
-      )),
-    )}
+      ['(max-width: 800px)', 'inter-core'],
+      ['not all and (max-width: 800px)', 'inter-latin'],
+    ].map(([media, file]) => (
+      <link
+        rel="preload"
+        href={`/fonts/${file}.woff2`}
+        media={media}
+        as="font"
+        type="font/woff2"
+        crossorigin
+      />
+    ))}
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />

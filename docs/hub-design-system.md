@@ -99,7 +99,7 @@ Keep CSS animation and transition times in `tokens.css`. Use `--ui-fast` for col
 
 ## Mobile font delivery
 
-At widths up to 800px, the homepage and project pages preloads compact copies of Thieves Incised and Inter. These retain the variable axes, common punctuation, arrows and the é in Bézier. The browser can fetch the full fonts for other characters. Wider screens preload the full pair.
+The shared layout preloads Inter only. The wordmark is an SVG and the editorial headings use Georgia. Thieves Incised remains available on demand through CSS. At widths up to 800px, both font families use compact subsets with their variable axes, common punctuation, arrows and the é in Bézier. The browser can fetch the full fonts for other characters. Wider screens use the full fonts.
 
 After updating either source font, regenerate its subset from `apps/hub/public/fonts` with FontTools and Brotli. Keep the ranges in sync with the mobile faces in `global.css`. Check the full Inter face’s coverage if its symbols change.
 

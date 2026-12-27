@@ -394,6 +394,14 @@ for (const [route, title] of [
           images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0),
         ),
     ).toBe(true);
+    // The SVG header and editorial titles do not need the display font.
+    expect(
+      await page.evaluate(() =>
+        performance
+          .getEntriesByType('resource')
+          .some((entry) => entry.name.includes('/fonts/ThievesIncised-')),
+      ),
+    ).toBe(false);
     expect(
       await page.evaluate(async () => {
         const faces = await document.fonts.load('oblique 7deg 400 48px "Thieves Incised"');
@@ -679,8 +687,11 @@ test('old vault links preserve sample and open the correct graph', async ({ page
   await expect(page).toHaveURL(/\/reliquary-tc\/#sample-vault-search$/);
   await expect(page.locator('.branch.matched')).toHaveAttribute('data-term', 'vault search');
   await expect(page.locator('#sample-vault')).toBeInViewport();
+  const poster = page.locator('link[rel=preload][as=image]');
+  await expect(poster).toHaveCount(0);
   await page.goto('/projects/#sample-cold-brew');
   await expect(page.getByText('No match in this sample')).toBeVisible();
+  await expect(poster).toHaveCount(0);
 });
 test('the old board and history links open demos on their own pages', async ({ page }) => {
   await page.goto('/projects/#handoff');

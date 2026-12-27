@@ -25,10 +25,31 @@
   );
   const landing =
     location.pathname === '/' && !redirect && matchMedia('(max-width: 850px)').matches;
-  // PageIntro hides the summit in forced colors. Match its mobile artwork breakpoint.
-  const summit =
-    /^\/alexandria\/try\/?$/.test(location.pathname) &&
-    matchMedia('(max-width: 760px) and (forced-colors: none)').matches;
+  // Match PageIntro and ProjectHero. A jump past the vault hero leaves
+  // discovery of its background to CSS at normal priority.
+  const playground =
+    /^\/alexandria\/try\/?$/.test(location.pathname) && matchMedia('(max-width: 760px)').matches;
+  function jumpsPastVault() {
+    if (!location.hash) return false;
+    // MemoryDemo also scrolls to these exact option keys without an element ID.
+    if (/^#sample-(?:french-press|pour-over|vault-search|cold-brew)$/.test(location.hash))
+      return true;
+    // The browser decodes fragment IDs. Unknown or malformed bookmarks
+    // normally leave the visitor at the top of the page.
+    try {
+      const target = decodeURIComponent(location.hash.slice(1));
+      return /^(?:search-dial|dial-heading|dial-help|demo|sample-vault(?:-search)?|open-graph|first-task|showcase|claim|install(?:-shell|-claude-code|-cursor|-vscode)?|updates|links|community|release)$/.test(
+        target,
+      );
+    } catch {
+      return false;
+    }
+  }
+  const vault =
+    /^\/reliquary-tc\/?$/.test(location.pathname) &&
+    matchMedia('(max-width: 800px)').matches &&
+    !jumpsPastVault();
+  const summit = (playground || vault) && !matchMedia('(forced-colors: active)').matches;
   if (landing || summit) {
     const poster = document.createElement('link');
     poster.rel = 'preload';
