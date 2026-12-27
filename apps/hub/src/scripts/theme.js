@@ -31,6 +31,9 @@
     /^\/alexandria\/try\/?$/.test(location.pathname) && matchMedia('(max-width: 760px)').matches;
   function jumpsPastVault() {
     if (!location.hash) return false;
+    // MemoryDemo also scrolls to these exact option keys without an element ID.
+    if (/^#sample-(?:french-press|pour-over|vault-search|cold-brew)$/.test(location.hash))
+      return true;
     // The browser decodes fragment IDs. Unknown or malformed bookmarks
     // normally leave the visitor at the top of the page.
     try {
