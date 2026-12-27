@@ -143,6 +143,33 @@ document.addEventListener('click', (event) => {
 });
 const position = () => ({ key: nativeKey(), url: location.href });
 let active = position();
+// Let the browser restore the saved offset immediately. A smooth Back to
+// Home can keep running after Forward and pull #projects out of view.
+if (document.querySelector('.skip-points') && window.navigation instanceof EventTarget) {
+  let frame = 0;
+  window.navigation.addEventListener('navigate', (event) => {
+    if (event.navigationType !== 'traverse' || !event.destination.sameDocument) return;
+    const destination = new URL(event.destination.url);
+    if (
+      location.pathname !== '/' ||
+      destination.pathname !== '/' ||
+      destination.search !== location.search
+    )
+      return;
+    if (!(
+      (location.hash === '#projects' && !destination.hash) ||
+      (!location.hash && destination.hash === '#projects')
+    ))
+      return;
+    const root = document.documentElement;
+    root.setAttribute('data-directory-history', '');
+    cancelAnimationFrame(frame);
+    // Keep the override through the first paint, including rapid reversals.
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => root.removeAttribute('data-directory-history'));
+    });
+  });
+}
 window.addEventListener('hashchange', (event) => {
   const previous = active;
   active = position();

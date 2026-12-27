@@ -571,8 +571,49 @@ for (const detour of [false, true]) {
   );
 }
 
+for (const [start, destination, expected] of [
+  ['/?view=all', '/?view=all#projects', 'auto'],
+  ['/projects/', '/projects/#projects', 'smooth'],
+  ['/', '/projects/#projects', 'smooth'],
+  ['/', '/?view=all#projects', 'smooth'],
+] as const) {
+  test(`directory history uses ${expected} scrolling between ${start} and ${destination}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(start);
+    await page.evaluate((url) => {
+      history.pushState(null, '', url);
+    }, destination);
+    for (const delta of [-1, 1]) {
+      await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
+      const sample = await page.evaluate(
+        (step) =>
+          new Promise((resolve) => {
+            window.addEventListener(
+              'popstate',
+              () => {
+                resolve({
+                  url: location.pathname + location.search + location.hash,
+                  behavior: getComputedStyle(document.documentElement).scrollBehavior,
+                });
+              },
+              { once: true },
+            );
+            history.go(step);
+          }),
+        delta,
+      );
+      expect(sample).toEqual({ url: delta === -1 ? start : destination, behavior: expected });
+    }
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
+  });
+}
+
 test('a repeated directory skip finishes before Back and Forward', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
+  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
   const skip = page.locator('.skip-points');
   await skip.press('Enter');
   await expect(page.locator('#projects')).toBeInViewport();
@@ -580,11 +621,24 @@ test('a repeated directory skip finishes before Back and Forward', async ({ page
     window.scrollTo({ top: 0, behavior: 'instant' });
   });
   await skip.press('Enter');
+  // Sample the first paint of each history entry. A smooth scroll toward
+  // Home can otherwise outlive Forward and pull the directory offscreen.
+  await page.evaluate(() => {
+    window.addEventListener('popstate', () => {
+      const name = location.hash ? 'forward' : 'back';
+      requestAnimationFrame(() => {
+        document.documentElement.dataset[name] = String(window.scrollY);
+      });
+    });
+  });
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('html')).toHaveAttribute('data-back', '0');
   await page.goForward();
   await expect(page).toHaveURL(/#projects$/);
+  await expect(page.locator('html')).toHaveAttribute('data-forward', /^[1-9]/);
   await expect(page.locator('#projects')).toBeInViewport();
+  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
 });
 
 test('the changed segment waits for the ridge to reach it', async ({ page }) => {
