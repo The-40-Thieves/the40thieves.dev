@@ -92,6 +92,9 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: 108px;
 }
+html[data-directory-history] {
+  scroll-behavior: auto;
+}
 body {
   margin: 0;
   position: relative;
