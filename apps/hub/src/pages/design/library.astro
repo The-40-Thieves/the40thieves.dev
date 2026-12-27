@@ -29,15 +29,6 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
   description="Search design tools, color systems and video resources by stack, category and commercial usage."
   jsonLd={jsonLd}
 >
-  <!-- A streamed response can otherwise reveal the page before the incoming
-       fan exists. Match the desktop transition query and stop at the artwork. -->
-  <link
-    slot="head"
-    rel="expect"
-    href="#library-fan"
-    blocking="render"
-    media="(prefers-reduced-motion: no-preference) and (min-width: 801px)"
-  />
   <PageIntro slot="intro" title="Design" accent="library" art="library">
     <p slot="label" class="page-label">
       {file.items.length} resources · {groups.length} categories

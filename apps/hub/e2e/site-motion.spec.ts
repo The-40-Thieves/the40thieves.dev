@@ -103,7 +103,7 @@ test('the library fan keeps its scene timing and returns instantly with reduced 
   await expect(page).toHaveURL('/design/library/');
   const artwork = page.locator('head link[rel="expect"][href="#library-fan"]');
   await expect(artwork).toHaveAttribute('blocking', 'render');
-  await expect(page.locator('#library-fan .fan')).toHaveCount(1);
+  await expect(page.locator('svg#library-fan.fan')).toHaveCount(1);
   const waitsForFan = () =>
     artwork.evaluate((link) => matchMedia(link.getAttribute('media') ?? '').matches);
   expect(await waitsForFan()).toBe(true);
@@ -117,6 +117,27 @@ test('the library fan keeps its scene timing and returns instantly with reduced 
   await page.locator('.brand').click();
   await expect(page).toHaveURL('/');
   await expect(page.locator('html')).toHaveAttribute('data-test-scene', 'instant');
+});
+
+test('the library fan never delays direct visits, reloads or hidden artwork', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const artwork = page.locator('head link[rel="expect"][href="#library-fan"]');
+  await page.goto('/design/library/');
+  await expect(artwork).toHaveCount(0);
+  await page.reload();
+  await expect(artwork).toHaveCount(0);
+  for (const mode of ['forced-colors', 'reduced', 'mobile']) {
+    await page.emulateMedia({
+      forcedColors: mode === 'forced-colors' ? 'active' : 'none',
+      reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference',
+    });
+    if (mode === 'mobile') await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.locator('.library-card a[href="/design/library/"]').click();
+    await expect(page).toHaveURL('/design/library/');
+    await expect(artwork).toHaveCount(0);
+  }
 });
 
 test('directory navigation pairs two heading snapshots and releases them on arrival', async ({

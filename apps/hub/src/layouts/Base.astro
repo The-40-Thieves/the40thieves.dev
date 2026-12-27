@@ -9,6 +9,7 @@ import { shareCard, summitCard } from '../lib/share-cards.ts';
 
 import { activeTrialTokens, TRIAL_ENTRIES } from '../lib/origin-trials.ts';
 import atlasIntent from '../scripts/atlas-intent.js?raw';
+import libraryMotion from '../scripts/library-motion.js?raw';
 import projectMotion from '../scripts/project-motion.js?raw';
 import menuSource from '../scripts/menu.js?raw';
 import themeSource from '../scripts/theme.js?raw';
@@ -88,7 +89,12 @@ const projectJourney =
   pathname === '/' ||
   pathname === '/projects/' ||
   (Astro.props.project && pathname === '/' + Astro.props.project + '/');
-const motionScript = projectJourney ? projectMotion.replaceAll('\r\n', '\n').trim() : '';
+const motionSource = projectJourney
+  ? projectMotion
+  : pathname === '/design/library/'
+    ? libraryMotion
+    : '';
+const motionScript = motionSource.replaceAll('\r\n', '\n').trim();
 const atlasScript = pathname === '/tools/' ? atlasIntent.replaceAll('\r\n', '\n').trim() : '';
 if (Astro.csp) {
   for (const script of [themeScript, menuScript, atlasScript, motionScript].filter(Boolean)) {
