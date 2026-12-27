@@ -18,6 +18,37 @@ test('the color fan and vault dial keep their curves and respect motion changes'
   }
 });
 
+test('the vault discards interrupted highlights until the next interaction', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/reliquary-tc/');
+  const reflection = page.locator('.dial .polish');
+  const sheen = reflection.locator('.shine');
+  // Hold the first sweep in flight even on a slow runner.
+  const started = await sheen.evaluate((el) => {
+    document.querySelector<HTMLButtonElement>('#theme-toggle')?.click();
+    const animation = el.getAnimations().at(0);
+    animation?.pause();
+    return Boolean(animation);
+  });
+  expect(started).toBe(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(reflection).toBeHidden();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(reflection).toBeHidden();
+  expect(await sheen.evaluate((el) => el.getAnimations().length)).toBe(0);
+
+  const restarted = await sheen.evaluate((el) => {
+    const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle');
+    toggle?.click();
+    toggle?.click();
+    return el.getAnimations().map((animation) => animation.playState);
+  });
+  expect(restarted).toEqual(['running']);
+  await expect(reflection).toBeHidden();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
 test('the homepage reflection keeps its 760 ms duration after CSS minification', async ({
   page,
 }) => {

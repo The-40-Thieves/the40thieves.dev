@@ -116,6 +116,8 @@ These pages preload Inter only. On phones, use the small summit image for the ac
 
 ## Reliquary search dial
 
+On the project hero, changing the theme or recalling a match sweeps a reflection across the vault. Repeated input restarts the sweep without resetting the dial angle. The reflection layer rests after the sweep and disappears when reduced motion is enabled. Restoring motion should leave it still until the next interaction.
+
 Open `/reliquary-tc/#search-dial` to search 200 synthetic Markdown notes in a same-origin worker.
 The red arc shows the fraction that match. The gold marker tracks the selected result.
 Tap the face, turn the rim, or use the arrow buttons. The original `#sample-vault-search`
