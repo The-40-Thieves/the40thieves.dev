@@ -46,5 +46,12 @@ test.each(['css', 'astro'])('hub %s uses shared design tokens', async (ext) => {
   expect(await rules('calc(-1 * var(--space-8))', 'margin-top')).toEqual([]);
   expect(await rules('var(--space-8) var(--space-12)', 'gap')).toEqual([]);
   expect(await rules('transform var(--motion-control)', 'transition')).toEqual([]);
+  expect(await rules('transform var(--motion-dial) var(--ease-dial)', 'transition')).toEqual([]);
+  expect(
+    await rules('rotate var(--motion-control) cubic-bezier(0, 0, 1, 1)', 'transition'),
+  ).toContain('function-disallowed-list');
+  expect(
+    await rules('var(--ease-scene, cubic-bezier(0, 0, 1, 1))', 'animation-timing-function'),
+  ).toContain('function-disallowed-list');
   expect(await rules('none !important', 'animation')).toEqual([]);
 });

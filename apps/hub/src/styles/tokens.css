@@ -385,6 +385,9 @@
     7px 10px 22px var(--soft-shade);
   --soft-radius: 1.375rem;
   --ease-glass: cubic-bezier(0.22, 0.78, 0.19, 1);
+  --ease-scene: cubic-bezier(0.2, 0.78, 0.25, 1);
+  --ease-swatch: cubic-bezier(0.2, 0.85, 0.2, 1);
+  --ease-dial: cubic-bezier(0.22, 1.55, 0.42, 1);
   --motion-scene: 520ms;
   --dialog-shadow: 0 16px 70px #0004;
   --dialog-backdrop: #06070bbc;

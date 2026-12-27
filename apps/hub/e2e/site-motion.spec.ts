@@ -1,5 +1,23 @@
 import { expect, test } from '@playwright/test';
 
+test('the color fan and vault dial keep their curves and respect motion changes', async ({
+  page,
+}) => {
+  for (const [path, selector, easing] of [
+    ['/', '.swatches g', 'cubic-bezier(0.2, 0.85, 0.2, 1)'],
+    ['/reliquary-tc/', '.dial .ticks', 'cubic-bezier(0.22, 1.55, 0.42, 1)'],
+  ] as const) {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(path);
+    const artwork = page.locator(selector).first();
+    await expect(artwork).toHaveCSS('transition-timing-function', easing);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(artwork).toHaveCSS('transition-property', 'none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(artwork).toHaveCSS('transition-timing-function', easing);
+  }
+});
+
 test('the homepage reflection keeps its 760 ms duration after CSS minification', async ({
   page,
 }) => {
