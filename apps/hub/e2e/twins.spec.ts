@@ -53,11 +53,24 @@ test('every HTML page carries a Link header to its twin', async ({ request }) =>
   }
 });
 
+test('public crawler policy allows training, search and retrieval', async ({ request }) => {
+  const response = await request.get('/robots.txt');
+  expect(response.status()).toBe(200);
+  const policy = await response.text();
+  expect(policy).toMatch(
+    /^User-agent: \*\s+Content-Signal: ai-train=yes, search=yes, ai-input=yes\s+Allow: \/\s*$/m,
+  );
+  expect(policy).not.toMatch(/^Disallow:\s*\/$/im);
+  expect(policy).toContain('Sitemap: https://the40thieves.dev/sitemap-index.xml');
+});
+
 test('AGENTS.md and llms-full.txt are served as text', async ({ request }) => {
   const agents = await request.get('/AGENTS.md');
   expect(agents.status()).toBe(200);
   expect(agents.headers()['content-type']).toBe('text/markdown; charset=utf-8');
-  expect((await agents.text()).startsWith('# AGENTS.md\n')).toBe(true);
+  const guide = await agents.text();
+  expect(guide.startsWith('# AGENTS.md\n')).toBe(true);
+  expect(guide).toContain('welcomes search indexing, AI retrieval and model training');
   const full = await request.get('/llms-full.txt');
   expect(full.status()).toBe(200);
   expect(full.headers()['content-type']).toContain('text/plain');
