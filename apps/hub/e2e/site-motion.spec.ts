@@ -78,25 +78,28 @@ test('the homepage theme switch keeps both swatch layers on the scene curve', as
     const transition = document.activeViewTransition;
     if (!transition) return null;
     await transition.ready;
-    const group = getComputedStyle(document.documentElement, '::view-transition-group(swatch-fan)');
     const layers = new Set(
       document
         .getAnimations()
         .map((animation) => (animation.effect as KeyframeEffect | null)?.pseudoElement),
     );
-    return {
-      duration: group.animationDuration,
-      curve: group.animationTimingFunction,
-      old: layers.has('::view-transition-old(swatch-fan)'),
-      next: layers.has('::view-transition-new(swatch-fan)'),
-    };
+    return ['group', 'old', 'new'].map((part) => {
+      const selector = '::view-transition-' + part + '(swatch-fan)';
+      const style = getComputedStyle(document.documentElement, selector);
+      return {
+        part,
+        active: layers.has(selector),
+        duration: style.animationDuration,
+        curve: style.animationTimingFunction,
+      };
+    });
   });
-  expect(scene).toEqual({
+  const timing = {
+    active: true,
     duration: '0.52s',
     curve: 'cubic-bezier(0.2, 0.78, 0.25, 1)',
-    old: true,
-    next: true,
-  });
+  };
+  expect(scene).toEqual(['group', 'old', 'new'].map((part) => ({ part, ...timing })));
 });
 
 test('directory navigation pairs two heading snapshots and releases them on arrival', async ({
