@@ -137,6 +137,18 @@ input,
 select {
   min-height: 2.75rem;
 }
+/* Keep the Clear filter focus ring clear of the message, even when it wraps. */
+.directory #no-results:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-16);
+}
+.directory #no-results button {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 img,
 svg {
   max-width: 100%;

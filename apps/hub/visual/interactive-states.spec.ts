@@ -22,6 +22,44 @@ for (const theme of ['dark', 'light']) {
         });
       }
 
+      test('the directory keeps search visible and restores focus after clearing', async ({
+        page,
+      }) => {
+        await page.goto('/#projects');
+        await page.evaluate(() => document.fonts.ready);
+        const directory = page.locator('#projects');
+        const filter = directory.locator('#repo-filter');
+        const total = await directory.locator('[data-project]').count();
+        // Include the outer focus outline at the right edge of the phone layout.
+        const capture = async (state: string) => {
+          const box = await directory.boundingBox();
+          if (!box) throw new Error('Missing directory');
+          const clip = { ...box, x: box.x - 8, width: box.width + 16 };
+          await expect(page).toHaveScreenshot(`${state}-${theme}-${String(width)}.png`, { clip });
+        };
+        await filter.fill('file history');
+        await expect(directory.locator('[data-project]:visible')).toHaveAttribute(
+          'data-project',
+          'agent-graph',
+        );
+        await expect(filter).toBeInViewport({ ratio: 1 });
+        await capture('filtered');
+
+        await filter.fill('file history xyz');
+        const clear = directory.getByRole('button', { name: 'Clear filter' });
+        // Pass Project guide and Browse all. Hidden results must leave the tab order.
+        await filter.press('Tab');
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        await expect(clear).toBeFocused();
+        await expect(clear).toBeInViewport({ ratio: 1 });
+        await capture('no-results');
+        await page.keyboard.press('Enter');
+        await expect(filter).toBeFocused();
+        await expect(filter).toHaveValue('');
+        await expect(directory.locator('[data-project]:visible')).toHaveCount(total);
+      });
+
       test('project-only search stays usable without the catalog', async ({ page }) => {
         await page.route('**/search.json', (route) => route.fulfill({ status: 503 }));
         await page.goto('/');
