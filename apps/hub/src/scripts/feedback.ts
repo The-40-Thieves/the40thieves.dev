@@ -13,16 +13,20 @@ reduce.addEventListener('change', stop);
 document.addEventListener('landscape-pause', stop, true);
 window.addEventListener('pagehide', stop);
 document.addEventListener('click', (e) => {
-  if (!(e.target instanceof Element)) return;
-  // The anchors styled as .ta-add open setup docs. Only buttons change the stack.
-  const target = e.target.closest(
-    '.pin, .route-study button, [data-query], button.ta-add, .ta-picked button, .ta-builder-title button',
-  );
+  // The preset and removed row can disappear before the click bubbles here.
+  // The original path still includes their button, even for clicks on its SVG.
+  const target = e
+    .composedPath()
+    .find(
+      (node): node is Element =>
+        node instanceof Element &&
+        node.matches('.pin, .route-study button, [data-query], button[data-stack-edit]'),
+    );
   if (!target) return;
   stop();
   if (reduce.matches || target.closest('.dawn[data-paused]')) return;
   const id = sequence;
-  const el = target.closest('.ta-directory, #builder')
+  const el = target.hasAttribute('data-stack-edit')
     ? document.querySelector('#builder-title')
     : target.closest('.pin')
       ? target.querySelector('span')

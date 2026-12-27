@@ -1,4 +1,10 @@
-import { useEffect, useState, useRef } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useRef,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
 import {
   ArrowUpRight,
   Check,
@@ -127,6 +133,7 @@ function DirectoryRow({
         {buildable(id) ? (
           <button
             className="ta-add"
+            data-stack-edit=""
             type="button"
             aria-label={
               (selected ? 'Remove ' : 'Add ') +
@@ -234,7 +241,27 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
   const [link, setLink] = useState('');
   const [ready, setReady] = useState(false);
   const [preview, setPreview] = useState(true);
+  const builder = useRef<HTMLElement>(null);
+  const focusAfterEdit = useRef<number | 'client' | null>(null);
   const { client, servers: chosen } = stack;
+
+  // Only return keyboard focus when the invoking button disappears or becomes
+  // disabled. Directory edits, pointer input and restored stacks keep their place.
+  function rememberControl(event: ReactMouseEvent<HTMLButtonElement>, position: number | 'client') {
+    if (event.detail === 0 && document.activeElement === event.currentTarget) {
+      focusAfterEdit.current = position;
+    }
+  }
+  useLayoutEffect(() => {
+    const position = focusAfterEdit.current;
+    focusAfterEdit.current = null;
+    if (position === null || !builder.current) return;
+    const controls = builder.current.querySelectorAll<HTMLButtonElement>('.ta-picked button');
+    const next = position === 'client' ? undefined : (controls[position] ?? controls[position - 1]);
+    const target = next ?? builder.current.querySelector('select');
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [stack]);
   const active = rows.filter(
     (row): row is AtlasRow & { id: ServerId } => buildable(row.id) && chosen.includes(row.id),
   );
@@ -519,14 +546,23 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
             </button>
           </div>
         </section>
-        <aside tabIndex={-1} id="builder" className="ta-builder" aria-labelledby="builder-title">
+        <aside
+          ref={builder}
+          tabIndex={-1}
+          id="builder"
+          className="ta-builder"
+          aria-labelledby="builder-title"
+        >
           <div className="ta-builder-title">
             <Layers3 size={23} />
             <h2 id="builder-title">Stack Builder</h2>
             <button
+              data-stack-edit=""
               disabled={waiting || !chosen.length}
-              onClick={() => {
+              onClick={(event) => {
+                rememberControl(event, 'client');
                 update({ client, servers: [] });
+                setStatus('Stack cleared.');
               }}
             >
               Clear
@@ -555,15 +591,17 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
           {active.length ? (
             <>
               <ul className="ta-picked">
-                {active.map(({ id, tools }) => (
+                {active.map(({ id, tools }, index) => (
                   <li key={id}>
                     <Glyph id={id} />
                     <span>{servers[id].name}</span>
                     <small>{tools.length} tools</small>
                     <button
                       disabled={waiting}
+                      data-stack-edit=""
                       aria-label={'Remove ' + servers[id].name}
-                      onClick={() => {
+                      onClick={(event) => {
+                        rememberControl(event, index);
                         toggle(id);
                       }}
                     >
@@ -649,9 +687,12 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
               {rows.some((r) => r.id === 'alexandria-mcp') &&
                 rows.some((r) => r.id === 'codecalc') && (
                   <button
+                    data-stack-edit=""
                     disabled={waiting}
-                    onClick={() => {
+                    onClick={(event) => {
+                      rememberControl(event, 'client');
                       update({ client, servers: ['alexandria-mcp', 'codecalc'] });
+                      setStatus('Research stack added. Alexandria MCP and CodeCalc selected.');
                     }}
                   >
                     Try a research stack <Plus size={15} />
