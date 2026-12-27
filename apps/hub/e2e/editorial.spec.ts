@@ -5,9 +5,7 @@ test.skip(
   'These editorial examples are only in the offline dataset.',
 );
 
-test('Reliquary loads only the mobile fonts until the copy needs extended characters', async ({
-  page,
-}) => {
+test('Reliquary keeps the display face and extended characters on demand', async ({ page }) => {
   const fonts: string[] = [];
   page.on('request', (request) => {
     const path = new URL(request.url()).pathname;
@@ -16,7 +14,12 @@ test('Reliquary loads only the mobile fonts until the copy needs extended charac
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/reliquary-tc/');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  expect(fonts.sort()).toEqual(['/fonts/ThievesIncised-core.woff2', '/fonts/inter-core.woff2']);
+  expect(fonts).toEqual(['/fonts/inter-core.woff2']);
+
+  await page.evaluate(async () => {
+    await document.fonts.load('oblique 7deg 480 40px "Thieves Incised"', 'Vault');
+  });
+  expect(fonts[1]).toBe('/fonts/ThievesIncised-core.woff2');
 
   await page.evaluate(async () => {
     await document.fonts.load('oblique 7deg 480 40px "Thieves Incised"', 'Å');

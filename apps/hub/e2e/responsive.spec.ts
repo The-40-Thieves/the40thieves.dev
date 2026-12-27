@@ -394,6 +394,14 @@ for (const [route, title] of [
           images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0),
         ),
     ).toBe(true);
+    // The SVG header and editorial titles do not need the display font.
+    expect(
+      await page.evaluate(() =>
+        performance
+          .getEntriesByType('resource')
+          .some((entry) => entry.name.includes('/fonts/ThievesIncised-')),
+      ),
+    ).toBe(false);
     expect(
       await page.evaluate(async () => {
         const faces = await document.fonts.load('oblique 7deg 400 48px "Thieves Incised"');

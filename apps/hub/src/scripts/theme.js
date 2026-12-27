@@ -25,10 +25,13 @@
   );
   const landing =
     location.pathname === '/' && !redirect && matchMedia('(max-width: 850px)').matches;
-  // PageIntro hides the summit in forced colors. Match its mobile artwork breakpoint.
+  // Match PageIntro and ProjectHero's different mobile breakpoints. Both
+  // hide the summit in forced colors.
   const summit =
-    /^\/alexandria\/try\/?$/.test(location.pathname) &&
-    matchMedia('(max-width: 760px) and (forced-colors: none)').matches;
+    (/^\/alexandria\/try\/?$/.test(location.pathname) &&
+      matchMedia('(max-width: 760px) and (forced-colors: none)').matches) ||
+    (/^\/reliquary-tc\/?$/.test(location.pathname) &&
+      matchMedia('(max-width: 800px) and (forced-colors: none)').matches);
   if (landing || summit) {
     const poster = document.createElement('link');
     poster.rel = 'preload';
