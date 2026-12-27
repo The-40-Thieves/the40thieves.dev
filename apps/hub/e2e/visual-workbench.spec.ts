@@ -287,25 +287,41 @@ for (const [route, breakpoint] of [
   ['/alexandria/try/', 760],
   ['/reliquary-tc/', 800],
 ] as const) {
-  test(`${route} prioritizes just the visible mobile summit`, async ({ page }) => {
+  test(`${route} puts the mobile summit first and fetches only the active artwork`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: breakpoint, height: 900 });
     const requests: string[] = [];
     page.on('request', (request) => {
       const path = new URL(request.url()).pathname;
-      if (path.startsWith('/brand/summit-') && path.endsWith('.webp')) requests.push(path);
+      if (/^\/brand\/(summit|vault)-.*\.webp$/.test(path)) requests.push(path);
     });
     const hint = page.locator('link[rel=preload][as=image]');
+    async function checkArtwork(light: boolean) {
+      const summit = light ? '/brand/summit-day-small.webp' : '/brand/summit-night-small.webp';
+      const dial = light ? '/brand/vault-light-420.webp' : '/brand/vault-420.webp';
+      const expected = route === '/reliquary-tc/' ? [summit, dial] : [summit];
+      await expect(hint).toHaveCount(expected.length);
+      await expect(page.locator('link[as=image][fetchpriority=high]')).toHaveAttribute(
+        'href',
+        summit,
+      );
+      if (route === '/reliquary-tc/') {
+        await expect(page.locator('link[as=image][fetchpriority=low]')).toHaveAttribute(
+          'href',
+          dial,
+        );
+      }
+      expect([...requests].sort()).toEqual(expected);
+    }
     await page.goto(route);
-    await expect(hint).toHaveAttribute('href', '/brand/summit-night-small.webp');
-    await expect(hint).toHaveAttribute('fetchpriority', 'high');
-    expect(requests).toEqual(['/brand/summit-night-small.webp']);
+    await checkArtwork(false);
     await page.evaluate(() => {
       localStorage.setItem('the40thieves.theme', 'light');
     });
     requests.length = 0;
     await page.reload();
-    await expect(hint).toHaveAttribute('href', '/brand/summit-day-small.webp');
-    expect(requests).toEqual(['/brand/summit-day-small.webp']);
+    await checkArtwork(true);
     await page.emulateMedia({ forcedColors: 'active' });
     await page.reload();
     await expect(hint).toHaveCount(0);
@@ -329,7 +345,9 @@ test('Reliquary prioritizes the summit only for hero visits without forced-color
   for (const target of ['hero-title', '%68ero-title', 'old-bookmark', '%invalid']) {
     await page.goto('/projects/');
     await page.goto('/reliquary-tc/#' + target);
-    await expect(hint).toHaveAttribute('href', '/brand/summit-night-small.webp');
+    await expect(hint).toHaveCount(2);
+    await expect(hint.first()).toHaveAttribute('href', '/brand/summit-night-small.webp');
+    await expect(hint.last()).toHaveAttribute('href', '/brand/vault-420.webp');
   }
   const samples = await page
     .locator('#sample-vault option[data-key]')
