@@ -282,16 +282,16 @@ const projects = catalog((await publication()).entries);
       early.value = '';
       filterProjects();
     }
-    // Safari can leave focus on the body after a pointer opens the menu.
-    // Save the link too, in case a resize hides Menu while search is open.
+    // Keep focus on the actual opener until showModal takes it. The menu
+    // collapses on focusin, and a resize can change which controls are visible.
     const active = document.activeElement;
     navOpener =
       active instanceof HTMLElement && (active === menu || navigation?.contains(active))
         ? active
         : null;
-    if (menu?.getAttribute('aria-expanded') === 'true' && (navOpener || active === document.body)) {
-      navOpener ??= menu;
-      menu.focus({ preventScroll: true });
+    // Safari can leave focus on the body after a pointer opens the menu.
+    if (active === document.body && menu?.getAttribute('aria-expanded') === 'true') {
+      navOpener = menu;
     }
     dialog.showModal();
     // Scroll offsets are writable only once the dialog has a layout box.

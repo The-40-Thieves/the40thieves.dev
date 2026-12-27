@@ -41,8 +41,18 @@ test('mobile navigation returns focus to Menu after a search interruption', asyn
   await menu.press('Enter');
   await page.keyboard.press('Tab');
   await expect(nav.getByRole('link').first()).toBeFocused();
+  await menu.evaluate((el) => {
+    el.addEventListener(
+      'focus',
+      () => {
+        el.setAttribute('data-refocused', '');
+      },
+      { once: true },
+    );
+  });
   await page.keyboard.press('Control+k');
   await expect(dialog).toBeVisible();
+  await expect(menu).not.toHaveAttribute('data-refocused', '');
   await expect(nav).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
