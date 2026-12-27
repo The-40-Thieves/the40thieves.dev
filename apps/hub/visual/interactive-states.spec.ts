@@ -10,6 +10,18 @@ for (const theme of ['dark', 'light']) {
         }, theme);
       });
 
+      if (width === 390) {
+        test('mobile menu distinguishes keyboard focus from the current page', async ({ page }) => {
+          await page.goto('/tools/');
+          await page.locator('.menu-toggle').press('Enter');
+          await page.keyboard.press('Tab');
+          const nav = page.locator('#main-nav');
+          await expect(nav.getByRole('link').first()).toBeFocused();
+          await page.evaluate(() => document.fonts.ready);
+          await expect(nav).toHaveScreenshot(`menu-focus-${theme}.png`);
+        });
+      }
+
       test('project-only search stays usable without the catalog', async ({ page }) => {
         await page.route('**/search.json', (route) => route.fulfill({ status: 503 }));
         await page.goto('/');

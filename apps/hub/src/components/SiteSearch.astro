@@ -279,6 +279,13 @@ const projects = catalog((await publication()).entries);
       early.value = '';
       filterProjects();
     }
+    // A mobile menu link will be hidden when focus enters the dialog. Give
+    // the browser a visible return target before it records the opener.
+    if (document.getElementById('main-nav')?.contains(document.activeElement)) {
+      document.querySelector<HTMLButtonElement>('.menu-toggle[aria-expanded="true"]')?.focus({
+        preventScroll: true,
+      });
+    }
     dialog.showModal();
     // Scroll offsets are writable only once the dialog has a layout box.
     if (early.isConnected) {

@@ -32,6 +32,40 @@ test('mobile menu stays open on panel padding and closes outside', async ({ page
   await expect(nav).toBeHidden();
 });
 
+test('mobile navigation returns focus to Menu after a search interruption', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 500 });
+  await page.goto('/tools/');
+  const menu = page.locator('.menu-toggle');
+  const nav = page.locator('#main-nav');
+  const dialog = page.locator('#search-dialog');
+  await menu.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(nav.getByRole('link').first()).toBeFocused();
+  await page.keyboard.press('Control+k');
+  await expect(dialog).toBeVisible();
+  await expect(nav).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(menu).toBeFocused();
+  await menu.press('Enter');
+  const last = nav.getByRole('link').last();
+  await last.focus();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#search-toggle')).toBeFocused();
+  await expect(nav).toBeHidden();
+});
+
+test('desktop search returns to its original navigation link', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/tools/');
+  const first = page.locator('#main-nav a').first();
+  await first.press('Control+k');
+  await expect(page.locator('#search-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(first).toBeFocused();
+});
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   test('mobile navigation stays available', async ({ page }) => {

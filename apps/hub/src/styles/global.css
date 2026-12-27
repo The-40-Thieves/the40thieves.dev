@@ -765,7 +765,7 @@ html[data-theme='light'] .theme-track path {
     display: block;
   }
   .menu-toggle[aria-expanded='true'] + nav a {
-    padding: var(--space-19) 0;
+    padding: var(--space-19) var(--space-12);
     border-top: 1px solid var(--line);
     font-size: var(--type-20);
     counter-increment: link;
@@ -776,8 +776,16 @@ html[data-theme='light'] .theme-track path {
     color: var(--accent);
     margin-right: var(--space-22);
   }
-  .site-nav a[aria-current]::after {
+  .menu-toggle[aria-expanded='true'] + nav a::after {
     display: none;
+  }
+  .menu-toggle[aria-expanded='true'] + nav a[aria-current]::before {
+    text-decoration: underline 2px var(--red);
+    text-underline-offset: var(--space-4);
+  }
+  .menu-toggle[aria-expanded='true'] + nav a:focus-visible {
+    background: var(--accent-soft);
+    outline-offset: -2px;
   }
   .site-nav a[aria-current] {
     color: var(--accent);

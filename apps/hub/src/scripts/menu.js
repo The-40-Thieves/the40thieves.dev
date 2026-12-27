@@ -20,8 +20,15 @@
     if (panel.contains(target) && !target.closest('a')) return;
     close();
   });
-  header.addEventListener('focusout', (event) => {
-    if (event.relatedTarget instanceof Node && !header.contains(event.relatedTarget)) close();
+  document.addEventListener('focusin', (event) => {
+    if (menu.getAttribute('aria-expanded') !== 'true') return;
+    if (
+      event.target instanceof Node &&
+      !menu.contains(event.target) &&
+      !panel.contains(event.target)
+    ) {
+      close();
+    }
   });
   matchMedia('(max-width: 960px)').addEventListener('change', close);
   menu.hidden = false;
