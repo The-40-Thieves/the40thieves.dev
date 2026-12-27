@@ -64,6 +64,44 @@ test('restoring the current theme or reversing synchronously leaves the reflecti
   expect(counts).toEqual([0, 0]);
 });
 
+test('the library fan keeps its scene timing and returns instantly with reduced motion', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    window.addEventListener('pagereveal', (event) => {
+      const root = document.documentElement;
+      const transition = event.viewTransition;
+      if (!transition) {
+        root.dataset.testScene = 'instant';
+        return;
+      }
+      // The browser discards these pseudo-elements once the transition finishes.
+      void transition.ready.then(
+        () => {
+          const group = getComputedStyle(root, '::view-transition-group(swatch-fan)');
+          root.dataset.testScene = group.animationDuration + ' ' + group.animationTimingFunction;
+        },
+        () => {
+          root.dataset.testScene = 'skipped';
+        },
+      );
+    });
+  });
+  await page.goto('/');
+  await page.locator('.library-card a[href="/design/library/"]').click();
+  await expect(page).toHaveURL('/design/library/');
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-test-scene',
+    '0.52s cubic-bezier(0.2, 0.78, 0.25, 1)',
+  );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('.brand').click();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('html')).toHaveAttribute('data-test-scene', 'instant');
+});
+
 test('directory navigation pairs two heading snapshots and releases them on arrival', async ({
   page,
 }) => {
