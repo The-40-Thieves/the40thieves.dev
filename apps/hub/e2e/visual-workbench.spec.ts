@@ -291,6 +291,11 @@ for (const [route, breakpoint] of [
     page,
   }) => {
     await page.setViewportSize({ width: breakpoint, height: 900 });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'connection', {
+        value: { downlink: 5, effectiveType: '4g' },
+      });
+    });
     const requests: string[] = [];
     page.on('request', (request) => {
       const path = new URL(request.url()).pathname;
@@ -332,11 +337,42 @@ for (const [route, breakpoint] of [
   });
 }
 
+test('Reliquary leaves the dial to CSS on constrained or unknown connections', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const network = sessionStorage.getItem('testNetwork');
+    Object.defineProperty(navigator, 'connection', {
+      value: network ? JSON.parse(network) : undefined,
+    });
+  });
+  await page.goto('/projects/');
+  for (const network of [
+    null,
+    { effectiveType: '4g' },
+    { downlink: 1.6, effectiveType: '4g' },
+    { downlink: 4.9 },
+    { downlink: 10, effectiveType: '3g' },
+    { downlink: 10, saveData: true },
+  ]) {
+    await page.evaluate((value) => {
+      if (value) sessionStorage.setItem('testNetwork', JSON.stringify(value));
+      else sessionStorage.removeItem('testNetwork');
+    }, network);
+    await page.goto('/reliquary-tc/');
+    const hint = page.locator('link[rel=preload][as=image]');
+    await expect(hint).toHaveCount(1);
+    await expect(hint).toHaveAttribute('href', '/brand/summit-night-small.webp');
+    await expect(page.locator('.dial .metal')).toHaveCSS('background-image', /vault-420\.webp/);
+    await expect(page.locator('.unlock')).toBeEnabled();
+  }
+});
+
 test('Reliquary prioritizes the summit only for hero visits without forced-colors support', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { downlink: 10 } });
     const match = window.matchMedia.bind(window);
     window.matchMedia = (query) => match(query.includes('forced-colors') ? 'not all' : query);
   });

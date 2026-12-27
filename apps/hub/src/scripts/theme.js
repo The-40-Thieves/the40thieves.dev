@@ -61,9 +61,18 @@
   if (landing || summit) {
     const art = summit ? 'summit' : 'obsidian';
     preloadImage('/brand/' + art + (light ? '-day-small.webp' : '-night-small.webp'), 'high');
-    // VaultDial uses this same image for the metal face and its reflection mask.
-    // Start it before CSS discovery, behind the summit and critical styles.
-    if (vault) preloadImage(light ? '/brand/vault-light-420.webp' : '/brand/vault-420.webp', 'low');
+    if (vault) {
+      // Even a low-priority dial competed with the summit at 1.6 and 4 Mbps.
+      // Leave discovery to CSS unless the browser reports enough bandwidth.
+      const network = navigator.connection;
+      if (
+        network?.downlink >= 5 &&
+        !network.saveData &&
+        (!network.effectiveType || network.effectiveType === '4g')
+      ) {
+        preloadImage(light ? '/brand/vault-light-420.webp' : '/brand/vault-420.webp', 'low');
+      }
+    }
   }
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) restore();
