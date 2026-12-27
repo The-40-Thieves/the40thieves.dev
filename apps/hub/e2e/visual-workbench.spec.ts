@@ -351,7 +351,6 @@ test('Reliquary leaves the dial to CSS on constrained or unknown connections', a
     { effectiveType: '4g', rtt: 50 },
     { downlink: 10, effectiveType: '4g', rtt: 0, saveData: false },
     { downlink: 10, effectiveType: '4g' },
-    { downlink: 10, rtt: 50 },
     { downlink: 1.6, effectiveType: '4g', rtt: 100 },
     { downlink: 4.9, effectiveType: '4g', rtt: 50 },
     { downlink: 10, effectiveType: '3g', rtt: 50 },
@@ -376,7 +375,8 @@ test('Reliquary prioritizes the summit only for hero visits without forced-color
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'connection', {
-      value: { downlink: 10, effectiveType: '4g', rtt: 50 },
+      // A measured connection can omit the optional effective type.
+      value: { downlink: 10, rtt: 50, saveData: false },
     });
     const match = window.matchMedia.bind(window);
     window.matchMedia = (query) => match(query.includes('forced-colors') ? 'not all' : query);

@@ -69,7 +69,7 @@
         network?.downlink >= 5 &&
         network.rtt > 0 &&
         !network.saveData &&
-        network.effectiveType === '4g'
+        (network.effectiveType === undefined || network.effectiveType === '4g')
       ) {
         preloadImage(light ? '/brand/vault-light-420.webp' : '/brand/vault-420.webp', 'low');
       }
