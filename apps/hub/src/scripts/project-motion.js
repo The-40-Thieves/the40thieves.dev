@@ -1,7 +1,22 @@
 // Only animate a directory row into a project. Site navigation, fragment
 // links and history traversal keep their normal page transition.
 (() => {
-  if (!('navigation' in window)) return;
+  if (!window.navigation) {
+    // Older Safari exposes the destination on pageswap but has no Navigation
+    // API on arrival. A new tab never swaps out the homepage.
+    if (location.pathname !== '/') return;
+    window.addEventListener('pageswap', ({ viewTransition, activation }) => {
+      if (!viewTransition || !activation?.entry.url) return;
+      const target = new URL(activation.entry.url);
+      if (target.origin !== location.origin || target.pathname !== '/design/library/') return;
+      try {
+        sessionStorage.setItem('the40thieves.library-swap', String(Date.now()));
+      } catch {
+        // The library remains usable without storage.
+      }
+    });
+    return;
+  }
   const key = 'the40thieves.project-transition';
   const enabled = matchMedia('(min-width: 851px) and (prefers-reduced-motion: no-preference)');
   // On a streamed page, wait for the destination heading before taking

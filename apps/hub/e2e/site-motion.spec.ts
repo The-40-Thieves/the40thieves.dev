@@ -122,16 +122,32 @@ test('the library fan keeps its scene timing and returns instantly with reduced 
 test('the library fan supports homepage links without the Navigation API', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => {
+  await page.context().addInitScript(() => {
     Reflect.deleteProperty(window, 'navigation');
   });
   const artwork = page.locator('head link[rel="expect"][href="#library-fan"]');
   await page.goto('/design/library/');
   await expect(artwork).toHaveCount(0);
   await page.goto('/');
-  await page.locator('.library-card a[href="/design/library/"]').click();
+  const link = page.locator('.library-card a[href="/design/library/"]');
+  const popup = page.context().waitForEvent('page');
+  await link.evaluate((anchor) =>
+    window.open((anchor as HTMLAnchorElement).href, '_blank', 'noopener'),
+  );
+  const tab = await popup;
+  await tab.waitForLoadState();
+  await expect(tab).toHaveURL('/design/library/');
+  expect(await tab.evaluate(() => 'navigation' in window)).toBe(false);
+  await expect(tab.locator('head link[href="#library-fan"]')).toHaveCount(0);
+  await tab.close();
+  await link.click();
   await expect(page).toHaveURL('/design/library/');
   expect(await page.evaluate(() => 'navigation' in window)).toBe(false);
+  await expect(artwork).toHaveAttribute('blocking', 'render');
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  const response = await page.goForward();
+  expect(response?.ok()).toBe(true);
   await expect(artwork).toHaveAttribute('blocking', 'render');
   await page.reload();
   await expect(artwork).toHaveCount(0);
