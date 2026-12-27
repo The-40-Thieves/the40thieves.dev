@@ -63,9 +63,12 @@
         return;
       const url = new URL(activation.entry.url);
       if (url.origin !== location.origin || url.pathname !== '/design/library/') return;
-      const header =
-        document.querySelector('.masthead.compact .site-header') ??
-        document.querySelector('.masthead');
+      // The compact class also appears below the CSS pill breakpoint.
+      const header = document.querySelector(
+        matchMedia('(min-width: 1100px)').matches && document.querySelector('.masthead.compact')
+          ? '.masthead .site-header'
+          : '.masthead',
+      );
       if (
         !visible(
           document.querySelector('.mini-fan'),
