@@ -66,7 +66,8 @@ test('the native poster loads immediately without an intersection observer', asy
   );
   await page.setViewportSize({ width: 360, height: 760 });
   await page.goto('/reliquary-tc/');
-  await expect(page.locator('video')).toHaveAttribute('poster', /sample-walkthrough\.jpg$/);
+  const video = page.getByLabel('Selecting a topic reveals its linked notes.');
+  await expect(video).toHaveAttribute('poster', /sample-walkthrough\.jpg$/);
 });
 
 test('project gallery uses a responsive Cloudinary source and click-to-play video alongside the native demo', async ({
@@ -77,8 +78,9 @@ test('project gallery uses a responsive Cloudinary source and click-to-play vide
   );
   await page.setViewportSize({ width: 360, height: 760 });
   await page.goto('/reliquary-tc/');
-  await expect(page.locator('video')).toHaveAttribute('data-poster', /sample-walkthrough\.jpg$/);
-  await expect(page.locator('video')).not.toHaveAttribute('poster');
+  const video = page.getByLabel('Selecting a topic reveals its linked notes.');
+  await expect(video).toHaveAttribute('data-poster', /sample-walkthrough\.jpg$/);
+  await expect(video).not.toHaveAttribute('poster');
   await page.getByRole('link', { name: 'How it works', exact: true }).click();
   await expect(
     page.getByText('Follow the connections between notes in a sample vault.'),
@@ -91,12 +93,12 @@ test('project gallery uses a responsive Cloudinary source and click-to-play vide
   await expect
     .poll(() => image.evaluate((el) => (el as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
-  await expect(page.locator('video')).toHaveAttribute('preload', 'none');
-  await expect(page.locator('video source').first()).toHaveAttribute('src', /w_640\/v1721358900\//);
+  await expect(video).toHaveAttribute('preload', 'none');
+  await expect(video.locator('source').first()).toHaveAttribute('src', /w_640\/v1721358900\//);
   await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content', '630');
-  await page.locator('video').scrollIntoViewIfNeeded();
-  await expect(page.locator('video')).toHaveAttribute('poster', /sample-walkthrough\.jpg$/);
-  await expect(page.locator('video')).not.toHaveAttribute('autoplay');
+  await video.scrollIntoViewIfNeeded();
+  await expect(video).toHaveAttribute('poster', /sample-walkthrough\.jpg$/);
+  await expect(video).not.toHaveAttribute('autoplay');
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     'content',
     /sample-vault$/,

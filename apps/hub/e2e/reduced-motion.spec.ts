@@ -4,6 +4,7 @@ test.use({ reducedMotion: 'reduce' });
 
 const paths = [
   '/',
+  '/missing-visual-route/',
   '/projects/',
   '/reliquary-tc/benchmarks/',
   '/alexandria-mcp/benchmarks/',
@@ -46,7 +47,7 @@ for (const path of paths) {
       }
     });
     const response = await page.goto(path);
-    expect(response?.status()).toBe(200);
+    expect(response?.status()).toBe(path === '/missing-visual-route/' ? 404 : 200);
     await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
     await page.getByRole('button', { name: 'Switch to light mode' }).click();
     await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
