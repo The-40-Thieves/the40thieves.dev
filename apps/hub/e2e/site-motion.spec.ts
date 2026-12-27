@@ -119,17 +119,36 @@ test('the library fan keeps its scene timing and returns instantly with reduced 
   await expect(page.locator('html')).toHaveAttribute('data-test-scene', 'instant');
 });
 
+test('the library fan supports homepage links without the Navigation API', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, 'navigation');
+  });
+  const artwork = page.locator('head link[rel="expect"][href="#library-fan"]');
+  await page.goto('/design/library/');
+  await expect(artwork).toHaveCount(0);
+  await page.goto('/');
+  await page.locator('.library-card a[href="/design/library/"]').click();
+  await expect(page).toHaveURL('/design/library/');
+  expect(await page.evaluate(() => 'navigation' in window)).toBe(false);
+  await expect(artwork).toHaveAttribute('blocking', 'render');
+  await page.reload();
+  await expect(artwork).toHaveCount(0);
+});
+
 test('the library fan also waits on an uncached Forward navigation from Home', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   await page.locator('.library-card a[href="/design/library/"]').click();
   await expect(page).toHaveURL('/design/library/');
-  // A restored document would retain the original link and mask a missing guard.
-  await page.locator('head link[href="#library-fan"]').evaluate((link) => link.remove());
   await page.goBack();
   await expect(page).toHaveURL('/');
-  await page.goForward();
+  // Playwright disables Chromium's back/forward cache. Require a fresh
+  // document response so a restored DOM cannot satisfy the link assertion.
+  const response = await page.goForward();
+  expect(response?.ok()).toBe(true);
   await expect(page).toHaveURL('/design/library/');
   await expect(page.locator('head link[rel="expect"][href="#library-fan"]')).toHaveAttribute(
     'blocking',
