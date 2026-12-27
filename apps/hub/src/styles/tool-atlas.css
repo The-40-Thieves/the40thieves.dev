@@ -437,7 +437,7 @@
 .ta-code-line {
   display: block;
   position: relative;
-  padding-inline-start: calc(2ch + var(--space-14));
+  padding-inline-start: var(--space-28);
 }
 .ta-code-line > span:first-child {
   position: absolute;
@@ -622,6 +622,8 @@
   .ta-filters .ta-select {
     width: 46px;
     flex: none;
+    /* WebKit counts the transparent option label toward the page width. */
+    overflow: clip;
   }
   .ta-filters .ta-select select {
     padding: 0;

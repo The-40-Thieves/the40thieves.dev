@@ -213,6 +213,24 @@ for (const theme of ['dark', 'light']) {
   });
 }
 
+test('the compact category control stays inside the page when filtering', async ({ page }) => {
+  await page.goto('/tools/');
+  const category = page.getByLabel('Category');
+  await expect(category).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 620, 621]) {
+    await page.setViewportSize({ width, height: 720 });
+    await category.focus();
+    await expect(category).toBeFocused();
+    await expect(page.locator('.ta-filters .ta-select')).toHaveCSS('outline-style', 'solid');
+    for (const value of ['Research', '']) {
+      await category.selectOption(value);
+      await expect(category).toHaveValue(value);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  }
+});
+
 test('long configuration values fit a narrow builder without changing the export', async ({
   page,
 }) => {
