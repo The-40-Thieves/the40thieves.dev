@@ -29,10 +29,23 @@
   // discovery of its background to CSS at normal priority.
   const playground =
     /^\/alexandria\/try\/?$/.test(location.pathname) && matchMedia('(max-width: 760px)').matches;
+  function jumpsPastVault() {
+    if (!location.hash) return false;
+    // The browser decodes fragment IDs. Unknown or malformed bookmarks
+    // normally leave the visitor at the top of the page.
+    try {
+      const target = decodeURIComponent(location.hash.slice(1));
+      return /^(?:search-dial|dial-heading|dial-help|demo|sample-vault(?:-search)?|open-graph|first-task|showcase|claim|install(?:-shell|-claude-code|-cursor|-vscode)?|updates|links|community|release)$/.test(
+        target,
+      );
+    } catch {
+      return false;
+    }
+  }
   const vault =
     /^\/reliquary-tc\/?$/.test(location.pathname) &&
-    ['', '#top', '#main-content', '#project-reliquary-tc', '#hero-title'].includes(location.hash) &&
-    matchMedia('(max-width: 800px)').matches;
+    matchMedia('(max-width: 800px)').matches &&
+    !jumpsPastVault();
   const summit = (playground || vault) && !matchMedia('(forced-colors: active)').matches;
   if (landing || summit) {
     const poster = document.createElement('link');

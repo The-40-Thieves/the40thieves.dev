@@ -325,10 +325,13 @@ test('Reliquary prioritizes the summit only for hero visits without forced-color
     window.matchMedia = (query) => match(query.includes('forced-colors') ? 'not all' : query);
   });
   const hint = page.locator('link[rel=preload][as=image]');
-  await page.goto('/reliquary-tc/#hero-title');
-  await expect(hint).toHaveAttribute('href', '/brand/summit-night-small.webp');
-  for (const target of ['sample-vault-search', 'install']) {
-    // Navigate from another page so the head script sees the incoming hash.
+  // Navigate from another page so the head script sees each incoming hash.
+  for (const target of ['hero-title', '%68ero-title', 'old-bookmark', '%invalid']) {
+    await page.goto('/projects/');
+    await page.goto('/reliquary-tc/#' + target);
+    await expect(hint).toHaveAttribute('href', '/brand/summit-night-small.webp');
+  }
+  for (const target of ['sample-vault-search', 'install', '%69nstall', 'search-dial']) {
     await page.goto('/projects/');
     await page.goto('/reliquary-tc/#' + target);
     await expect(hint).toHaveCount(0);
