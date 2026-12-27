@@ -291,6 +291,11 @@ for (const [route, breakpoint] of [
     page,
   }) => {
     await page.setViewportSize({ width: breakpoint, height: 900 });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'connection', {
+        value: { downlink: 5, effectiveType: '4g', rtt: 200 },
+      });
+    });
     const requests: string[] = [];
     page.on('request', (request) => {
       const path = new URL(request.url()).pathname;
@@ -312,7 +317,7 @@ for (const [route, breakpoint] of [
           dial,
         );
       }
-      expect([...requests].sort()).toEqual(expected);
+      await expect.poll(() => [...requests].sort()).toEqual(expected);
     }
     await page.goto(route);
     await checkArtwork(false);
@@ -332,11 +337,100 @@ for (const [route, breakpoint] of [
   });
 }
 
+test('without network data the dial waits for the summit and honors reduced data', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: undefined });
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = (query) =>
+      query === '(prefers-reduced-data: reduce)'
+        ? match(sessionStorage.getItem('reduceData') ? 'all' : 'not all')
+        : match(query);
+  });
+  // Keep the parser behind the blocking styles to exercise a fast summit.
+  const styles = Promise.withResolvers<undefined>();
+  const summit = Promise.withResolvers<undefined>();
+  await page.route('**/*.css', async (route) => {
+    await styles.promise;
+    await route.continue();
+  });
+  await page.route('**/summit-night-small.webp', async (route) => {
+    await summit.promise;
+    await route.continue();
+  });
+  const dial = page.locator('link[rel=preload][href="/brand/vault-420.webp"]');
+  try {
+    await page.goto('/reliquary-tc/', { waitUntil: 'commit' });
+    await expect(page.locator('link[as=image][fetchpriority=high]')).toHaveCount(1);
+    await expect(dial).toHaveCount(0);
+    summit.resolve(undefined);
+    await expect(dial).toHaveAttribute('fetchpriority', 'low');
+  } finally {
+    summit.resolve(undefined);
+    styles.resolve(undefined);
+  }
+  await page.waitForLoadState('load');
+  await page.evaluate(() => {
+    sessionStorage.setItem('reduceData', '1');
+  });
+  await page.reload();
+  await expect(dial).toHaveCount(0);
+  await expect(page.locator('.dial .metal')).toHaveCSS('background-image', /vault-420\.webp/);
+});
+
+test('Reliquary leaves the dial to CSS on constrained or unmeasured connections', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const network = sessionStorage.getItem('testNetwork');
+    Object.defineProperty(navigator, 'connection', {
+      value: network ? JSON.parse(network) : undefined,
+    });
+  });
+  await page.goto('/projects/');
+  const dials: string[] = [];
+  await page.route('**/brand/vault-*.webp', async (route) => {
+    dials.push(new URL(route.request().url()).pathname);
+    await route.continue();
+  });
+  for (const network of [
+    {},
+    { effectiveType: '4g', rtt: 50 },
+    { downlink: 10, effectiveType: '4g', rtt: 0, saveData: false },
+    { downlink: 10, effectiveType: '4g' },
+    { downlink: 10, rtt: 1500, saveData: false },
+    { downlink: 10, effectiveType: '4g', rtt: 201 },
+    { downlink: 1.6, effectiveType: '4g', rtt: 100 },
+    { downlink: 4.9, effectiveType: '4g', rtt: 50 },
+    { downlink: 10, effectiveType: '3g', rtt: 50 },
+    { downlink: 10, effectiveType: '4g', rtt: 50, saveData: true },
+  ]) {
+    await page.evaluate((value) => {
+      sessionStorage.setItem('testNetwork', JSON.stringify(value));
+    }, network);
+    dials.length = 0;
+    await page.goto('/reliquary-tc/');
+    const hint = page.locator('link[rel=preload][as=image]');
+    await expect(hint).toHaveCount(1);
+    await expect(hint).toHaveAttribute('href', '/brand/summit-night-small.webp');
+    await expect(page.locator('.dial .metal')).toHaveCSS('background-image', /vault-420\.webp/);
+    await expect.poll(() => [...dials]).toEqual(['/brand/vault-420.webp']);
+    await expect(page.locator('.unlock')).toBeEnabled();
+  }
+});
+
 test('Reliquary prioritizes the summit only for hero visits without forced-colors support', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', {
+      // A measured connection can omit the optional effective type.
+      value: { downlink: 10, rtt: 50, saveData: false },
+    });
     const match = window.matchMedia.bind(window);
     window.matchMedia = (query) => match(query.includes('forced-colors') ? 'not all' : query);
   });

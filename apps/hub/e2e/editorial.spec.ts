@@ -13,6 +13,10 @@ test('Reliquary keeps the display face and extended characters on demand', async
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/reliquary-tc/');
+  await expect(page.locator('link[as=font][fetchpriority=low]')).toHaveAttribute(
+    'href',
+    '/fonts/inter-core.woff2',
+  );
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   expect(fonts).toEqual(['/fonts/inter-core.woff2']);
 
