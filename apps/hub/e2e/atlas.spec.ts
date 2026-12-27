@@ -571,25 +571,42 @@ for (const detour of [false, true]) {
   );
 }
 
-for (const [start, destination] of [
-  ['/projects/', '/projects/#projects'],
-  ['/', '/projects/#projects'],
-  ['/', '/?view=all#projects'],
+for (const [start, destination, expected] of [
+  ['/?view=all', '/?view=all#projects', 'auto'],
+  ['/projects/', '/projects/#projects', 'smooth'],
+  ['/', '/projects/#projects', 'smooth'],
+  ['/', '/?view=all#projects', 'smooth'],
 ] as const) {
-  test(`directory history leaves ${start} to ${destination} alone`, async ({ page }) => {
+  test(`directory history uses ${expected} scrolling between ${start} and ${destination}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto(start);
     await page.evaluate((url) => {
       history.pushState(null, '', url);
-      window.addEventListener('popstate', () => {
-        const root = document.documentElement;
-        const name = location.hash ? 'forward' : 'back';
-        root.dataset[name] = root.hasAttribute('data-directory-history') ? 'override' : 'native';
-      });
     }, destination);
-    await page.goBack();
-    await expect(page.locator('html')).toHaveAttribute('data-back', 'native');
-    await page.goForward();
-    await expect(page.locator('html')).toHaveAttribute('data-forward', 'native');
+    for (const delta of [-1, 1]) {
+      await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
+      const sample = await page.evaluate(
+        (step) =>
+          new Promise((resolve) => {
+            window.addEventListener(
+              'popstate',
+              () => {
+                resolve({
+                  url: location.pathname + location.search + location.hash,
+                  behavior: getComputedStyle(document.documentElement).scrollBehavior,
+                });
+              },
+              { once: true },
+            );
+            history.go(step);
+          }),
+        delta,
+      );
+      expect(sample).toEqual({ url: delta === -1 ? start : destination, behavior: expected });
+    }
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
   });
 }
 
