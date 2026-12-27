@@ -208,9 +208,11 @@ pre {
   .hero .memory {
     view-transition-name: vault-demo;
   }
-  .mini-fan,
-  .fan {
-    view-transition-name: swatch-fan;
+  @media (forced-colors: none) {
+    [data-fan-motion] .mini-fan,
+    [data-fan-motion] .fan {
+      view-transition-name: swatch-fan;
+    }
   }
   .project-artwork,
   .book,
