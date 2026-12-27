@@ -1,4 +1,5 @@
 import { POSTHOG_CAPTURE_URL, pageviewEvent } from '../lib/analytics.ts';
+import { newViewId, observeVitals } from './vitals.ts';
 
 /**
  * Send one anonymous page view. Skipped when the browser asks not to be tracked (Global
@@ -20,7 +21,10 @@ function sendPageview(): void {
   const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   const path = location.pathname;
   if (canonical?.href !== location.origin + path || path === '/404/') return;
-  const distinctId = crypto.randomUUID();
+  const distinctId = newViewId();
+  if (!distinctId) return;
+  // No second network round trip between the page view and its observers.
+  observeVitals(path, distinctId, allowed);
   const event = pageviewEvent({
     url: location.href,
     referrer: document.referrer,
@@ -32,13 +36,6 @@ function sendPageview(): void {
   if (!navigator.sendBeacon(POSTHOG_CAPTURE_URL, new Blob([body], { type: 'text/plain' }))) {
     void fetch(POSTHOG_CAPTURE_URL, { method: 'POST', body, keepalive: true }).catch(() => {});
   }
-  void import('./vitals')
-    .then(({ observeVitals }) => {
-      if (allowed()) observeVitals(path, distinctId, allowed);
-    })
-    .catch(() => {
-      // Measurement is optional. A blocked chunk must not disrupt the page.
-    });
 }
 
 sendPageview();

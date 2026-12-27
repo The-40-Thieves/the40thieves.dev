@@ -1,20 +1,28 @@
-import { onCLS, onFCP, onINP, onLCP } from 'web-vitals';
+import { onCLS, onFCP, onINP, onLCP, type Metric } from 'web-vitals';
 import { POSTHOG_CAPTURE_URL, POSTHOG_TOKEN } from '../lib/analytics.ts';
 
-type Name = 'CLS' | 'FCP' | 'INP' | 'LCP';
+type Name = Exclude<Metric['name'], 'TTFB'>;
 type Values = Partial<Record<`$web_vitals_${Name}_value`, number>>;
+
+// Skip measurement on browsers without randomUUID, including on restoration.
+export function newViewId(source: Partial<Crypto> = crypto): string | undefined {
+  return source.randomUUID?.();
+}
 
 /** Only changed numeric values are retained. Never serialize entries, targets or input text. */
 export function observeVitals(path: string, initialId: string, allowed: () => boolean): void {
-  let view = initialId;
+  let view: string | undefined = initialId;
   let pending: Values = {};
-  function collect({ name, value }: { name: Name; value: number }) {
-    if (Number.isFinite(value) && value >= 0) pending[`$web_vitals_${name}_value`] = value;
+  function collect({ name, value }: Metric) {
+    if (name !== 'TTFB' && Number.isFinite(value) && value >= 0)
+      pending[`$web_vitals_${name}_value`] = value;
   }
   onFCP(collect);
   onLCP(collect);
   onCLS(collect);
-  onINP(collect);
+  // An input awaiting idle time can finish during the last capture listener.
+  // Retain the latest value locally and still send only on hide.
+  onINP(collect, { reportAllChanges: true });
 
   // web-vitals finalizes INP and CLS during capture. Flush after those callbacks.
   // A page that never received an interaction has no INP, not a zero score.
@@ -22,7 +30,7 @@ export function observeVitals(path: string, initialId: string, allowed: () => bo
     if (document.visibilityState !== 'hidden') return;
     const values = pending;
     pending = {};
-    if (!allowed() || !Object.keys(values).length) return;
+    if (!view || !allowed() || !Object.keys(values).length) return;
     const body = JSON.stringify({
       api_key: POSTHOG_TOKEN,
       event: '$web_vitals',
@@ -49,6 +57,6 @@ export function observeVitals(path: string, initialId: string, allowed: () => bo
   window.addEventListener('pageshow', (event) => {
     if (!event.persisted) return;
     pending = {};
-    view = crypto.randomUUID();
+    view = newViewId();
   });
 }
