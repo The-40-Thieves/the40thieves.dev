@@ -34,6 +34,19 @@
     if (!paired(true) || !viewTransition) return;
     const artwork = document.getElementById('library-fan');
     if (!artwork) return;
+    // History can restore the reader deep in the resource list. Never send
+    // visible swatches to an engraving outside the restored viewport.
+    const box = artwork.getBoundingClientRect();
+    const header = document.querySelector('.masthead')?.getBoundingClientRect();
+    if (
+      !box.width ||
+      !box.height ||
+      box.bottom <= Math.max(0, header?.bottom ?? 0) ||
+      box.top >= innerHeight ||
+      box.right <= 0 ||
+      box.left >= innerWidth
+    )
+      return;
     artwork.classList.add('fan');
     const clear = () => artwork.classList.remove('fan');
     viewTransition.finished.then(clear, clear);

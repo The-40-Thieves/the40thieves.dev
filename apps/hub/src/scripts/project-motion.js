@@ -39,27 +39,37 @@
     const clear = () => title.removeAttribute('data-journey');
     transition.finished.then(clear, clear);
   }
-  window.addEventListener('pageswap', ({ viewTransition, activation }) => {
-    if (!viewTransition || !activation?.entry?.url) return;
-    if (location.pathname !== '/' && location.pathname !== '/projects/') return;
-    const url = new URL(activation.entry.url);
-    const source = activation.from?.key;
-    if (!source || url.origin !== location.origin) return;
-    if (location.pathname === '/' && url.pathname === '/design/library/') {
+  // Visible swatches pair on both new visits and history restores. This
+  // handoff never captures a heading or changes the homepage theme switch.
+  if (location.pathname === '/') {
+    window.addEventListener('pageswap', ({ viewTransition, activation }) => {
+      if (!viewTransition || !activation?.entry?.url || !activation.from?.key) return;
+      const url = new URL(activation.entry.url);
+      if (url.origin !== location.origin || url.pathname !== '/design/library/') return;
       if (matchMedia('(forced-colors: active)').matches) return;
       if (!visible(document.querySelector('.mini-fan'))) return;
       try {
-        sessionStorage.setItem(key, source + '/design/library');
+        sessionStorage.setItem(key, activation.from.key + '/design/library');
       } catch {
         // Without the marker the illustration stays part of the page.
       }
+    });
+  }
+  window.addEventListener('pageswap', ({ viewTransition, activation }) => {
+    if (
+      !viewTransition ||
+      !enabled.matches ||
+      !activation?.entry?.url ||
+      activation.navigationType !== 'push'
+    )
       return;
-    }
-    if (!enabled.matches || activation.navigationType !== 'push') return;
+    if (location.pathname !== '/' && location.pathname !== '/projects/') return;
+    const url = new URL(activation.entry.url);
     const slug = /^\/([a-z0-9-]+)\/$/.exec(url.pathname)?.[1];
-    if (!slug || url.hash) return;
+    if (!slug || url.origin !== location.origin || url.hash) return;
     const title = document.getElementById('project-' + slug)?.querySelector('.project-link .name');
-    if (!visible(title)) return;
+    const source = activation.from?.key;
+    if (!source || !visible(title)) return;
     // Hand off only a browser-generated entry key and the public slug. No
     // search, fragment or filter values. The next reveal consumes the marker.
     try {

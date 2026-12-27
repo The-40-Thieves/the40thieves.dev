@@ -89,11 +89,12 @@ const projectJourney =
   pathname === '/' ||
   pathname === '/projects/' ||
   (Astro.props.project && pathname === '/' + Astro.props.project + '/');
-const motionSource = projectJourney
-  ? projectMotion
-  : pathname === '/design/library/'
-    ? libraryMotion
-    : '';
+// Check the generated intro at build time. The head script must know the
+// target exists before the browser has parsed the streamed SVG.
+const libraryIntro =
+  pathname === '/design/library/' && hasIntro ? await Astro.slots.render('intro') : undefined;
+const hasFan = libraryIntro?.includes(' id="library-fan"');
+const motionSource = projectJourney ? projectMotion : hasFan ? libraryMotion : '';
 const motionScript = motionSource.replaceAll('\r\n', '\n').trim();
 const atlasScript = pathname === '/tools/' ? atlasIntent.replaceAll('\r\n', '\n').trim() : '';
 if (Astro.csp) {
@@ -314,7 +315,11 @@ if (Astro.csp) {
     >
       {hasIntro ? (
         <>
-          <slot name="intro" />
+          {libraryIntro !== undefined ? (
+            <Fragment set:html={libraryIntro} />
+          ) : (
+            <slot name="intro" />
+          )}
           <div class="shell page-content">
             <slot />
           </div>
