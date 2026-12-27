@@ -133,7 +133,6 @@ function DirectoryRow({
         {buildable(id) ? (
           <button
             className="ta-add"
-            data-stack-edit=""
             type="button"
             aria-label={
               (selected ? 'Remove ' : 'Add ') +
@@ -401,12 +400,13 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
       /* Storage is optional. */
     }
   }
+  function updateServers(next: ServerId[]) {
+    update({ client, servers: next });
+    document.dispatchEvent(new Event('stack-edit'));
+  }
   function toggle(id: ServerId) {
     const removing = chosen.includes(id);
-    update({
-      client,
-      servers: removing ? chosen.filter((k) => k !== id) : [...chosen, id],
-    });
+    updateServers(removing ? chosen.filter((k) => k !== id) : [...chosen, id]);
     setStatus(
       servers[id].name + (removing ? ' removed from your stack.' : ' added to your stack.'),
     );
@@ -557,11 +557,10 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
             <Layers3 size={23} />
             <h2 id="builder-title">Stack Builder</h2>
             <button
-              data-stack-edit=""
               disabled={waiting || !chosen.length}
               onClick={(event) => {
                 rememberControl(event, 'client');
-                update({ client, servers: [] });
+                updateServers([]);
                 setStatus('Stack cleared.');
               }}
             >
@@ -598,8 +597,11 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
                     <small>{tools.length} tools</small>
                     <button
                       disabled={waiting}
-                      data-stack-edit=""
                       aria-label={'Remove ' + servers[id].name}
+                      onKeyDown={(event) => {
+                        // Focus moves to another Remove control before Enter is released.
+                        if (event.key === 'Enter' && event.repeat) event.preventDefault();
+                      }}
                       onClick={(event) => {
                         rememberControl(event, index);
                         toggle(id);
@@ -687,11 +689,10 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
               {rows.some((r) => r.id === 'alexandria-mcp') &&
                 rows.some((r) => r.id === 'codecalc') && (
                   <button
-                    data-stack-edit=""
                     disabled={waiting}
                     onClick={(event) => {
                       rememberControl(event, 'client');
-                      update({ client, servers: ['alexandria-mcp', 'codecalc'] });
+                      updateServers(['alexandria-mcp', 'codecalc']);
                       setStatus('Research stack added. Alexandria MCP and CodeCalc selected.');
                     }}
                   >

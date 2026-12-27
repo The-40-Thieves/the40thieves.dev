@@ -362,12 +362,18 @@
   min-height: 51px;
   border-top: 1px solid var(--folio-line);
 }
-.ta-picked li:has(button:focus-visible) {
+.ta-picked li:focus-within {
   background: linear-gradient(90deg, transparent, var(--accent-soft) 18%, transparent);
 }
-.ta-picked li:has(button:focus-visible) .ta-mark {
+.ta-picked li:focus-within .ta-mark {
   color: var(--accent);
   background: var(--accent-soft);
+}
+@media (forced-colors: active) {
+  .ta-picked li:focus-within {
+    outline: 2px solid var(--forced-ink);
+    outline-offset: -2px;
+  }
 }
 .ta-picked .ta-mark {
   width: 31px;

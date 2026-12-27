@@ -66,6 +66,9 @@ for (const width of [390, 1280]) {
       expect(box?.width).toBeGreaterThanOrEqual(44);
       expect(box?.height).toBeGreaterThanOrEqual(44);
       await expect(remove.first()).toHaveCSS('outline-style', 'solid');
+      if (width === 390) {
+        await expect(builder.locator('.ta-picked li').first()).toHaveCSS('outline-style', 'solid');
+      }
       const second = await remove.last().getAttribute('aria-label');
       await page.keyboard.press('Enter');
       await expect(remove).toHaveCount(1);
@@ -93,6 +96,58 @@ for (const width of [390, 1280]) {
     },
   );
 }
+
+test('holding Enter removes only one server until the key is released', async ({ page }) => {
+  await page.goto('/tools/');
+  const builder = page.locator('#builder');
+  await builder.getByRole('button', { name: 'Try a research stack' }).click();
+  const remove = builder.locator('.ta-picked button');
+  await remove.first().focus();
+  await page.keyboard.down('Enter');
+  await expect(remove).toHaveCount(1);
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(remove).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(remove).toHaveCount(0);
+});
+
+test('only successful stack edits cue the title, including Clear and directory edits', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const gate = Promise.withResolvers<boolean>();
+  await page.route('**/stacks.json*', async (route) => {
+    await gate.promise;
+    await route.fulfill({ json: { client: 'cursor', servers: ['codecalc'] } });
+  });
+  const loading = page.waitForRequest('**/stacks.json*');
+  await page.goto('/tools/#stack=b80b20f8-2ff2-4448-bde9-ded892dea163');
+  await loading;
+  const builder = page.locator('#builder');
+  const title = builder.locator('#builder-title');
+  await title.evaluate((el) => {
+    el.style.setProperty('--motion-arrival', '5000ms');
+  });
+  const opacity = () => title.evaluate((el) => el.style.opacity);
+  const preset = builder.getByRole('button', { name: 'Try a research stack' });
+  await expect(preset).toBeDisabled();
+  await preset.locator('svg').dispatchEvent('click');
+  gate.resolve(true);
+  await expect(builder.getByRole('status')).toContainText('Shared stack loaded');
+  expect(await opacity()).toBe('');
+  for (const button of [
+    builder.getByRole('button', { name: 'Clear' }),
+    page.getByRole('button', { name: 'Add Agent Graph to stack' }),
+    builder.getByRole('button', { name: 'Remove Agent Graph' }),
+  ]) {
+    await button.click();
+    await expect.poll(opacity).not.toBe('');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect.poll(opacity).toBe('');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+  }
+});
 
 test('a pointer preset keeps the client unchanged and its title cue respects reduced motion', async ({
   page,
