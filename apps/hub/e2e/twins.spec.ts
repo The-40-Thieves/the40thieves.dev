@@ -57,11 +57,14 @@ test('public crawler policy allows training, search and retrieval', async ({ req
   const response = await request.get('/robots.txt');
   expect(response.status()).toBe(200);
   const policy = await response.text();
-  expect(policy).toMatch(
-    /^User-agent: \*\s+Content-Signal: ai-train=yes, search=yes, ai-input=yes\s+Allow: \/\s*$/m,
-  );
+  expect(policy).toMatch(/^User-agent: \*\s+Allow: \/\s*$/m);
   expect(policy).not.toMatch(/^Disallow:\s*\/$/im);
   expect(policy).toContain('Sitemap: https://the40thieves.dev/sitemap-index.xml');
+  for (const path of ['/robots.txt', '/', '/index.md', '/llms.txt', '/manifest.json']) {
+    const page = await request.get(path);
+    expect(page.status(), path).toBe(200);
+    expect(page.headers()['content-signal'], path).toBe('ai-train=yes, search=yes, ai-input=yes');
+  }
 });
 
 test('AGENTS.md and llms-full.txt are served as text', async ({ request }) => {

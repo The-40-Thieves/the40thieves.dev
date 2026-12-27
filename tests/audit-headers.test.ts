@@ -11,6 +11,7 @@ const liveHeaders = {
   'referrer-policy': 'strict-origin-when-cross-origin',
   'x-frame-options': 'DENY',
   'content-security-policy': "frame-ancestors 'none'",
+  'content-signal': 'ai-train=yes, search=yes, ai-input=yes',
   'permissions-policy':
     'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()',
   // The home page's Markdown twin (P3-S2); the policy scopes this rule to `/` exactly.

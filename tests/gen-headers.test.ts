@@ -18,7 +18,8 @@ test('emits every static header under /* and round-trips values with colons', ()
     'max-age=63072000; includeSubDomains; preload',
   );
   expect(parsed.get('Content-Security-Policy')).toBe("frame-ancestors 'none'");
-  expect(parsed.size).toBe(6);
+  expect(parsed.get('Content-Signal')).toBe('ai-train=yes, search=yes, ai-input=yes');
+  expect(parsed.size).toBe(7);
 });
 
 test('parseHeadersFile skips a blank line inside the /* block instead of ending it', () => {

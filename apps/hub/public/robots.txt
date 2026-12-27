@@ -1,5 +1,5 @@
+# Public content welcomes AI training, search and retrieval. See the Content-Signal response header.
 User-agent: *
-Content-Signal: ai-train=yes, search=yes, ai-input=yes
 Allow: /
 
 Sitemap: https://the40thieves.dev/sitemap-index.xml
