@@ -183,17 +183,25 @@ const jsonLd = {
   }
   .graduations {
     display: grid;
-    grid-template-columns: 1fr repeat(3, 2fr) 1fr;
-    text-align: center;
+    grid-template-columns: 12.5% repeat(3, 25%) 12.5%;
+    container-type: inline-size;
+    justify-items: center;
+    white-space: nowrap;
     margin-top: var(--space-4);
     color: var(--intro);
     font: var(--type-12)/1.5 var(--code-family);
   }
   .graduations span:first-child {
-    text-align: start;
+    justify-self: start;
   }
   .graduations span:last-child {
-    text-align: end;
+    justify-self: end;
+  }
+  /* With enlarged text, leave the endpoints and midpoint on their ticks. */
+  @container (max-width: 26ch) {
+    .graduations span:nth-child(even) {
+      visibility: hidden;
+    }
   }
   @media (forced-colors: active) {
     .score-scale path {

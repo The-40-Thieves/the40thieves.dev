@@ -81,8 +81,46 @@ for (const [slug, result] of [
       });
       expect(scale.percent).toBeCloseTo(parseFloat(result), 2);
       expect(scale.diameter).toEqual([8, 8]);
-      await expect(chart.locator('.fine').first()).toBeVisible({ visible: width > 660 });
+      const fineTicks = chart.locator('.fine').first();
+      if (width > 660) await expect(fineTicks).toBeVisible();
+      else await expect(fineTicks).toBeHidden();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  });
+  test(slug + ' keeps scale labels aligned with enlarged text on mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto('/' + slug + '/benchmarks/');
+    await page.evaluate(() => document.fonts.ready);
+    const scale = page.locator('.graduations');
+    for (const size of [16, 24]) {
+      await scale.evaluate((el, px) => {
+        el.style.fontSize = String(px) + 'px';
+      }, size);
+      const ticks = await scale.evaluate((el) => {
+        const { left, width } = el.getBoundingClientRect();
+        return Array.from(el.querySelectorAll('span'))
+          .filter((span) => getComputedStyle(span).visibility === 'visible')
+          .map((span) => {
+            const box = span.getBoundingClientRect();
+            const pct = parseFloat(span.innerText);
+            const x = pct === 0 ? box.left : pct === 100 ? box.right : box.left + box.width / 2;
+            return {
+              pct,
+              position: ((x - left) * 100) / width,
+              left: box.left,
+              right: box.right,
+              height: box.height,
+            };
+          });
+      });
+      expect(ticks.map((tick) => tick.pct)).toEqual(
+        size === 16 ? [0, 25, 50, 75, 100] : [0, 50, 100],
+      );
+      for (const [i, tick] of ticks.entries()) {
+        expect(tick.position).toBeCloseTo(tick.pct, 1);
+        expect(tick.height).toBe(size * 1.5);
+        if (i) expect(tick.left).toBeGreaterThan(ticks[i - 1].right);
+      }
     }
   });
   test(
