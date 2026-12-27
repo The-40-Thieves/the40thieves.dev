@@ -362,6 +362,19 @@
   min-height: 51px;
   border-top: 1px solid var(--folio-line);
 }
+.ta-picked li:focus-within {
+  background: linear-gradient(90deg, transparent, var(--accent-soft) 18%, transparent);
+}
+.ta-picked li:focus-within .ta-mark {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+@media (forced-colors: active) {
+  .ta-picked li:focus-within {
+    outline: 2px solid var(--forced-ink);
+    outline-offset: -2px;
+  }
+}
 .ta-picked .ta-mark {
   width: 31px;
   height: 31px;
@@ -377,8 +390,15 @@
 .ta-picked button {
   justify-content: center;
   margin-right: calc(-1 * var(--space-9));
-  width: 36px;
+  flex: none;
+  width: var(--touch-target);
+  min-height: var(--touch-target);
+  border-radius: var(--radius-pill);
   color: var(--muted);
+}
+.ta-picked button:is(:focus-visible, :hover) {
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 .ta-warning {
   font-size: var(--type-13);
@@ -660,9 +680,6 @@
   }
   .ta-picked small {
     font-size: var(--type-11);
-  }
-  .ta-builder .ta-picked button {
-    width: 32px;
   }
 }
 @media (max-width: 370px) {

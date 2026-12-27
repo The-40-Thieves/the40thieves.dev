@@ -41,6 +41,142 @@ test('the instrument follows server focus, filters and the stack without renumbe
   await expect(station).toHaveAttribute('data-on', 'false');
 });
 
+for (const width of [390, 1280]) {
+  test(
+    'keyboard edits keep focus in the Stack Builder at ' + String(width) + 'px',
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      if (width === 390)
+        await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' });
+      await page.goto('/tools/');
+      const builder = page.locator('#builder');
+      const preset = builder.getByRole('button', { name: 'Try a research stack' });
+      const client = builder.getByRole('combobox');
+      const remove = builder.locator('.ta-picked button');
+      await expect(preset).toBeEnabled();
+      await preset.press('Enter');
+      await expect(remove).toHaveCount(2);
+      await expect(client).toBeFocused();
+      await expect(client).toBeInViewport();
+      await expect(builder.getByRole('status')).toHaveText(/research stack/i);
+
+      await page.keyboard.press('Tab');
+      await expect(remove.first()).toBeFocused();
+      const box = await remove.first().boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      await expect(remove.first()).toHaveCSS('outline-style', 'solid');
+      if (width === 390) {
+        await expect(builder.locator('.ta-picked li').first()).toHaveCSS('outline-style', 'solid');
+      }
+      const second = await remove.last().getAttribute('aria-label');
+      await page.keyboard.press('Enter');
+      await expect(remove).toHaveCount(1);
+      await expect(remove).toBeFocused();
+      expect(await remove.getAttribute('aria-label')).toBe(second);
+      await expect(remove).toBeInViewport();
+      await page.keyboard.press('Enter');
+      await expect(preset).toBeVisible();
+      await expect(client).toBeFocused();
+
+      await preset.press('Space');
+      await remove.last().press('Space');
+      await expect(remove).toHaveCount(1);
+      await expect(remove).toBeFocused();
+      await builder.getByRole('button', { name: 'Clear' }).press('Enter');
+      await expect(client).toBeFocused();
+      await expect(client).toBeInViewport();
+      await expect(builder.getByRole('status')).toHaveText('Stack cleared.');
+
+      const add = page.getByRole('button', { name: 'Add Agent Graph to stack' });
+      await add.press('Enter');
+      await expect(
+        page.getByRole('button', { name: 'Remove Agent Graph from stack' }),
+      ).toBeFocused();
+    },
+  );
+}
+
+test('holding Enter removes only one server until the key is released', async ({ page }) => {
+  await page.goto('/tools/');
+  const builder = page.locator('#builder');
+  await builder.getByRole('button', { name: 'Try a research stack' }).click();
+  const remove = builder.locator('.ta-picked button');
+  await remove.first().focus();
+  await page.keyboard.down('Enter');
+  await expect(remove).toHaveCount(1);
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(remove).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(remove).toHaveCount(0);
+});
+
+test('only successful stack edits cue the title, including Clear and directory edits', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const gate = Promise.withResolvers<boolean>();
+  await page.route('**/stacks.json*', async (route) => {
+    await gate.promise;
+    await route.fulfill({ json: { client: 'cursor', servers: ['codecalc'] } });
+  });
+  const loading = page.waitForRequest('**/stacks.json*');
+  await page.goto('/tools/#stack=b80b20f8-2ff2-4448-bde9-ded892dea163');
+  await loading;
+  const builder = page.locator('#builder');
+  const title = builder.locator('#builder-title');
+  await title.evaluate((el) => {
+    el.style.setProperty('--motion-arrival', '5000ms');
+  });
+  const opacity = () => title.evaluate((el) => el.style.opacity);
+  const preset = builder.getByRole('button', { name: 'Try a research stack' });
+  await expect(preset).toBeDisabled();
+  await preset.locator('svg').dispatchEvent('click');
+  gate.resolve(true);
+  await expect(builder.getByRole('status')).toContainText('Shared stack loaded');
+  expect(await opacity()).toBe('');
+  for (const button of [
+    builder.getByRole('button', { name: 'Clear' }),
+    page.getByRole('button', { name: 'Add Agent Graph to stack' }),
+    builder.getByRole('button', { name: 'Remove Agent Graph' }),
+  ]) {
+    await button.click();
+    await expect.poll(opacity).not.toBe('');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect.poll(opacity).toBe('');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+  }
+});
+
+test('a pointer preset keeps the client unchanged and its title cue respects reduced motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/tools/');
+  const builder = page.locator('#builder');
+  const client = builder.getByRole('combobox');
+  const title = builder.locator('#builder-title');
+  const preset = builder.getByRole('button', { name: 'Try a research stack' });
+  await expect(preset).toBeEnabled();
+  const originalClient = await client.inputValue();
+  await title.evaluate((el) => {
+    el.style.setProperty('--motion-arrival', '5000ms');
+  });
+  await preset.click();
+  const opacity = () => title.evaluate((el) => el.style.opacity);
+  await expect.poll(opacity).not.toBe('');
+  await expect(client).not.toBeFocused();
+  await expect(client).toHaveValue(originalClient);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(opacity).toBe('');
+  await builder.getByRole('button', { name: 'Clear' }).click();
+  await expect(preset).toBeVisible();
+  await expect(client).not.toBeFocused();
+  await expect(client).toHaveValue(originalClient);
+  expect(await opacity()).toBe('');
+});
+
 test('the builder loads and validates a selection without a browser policy violation', async ({
   page,
 }) => {

@@ -12,22 +12,22 @@ function stop() {
 reduce.addEventListener('change', stop);
 document.addEventListener('landscape-pause', stop, true);
 window.addEventListener('pagehide', stop);
+// Edit handlers know whether the action ran, even when a button disappears
+// or disables itself before the click reaches the document.
+document.addEventListener('stack-edit', () => {
+  cue(document.querySelector('#builder-title'));
+});
 document.addEventListener('click', (e) => {
   if (!(e.target instanceof Element)) return;
-  // The anchors styled as .ta-add open setup docs. Only buttons change the stack.
-  const target = e.target.closest(
-    '.pin, .route-study button, [data-query], button.ta-add, .ta-picked button, .ta-builder-title button',
-  );
+  const target = e.target.closest('.pin, .route-study button, [data-query]');
   if (!target) return;
+  cue(target.closest('.pin') ? target.querySelector('span') : target);
+});
+
+function cue(el: Element | null) {
   stop();
-  if (reduce.matches || target.closest('.dawn[data-paused]')) return;
+  if (!el || reduce.matches || el.closest('.dawn[data-paused]')) return;
   const id = sequence;
-  const el = target.closest('.ta-directory, #builder')
-    ? document.querySelector('#builder-title')
-    : target.closest('.pin')
-      ? target.querySelector('span')
-      : target;
-  if (!el) return;
   void import('animejs')
     .then(({ animate, cubicBezier }) => {
       if (sequence !== id || !el.isConnected) return;
@@ -53,4 +53,4 @@ document.addEventListener('click', (e) => {
     .catch(() => {
       /* feedback is optional */
     });
-});
+}

@@ -54,8 +54,10 @@ The orthographic camera sits at (2, −3.5, 9) with scale 4.36. Three area light
 | Scroll from the hero toward Commit Atlas      | The assembled instrument opens into contours                     | The ridge and its project pins are visible. Reverse scrolling restores the instrument.       |
 | Select an Atlas pin                           | The pin label dims as the selection changes                      | The label returns to full opacity with the new project selected.                             |
 | Choose a route step or sample query           | The pressed control dims                                         | The control returns to full opacity. The explanation or results follow the latest selection. |
-| Add, remove or clear stack entries            | The Stack Builder title dims                                     | The title returns to full opacity above the updated stack. Setup links navigate directly.    |
+| Apply a preset, add, remove or clear entries  | The Stack Builder title dims                                     | The title returns to full opacity above the updated stack. Setup links navigate directly.    |
 | Change theme with an isolated playground open | The parent page changes palette and sends the theme to the frame | Both surfaces use the chosen palette. The first click goes directly to the playground.       |
+
+After a keyboard removal, focus stays at the same position in the list or moves to the preceding row when the last row disappears. The client selector receives focus after a preset, Clear or removal of the only remaining server. Pointer edits and directory actions do not redirect focus. The status text and focus outline work without animation.
 
 The [scroll timeline](../apps/hub/src/lib/atlas-motion.ts) follows scroll position. The [selection cues](../apps/hub/src/scripts/feedback.ts) run from 64% to full opacity using `--motion-arrival` and `--ease-glass`. A later selection cancels the previous cue. With reduced motion or an unavailable animation module the controls still work. Check rapid keyboard reversals, a switch to reduced motion mid-cue and Back and Forward navigation before release.
 
