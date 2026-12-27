@@ -59,6 +59,38 @@ test('field notes and their example remain readable without scripts', async ({ b
   await page.close();
 });
 
+test('empty directory filters wrap clear of the keyboard focus ring at large text sizes', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  for (const path of ['/', '/projects/']) {
+    await page.goto(path);
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = '200%';
+      await document.fonts.ready;
+    });
+    const filter = page.locator('#repo-filter');
+    await filter.fill('no-such-name-here');
+    const clear = page.locator('#no-results button');
+    await clear.focus();
+    const gap = await clear.evaluate((button) => {
+      const message = document.createRange();
+      if (!button.parentElement) throw new Error('Missing filter message');
+      message.setStart(button.parentElement, 0);
+      message.setEndBefore(button);
+      const text = message.getBoundingClientRect();
+      const box = button.getBoundingClientRect();
+      const style = getComputedStyle(button);
+      const ring = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+      return Math.max(box.top - text.bottom, box.left - text.right) - ring;
+    });
+    expect(gap).toBeGreaterThan(0);
+    await page.keyboard.press('Enter');
+    await expect(filter).toBeFocused();
+    await expect(page.locator('#no-results')).toBeHidden();
+  }
+});
+
 test('task aliases, visible counts and the compass agree on Agent Graph', async ({ page }) => {
   await page.goto('/');
   const filter = page.locator('#repo-filter');
