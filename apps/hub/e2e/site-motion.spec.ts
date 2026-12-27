@@ -102,6 +102,124 @@ test('the homepage theme switch keeps both swatch layers on the scene curve', as
   expect(scene).toEqual(['group', 'old', 'new'].map((part) => ({ part, ...timing })));
 });
 
+test('the library fan keeps its scene timing and returns instantly with reduced motion', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    window.addEventListener('pagereveal', (event) => {
+      const root = document.documentElement;
+      const transition = event.viewTransition;
+      if (!transition) {
+        root.dataset.testScene = 'instant';
+        return;
+      }
+      // The browser discards these pseudo-elements once the transition finishes.
+      void transition.ready.then(
+        () => {
+          const group = getComputedStyle(root, '::view-transition-group(swatch-fan)');
+          const layers = new Set(
+            document
+              .getAnimations()
+              .filter((animation) => animation.playState === 'running')
+              .map((animation) => (animation.effect as KeyframeEffect | null)?.pseudoElement),
+          );
+          root.dataset.testFan = ['group', 'old', 'new']
+            .filter((type) => layers.has('::view-transition-' + type + '(swatch-fan)'))
+            .join(' ');
+          root.dataset.testScene = group.animationDuration + ' ' + group.animationTimingFunction;
+        },
+        () => {
+          root.dataset.testScene = 'skipped';
+        },
+      );
+    });
+  });
+  await page.goto('/');
+  await page.locator('.library-card a[href="/design/library/"]').click();
+  await expect(page).toHaveURL('/design/library/');
+  const artwork = page.locator('head link[rel="expect"][href="#library-fan"]');
+  await expect(artwork).toHaveAttribute('blocking', 'render');
+  await expect(page.locator('svg#library-fan')).toHaveCount(1);
+  const waitsForFan = () =>
+    artwork.evaluate((link) => matchMedia(link.getAttribute('media') ?? '').matches);
+  expect(await waitsForFan()).toBe(true);
+  await expect(page.locator('html')).toHaveAttribute('data-test-fan', 'group old new');
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-test-scene',
+    '0.52s cubic-bezier(0.2, 0.78, 0.25, 1)',
+  );
+  await expect(page.locator('svg#library-fan')).toHaveCSS('view-transition-name', 'none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await waitsForFan()).toBe(false);
+  await page.locator('.brand').click();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('html')).toHaveAttribute('data-test-scene', 'instant');
+});
+
+test('the library fan stays in the page without navigation details', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, 'navigation');
+  });
+  const artwork = page.locator('head link[rel="expect"][href="#library-fan"]');
+  await page.goto('/');
+  await expect(page.locator('.mini-fan')).toHaveCSS('view-transition-name', 'swatch-fan');
+  await page.locator('.library-card a[href="/design/library/"]').click();
+  await expect(page).toHaveURL('/design/library/');
+  expect(await page.evaluate(() => 'navigation' in window)).toBe(false);
+  await expect(page.locator('#library-fan')).toHaveCSS('view-transition-name', 'none');
+  await expect(artwork).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await page.goForward();
+  await expect(page).toHaveURL('/design/library/');
+  await expect(page.locator('#library-fan')).toHaveCSS('view-transition-name', 'none');
+  await expect(artwork).toHaveCount(0);
+});
+
+test('the library fan also waits on an uncached Forward navigation from Home', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await page.locator('.library-card a[href="/design/library/"]').click();
+  await expect(page).toHaveURL('/design/library/');
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  // Playwright disables Chromium's back/forward cache. Require a fresh
+  // document response so a restored DOM cannot satisfy the link assertion.
+  const response = await page.goForward();
+  expect(response?.ok()).toBe(true);
+  await expect(page).toHaveURL('/design/library/');
+  await expect(page.locator('head link[rel="expect"][href="#library-fan"]')).toHaveAttribute(
+    'blocking',
+    'render',
+  );
+});
+
+test('the library fan never delays direct visits, reloads or hidden artwork', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const artwork = page.locator('head link[rel="expect"][href="#library-fan"]');
+  await page.goto('/design/library/');
+  await expect(artwork).toHaveCount(0);
+  await page.reload();
+  await expect(artwork).toHaveCount(0);
+  for (const mode of ['forced-colors', 'reduced', 'mobile']) {
+    await page.emulateMedia({
+      forcedColors: mode === 'forced-colors' ? 'active' : 'none',
+      reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference',
+    });
+    if (mode === 'mobile') await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.locator('.library-card a[href="/design/library/"]').click();
+    await expect(page).toHaveURL('/design/library/');
+    await expect(artwork).toHaveCount(0);
+  }
+});
+
 test('directory navigation pairs two heading snapshots and releases them on arrival', async ({
   page,
 }) => {
