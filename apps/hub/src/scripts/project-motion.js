@@ -42,19 +42,39 @@
   // Visible swatches pair on both new visits and history restores. This
   // handoff never captures a heading or changes the homepage theme switch.
   if (location.pathname === '/') {
+    const fanKey = 'the40thieves.library-transition';
+    function clearFan() {
+      try {
+        sessionStorage.removeItem(fanKey);
+      } catch {
+        // Storage is optional.
+      }
+    }
+    // A stopped load may never consume the handoff. Returning to the same
+    // history entry must not revive it on the next trip.
+    window.addEventListener('pagereveal', clearFan);
     // Swatches use the scene breakpoint, independent of project headings.
     const swatches = matchMedia(
       '(min-width: 801px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)',
     );
     window.addEventListener('pageswap', ({ viewTransition, activation }) => {
+      clearFan();
       if (!swatches.matches || !viewTransition || !activation?.entry?.url || !activation.from?.key)
         return;
       const url = new URL(activation.entry.url);
       if (url.origin !== location.origin || url.pathname !== '/design/library/') return;
-      const header = document.querySelector('.masthead')?.getBoundingClientRect();
-      if (!visible(document.querySelector('.mini-fan'), Math.max(0, header?.bottom ?? 0))) return;
+      const header =
+        document.querySelector('.masthead.compact .site-header') ??
+        document.querySelector('.masthead');
+      if (
+        !visible(
+          document.querySelector('.mini-fan'),
+          Math.max(0, header?.getBoundingClientRect().bottom ?? 0),
+        )
+      )
+        return;
       try {
-        sessionStorage.setItem('the40thieves.library-transition', activation.from.key);
+        sessionStorage.setItem(fanKey, activation.from.key);
       } catch {
         // Without the marker the illustration stays part of the page.
       }

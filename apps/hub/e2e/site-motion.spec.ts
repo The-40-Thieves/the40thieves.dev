@@ -251,6 +251,12 @@ test('the library fan never delays direct visits, reloads or hidden artwork', as
   await expect(artwork).toHaveCount(0);
   await page.goto('/');
   await expect(page.locator('.mini-fan')).not.toBeInViewport();
+  // Simulate returning after a stopped library response left a handoff behind.
+  await page.evaluate(() => {
+    const entry = window.navigation.currentEntry;
+    if (!entry) throw new Error('Expected a homepage history entry');
+    sessionStorage.setItem('the40thieves.library-transition', entry.key);
+  });
   await page
     .locator('.masthead a[href="/design/library/"]')
     .filter({ visible: true })

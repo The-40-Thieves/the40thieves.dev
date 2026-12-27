@@ -37,11 +37,13 @@
     // Require artwork in the content area on both pages. The transparent gap
     // above the compact pill is part of the navigation band, not a destination.
     const box = artwork.getBoundingClientRect();
-    const header = document.querySelector('.masthead')?.getBoundingClientRect();
+    const header =
+      document.querySelector('.masthead.compact .site-header') ??
+      document.querySelector('.masthead');
     if (
       !box.width ||
       !box.height ||
-      box.bottom <= Math.max(0, header?.bottom ?? 0) ||
+      box.bottom <= Math.max(0, header?.getBoundingClientRect().bottom ?? 0) ||
       box.top >= innerHeight ||
       box.right <= 0 ||
       box.left >= innerWidth
