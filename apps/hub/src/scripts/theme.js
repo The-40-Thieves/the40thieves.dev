@@ -57,26 +57,45 @@
     poster.fetchPriority = priority;
     poster.href = href;
     document.head.append(poster);
+    return poster;
   }
   if (landing || summit) {
     const art = summit ? 'summit' : 'obsidian';
-    preloadImage('/brand/' + art + (light ? '-day-small.webp' : '-night-small.webp'), 'high');
+    const primary = preloadImage(
+      '/brand/' + art + (light ? '-day-small.webp' : '-night-small.webp'),
+      'high',
+    );
     if (vault && !matchMedia('(prefers-reduced-data: reduce)').matches) {
       // Even a low-priority dial competed with the summit at 1.6 and 4 Mbps.
-      // Keep the low-priority hint in browsers without the network API.
-      // Where the API exists, leave uncertain or slow links to CSS.
-      // Chromium can report 10 Mbps and 4g before measuring a round trip.
-      // Require measured bandwidth and latency, even without a type label.
       const network = navigator.connection;
-      const preloadDial =
-        !network ||
-        (!network.saveData &&
-          network.downlink >= 5 &&
-          network.rtt > 0 &&
-          network.rtt <= 200 &&
-          (network.effectiveType === undefined || network.effectiveType === '4g'));
-      if (preloadDial) {
+      const hintDial = () =>
         preloadImage(light ? '/brand/vault-light-420.webp' : '/brand/vault-420.webp', 'low');
+      if (!network) {
+        // Without a bandwidth estimate, never race the summit. A fast summit
+        // can still give the dial a head start before the parser reaches it.
+        primary.addEventListener(
+          'load',
+          () => {
+            if (
+              document.readyState === 'loading' &&
+              !document.querySelector('.dial') &&
+              matchMedia('(max-width: 800px)').matches &&
+              !matchMedia('(forced-colors: active), (prefers-reduced-data: reduce)').matches &&
+              !jumpsPastVault()
+            )
+              hintDial();
+          },
+          { once: true },
+        );
+      } else if (
+        // Chromium can report 10 Mbps and 4g before measuring a round trip.
+        !network.saveData &&
+        network.downlink >= 5 &&
+        network.rtt > 0 &&
+        network.rtt <= 200 &&
+        (network.effectiveType === undefined || network.effectiveType === '4g')
+      ) {
+        hintDial();
       }
     }
   }

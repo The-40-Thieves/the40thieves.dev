@@ -337,7 +337,9 @@ for (const [route, breakpoint] of [
   });
 }
 
-test('Reliquary honors reduced data even without the Network Information API', async ({ page }) => {
+test('without network data the dial waits for the summit and honors reduced data', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'connection', { value: undefined });
@@ -347,9 +349,29 @@ test('Reliquary honors reduced data even without the Network Information API', a
         ? match(sessionStorage.getItem('reduceData') ? 'all' : 'not all')
         : match(query);
   });
-  await page.goto('/reliquary-tc/');
+  // Keep the parser behind the blocking styles to exercise a fast summit.
+  const styles = Promise.withResolvers<undefined>();
+  const summit = Promise.withResolvers<undefined>();
+  await page.route('**/*.css', async (route) => {
+    await styles.promise;
+    await route.continue();
+  });
+  await page.route('**/summit-night-small.webp', async (route) => {
+    await summit.promise;
+    await route.continue();
+  });
   const dial = page.locator('link[rel=preload][href="/brand/vault-420.webp"]');
-  await expect(dial).toHaveAttribute('fetchpriority', 'low');
+  try {
+    await page.goto('/reliquary-tc/', { waitUntil: 'commit' });
+    await expect(page.locator('link[as=image][fetchpriority=high]')).toHaveCount(1);
+    await expect(dial).toHaveCount(0);
+    summit.resolve(undefined);
+    await expect(dial).toHaveAttribute('fetchpriority', 'low');
+  } finally {
+    summit.resolve(undefined);
+    styles.resolve(undefined);
+  }
+  await page.waitForLoadState('load');
   await page.evaluate(() => {
     sessionStorage.setItem('reduceData', '1');
   });
