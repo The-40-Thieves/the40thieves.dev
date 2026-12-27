@@ -1,5 +1,5 @@
-// Only animate a directory row into a project. Site navigation, fragment
-// links and history traversal keep their normal page transition.
+// Pair visible homepage swatches with the library. Project heading transitions
+// are limited to new visits from a directory row.
 (() => {
   if (!('navigation' in window)) return;
   const key = 'the40thieves.project-transition';
@@ -24,7 +24,15 @@
   }
   function visible(el) {
     const box = el?.getBoundingClientRect();
-    return box && box.bottom > 0 && box.top < innerHeight && box.width > 0;
+    return (
+      box &&
+      box.bottom > 0 &&
+      box.top < innerHeight &&
+      box.right > 0 &&
+      box.left < innerWidth &&
+      box.width > 0 &&
+      box.height > 0
+    );
   }
   function capture(transition, title) {
     title.setAttribute('data-journey', '');
@@ -32,20 +40,26 @@
     transition.finished.then(clear, clear);
   }
   window.addEventListener('pageswap', ({ viewTransition, activation }) => {
-    if (
-      !viewTransition ||
-      !enabled.matches ||
-      !activation?.entry.url ||
-      activation.navigationType !== 'push'
-    )
-      return;
+    if (!viewTransition || !activation?.entry?.url) return;
     if (location.pathname !== '/' && location.pathname !== '/projects/') return;
     const url = new URL(activation.entry.url);
-    const slug = /^\/([a-z0-9-]+)\/$/.exec(url.pathname)?.[1];
-    if (!slug || url.origin !== location.origin || url.hash) return;
-    const title = document.getElementById('project-' + slug)?.querySelector('.project-link .name');
     const source = activation.from?.key;
-    if (!source || !visible(title)) return;
+    if (!source || url.origin !== location.origin) return;
+    if (location.pathname === '/' && url.pathname === '/design/library/') {
+      if (matchMedia('(forced-colors: active)').matches) return;
+      if (!visible(document.querySelector('.mini-fan'))) return;
+      try {
+        sessionStorage.setItem(key, source + '/design/library');
+      } catch {
+        // Without the marker the illustration stays part of the page.
+      }
+      return;
+    }
+    if (!enabled.matches || activation.navigationType !== 'push') return;
+    const slug = /^\/([a-z0-9-]+)\/$/.exec(url.pathname)?.[1];
+    if (!slug || url.hash) return;
+    const title = document.getElementById('project-' + slug)?.querySelector('.project-link .name');
+    if (!visible(title)) return;
     // Hand off only a browser-generated entry key and the public slug. No
     // search, fragment or filter values. The next reveal consumes the marker.
     try {

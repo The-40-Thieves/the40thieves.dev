@@ -242,9 +242,19 @@ test('the library fan never delays direct visits, reloads or hidden artwork', as
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const artwork = page.locator('head link[rel="expect"][href="#library-fan"]');
+  await page.goto('/');
   await page.goto('/design/library/');
   await expect(artwork).toHaveCount(0);
   await page.reload();
+  await expect(artwork).toHaveCount(0);
+  await page.goto('/');
+  await expect(page.locator('.mini-fan')).not.toBeInViewport();
+  await page
+    .locator('.masthead a[href="/design/library/"]')
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL('/design/library/');
   await expect(artwork).toHaveCount(0);
   for (const mode of ['forced-colors', 'reduced', 'mobile']) {
     await page.emulateMedia({
@@ -257,6 +267,23 @@ test('the library fan never delays direct visits, reloads or hidden artwork', as
     await expect(page).toHaveURL('/design/library/');
     await expect(artwork).toHaveCount(0);
   }
+});
+
+test('the library opens normally when tab storage is unavailable', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', {
+      get() {
+        throw new DOMException('Unavailable', 'SecurityError');
+      },
+    });
+  });
+  await page.goto('/');
+  await page.locator('.library-card a[href="/design/library/"]').click();
+  await expect(page).toHaveURL('/design/library/');
+  await expect(page.locator('head link[href="#library-fan"]')).toHaveCount(0);
+  await expect(page.locator('#library-fan')).toHaveCSS('view-transition-name', 'none');
 });
 
 test('directory navigation pairs two heading snapshots and releases them on arrival', async ({
