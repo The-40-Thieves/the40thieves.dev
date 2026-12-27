@@ -293,7 +293,7 @@ for (const [route, breakpoint] of [
     await page.setViewportSize({ width: breakpoint, height: 900 });
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'connection', {
-        value: { downlink: 5, effectiveType: '4g', rtt: 50 },
+        value: { downlink: 5, effectiveType: '4g', rtt: 200 },
       });
     });
     const requests: string[] = [];
@@ -346,11 +346,18 @@ test('Reliquary leaves the dial to CSS on constrained or unknown connections', a
     });
   });
   await page.goto('/projects/');
+  const dials: string[] = [];
+  await page.route('**/brand/vault-*.webp', async (route) => {
+    dials.push(new URL(route.request().url()).pathname);
+    await route.continue();
+  });
   for (const network of [
     null,
     { effectiveType: '4g', rtt: 50 },
     { downlink: 10, effectiveType: '4g', rtt: 0, saveData: false },
     { downlink: 10, effectiveType: '4g' },
+    { downlink: 10, rtt: 1500, saveData: false },
+    { downlink: 10, effectiveType: '4g', rtt: 201 },
     { downlink: 1.6, effectiveType: '4g', rtt: 100 },
     { downlink: 4.9, effectiveType: '4g', rtt: 50 },
     { downlink: 10, effectiveType: '3g', rtt: 50 },
@@ -360,11 +367,13 @@ test('Reliquary leaves the dial to CSS on constrained or unknown connections', a
       if (value) sessionStorage.setItem('testNetwork', JSON.stringify(value));
       else sessionStorage.removeItem('testNetwork');
     }, network);
+    dials.length = 0;
     await page.goto('/reliquary-tc/');
     const hint = page.locator('link[rel=preload][as=image]');
     await expect(hint).toHaveCount(1);
     await expect(hint).toHaveAttribute('href', '/brand/summit-night-small.webp');
     await expect(page.locator('.dial .metal')).toHaveCSS('background-image', /vault-420\.webp/);
+    expect(dials).toEqual(['/brand/vault-420.webp']);
     await expect(page.locator('.unlock')).toBeEnabled();
   }
 });

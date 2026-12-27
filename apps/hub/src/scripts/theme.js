@@ -63,11 +63,15 @@
     preloadImage('/brand/' + art + (light ? '-day-small.webp' : '-night-small.webp'), 'high');
     if (vault) {
       // Even a low-priority dial competed with the summit at 1.6 and 4 Mbps.
+      // Unknown links deliberately use VaultDial's normal CSS request. The
+      // visible .metal background loads in the first layout without a hint.
       // Chromium can report 10 Mbps and 4g before measuring a round trip.
+      // Require measured bandwidth and latency, even without a type label.
       const network = navigator.connection;
       if (
         network?.downlink >= 5 &&
         network.rtt > 0 &&
+        network.rtt <= 200 &&
         !network.saveData &&
         (network.effectiveType === undefined || network.effectiveType === '4g')
       ) {
