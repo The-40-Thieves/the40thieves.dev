@@ -40,6 +40,8 @@ Native scroll sets the timeline position in either direction. Small movements tr
 
 When adjusting the timing, try reversing a wheel step, changing themes midway, moving between pins and switching to reduced motion. Check that the mobile picker still selects the same project after a resize and that returning to the top restores the fully assembled instrument.
 
+Define custom CSS Bézier curves in `tokens.css`. Use `--ease-glass` for controls and heading transitions, `--ease-scene` for shared artwork between pages, `--ease-swatch` for the color fan and `--ease-dial` for the spring motion of the Reliquary dial. Stylelint checks CSS and Astro styles for inline curves.
+
 Run [the instrument generator](../scripts/obsidian.py) with Blender 4.5 from the repository root using `blender -b --factory-startup -P scripts/obsidian.py -- apps/hub/public/brand`. It turns the case and gimbal, extrudes the original emblem and produces a gzip-compressed GLB in `obsidian.bin`. With the hub dev server on port 4399, run `node scripts/render-obsidian.mjs` from `apps/hub` to capture both themes at 1024 and 540 pixels.
 
 Each project's 3D ridge opens an interactive relief using the seven samples in its commit stamp. These peaks describe an identifier, never a ranking. Drag or use the arrow keys to turn and tilt. The slider separates the case, sighting ring and bearing.

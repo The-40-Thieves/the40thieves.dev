@@ -1,5 +1,23 @@
 import { expect, test } from '@playwright/test';
 
+test('the color fan and vault dial keep their curves and respect motion changes', async ({
+  page,
+}) => {
+  for (const [path, selector, easing] of [
+    ['/', '.swatches g', 'cubic-bezier(0.2, 0.85, 0.2, 1)'],
+    ['/reliquary-tc/', '.dial .ticks', 'cubic-bezier(0.22, 1.55, 0.42, 1)'],
+  ] as const) {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(path);
+    const artwork = page.locator(selector).first();
+    await expect(artwork).toHaveCSS('transition-timing-function', easing);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(artwork).toHaveCSS('transition-property', 'none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(artwork).toHaveCSS('transition-timing-function', easing);
+  }
+});
+
 test('the homepage reflection keeps its 760 ms duration after CSS minification', async ({
   page,
 }) => {
@@ -44,6 +62,44 @@ test('restoring the current theme or reversing synchronously leaves the reflecti
     return [restored, light.getAnimations().length];
   });
   expect(counts).toEqual([0, 0]);
+});
+
+test('the homepage theme switch keeps both swatch layers on the scene curve', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // A same-document theme switch should work independently of page navigation.
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, 'navigation');
+  });
+  await page.goto('/');
+  await page.locator('.mini-fan').scrollIntoViewIfNeeded();
+  const scene = await page.locator('#theme-toggle').evaluate(async (button) => {
+    (button as HTMLButtonElement).click();
+    const transition = document.activeViewTransition;
+    if (!transition) return null;
+    await transition.ready;
+    const layers = new Set(
+      document
+        .getAnimations()
+        .map((animation) => (animation.effect as KeyframeEffect | null)?.pseudoElement),
+    );
+    return ['group', 'old', 'new'].map((part) => {
+      const selector = '::view-transition-' + part + '(swatch-fan)';
+      const style = getComputedStyle(document.documentElement, selector);
+      return {
+        part,
+        active: layers.has(selector),
+        duration: style.animationDuration,
+        curve: style.animationTimingFunction,
+      };
+    });
+  });
+  const timing = {
+    active: true,
+    duration: '0.52s',
+    curve: 'cubic-bezier(0.2, 0.78, 0.25, 1)',
+  };
+  expect(scene).toEqual(['group', 'old', 'new'].map((part) => ({ part, ...timing })));
 });
 
 test('directory navigation pairs two heading snapshots and releases them on arrival', async ({

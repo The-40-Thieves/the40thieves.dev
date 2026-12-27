@@ -238,7 +238,7 @@ pre {
   ::view-transition-group(engraving),
   ::view-transition-group(vault) {
     animation-duration: var(--motion-scene);
-    animation-timing-function: cubic-bezier(0.2, 0.78, 0.25, 1);
+    animation-timing-function: var(--ease-scene);
   }
 }
 @media (prefers-reduced-motion: reduce) {
