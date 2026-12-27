@@ -39,6 +39,8 @@ for (const theme of ['dark', 'light']) {
       });
 
       test('the research stack shows keyboard focus and the configuration', async ({ page }) => {
+        // Leave room below the sticky header for the status message and panel edge.
+        if (width === 1280) await page.setViewportSize({ width, height: 1100 });
         await page.goto('/tools/');
         const builder = page.locator('#builder');
         const preset = builder.getByRole('button', { name: 'Try a research stack' });
