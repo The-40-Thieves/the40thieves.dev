@@ -14,9 +14,13 @@ export function observeVitals(path: string, initialId: string, allowed: () => bo
   let view: string | undefined = initialId;
   const pending = new Map<keyof Values, number>();
   let sent: Values = {};
-  let firstForeground = document.visibilityState === 'visible';
-  let foregrounded = firstForeground;
-  let hidden = false;
+  let hidden = document.visibilityState === 'hidden';
+  let firstForeground = !hidden;
+  // A slow module may start after the first hide. Buffered measurements are
+  // eligible then only if this document has already been visible.
+  let foregrounded =
+    !hidden ||
+    performance.getEntriesByType('visibility-state').some((entry) => entry.name === 'visible');
   let restored = false;
   function collect({ name, value }: Pick<Metric, 'name' | 'value'>) {
     if (name === 'TTFB' || !Number.isFinite(value) || value < 0) return;

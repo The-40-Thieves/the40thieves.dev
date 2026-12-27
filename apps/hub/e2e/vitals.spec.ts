@@ -157,19 +157,27 @@ test('a restore before observer setup cannot replay the original visit', async (
   expect(events.map((e) => e.event)).toEqual(['$pageview']);
 });
 
+async function visibilityHistory(page: Page, states: ('visible' | 'hidden')[]) {
+  await page.addInitScript((states) => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      value: states.at(-1),
+    });
+    const entries: (type: string) => PerformanceEntryList =
+      window.performance.getEntriesByType.bind(window.performance);
+    window.performance.getEntriesByType = (type: string): PerformanceEntryList =>
+      type === 'visibility-state'
+        ? states.map((state, startTime) => new PerformanceMark(state, { startTime }))
+        : entries(type);
+  }, states);
+}
+
 test('paint after an earlier hidden state is excluded from the fallback', async ({
   page,
   baseURL,
 }) => {
   const { events } = await intercept(page, baseURL);
-  await page.addInitScript(() => {
-    const entries: (type: string) => PerformanceEntryList =
-      window.performance.getEntriesByType.bind(window.performance);
-    window.performance.getEntriesByType = (type: string): PerformanceEntryList =>
-      type === 'visibility-state'
-        ? [new PerformanceMark('hidden', { startTime: 0 })]
-        : entries(type);
-  });
+  await visibilityHistory(page, ['hidden', 'visible']);
   await page.route('**/_astro/web-vitals.*.js', (route) => route.abort());
   await page.goto(production + '/');
   await page.waitForFunction(
@@ -179,14 +187,7 @@ test('paint after an earlier hidden state is excluded from the fallback', async 
   expect(events.map((e) => e.event)).toEqual(['$pageview']);
 });
 
-test('a background start waits for a visible visit and its next hide', async ({
-  page,
-  baseURL,
-}) => {
-  const { events } = await intercept(page, baseURL);
-  await page.addInitScript(() => {
-    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
-  });
+async function bufferedLayoutShift(page: Page) {
   await page.route('**/_astro/web-vitals.*.js', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
@@ -201,6 +202,26 @@ test('a background start waits for a visible visit and its next hide', async ({
   );
   await page.goto(production + '/');
   await expect(page.locator('html')).toHaveAttribute('data-observed-cls', 'true');
+}
+
+test('a tab hidden before setup delivers buffered values from the visible visit', async ({
+  page,
+  baseURL,
+}) => {
+  const { events } = await intercept(page, baseURL);
+  await visibilityHistory(page, ['visible', 'hidden']);
+  await bufferedLayoutShift(page);
+  await expect.poll(() => events.some((e) => e.properties.$web_vitals_CLS_value === 0)).toBe(true);
+  await hideWithoutDelivery(page);
+});
+
+test('a background start waits for a visible visit and its next hide', async ({
+  page,
+  baseURL,
+}) => {
+  const { events } = await intercept(page, baseURL);
+  await visibilityHistory(page, ['hidden']);
+  await bufferedLayoutShift(page);
   await hideWithoutDelivery(page);
   expect(events.map((e) => e.event)).toEqual(['$pageview']);
   await page.evaluate(() => {
