@@ -213,6 +213,50 @@ for (const theme of ['dark', 'light']) {
   });
 }
 
+test('the compact category control stays inside the page when filtering', async ({ page }) => {
+  await page.goto('/tools/');
+  const category = page.getByLabel('Category');
+  await expect(category).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 620, 621]) {
+    await page.setViewportSize({ width, height: 720 });
+    await category.focus();
+    await expect(category).toBeFocused();
+    await expect(page.locator('.ta-filters .ta-select')).toHaveCSS('outline-style', 'solid');
+    for (const value of ['Research', '']) {
+      await category.selectOption(value);
+      await expect(category).toHaveValue(value);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  }
+});
+
+test('long configuration values fit a narrow builder without changing the export', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/tools/');
+  const builder = page.locator('#builder');
+  await builder.getByRole('button', { name: 'Try a research stack' }).click();
+  const preview = builder.getByLabel('Configuration preview');
+  await page.evaluate(() => document.fonts.ready);
+  for (const client of ['claude-code', 'cursor', 'vscode']) {
+    await builder.getByRole('combobox').selectOption(client);
+    await expect(preview).toContainText('@the-40-thieves/alexandria-mcp');
+    expect(await preview.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    const lines = await preview.locator('.ta-code-line').evaluateAll((rows) =>
+      rows.map((row) => {
+        const copy = row.cloneNode(true) as HTMLElement;
+        copy.querySelector('[aria-hidden]')?.remove();
+        return copy.textContent;
+      }),
+    );
+    const saved = page.waitForEvent('download');
+    await builder.getByRole('button', { name: 'Download config' }).click();
+    expect(await readFile(await (await saved).path(), 'utf8')).toBe(lines.join('\n') + '\n');
+  }
+});
+
 test('a tool search adds its server and exports the selected client format', async ({ page }) => {
   await page.goto('/tools/');
   const search = page.getByRole('searchbox', { name: 'Search servers and tools' });

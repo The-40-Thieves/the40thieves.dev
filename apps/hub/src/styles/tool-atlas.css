@@ -430,17 +430,21 @@
   max-height: clamp(180px, 28vh, 310px);
   overflow: auto;
   scrollbar-width: thin;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   tab-size: 2;
 }
 .ta-code-line {
   display: block;
+  position: relative;
+  padding-inline-start: var(--space-28);
 }
 .ta-code-line > span:first-child {
-  display: inline-block;
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
   text-align: right;
   width: 2ch;
-  margin-right: var(--space-14);
   color: var(--muted);
   user-select: none;
 }
@@ -618,6 +622,8 @@
   .ta-filters .ta-select {
     width: 46px;
     flex: none;
+    /* WebKit counts the transparent option label toward the page width. */
+    overflow: clip;
   }
   .ta-filters .ta-select select {
     padding: 0;
