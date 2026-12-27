@@ -1,5 +1,3 @@
-// Pair visible homepage swatches with the library. Project heading transitions
-// are limited to new visits from a directory row.
 (() => {
   if (!('navigation' in window)) return;
   const key = 'the40thieves.project-transition';
@@ -83,6 +81,8 @@
       }
     });
   }
+  // Only animate a directory row into a project. Site navigation, fragment
+  // links and history traversal keep their normal page transition.
   window.addEventListener('pageswap', ({ viewTransition, activation }) => {
     if (
       !viewTransition ||
