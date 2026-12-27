@@ -150,6 +150,13 @@ test('the library fan keeps its scene timing and returns instantly with reduced 
       void transition.ready.then(
         () => {
           const group = getComputedStyle(root, '::view-transition-group(swatch-fan)');
+          const header = (part: string) =>
+            getComputedStyle(root, '::view-transition-' + part + '(site-navigation)');
+          root.dataset.testHeader = [
+            header('old').display,
+            header('new').animationName,
+            header('group').animationName,
+          ].join(' ');
           const layers = new Set(
             document
               .getAnimations()
@@ -177,6 +184,7 @@ test('the library fan keeps its scene timing and returns instantly with reduced 
     artwork.evaluate((link) => matchMedia(link.getAttribute('media') ?? '').matches);
   expect(await waitsForFan()).toBe(true);
   await expect(page.locator('html')).toHaveAttribute('data-test-fan', 'group old new');
+  await expect(page.locator('html')).toHaveAttribute('data-test-header', 'none none none');
   await expect(page.locator('html')).toHaveAttribute(
     'data-test-scene',
     '0.52s cubic-bezier(0.2, 0.78, 0.25, 1)',

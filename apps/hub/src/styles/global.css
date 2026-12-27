@@ -198,6 +198,7 @@ pre {
 @media (prefers-reduced-motion: no-preference) and (min-width: 801px) {
   @view-transition {
     navigation: auto;
+    types: page-navigation;
   }
   .masthead {
     view-transition-name: site-navigation;
@@ -231,6 +232,15 @@ pre {
   }
   ::view-transition-group(site-navigation) {
     z-index: 10;
+  }
+  /* Page layouts can put the same links in different positions. Keep only
+     the destination header during navigation. Theme changes still crossfade. */
+  :root:active-view-transition-type(page-navigation)::view-transition-old(site-navigation) {
+    display: none;
+  }
+  :root:active-view-transition-type(page-navigation)::view-transition-group(site-navigation),
+  :root:active-view-transition-type(page-navigation)::view-transition-new(site-navigation) {
+    animation: none;
   }
   ::view-transition-group(atlas-signature),
   ::view-transition-group(saved-note),
