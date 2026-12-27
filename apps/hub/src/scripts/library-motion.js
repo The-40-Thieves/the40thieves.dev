@@ -1,8 +1,8 @@
 // A streamed response can reveal the library before the incoming fan exists.
-// Only a forward navigation from the homepage has a swatch to pair with.
+// The homepage supplies the swatch, including on uncached history traversals.
 (() => {
   const activation = window.navigation?.activation;
-  if (activation?.navigationType !== 'push' || !activation.from?.url) return;
+  if (!activation?.from?.url || activation.navigationType === 'reload') return;
   const from = new URL(activation.from.url);
   if (from.origin !== location.origin || from.pathname !== '/') return;
   const media =
