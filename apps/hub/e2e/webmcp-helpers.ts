@@ -31,6 +31,7 @@ export async function fakeModelContext(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const registered: unknown[] = [];
     (window as unknown as { __webmcp: unknown[] }).__webmcp = registered;
+    Object.defineProperty(window, 'toolManager', { configurable: true, value: undefined });
     Object.defineProperty(document, 'modelContext', {
       configurable: true,
       value: {

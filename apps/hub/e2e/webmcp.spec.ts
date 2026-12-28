@@ -33,6 +33,7 @@ const DEFINITIONS = [
 /** No WebMCP at all, whatever this Chromium build ships. */
 async function noModelContext(page: Page): Promise<void> {
   await page.addInitScript(() => {
+    Object.defineProperty(window, 'toolManager', { configurable: true, value: undefined });
     Object.defineProperty(document, 'modelContext', { configurable: true, value: undefined });
     Object.defineProperty(navigator, 'modelContext', { configurable: true, value: undefined });
   });
@@ -61,7 +62,9 @@ test('without the browser API a page with a trial token requests nothing and log
   // The registration chunk was never fetched.
   for (const url of scripts) {
     const source = await (await page.request.get(url)).text();
-    expect(source, url).not.toContain('untrustedContentHint');
+    // The bootstrap also reads annotations when adapting the new API. This
+    // error message belongs only to the deferred RPC client in register.ts.
+    expect(source, url).not.toContain('/mcp answered');
   }
 });
 
@@ -69,10 +72,18 @@ test('signals asynchronous tool readiness through the optional browser hook', as
   await trialToken(page, true);
   await page.addInitScript(() => {
     const names: string[] = [];
-    Object.defineProperty(document, 'modelContext', {
+    Object.defineProperty(window, 'toolManager', {
       configurable: true,
       value: {
-        registerTool(tool: { name: string }) {
+        registerTool(tool: {
+          name: string;
+          naturalLanguageProperties: { description: string; outputSchema?: object };
+        }) {
+          if (
+            !tool.naturalLanguageProperties.description ||
+            !tool.naturalLanguageProperties.outputSchema
+          )
+            throw new Error('Missing browser agent metadata');
           names.push(tool.name);
         },
         waitForToolsUntil(ready: Promise<unknown>) {

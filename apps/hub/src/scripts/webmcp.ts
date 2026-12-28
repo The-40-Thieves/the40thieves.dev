@@ -8,7 +8,7 @@ import { findModelContext } from '../lib/webmcp/model-context.ts';
  * request and no console output.
  */
 const names = gatedToolNames(document);
-const modelContext = names.length > 0 ? findModelContext(document, navigator) : null;
+const modelContext = names.length > 0 ? findModelContext(document, navigator, window) : null;
 
 if (modelContext !== null) {
   const ready = import('../lib/webmcp/register.ts')
