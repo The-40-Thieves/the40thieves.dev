@@ -76,6 +76,21 @@ export const benchmarks = {
 
 export type ReportSlug = keyof typeof benchmarks;
 
+// Only the two retrieval scores share a harness, corpus, cutoff and scale.
+// Pin the pair so updating the current report requires a fresh comparison review.
+const earlierRun =
+  'https://github.com/The-40-Thieves/reliquary-tc/blob/4e97743970f16a311817e0b0d3de83e9295aa81c/packages/server/eval/perf/baseline.small';
+const earlierScores = new Map([
+  ['Recall at 10', '96%'],
+  ['nDCG at 10', '0.841'],
+]);
+
+export function previousScore(revision: string, label: string) {
+  if (revision !== '7369c2c812eb9981f89456ddd376a893860fb1ca') return;
+  const value = earlierScores.get(label);
+  if (value) return { value, href: earlierRun + '.json', time: '16:42 UTC' };
+}
+
 export function reports(entries: ProjectEntry[]) {
   return entries.flatMap((entry) => {
     const path = benchmarkPath(entry);
@@ -87,10 +102,17 @@ export function reports(entries: ProjectEntry[]) {
 
 export function evidence(slug: ReportSlug) {
   const report = benchmarks[slug];
-  return report.files.map(([name, path]) => ({
+  const links: { name: string; href: string }[] = report.files.map(([name, path]) => ({
     name,
     href: 'https://github.com/The-40-Thieves/' + slug + '/blob/' + report.revision + '/' + path,
   }));
+  if (previousScore(report.revision, report.measure)) {
+    links.push(
+      { name: 'Earlier scores', href: earlierRun + '.json' },
+      { name: 'Earlier run metadata', href: earlierRun + '.provenance.json' },
+    );
+  }
+  return links;
 }
 
 export function reportText(slug: ReportSlug, site: string) {
@@ -107,6 +129,10 @@ export function reportText(slug: ReportSlug, site: string) {
     item.interpretation,
     '',
     ...item.metrics.map((m) => '- ' + m.label + ' · ' + m.value + ' — ' + m.detail),
+    ...[item.measure, ...item.metrics.map((m) => m.label)].flatMap((label) => {
+      const prior = previousScore(item.revision, label);
+      return prior ? ['- Earlier run (' + prior.time + ') · ' + label + ' · ' + prior.value] : [];
+    }),
     '',
     '## Method',
     '',

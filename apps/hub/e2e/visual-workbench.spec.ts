@@ -461,11 +461,18 @@ test('compare matching scores only and keep static reports', async ({ page }) =>
     await page.goto('/' + slug + '/benchmarks/');
     await page.locator('.lens summary').click();
     const panel = page.locator('.reading-panel:visible');
-    await expect(panel).toContainText('No second measurement');
     await expect(panel).not.toContainText('percentage points');
-    if (slug === 'alexandria-mcp') await expect(panel).toContainText('different list lengths');
+    if (slug === 'alexandria-mcp') {
+      await expect(panel).toContainText('No second measurement');
+      await expect(panel).toContainText('different list lengths');
+    } else {
+      await expect(panel).not.toContainText('No second measurement');
+      await expect(panel.locator('.comparison a')).toHaveText('Earlier run · 16:42 UTC');
+      await expect(panel.locator('.comparison')).toContainText('Unchanged');
+    }
     await page.locator('.lens input').last().check();
     await expect(panel).toContainText('No second measurement');
+    if (slug === 'reliquary-tc') await expect(panel).toContainText('host calibration');
   }
 });
 test('interactive design examples and URL restoration', async ({ page }) => {

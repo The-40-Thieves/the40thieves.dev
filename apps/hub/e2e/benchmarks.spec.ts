@@ -22,6 +22,17 @@ for (const [slug, result] of [
         const active = lens.locator('.reading-panel:visible');
         await expect(active).toHaveCount(1);
         await expect(active.locator('strong')).toHaveText(value);
+        const previous = active.locator('.comparison');
+        if (slug === 'reliquary-tc' && idx < 2) {
+          await expect(previous).toContainText(value);
+          await expect(previous).toContainText('Unchanged');
+          await expect(previous.locator('a')).toHaveAttribute(
+            'href',
+            /4e97743970f16a311817e0b0d3de83e9295aa81c\/packages\/server\/eval\/perf\/baseline\.small\.json$/,
+          );
+        } else {
+          await expect(previous).toHaveCount(0);
+        }
         if (value.endsWith('notes/s')) {
           await expect(active.locator('meter')).toHaveCount(0);
         } else {

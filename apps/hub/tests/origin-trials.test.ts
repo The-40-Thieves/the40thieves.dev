@@ -94,7 +94,7 @@ test('the committed tokens are the Chrome and Edge WebMCP trials', () => {
       browser: 'edge',
       origin: SITE_TRIAL_ORIGIN,
       feature: 'WebMCP',
-      expiry: 1801466460, // 2027-02-01T07:21:00Z
+      expiry: 1802376779, // 2027-02-11T20:12:59Z
       isSubdomain: true,
     },
   ]);
