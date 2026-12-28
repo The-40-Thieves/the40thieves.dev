@@ -1,5 +1,5 @@
 ---
-import type { benchmarks } from '../lib/benchmarks';
+import { type benchmarks, previousScore } from '../lib/benchmarks';
 interface Props {
   report: (typeof benchmarks)[keyof typeof benchmarks];
 }
@@ -12,7 +12,6 @@ const metrics = [
   },
   ...report.metrics,
 ];
-// Each report currently has one measurement per metric and cutoff.
 ---
 
 <details class="lens">
@@ -25,6 +24,7 @@ const metrics = [
     <legend class="sr-only">Choose a measurement</legend>
     {metrics.map((m, i) => {
       const rate = m.label === 'Indexing rate';
+      const previous = previousScore(report.revision, m.label);
       const percentage = m.value.endsWith('%');
       const max = percentage ? 100 : 1;
       const value = parseFloat(m.value);
@@ -76,12 +76,25 @@ const metrics = [
               </>
             )}
             <p>{m.detail}</p>
-            <p class="baseline">
-              No second measurement with matching units, cutoff and workload.
-              {m.label.startsWith('Recall') && report.measure === 'Recall at 20' && (
-                <span> Recall at 5 and Recall at 20 use different list lengths.</span>
-              )}
-            </p>
+            {previous ? (
+              <p class="baseline comparison">
+                <a href={previous.href}>Earlier run · {previous.time}</a>
+                <span>{previous.value}</span>
+                {previous.value === m.value && <span>Unchanged at 18:18 UTC</span>}
+              </p>
+            ) : rate ? (
+              <p class="baseline">
+                No second measurement with matching host calibration. Indexing speed depends on the
+                runner.
+              </p>
+            ) : (
+              <p class="baseline">
+                No second measurement with matching units, cutoff and workload.
+                {m.label.startsWith('Recall') && report.measure === 'Recall at 20' && (
+                  <span> Recall at 5 and Recall at 20 use different list lengths.</span>
+                )}
+              </p>
+            )}
           </div>
         </>
       );
@@ -209,6 +222,23 @@ const metrics = [
     padding-inline-start: var(--space-12);
     color: var(--intro);
     font-size: var(--type-14);
+  }
+  .comparison {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-4) var(--space-12);
+    font-variant-numeric: tabular-nums;
+    border-color: var(--folio-mark);
+  }
+  .comparison a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .comparison span:first-of-type {
+    color: var(--accent);
+    font-weight: 600;
   }
   @media (max-width: 560px) {
     label {

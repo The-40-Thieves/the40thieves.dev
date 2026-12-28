@@ -5,6 +5,12 @@ The benchmark pages use published snapshots. They never contact a model or run a
 - [Alexandria routing](https://github.com/The-40-Thieves/alexandria-mcp/blob/61d8d746e1e76ed71d3e7b93b8bababab97e4ab8/docs/routing-eval.md) uses the BM25 baseline. Of 81 queries, 66 had a visible expected source.
 - [Reliquary-TC retrieval](https://github.com/The-40-Thieves/reliquary-tc/blob/7369c2c812eb9981f89456ddd376a893860fb1ca/packages/server/eval/perf/baseline.small.provenance.json) uses the five-sample median for a 100-note synthetic vault. The linked revision publishes aggregate data. To reproduce the run, check out the [measured commit](https://github.com/The-40-Thieves/reliquary-tc/tree/97b937482863c748db72ff34c163537e5c43d2a5) identified by `measuredAtSha` before installing dependencies.
 
+The [earlier Reliquary run](https://github.com/The-40-Thieves/reliquary-tc/blob/4e97743970f16a311817e0b0d3de83e9295aa81c/packages/server/eval/perf/baseline.small.provenance.json)
+used the same small retrieval harness, 100 notes, 200 chunks, five isolated samples and cutoff of ten.
+On September 30 the 16:42 and 18:18 UTC runs both recorded recall of 0.96 and nDCG of
+0.8414330514255118. The host calibration differed, so the comparison excludes indexing speed.
+Review the measured revisions and harness again before changing the pinned pair in `previousScore`.
+
 The site emits HTML and Markdown only for listed projects with a benchmark path in the manifest. Run the hub build before the browser tests in `apps/hub/e2e/benchmarks.spec.ts`.
 
 ## Verify the latest CodeCalc release
