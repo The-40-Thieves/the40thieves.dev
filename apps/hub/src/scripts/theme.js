@@ -60,7 +60,8 @@
     return poster;
   }
   if (landing || summit) {
-    const art = summit ? 'summit' : 'obsidian';
+    const edge = playground && matchMedia('(max-width: 480px)').matches;
+    const art = edge ? 'summit-edge' : summit ? 'summit' : 'obsidian';
     const primary = preloadImage(
       '/brand/' + art + (light ? '-day-small.webp' : '-night-small.webp'),
       'high',

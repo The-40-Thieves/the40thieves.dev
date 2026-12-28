@@ -244,6 +244,16 @@ const { title, accent, art } = Astro.props;
       background-image: url('/brand/summit-day-small.webp');
     }
   }
+  /* The mask hides the left half. At 480px the rightmost 400 source
+     pixels cover 246px at the same height. Keep theme.js in sync. */
+  @media (max-width: 480px) {
+    :global(.playground) .peaks {
+      background-image: url('/brand/summit-edge-night-small.webp');
+    }
+    :global(html[data-theme='light'] .playground) .peaks {
+      background-image: url('/brand/summit-edge-day-small.webp');
+    }
+  }
   @media (forced-colors: active) {
     .emblem,
     .peaks {

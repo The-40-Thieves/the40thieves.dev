@@ -283,14 +283,14 @@ test('homepage prioritizes only the selected mobile poster', async ({ page }) =>
   await expect(hint).toHaveCount(0);
 });
 
-for (const [route, breakpoint] of [
-  ['/alexandria/try/', 760],
-  ['/reliquary-tc/', 800],
+for (const [route, breakpoint, width, art] of [
+  ['/alexandria/try/', 760, 480, 'summit-edge'],
+  ['/alexandria/try/', 760, 481, 'summit'],
+  ['/alexandria/try/', 760, 760, 'summit'],
+  ['/reliquary-tc/', 800, 800, 'summit'],
 ] as const) {
-  test(`${route} puts the mobile summit first and fetches only the active artwork`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: breakpoint, height: 900 });
+  test(`${route} at ${String(width)}px prioritizes only the active summit`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'connection', {
         value: { downlink: 5, effectiveType: '4g', rtt: 200 },
@@ -303,7 +303,7 @@ for (const [route, breakpoint] of [
     });
     const hint = page.locator('link[rel=preload][as=image]');
     async function checkArtwork(light: boolean) {
-      const summit = light ? '/brand/summit-day-small.webp' : '/brand/summit-night-small.webp';
+      const summit = `/brand/${art}-${light ? 'day' : 'night'}-small.webp`;
       const dial = light ? '/brand/vault-light-420.webp' : '/brand/vault-420.webp';
       const expected = route === '/reliquary-tc/' ? [summit, dial] : [summit];
       await expect(hint).toHaveCount(expected.length);
@@ -311,7 +311,12 @@ for (const [route, breakpoint] of [
         'href',
         summit,
       );
-      if (route === '/reliquary-tc/') {
+      if (route === '/alexandria/try/') {
+        await expect(page.locator('.page-intro .peaks')).toHaveCSS(
+          'background-image',
+          new RegExp(summit.replace('.', '\\.')),
+        );
+      } else {
         await expect(page.locator('link[as=image][fetchpriority=low]')).toHaveAttribute(
           'href',
           dial,
@@ -330,6 +335,7 @@ for (const [route, breakpoint] of [
     await page.emulateMedia({ forcedColors: 'active' });
     await page.reload();
     await expect(hint).toHaveCount(0);
+    if (width !== breakpoint) return;
     await page.emulateMedia({ forcedColors: 'none' });
     await page.setViewportSize({ width: breakpoint + 1, height: 900 });
     await page.reload();
