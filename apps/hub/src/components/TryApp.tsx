@@ -13,7 +13,7 @@ import {
   type Provider,
 } from '../lib/try/answer.ts';
 import { opfsFiles, ResultCache } from '../lib/try/cache.ts';
-import { searchDirect } from '../lib/try/direct.ts';
+import { OpenAlexLimit, searchDirect } from '../lib/try/direct.ts';
 import { KeyStore } from '../lib/try/keys.ts';
 import {
   failureText,
@@ -50,6 +50,7 @@ type Status =
   | { state: 'idle' }
   | { state: 'loading' }
   | { state: 'ok'; count: number; cached: boolean }
+  | { state: 'limited'; retryAt: string }
   | { state: 'skipped'; reason: string }
   | { state: 'error'; reason: string };
 
@@ -115,12 +116,25 @@ const SOURCE_GROUPS: { route: TryRoute; sources: TrySource[] }[] = (
   ['browser-direct', 'visitor-key-relay', 'quota-relay'] as const
 ).map((route) => ({ route, sources: TRY_SOURCES.filter((source) => source.route === route) }));
 
-function statusText(status: Status): string {
+const routeTitles = {
+  'browser-direct': 'Direct from your browser',
+  'visitor-key-relay': 'Through the relay',
+  'quota-relay': 'Shared daily allowance',
+};
+
+function statusText(status: Status) {
   switch (status.state) {
     case 'idle':
       return '';
     case 'loading':
       return 'Searching…';
+    case 'limited':
+      return (
+        <span>
+          Rate limited. Retry after{' '}
+          <time dateTime={status.retryAt}>{new Date(status.retryAt).toLocaleString()}</time>
+        </span>
+      );
     case 'ok':
       return `${String(status.count)} result${status.count === 1 ? '' : 's'}${status.cached ? ' (from this device)' : ''}`;
     case 'skipped':
@@ -354,6 +368,13 @@ export default function TryApp() {
           }));
         } catch (error) {
           outcome.failed = true;
+          if (error instanceof OpenAlexLimit) {
+            setStatuses((current) => ({
+              ...current,
+              [source.name]: { state: 'limited', retryAt: error.retryAt },
+            }));
+            return;
+          }
           const reason =
             error instanceof DOMException && error.name === 'TimeoutError'
               ? 'No answer in time.'
@@ -503,15 +524,7 @@ export default function TryApp() {
             </p>
             {SOURCE_GROUPS.map((group) => (
               <fieldset key={group.route} disabled={!keysReady} className="text-sm pt-3">
-                <legend className="font-semibold text-accent">
-                  {
-                    {
-                      'browser-direct': 'Direct from your browser',
-                      'visitor-key-relay': 'Through the relay',
-                      'quota-relay': 'Shared daily allowance',
-                    }[group.route]
-                  }
-                </legend>
+                <legend className="font-semibold text-accent">{routeTitles[group.route]}</legend>
                 <p className="text-ink/80">{ROUTE_LABELS[group.route]}</p>
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                   {group.sources.map((source) => (
@@ -679,16 +692,18 @@ export default function TryApp() {
           <h2 id="results-heading" className="text-2xl font-semibold">
             Results
           </h2>
-          <ul className="mt-2 space-y-1 text-sm" aria-live="polite">
+          <ul className="mt-2 text-sm" aria-live="polite">
             {TRY_SOURCES.filter((source) => statuses[source.name] !== undefined).map((source) => (
               <li
                 key={source.name}
                 data-source={source.name}
                 data-state={statuses[source.name]?.state}
               >
-                <span className="font-medium">{source.label}</span>
-                <span className="text-ink/80"> · {source.route} · </span>
-                {statusText(statuses[source.name] ?? { state: 'idle' })}
+                <span className="font-semibold">{source.label}</span>
+                <span className="text-muted-foreground">{routeTitles[source.route]}</span>
+                <span className="source-reading">
+                  {statusText(statuses[source.name] ?? { state: 'idle' })}
+                </span>
               </li>
             ))}
           </ul>

@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import {
   answerPrompt,
@@ -9,6 +9,7 @@ import {
   readAnswer,
 } from '../src/lib/try/answer.ts';
 import { memoryFiles, ResultCache, CACHE_TTL_MS } from '../src/lib/try/cache.ts';
+import { searchDirect } from '../src/lib/try/direct.ts';
 import { KeyStore, SESSION_KEY, type KeyStorage } from '../src/lib/try/keys.ts';
 import {
   failureText,
@@ -31,6 +32,43 @@ function source(name: string): TrySource {
   if (found === undefined) throw new Error(name);
   return found;
 }
+
+test('OpenAlex respects HTTP dates and recovers from invalid or missing retry headers', async () => {
+  const now = vi.spyOn(Date, 'now');
+  try {
+    let start = Date.UTC(2026, 11, 28, 12);
+    const cases = [
+      [new Date(start + 45_000).toUTCString(), 45_000],
+      ['invalid', 60_000],
+      [null, 60_000],
+      ['999999999999999999', 60_000],
+      ['0', 0],
+    ] as const;
+    for (const [value, wait] of cases) {
+      now.mockReturnValue(start);
+      const headers = new Headers();
+      if (value !== null) headers.set('Retry-After', value);
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(new Response(null, { status: 429, headers }))
+        .mockResolvedValueOnce(Response.json({ results: [] }));
+      const search = () => searchDirect(source('openalex'), 'math', 5, fetcher);
+      const retryAt = new Date(start + wait).toISOString();
+      await expect(search()).rejects.toMatchObject({ retryAt });
+      if (wait) {
+        now.mockReturnValue(start + wait - 1);
+        await expect(search()).rejects.toMatchObject({ retryAt });
+      }
+      expect(fetcher).toHaveBeenCalledTimes(1);
+      now.mockReturnValue(start + wait);
+      await expect(search()).resolves.toEqual([]);
+      expect(fetcher).toHaveBeenCalledTimes(2);
+      start += 120_000;
+    }
+  } finally {
+    now.mockRestore();
+  }
+});
 
 function result(src: string, n: number): TryResult {
   return {
