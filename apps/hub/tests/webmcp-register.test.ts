@@ -48,22 +48,70 @@ test('a page offers its declared tools only when a trial token meta is present',
   ).toEqual(['a']);
 });
 
-test('findModelContext prefers the document, falls back to the navigator, else null', () => {
+test('the window manager takes priority and exposes agent metadata and execution', async () => {
+  const manager = { registerTool: vi.fn(), waitForToolsUntil: vi.fn() };
+  const legacy = { modelContext: { registerTool: vi.fn() } };
+  const api = findModelContext(legacy, legacy, { toolManager: manager });
+  const signal = new AbortController().signal;
+  const ready = Promise.resolve();
+  api?.waitForToolsUntil?.(ready);
+  expect(manager.waitForToolsUntil).toHaveBeenCalledWith(ready);
+  const execute = vi.fn().mockResolvedValue('ok');
+  const data = { description: 'Search', inputSchema: { type: 'object' } };
+  await api?.registerTool(
+    {
+      name: 'search_projects',
+      ...data,
+      execute,
+      annotations: { readOnlyHint: true, untrustedContentHint: true },
+    },
+    { signal },
+  );
+  expect(manager.registerTool).toHaveBeenCalledWith(
+    {
+      name: 'search_projects',
+      execute,
+      signal,
+      naturalLanguageProperties: {
+        ...data,
+        outputSchema: {},
+        annotations: {
+          readOnlyHint: true,
+          untrustedContentHint: true,
+          effectHint: 'none',
+          outputTrustHint: 'untrusted',
+        },
+      },
+    },
+    { signal },
+  );
+  expect(manager.registerTool.mock.contexts[0]).toBe(manager);
+  expect(legacy.modelContext.registerTool).not.toHaveBeenCalled();
+});
+
+test('missing, malformed and inaccessible managers fall back to the document, then navigator', () => {
   const onDocument = { registerTool: () => undefined };
   const onNavigator = { registerTool: () => undefined };
-  expect(findModelContext({ modelContext: onDocument }, { modelContext: onNavigator })).toBe(
-    onDocument,
-  );
-  expect(findModelContext({}, { modelContext: onNavigator })).toBe(onNavigator);
-  expect(findModelContext({}, {})).toBeNull();
-  expect(findModelContext({ modelContext: {} }, { modelContext: null })).toBeNull();
-  expect(findModelContext({ modelContext: { registerTool: 'no' } }, {})).toBeNull();
+  const blocked = Object.defineProperty({}, 'toolManager', {
+    get() {
+      throw new Error('blocked');
+    },
+  });
+  for (const win of [{}, { toolManager: { registerTool: false } }, blocked]) {
+    expect(findModelContext({ modelContext: onDocument }, { modelContext: onNavigator }, win)).toBe(
+      onDocument,
+    );
+    expect(findModelContext({}, { modelContext: onNavigator }, win)).toBe(onNavigator);
+    expect(findModelContext({}, {}, win)).toBeNull();
+  }
+  expect(findModelContext({ modelContext: {} }, { modelContext: null }, {})).toBeNull();
+  expect(findModelContext({ modelContext: { registerTool: 'no' } }, {}, {})).toBeNull();
   const throwing = Object.defineProperty({}, 'modelContext', {
     get() {
       throw new Error('blocked by permissions policy');
     },
   });
-  expect(findModelContext(throwing, { modelContext: onNavigator })).toBe(onNavigator);
+  expect(findModelContext(throwing, { modelContext: onNavigator }, blocked)).toBe(onNavigator);
 });
 
 interface Call {

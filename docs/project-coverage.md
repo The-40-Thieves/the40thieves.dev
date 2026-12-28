@@ -15,7 +15,7 @@ are shared by HTML and Markdown. Keep versioned facts in the source project.
 | [codecalc](https://github.com/The-40-Thieves/codecalc)                                                 | hub.json       | docs/contract/                                   | [Execution contract](https://docs.the40thieves.dev/codecalc)                              | Off           |
 | [deepmind-math-ds](https://github.com/The-40-Thieves/deepmind-math-ds)                                 | Site override  | `docs/first-graph.mdx`                           | [First graph](https://docs.the40thieves.dev/deepmind-math-ds/first-graph)                 | Off           |
 | [github](https://github.com/The-40-Thieves/.github)                                                    | README         | CONTRIBUTING.md                                  | [Contributing](https://github.com/The-40-Thieves/.github/blob/main/CONTRIBUTING.md)       | Off           |
-| [scoop-bucket](https://github.com/The-40-Thieves/scoop-bucket)                                         | Site override  | README                                           | [Install on Windows](https://github.com/The-40-Thieves/scoop-bucket#install)              | On, unused    |
+| [scoop-bucket](https://github.com/The-40-Thieves/scoop-bucket)                                         | Site override  | README                                           | [Install on Windows](https://github.com/The-40-Thieves/scoop-bucket#install)              | Off           |
 | [homebrew-tap](https://github.com/The-40-Thieves/homebrew-tap)                                         | Site override  | README                                           | [Install](https://github.com/The-40-Thieves/homebrew-tap#install)                         | Off           |
 | [own-the-house](https://github.com/The-40-Thieves/own-the-house)                                       | README         | docs/00-provision-oci.md                         | [Host provisioning](https://docs.the40thieves.dev/own-the-house)                          | Off           |
 | [reliquary-tc](https://github.com/The-40-Thieves/reliquary-tc)                                         | hub.json       | docs/src/content/docs/getting-started/install.md | [Connect a vault](https://docs.the40thieves.dev/reliquary-tc)                             | On, maintain  |
@@ -24,9 +24,10 @@ are shared by HTML and Markdown. Keep versioned facts in the source project.
 
 ## Publication checks
 
-As of December 18, 2026, [Agent Graph](https://github.com/The-40-Thieves/agent-graph/wiki)
+As of December 28, 2026, [Agent Graph](https://github.com/The-40-Thieves/agent-graph/wiki)
 and [Reliquary](https://github.com/The-40-Thieves/reliquary-tc/wiki) publish Wikis.
-The other 11 public repositories have the Wiki disabled.
+The other 12 public repositories have the Wiki disabled. Scoop keeps its Windows
+installation instructions in the [bucket README](https://github.com/The-40-Thieves/scoop-bucket#install).
 
 - Compare the built manifest, project page, Markdown and search with production before
   promoting a source. Check the source of counts, install commands and guide URLs.
