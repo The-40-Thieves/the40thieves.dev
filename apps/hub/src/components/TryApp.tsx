@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { buttonVariants } from './ui/button';
 import OpenRouterSignIn from './OpenRouterSignIn';
@@ -13,7 +13,7 @@ import {
   type Provider,
 } from '../lib/try/answer.ts';
 import { opfsFiles, ResultCache } from '../lib/try/cache.ts';
-import { OpenAlexLimit, searchDirect } from '../lib/try/direct.ts';
+import { openAlexDeadline, OpenAlexLimit, searchDirect, watchOpenAlex } from '../lib/try/direct.ts';
 import { KeyStore } from '../lib/try/keys.ts';
 import {
   failureText,
@@ -50,7 +50,7 @@ type Status =
   | { state: 'idle' }
   | { state: 'loading' }
   | { state: 'ok'; count: number; cached: boolean }
-  | { state: 'limited'; retryAt: string }
+  | { state: 'limited' }
   | { state: 'skipped'; reason: string }
   | { state: 'error'; reason: string };
 
@@ -122,6 +122,11 @@ const routeTitles = {
   'quota-relay': 'Shared daily allowance',
 };
 
+function RetryTime() {
+  const retryAt = useSyncExternalStore(watchOpenAlex, openAlexDeadline, openAlexDeadline);
+  return <time dateTime={retryAt}>{new Date(retryAt).toLocaleString()}</time>;
+}
+
 function statusText(status: Status) {
   switch (status.state) {
     case 'idle':
@@ -131,8 +136,7 @@ function statusText(status: Status) {
     case 'limited':
       return (
         <span>
-          Rate limited. Retry after{' '}
-          <time dateTime={status.retryAt}>{new Date(status.retryAt).toLocaleString()}</time>
+          Rate limited. Retry after <RetryTime />
         </span>
       );
     case 'ok':
@@ -371,7 +375,7 @@ export default function TryApp() {
           if (error instanceof OpenAlexLimit) {
             setStatuses((current) => ({
               ...current,
-              [source.name]: { state: 'limited', retryAt: error.retryAt },
+              [source.name]: { state: 'limited' },
             }));
             return;
           }

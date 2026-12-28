@@ -507,6 +507,42 @@ test('the page and WebMCP share the OpenAlex wait without suppressing other sour
   expect(seen.mints).toBe(0);
 });
 
+test('a later OpenAlex response extends the visible deadline and tool guidance', async ({
+  page,
+}) => {
+  await mockUpstreams(page);
+  await fakeModelContext(page);
+  await trialToken(page, true);
+  await page.route('**/mcp/webmcp', (route) => json(route, { enabled: true, tools: [] }));
+  await page.clock.setFixedTime(new Date('2026-12-28T12:00:00Z'));
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('https://api.openalex.org/**', async (route) => {
+    const tool = new URL(route.request().url()).searchParams.get('search') === 'tool';
+    if (tool) await held;
+    await json(route, {}, 429, { 'retry-after': tool ? '120' : '32' });
+  });
+  await page.goto(PAGE);
+  await expect.poll(async () => (await registered(page)).length).toBe(2);
+  await page.locator('summary').filter({ hasText: 'Sources' }).click();
+  await page.getByRole('button', { name: 'Use only direct sources' }).click();
+  await page.getByLabel('Question or keywords').fill('form');
+  const started = page.waitForRequest('https://api.openalex.org/**');
+  const pending = page.evaluate(() =>
+    (window as unknown as PageWindow).__webmcp[0]?.tool.execute({ query: 'tool' }),
+  );
+  await started;
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const time = page.locator('[data-source="openalex"] time');
+  await expect(time).toHaveAttribute('datetime', '2026-12-28T12:00:32.000Z');
+  release();
+  const later = '2026-12-28T12:02:00.000Z';
+  expect(await pending).toMatchObject({ retryAt: { openalex: later } });
+  await expect(time).toHaveAttribute('datetime', later);
+});
+
 test('a direct source outage keeps other results visible and retries without the relay', async ({
   page,
 }) => {

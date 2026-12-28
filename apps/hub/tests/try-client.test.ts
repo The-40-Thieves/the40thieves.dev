@@ -39,10 +39,13 @@ test('OpenAlex respects HTTP dates and recovers from invalid or missing retry he
     let start = Date.UTC(2026, 11, 28, 12);
     const cases = [
       [new Date(start + 45_000).toUTCString(), 45_000],
+      ['Monday, 28-Dec-26 12:04:00 GMT', 120_000],
+      ['Mon Dec 28 12:06:00 2026', 120_000],
       ['invalid', 60_000],
       [null, 60_000],
       ['999999999999999999', 60_000],
       ['0', 0],
+      ['10000000000', 86_400_000],
     ] as const;
     for (const [value, wait] of cases) {
       now.mockReturnValue(start);
