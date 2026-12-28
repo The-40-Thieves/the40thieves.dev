@@ -112,7 +112,9 @@ pyftsubset inter-latin.woff2 --unicodes=U+0020-007E,U+00A0,U+00B7,U+00E9,U+2000-
 
 The [shared header](../apps/hub/src/components/PageIntro.astro) keeps the illustration beside the title on phones. Let the description run across the full width beneath it. Place search, filters and the editor immediately after the introduction. The Alexandria pages share a navigation row before the controls.
 
-At widths up to 480px, the Alexandria playground loads only the right edge of the mountain artwork. The mask hides the left half of the header. To refresh the two `summit-edge` files, extract the rightmost 400 × 409 pixels from each 1024 × 409 `summit-*-small.webp` original and encode with Sharp at WebP quality 85 and effort 6. Keep the height, right alignment and breakpoint in sync with the preload in `theme.js`.
+At widths up to 480px, the Alexandria playground loads only the visible edge of the mountains. The mask hides the left half and fades out at 79% of the header height. With the background scaled to 105% and positioned at 12% vertically, the fade ends around source row 310. Keep the original height so the ridge stays aligned.
+
+To rebuild the two `summit-edge` images in Sharp, extract the top right 400 × 320 pixels from `summit-day-small.webp` and `summit-night-small.webp`. Extend the bottom by 89 pixels in the corresponding background color (`#f7f5ef` by day and `#090e14` by night). Encode as WebP at quality 82 and effort 6. If the mask or scaling changes, check that the padding stays hidden and that the preload in `theme.js` matches the CSS breakpoint.
 
 Use the [section illustrations](../apps/hub/src/components/SectionPlate.astro) for navigation and reference pages. The two playgrounds reuse their project illustrations. Both sets share the metal gradients and engraved tick marks in [Engraving](../apps/hub/src/components/Engraving.astro). Include one illustration per page so that each SVG definition has a unique ID. The illustrations are decorative. Keep headings, controls and instructions available when artwork is hidden.
 
