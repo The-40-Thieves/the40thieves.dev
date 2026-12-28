@@ -246,7 +246,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": "HTTP 500"
+        "detail": "timeout"
       }
     },
     {
@@ -368,7 +368,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "failed",
-        "detail": "no request observed"
+        "detail": "timeout"
       }
     },
     {
@@ -855,7 +855,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 502"
       }
     },
     {
@@ -1205,7 +1205,7 @@
       "route": "visitor-key-relay",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 403"
       }
     },
     {
@@ -1292,8 +1292,8 @@
       },
       "route": "visitor-key-relay",
       "probe": {
-        "status": "ok",
-        "detail": "HTTP 429"
+        "status": "failed",
+        "detail": "timeout"
       }
     },
     {
@@ -1314,7 +1314,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": "HTTP 403"
+        "detail": null
       }
     },
     {
@@ -1858,8 +1858,8 @@
       },
       "route": "browser-direct",
       "probe": {
-        "status": "failed",
-        "detail": "source unavailable"
+        "status": "ok",
+        "detail": null
       }
     },
     {
@@ -1939,7 +1939,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": "HTTP 500"
+        "detail": null
       }
     },
     {
@@ -2073,7 +2073,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": "HTTP 429"
+        "detail": "HTTP 503"
       }
     },
     {
@@ -2245,7 +2245,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": "HTTP 429"
+        "detail": null
       }
     },
     {
@@ -2329,7 +2329,7 @@
       "route": "browser-direct",
       "probe": {
         "status": "ok",
-        "detail": null
+        "detail": "HTTP 503"
       }
     },
     {
@@ -2826,7 +2826,7 @@
       "route": "visitor-key-relay",
       "probe": {
         "status": "ok",
-        "detail": "HTTP 401"
+        "detail": "HTTP 502"
       }
     },
     {
