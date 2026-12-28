@@ -40,10 +40,10 @@ function httpDate(value: string, now: number): number {
 function retryDeadline(header: string | null, now: number): number {
   const value = header?.trim() ?? '';
   const date = /^\d+$/.test(value) ? now + Number(value) * 1000 : httpDate(value, now);
-  // A malformed header gets a minute. Bound even valid outliers to one
-  // daily quota cycle so they cannot disable a long-lived tab indefinitely.
+  // A malformed or unrepresentable header gets a minute. Do not shorten a
+  // provider deadline to the daily quota window. The wait is page-local.
   if (!Number.isFinite(new Date(date).getTime())) return now + 60_000;
-  return Math.min(now + 86_400_000, Math.max(now, date));
+  return Math.max(now, date);
 }
 
 export class OpenAlexLimit extends Error {

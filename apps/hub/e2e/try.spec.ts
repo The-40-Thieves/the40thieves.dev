@@ -533,13 +533,19 @@ test('a later OpenAlex response extends the visible deadline and tool guidance',
   const pending = page.evaluate(() =>
     (window as unknown as PageWindow).__webmcp[0]?.tool.execute({ query: 'tool' }),
   );
-  await started;
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
   const time = page.locator('[data-source="openalex"] time');
-  await expect(time).toHaveAttribute('datetime', '2026-12-28T12:00:32.000Z');
-  release();
+  const form = async () => {
+    try {
+      await started;
+      await page.getByRole('button', { name: 'Search', exact: true }).click();
+      await expect(time).toHaveAttribute('datetime', '2026-12-28T12:00:32.000Z');
+    } finally {
+      release();
+    }
+  };
+  const [output] = await Promise.all([pending, form()]);
   const later = '2026-12-28T12:02:00.000Z';
-  expect(await pending).toMatchObject({ retryAt: { openalex: later } });
+  expect(output).toMatchObject({ retryAt: { openalex: later } });
   await expect(time).toHaveAttribute('datetime', later);
 });
 

@@ -45,7 +45,8 @@ test('OpenAlex respects HTTP dates and recovers from invalid or missing retry he
       [null, 60_000],
       ['999999999999999999', 60_000],
       ['0', 0],
-      ['10000000000', 86_400_000],
+      ['172800', 172_800_000],
+      ['Fri, 01 Jan 2027 12:14:00 GMT', 172_800_000],
     ] as const;
     for (const [value, wait] of cases) {
       now.mockReturnValue(start);
@@ -66,7 +67,7 @@ test('OpenAlex respects HTTP dates and recovers from invalid or missing retry he
       now.mockReturnValue(start + wait);
       await expect(search()).resolves.toEqual([]);
       expect(fetcher).toHaveBeenCalledTimes(2);
-      start += 120_000;
+      start += Math.max(120_000, wait);
     }
   } finally {
     now.mockRestore();
