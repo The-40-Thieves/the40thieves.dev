@@ -460,6 +460,95 @@ test('mobile keeps a question typed before the search app loads', async ({ page 
   expect(seen.cspReports).toBe(0);
 });
 
+test('the page and WebMCP share the OpenAlex wait without suppressing other sources', async ({
+  page,
+}) => {
+  const seen = await mockUpstreams(page);
+  await fakeModelContext(page);
+  await trialToken(page, true);
+  await page.route('**/mcp/webmcp', (route) => json(route, { enabled: true, tools: [] }));
+  const start = Date.UTC(2026, 11, 28, 12);
+  await page.clock.setFixedTime(new Date(start));
+  let requests = 0;
+  await page.route('https://api.openalex.org/**', (route) => {
+    requests++;
+    return requests === 1 ? json(route, {}, 429, { 'retry-after': '32' }) : route.fallback();
+  });
+  await page.route('https://api.crossref.org/**', (route) =>
+    json(route, { message: { items: [{ DOI: '10.1000/test', title: ['Available paper'] }] } }),
+  );
+  await page.goto(PAGE);
+  await expect.poll(async () => (await registered(page)).length).toBe(2);
+  await page.locator('summary').filter({ hasText: 'Sources' }).click();
+  await page.getByRole('button', { name: 'Use only direct sources' }).click();
+  const field = page.getByLabel('Question or keywords');
+  await field.fill('public sources');
+  const search = page.getByRole('button', { name: 'Search', exact: true });
+  const row = page.locator('[data-source="openalex"]');
+  await search.click();
+  const retryAt = new Date(start + 32_000).toISOString();
+  await expect(row.locator('time')).toHaveAttribute('datetime', retryAt);
+  await expect(page.getByText('Available paper')).toBeVisible();
+  const output = await page.evaluate(() =>
+    (window as unknown as PageWindow).__webmcp[0]?.tool.execute({ query: 'another paper' }),
+  );
+  expect(output).toMatchObject({ unavailable: ['openalex'], retryAt: { openalex: retryAt } });
+  await page.clock.setFixedTime(new Date(start + 31_999));
+  await field.fill('next topic');
+  await search.click();
+  await expect(search).toBeEnabled();
+  await expect(row.locator('time')).toHaveAttribute('datetime', retryAt);
+  expect(requests).toBe(1);
+  await page.clock.setFixedTime(new Date(start + 32_000));
+  await search.click();
+  await expect(page.getByRole('link', { name: 'Direct result from OpenAlex' })).toBeVisible();
+  await expect(row.locator('time')).toHaveCount(0);
+  expect(requests).toBe(2);
+  expect(seen.mints).toBe(0);
+});
+
+test('a later OpenAlex response extends the visible deadline and tool guidance', async ({
+  page,
+}) => {
+  await mockUpstreams(page);
+  await fakeModelContext(page);
+  await trialToken(page, true);
+  await page.route('**/mcp/webmcp', (route) => json(route, { enabled: true, tools: [] }));
+  await page.clock.setFixedTime(new Date('2026-12-28T12:00:00Z'));
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('https://api.openalex.org/**', async (route) => {
+    const tool = new URL(route.request().url()).searchParams.get('search') === 'tool';
+    if (tool) await held;
+    await json(route, {}, 429, { 'retry-after': tool ? '120' : '32' });
+  });
+  await page.goto(PAGE);
+  await expect.poll(async () => (await registered(page)).length).toBe(2);
+  await page.locator('summary').filter({ hasText: 'Sources' }).click();
+  await page.getByRole('button', { name: 'Use only direct sources' }).click();
+  await page.getByLabel('Question or keywords').fill('form');
+  const started = page.waitForRequest('https://api.openalex.org/**');
+  const pending = page.evaluate(() =>
+    (window as unknown as PageWindow).__webmcp[0]?.tool.execute({ query: 'tool' }),
+  );
+  const time = page.locator('[data-source="openalex"] time');
+  const form = async () => {
+    try {
+      await started;
+      await page.getByRole('button', { name: 'Search', exact: true }).click();
+      await expect(time).toHaveAttribute('datetime', '2026-12-28T12:00:32.000Z');
+    } finally {
+      release();
+    }
+  };
+  const [output] = await Promise.all([pending, form()]);
+  const later = '2026-12-28T12:02:00.000Z';
+  expect(output).toMatchObject({ retryAt: { openalex: later } });
+  await expect(time).toHaveAttribute('datetime', later);
+});
+
 test('a direct source outage keeps other results visible and retries without the relay', async ({
   page,
 }) => {

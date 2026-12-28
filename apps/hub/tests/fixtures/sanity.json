@@ -17,7 +17,7 @@
     {
       "id": "showcase-reliquary",
       "slug": "reliquary-tc",
-      "summary": "Give your agents a memory you own. Connect them to your Obsidian vault and control what they can read and change.",
+      "summary": "Give your agents a memory you own. They can find notes from earlier sessions in your Obsidian vault. You choose what they can read and change.",
       "body": [
         {
           "_type": "block",
@@ -65,6 +65,11 @@
           "alt": "Sample vault overview"
         }
       }
+    },
+    {
+      "id": "showcase-agent-graph",
+      "slug": "agent-graph",
+      "summary": "Follow a file across coding sessions. See which agents read it, which changed it and where those edits landed in Git."
     }
   ],
   "spotlight": [

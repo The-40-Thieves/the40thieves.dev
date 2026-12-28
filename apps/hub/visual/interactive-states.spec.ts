@@ -103,6 +103,49 @@ for (const theme of ['dark', 'light']) {
         await expect(builder).toHaveScreenshot(`research-stack-${theme}-${String(width)}.png`);
       });
 
+      test.describe('Alexandria source status', () => {
+        test.use({ locale: 'en-US', timezoneId: 'UTC' });
+        test('a rate limit leaves the other counts readable', async ({ page }) => {
+          await page.clock.setFixedTime(new Date('2026-12-28T12:00:00Z'));
+          const headers = { 'access-control-allow-origin': '*' };
+          await page.route('https://api.openalex.org/**', (route) =>
+            route.fulfill({
+              status: 429,
+              headers: {
+                ...headers,
+                'access-control-expose-headers': 'retry-after',
+                'retry-after': '32',
+              },
+              json: {},
+            }),
+          );
+          await page.route('https://api.crossref.org/**', (route) =>
+            route.fulfill({
+              headers,
+              json: { message: { items: [{ DOI: '10.1000/test', title: ['Available paper'] }] } },
+            }),
+          );
+          await page.route('https://www.ebi.ac.uk/**', (route) =>
+            route.fulfill({ headers, json: { resultList: { result: [] } } }),
+          );
+          await page.goto('/alexandria/try/');
+          await page.locator('summary').filter({ hasText: 'Sources' }).click();
+          await page.getByRole('button', { name: 'Use only direct sources' }).click();
+          await page.getByLabel('Question or keywords').fill('open access');
+          await page.getByRole('button', { name: 'Search', exact: true }).click();
+          const list = page
+            .locator('ul[aria-live="polite"]')
+            .filter({ has: page.locator('[data-source="openalex"]') });
+          await expect(list.locator('time')).toHaveAttribute(
+            'datetime',
+            '2026-12-28T12:00:32.000Z',
+          );
+          await expect(list.locator('[data-state="ok"]')).toHaveCount(2);
+          await page.evaluate(() => document.fonts.ready);
+          await expect(list).toHaveScreenshot(`sources-limited-${theme}-${String(width)}.png`);
+        });
+      });
+
       test('open benchmark panels show the selected units and range', async ({ page }) => {
         for (const slug of ['alexandria-mcp', 'reliquary-tc']) {
           await page.goto('/' + slug + '/benchmarks/');

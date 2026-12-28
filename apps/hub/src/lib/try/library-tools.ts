@@ -1,5 +1,5 @@
 import type { PageToolRegistration } from '../webmcp/model-context.ts';
-import { searchDirect } from './direct.ts';
+import { OpenAlexLimit, searchDirect } from './direct.ts';
 import { DIRECT_SOURCES, type TryResult } from './sources.ts';
 import { tierFor } from './tier.ts';
 
@@ -50,8 +50,16 @@ export function libraryTools(fetcher: typeof fetch): Omit<PageToolRegistration, 
           const unavailable = sources
             .filter((_, i) => batches[i]?.status === 'rejected')
             .map((source) => source.name);
+          const guidance: { retryAt?: { openalex: string } } = {};
+          for (const batch of batches) {
+            if (batch.status === 'rejected' && batch.reason instanceof OpenAlexLimit)
+              guidance.retryAt = { openalex: batch.reason.retryAt };
+          }
           if (unavailable.length === sources.length)
-            return error('All public sources are unavailable. Try again later.');
+            return {
+              ...error('All public sources are unavailable. Try again later.'),
+              ...guidance,
+            };
           // Failed and cancelled lookups must not invalidate the last usable references.
           latest.clear();
           const results = batches
@@ -67,7 +75,7 @@ export function libraryTools(fetcher: typeof fetch): Omit<PageToolRegistration, 
                 url: row.url,
               };
             });
-          return { results, unavailable };
+          return { results, unavailable, ...guidance };
         } finally {
           searching = false;
         }
