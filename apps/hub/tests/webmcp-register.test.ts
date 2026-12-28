@@ -71,10 +71,16 @@ test('the window manager takes priority and exposes agent metadata and execution
     {
       name: 'search_projects',
       execute,
+      signal,
       naturalLanguageProperties: {
         ...data,
         outputSchema: {},
-        annotations: { effectHint: 'none', outputTrustHint: 'untrusted' },
+        annotations: {
+          readOnlyHint: true,
+          untrustedContentHint: true,
+          effectHint: 'none',
+          outputTrustHint: 'untrusted',
+        },
       },
     },
     { signal },

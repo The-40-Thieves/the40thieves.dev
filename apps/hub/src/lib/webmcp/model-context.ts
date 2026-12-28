@@ -29,11 +29,15 @@ interface ToolManager {
     tool: {
       name: string;
       execute: PageToolRegistration['execute'];
+      signal?: AbortSignal;
       naturalLanguageProperties: {
         description: string;
         inputSchema: PageToolRegistration['inputSchema'];
         outputSchema: object;
-        annotations: { effectHint: 'none' | 'unknown'; outputTrustHint: 'untrusted' | 'unknown' };
+        annotations: PageToolRegistration['annotations'] & {
+          effectHint: 'none' | 'unknown';
+          outputTrustHint: 'untrusted' | 'unknown';
+        };
       };
     },
     options?: { signal?: AbortSignal },
@@ -61,11 +65,15 @@ export function findModelContext(doc: object, nav: object, win: object): ModelCo
             {
               name,
               execute,
+              // Trial versions differ on the position of the cancellation signal.
+              // Keep the options argument below for implementations using it.
+              ...(options?.signal ? { signal: options.signal } : {}),
               naturalLanguageProperties: {
                 description,
                 inputSchema,
                 outputSchema: {},
                 annotations: {
+                  ...annotations,
                   effectHint: annotations.readOnlyHint ? 'none' : 'unknown',
                   outputTrustHint: annotations.untrustedContentHint ? 'untrusted' : 'unknown',
                 },

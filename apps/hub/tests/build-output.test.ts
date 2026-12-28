@@ -260,16 +260,17 @@ test('pages print only live Origin Trial tokens and the WebMCP module is a lazy 
     );
     expect(printed, file).toEqual(live);
   }
-  // The registration module (the only code that names the annotations) is in exactly one chunk,
-  // and no page loads that chunk eagerly: a browser without WebMCP never fetches it.
+  // Only the registration module parses RPC responses. The bootstrap also reads
+  // annotation names now, so they no longer identify the deferred module.
+  const rpcMarker = '/mcp answered';
   const chunks = readdirSync(`${dist}/_astro`).filter((name) => name.endsWith('.js'));
   const lazy = chunks.filter((name) =>
-    readFileSync(`${dist}/_astro/${name}`, 'utf8').includes('untrustedContentHint'),
+    readFileSync(`${dist}/_astro/${name}`, 'utf8').includes(rpcMarker),
   );
   expect(lazy).toHaveLength(1);
   const [chunk = ''] = lazy;
   const page = html();
-  expect(page).not.toContain('untrustedContentHint');
+  expect(page).not.toContain(rpcMarker);
   expect(page).not.toMatch(new RegExp(`<script[^>]+src="[^"]*${chunk.replace(/\./g, '\\.')}"`));
   expect(page).not.toMatch(new RegExp(`<link[^>]+href="[^"]*${chunk.replace(/\./g, '\\.')}"`));
 });
