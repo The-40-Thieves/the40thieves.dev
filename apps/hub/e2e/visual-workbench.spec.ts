@@ -466,7 +466,9 @@ test('compare matching scores only and keep static reports', async ({ page }) =>
       await expect(panel).toContainText('No second measurement');
       await expect(panel).toContainText('different list lengths');
     } else {
-      await expect(panel.locator('.comparison')).toContainText('Unchanged at 18:18 UTC');
+      await expect(panel).not.toContainText('No second measurement');
+      await expect(panel.locator('.comparison a')).toHaveText('Earlier run · 16:42 UTC');
+      await expect(panel.locator('.comparison')).toContainText('Unchanged');
     }
     await page.locator('.lens input').last().check();
     await expect(panel).toContainText('No second measurement');
