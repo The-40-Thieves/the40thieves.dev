@@ -111,6 +111,28 @@ for (const size of ['standard', 'enlarged']) {
   });
 }
 
+test('landscape menu contains scrolling at the last row', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/projects/');
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => {
+    scrollTo({ top: 680, behavior: 'instant' });
+  });
+  await page.locator('.menu-toggle').press('Enter');
+  const nav = page.locator('#main-nav');
+  await nav.hover();
+  const bottom = await nav.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  });
+  expect(bottom).toBeGreaterThan(0);
+  const position = await page.evaluate(() => scrollY);
+  await page.mouse.wheel(0, 180);
+  await page.mouse.wheel(0, -90);
+  await expect.poll(() => nav.evaluate((el) => el.scrollTop)).toBeLessThan(bottom);
+  expect(await page.evaluate(() => scrollY)).toBe(position);
+});
+
 test('reverse tabbing stays open on Menu and closes at the logo', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/tools/');

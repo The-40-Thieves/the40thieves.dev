@@ -793,6 +793,7 @@ html[data-theme='light'] .theme-track path {
     gap: 0;
     max-height: calc(100dvh - 72px);
     overflow: auto;
+    overscroll-behavior-y: contain;
     /* Firefox needs room around each focused row. Match the bottom padding
        so WebKit can fit the last row without scrolling the page behind it. */
     scroll-padding-block: var(--space-64);
