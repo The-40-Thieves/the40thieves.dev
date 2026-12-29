@@ -167,7 +167,9 @@ test('small screen touch controls and both themes work with motion reduced', asy
     await face.evaluate((el) => {
       el.scrollIntoView({ block: 'center', behavior: 'instant' });
     });
-    const center = { x: rect.x + rect.width * fraction, y: rect.y + rect.height / 2 };
+    const box = await face.boundingBox();
+    if (!box) throw new Error('No dial');
+    const center = { x: box.x + box.width * fraction, y: box.y + box.height / 2 };
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [center] });
     for (const dy of [16, 32, 48, 64, 80]) {
       await session.send('Input.dispatchTouchEvent', {
@@ -177,6 +179,16 @@ test('small screen touch controls and both themes work with motion reduced', asy
     }
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(scroll);
+    // A fling can keep moving the dial under the next touch after the first scroll event.
+    await page.evaluate(async () => {
+      let previous = scrollY;
+      let stable = 0;
+      while (stable < 3) {
+        await new Promise(requestAnimationFrame);
+        stable = scrollY === previous ? stable + 1 : 0;
+        previous = scrollY;
+      }
+    });
     await expect(root.locator('[data-position]')).toHaveText('17 / 60');
   }
   await ctx.close();
