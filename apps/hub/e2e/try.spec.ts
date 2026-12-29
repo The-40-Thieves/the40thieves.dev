@@ -409,6 +409,31 @@ async function violations(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { violations: string[] }).violations);
 }
 
+for (const [width, font] of [
+  [800, 'inter-core'],
+  [801, 'inter-latin'],
+] as const) {
+  test(`Alexandria discovers styles before the ${font} preload`, async ({ page }) => {
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith('/fonts/inter-')) requests.push(path);
+    });
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(PAGE);
+    const order = await page
+      .locator('link[rel="stylesheet"], link[rel="preload"][as="font"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('rel')));
+    expect(order.indexOf('stylesheet')).toBe(0);
+    expect(order.lastIndexOf('stylesheet')).toBeLessThan(order.indexOf('preload'));
+    await expect(
+      page.locator(`link[rel="preload"][as="font"][href="/fonts/${font}.woff2"]`),
+    ).toHaveCount(1);
+    await page.evaluate(() => document.fonts.ready);
+    expect(requests).toEqual([`/fonts/${font}.woff2`]);
+  });
+}
+
 test('the page carries the enforcing, reporting policy from _headers', async ({ request }) => {
   const response = await request.get(PAGE);
   expect(response.status()).toBe(200);

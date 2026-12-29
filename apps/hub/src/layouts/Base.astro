@@ -1,4 +1,5 @@
 ---
+import FontPreloads from '../components/FontPreloads.astro';
 import LightField from '../components/LightField.astro';
 import { twinPath, WEBMCP_TOOLS_META, webmcpToolsFor } from '@the40thieves/manifest';
 import { docsHome } from '../lib/mintlify.ts';
@@ -125,21 +126,7 @@ if (Astro.csp) {
     {!playground && <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64 128x128" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
     <link rel="apple-touch-icon" href="/brand/icon-180.png" />
-    {/* The wordmark is an SVG. Leave Thieves Incised to CSS when actually used. */}
-    {[
-      ['(max-width: 800px)', 'inter-core'],
-      ['not all and (max-width: 800px)', 'inter-latin'],
-    ].map(([media, file]) => (
-      <link
-        rel="preload"
-        href={`/fonts/${file}.woff2`}
-        media={media}
-        as="font"
-        fetchpriority={pathname === '/reliquary-tc/' && file === 'inter-core' ? 'low' : undefined}
-        type="font/woff2"
-        crossorigin
-      />
-    ))}
+    {!playground && <FontPreloads lowPriorityCore={pathname === '/reliquary-tc/'} />}
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
@@ -184,6 +171,8 @@ if (Astro.csp) {
     <slot name="head" />
   </head>
   <body class:list={['min-h-dvh bg-paper font-sans text-ink antialiased', { playground }]}>
+    {/* Astro appends stylesheets to the head. Give them a head start on Alexandria's font request. */}
+    {playground && <FontPreloads />}
     {!['/', '/projects/', '/reliquary-tc/'].includes(pathname) && <LightField />}
     <a class="skip-link" href="#main-content">
       Skip to content
