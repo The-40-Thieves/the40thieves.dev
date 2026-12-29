@@ -470,6 +470,13 @@ for (const [width, height] of [
       await options.first().hover();
       await expect(options.first()).toHaveAttribute('aria-selected', 'true');
       expect(await list.evaluate((el) => el.clientHeight)).toBe(beforeHover);
+      await input.hover();
+      await expect.poll(() => list.evaluate((el) => el.clientHeight)).toBeLessThan(beforeHover);
+      await awards.hover();
+      await expect(awards).toHaveAttribute('aria-selected', 'true');
+      await input.hover();
+      await expect.poll(() => list.evaluate((el) => el.clientHeight)).toBe(beforeHover);
+      await checkVisible();
       await input.fill('safeguard fairness');
       await expect(selected).toContainText('D&AD Impact Awards');
       await checkVisible();

@@ -119,6 +119,7 @@ function Palette({
   const phrase = query.trim().toLowerCase().replace(/\s+/g, ' ');
   const [extra, setExtra] = useState<{ term: string; hits: Destination[] }>();
   const keyboard = useRef(true);
+  const [hovering, setHovering] = useState(false);
   // A new query selects the first match, even if it was already selected before scrolling.
   useLayoutEffect(() => {
     const list = dialog.querySelector<HTMLElement>('[cmdk-list]');
@@ -195,7 +196,7 @@ function Palette({
   useLayoutEffect(() => {
     // Keep the previous height while hovering so the target cannot slide
     // away from the pointer between selection and click.
-    if (!keyboard.current) return;
+    if (hovering) return;
     const row = match.current;
     const list = row?.closest<HTMLElement>('[cmdk-list]');
     if (!row || !list) return;
@@ -204,15 +205,25 @@ function Palette({
       list.style.setProperty('--match-height', String(row.offsetHeight) + 'px');
     };
     measure();
-    // cmdk scrolls before the row's new height takes effect. Realign after
-    // sizing on keyboard navigation without pulling a hovered row under the pointer.
-    row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (keyboard.current) {
+      // cmdk scrolls before the row's new height takes effect.
+      row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    } else {
+      // On pointer exit, only adjust a partially visible match inside the
+      // list. Leave the surrounding preview and the user's page position alone.
+      const box = row.getBoundingClientRect();
+      const bounds = list.getBoundingClientRect();
+      if (box.top < bounds.bottom && box.bottom > bounds.top && box.height <= bounds.height) {
+        if (box.top < bounds.top) list.scrollTop += box.top - bounds.top;
+        else if (box.bottom > bounds.bottom) list.scrollTop += box.bottom - bounds.bottom;
+      }
+    }
     const observer = new ResizeObserver(measure);
     observer.observe(row);
     return () => {
       observer.disconnect();
     };
-  }, [selected?.href, query]);
+  }, [selected?.href, query, hovering]);
   return (
     <Command
       label="Search the site"
@@ -222,9 +233,7 @@ function Palette({
       onValueChange={setHighlight}
       onKeyDownCapture={() => {
         keyboard.current = true;
-      }}
-      onPointerMoveCapture={() => {
-        keyboard.current = false;
+        setHovering(false);
       }}
     >
       <CommandInput
@@ -263,7 +272,17 @@ function Palette({
           </div>
         )}
         <div className="catalog-results">
-          <CommandList data-single-or-empty={results.length <= 1 ? '' : undefined}>
+          <CommandList
+            data-single-or-empty={results.length <= 1 ? '' : undefined}
+            onPointerMoveCapture={(event) => {
+              if (event.pointerType === 'touch') return;
+              keyboard.current = false;
+              setHovering(true);
+            }}
+            onPointerLeave={() => {
+              setHovering(false);
+            }}
+          >
             {results.length === 0 && (
               <p role="status" className="p-6 text-muted-foreground">
                 {phrase.length >= 3 && phrase.length <= 240 && extra?.term !== phrase
