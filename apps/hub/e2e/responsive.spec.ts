@@ -23,13 +23,22 @@ test('mobile menu stays open on panel padding and closes outside', async ({ page
   await page.goto('/');
   const menu = page.getByRole('button', { name: 'Menu', exact: true });
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const width = await page.evaluate(() => document.body.clientWidth);
+  const root = page.locator('html');
+  const overflow = await root.evaluate((el) => getComputedStyle(el).overflowY);
+  expect(overflow).not.toBe('hidden');
   await menu.click();
+  await expect(root).toHaveCSS('overflow-y', 'hidden');
+  expect(await page.evaluate(() => document.body.clientWidth)).toBe(width);
   await nav.click({ position: { x: 4, y: 12 } });
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
   await expect(nav).toBeVisible();
   await page.mouse.click(4, 800);
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await expect(nav).toBeHidden();
+  await expect(menu).not.toHaveAttribute('data-scrollbar');
+  await expect(root).toHaveCSS('overflow-y', overflow);
+  expect(await page.evaluate(() => document.body.clientWidth)).toBe(width);
 });
 
 test('mobile navigation returns focus to Menu after a search interruption', async ({ page }) => {
@@ -66,7 +75,7 @@ test('mobile navigation returns focus to Menu after a search interruption', asyn
   await expect(nav).toBeHidden();
 });
 
-for (const size of ['standard', 'enlarged']) {
+for (const size of ['standard', 'enlarged', 'large default font']) {
   test(`landscape menu keeps each ${size} link visible in both tab directions`, async ({
     page,
   }) => {
@@ -79,25 +88,68 @@ for (const size of ['standard', 'enlarged']) {
       await nav.evaluate((el) => {
         el.style.setProperty('--type-20', '32px');
       });
+    } else if (size === 'large default font') {
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '32px';
+      });
     }
+    await page.evaluate(() => {
+      scrollTo({ top: 680, behavior: 'instant' });
+    });
+    const readingPosition = await page.evaluate(() => scrollY);
+    const clearance = await page.evaluate(
+      () => getComputedStyle(document.documentElement).scrollPaddingTop,
+    );
+    expect(readingPosition).toBeGreaterThan(500);
     await menu.press('Enter');
+    await expect(nav).toBeInViewport({ ratio: 1 });
     const links = await nav.getByRole('link').all();
     expect(links.length).toBeGreaterThan(1);
     for (const link of links) {
       await page.keyboard.press('Tab');
       await expect(link).toBeFocused();
       await expect(link).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => scrollY)).toBe(readingPosition);
     }
     for (const link of links.slice(0, -1).reverse()) {
       await page.keyboard.press('Shift+Tab');
       await expect(link).toBeFocused();
       await expect(link).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => scrollY)).toBe(readingPosition);
     }
     await page.keyboard.press('Escape');
     await expect(menu).toBeFocused();
     await expect(nav).toBeHidden();
+    expect(await page.evaluate(() => scrollY)).toBe(readingPosition);
+    await expect(page.locator('html')).toHaveCSS('scroll-padding-top', clearance);
   });
 }
+
+test('landscape menu contains scrolling at the last row', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/projects/');
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => {
+    scrollTo({ top: 680, behavior: 'instant' });
+  });
+  await page.locator('.menu-toggle').press('Enter');
+  const nav = page.locator('#main-nav');
+  await nav.hover();
+  const bottom = await nav.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  });
+  expect(bottom).toBeGreaterThan(0);
+  const position = await page.evaluate(() => scrollY);
+  await page.mouse.wheel(0, 180);
+  await page.mouse.wheel(0, -90);
+  await expect.poll(() => nav.evaluate((el) => el.scrollTop)).toBeLessThan(bottom);
+  expect(await page.evaluate(() => scrollY)).toBe(position);
+  await page.keyboard.press('Escape');
+  await expect(nav).toBeHidden();
+  await page.mouse.wheel(0, 180);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(position);
+});
 
 test('reverse tabbing stays open on Menu and closes at the logo', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
