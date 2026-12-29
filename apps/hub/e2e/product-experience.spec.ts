@@ -565,6 +565,26 @@ test('a late guide that displaces the last selection reveals the fallback', asyn
   await expect(options.first()).toBeInViewport({ ratio: 1 });
 });
 
+test('compact preview keeps the search shortcut on both the panel and its link', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 180 });
+  await page.goto('/');
+  const toggle = page.locator('#search-toggle');
+  const dialog = page.locator('#search-dialog');
+  for (const shortcut of ['Control+k', 'Meta+k']) {
+    await toggle.click();
+    await dialog.getByRole('combobox').fill('agent');
+    await dialog.getByRole('button', { name: 'Show selected preview' }).click();
+    const preview = dialog.getByRole('complementary');
+    await expect(preview).toBeFocused();
+    if (shortcut === 'Meta+k') await preview.getByRole('link', { name: /Try the demo/ }).focus();
+    await page.keyboard.press(shortcut);
+    await expect(dialog).toBeHidden();
+    await expect(toggle).toBeFocused();
+  }
+});
+
 test('compact preview scroll keys preserve selection and Enter follows its action', async ({
   page,
 }) => {

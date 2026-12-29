@@ -366,18 +366,23 @@ const projects = catalog((await publication()).entries);
     trigger.focus({ preventScroll: true });
     void openSearch();
   });
-  document.addEventListener('keydown', (event) => {
-    if (
-      (event.ctrlKey || event.metaKey) &&
-      event.key.toLowerCase() === 'k' &&
-      !event.altKey &&
-      !event.isComposing
-    ) {
-      event.preventDefault();
-      if (dialog.open) dialog.close();
-      else if (!document.querySelector('dialog[open]')) void openSearch();
-    }
-  });
+  // Handle the site shortcut before cmdk's Ctrl+K binding or the preview's key guard.
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === 'k' &&
+        !event.altKey &&
+        !event.isComposing
+      ) {
+        event.preventDefault();
+        if (dialog.open) dialog.close();
+        else if (!document.querySelector('dialog[open]')) void openSearch();
+      }
+    },
+    { capture: true },
+  );
 </script>
 <style>
   #search-toggle:not([hidden]) {
