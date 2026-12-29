@@ -231,7 +231,7 @@ function Palette({
           </div>
         )}
         <div className="catalog-results">
-          <CommandList>
+          <CommandList data-single-or-empty={results.length <= 1 ? '' : undefined}>
             {results.length === 0 && (
               <p role="status" className="p-6 text-muted-foreground">
                 {phrase.length >= 3 && phrase.length <= 240 && extra?.term !== phrase

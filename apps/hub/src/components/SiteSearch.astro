@@ -589,13 +589,25 @@ const projects = catalog((await publication()).entries);
       grid-area: 2 / 1 / 3 / -1;
       overflow: auto;
       min-height: 0;
-      container-type: size;
-      contain-intrinsic-block-size: 22rem;
     }
-    /* Give wrapped titles the space left below the controls. Keep the
-       preview within one scroll of the list even for a full catalog. */
     .palette :global(.search-body [cmdk-list]) {
-      max-height: min(100cqh, 260px);
+      max-height: clamp(72px, 29dvh, 260px);
+    }
+    /* Size containment needs a supported intrinsic height to avoid a
+       collapsed row. Older engines keep the ordinary flowing body. */
+    @supports (contain-intrinsic-block-size: 22rem) and (height: 1cqh) {
+      .palette :global(.search-body) {
+        container-type: size;
+        contain-intrinsic-block-size: 22rem;
+      }
+      /* Leave the preview exposed as a swipe target below a long list. */
+      .palette :global(.search-body [cmdk-list]) {
+        max-height: clamp(72px, 100cqh - 60px, 260px);
+      }
+    }
+    /* A single hit or empty message can share the preview's scroll area. */
+    .palette :global(.search-body [cmdk-list][data-single-or-empty]) {
+      max-height: none;
     }
     .palette :global(.search-body),
     .palette :global([cmdk-list]) {

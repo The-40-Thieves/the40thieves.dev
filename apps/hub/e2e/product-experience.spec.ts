@@ -454,6 +454,22 @@ for (const [width, height] of [
       await expect(selected).toContainText('D&AD Impact Awards');
       await checkVisible();
     }
+    if (width === 568) {
+      await input.fill('tool');
+      const list = dialog.getByRole('listbox');
+      await expect(options.nth(5)).toBeAttached();
+      await expect
+        .poll(() =>
+          list.evaluate((el) => {
+            const body = el.closest('.search-body');
+            if (!body) throw new Error('Missing search results container');
+            return body.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom;
+          }),
+        )
+        .toBeGreaterThanOrEqual(44);
+      await expect(dialog.getByRole('complementary')).toBeInViewport();
+      await checkVisible();
+    }
     if (height <= 240) {
       await input.fill('zznomatch');
       await expect(dialog.getByRole('status')).toContainText('No results');
