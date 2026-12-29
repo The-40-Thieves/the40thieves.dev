@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { searchGuides } from '../lib/guide-search.ts';
 import { createRoot } from 'react-dom/client';
 import MiniSearch from 'minisearch';
@@ -118,6 +118,13 @@ function Palette({
   const [highlight, setHighlight] = useState('');
   const phrase = query.trim().toLowerCase().replace(/\s+/g, ' ');
   const [extra, setExtra] = useState<{ term: string; hits: Destination[] }>();
+  // A new query selects the first match, even if it was already selected before scrolling.
+  useLayoutEffect(() => {
+    const list = dialog.querySelector<HTMLElement>('[cmdk-list]');
+    if (list) list.scrollTop = 0;
+    dialog.scrollTop = 0;
+  }, [dialog, query]);
+
   useEffect(() => {
     if (phrase.length < 3 || phrase.length > 240) return;
     const controller = new AbortController();
@@ -187,7 +194,7 @@ function Palette({
     >
       <CommandInput
         autoFocus
-        placeholder="Search projects, docs, tools"
+        placeholder="Search the site"
         value={query}
         onValueChange={(value) => {
           setQuery(value);
@@ -196,7 +203,7 @@ function Palette({
       />
       {!phrase && (
         <div
-          className="flex flex-wrap gap-2 border-b border-border px-2 py-3"
+          className="search-suggestions flex flex-wrap gap-2 border-b border-border px-2 py-3"
           role="group"
           aria-label="Suggested searches"
         >

@@ -385,6 +385,50 @@ test('the saved decision links to the file history and the matching board task',
   await expect(page.locator('#sample-vault .name')).toHaveText('Project notes');
 });
 
+for (const [width, height] of [
+  [568, 320],
+  [844, 390],
+  [390, 844],
+] as const) {
+  test(`search keeps controls and the selected match in view at ${String(width)}x${String(height)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const toggle = page.locator('#search-toggle');
+    await toggle.click();
+    const input = page.getByRole('combobox', { name: 'Search the site' });
+    await expect(input).toBeFocused();
+    const dialog = page.locator('#search-dialog');
+    const options = dialog.getByRole('option');
+    const selected = dialog.getByRole('option', { selected: true });
+    const close = dialog.getByRole('button', { name: 'Close' });
+    const checkVisible = async () => {
+      for (const item of [selected, input, close]) {
+        await expect(item).toBeInViewport({ ratio: 1 });
+      }
+    };
+    for (let i = 0; i < 5; i++) await input.press('ArrowDown');
+    await expect(options.nth(5)).toHaveAttribute('aria-selected', 'true');
+    await checkVisible();
+    for (const query of ['agent', '']) {
+      await input.fill(query);
+      await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+      await checkVisible();
+    }
+    // Scrolling without changing the selection must not hide the next query's first match.
+    await dialog.getByRole('listbox').evaluate((list) => {
+      list.scrollTop = list.scrollHeight;
+    });
+    await expect(selected).not.toBeInViewport();
+    await input.fill('agent');
+    await expect(selected).toContainText('Agent Graph');
+    await checkVisible();
+    await close.click();
+    await expect(toggle).toBeFocused();
+  });
+}
+
 test('search presents a useful destination preview and only remembers public paths', async ({
   page,
 }) => {

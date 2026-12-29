@@ -539,6 +539,8 @@ const projects = catalog((await publication()).entries);
     .palette :global([cmdk-list]) {
       max-height: min(29dvh, 260px);
     }
+  }
+  @media (max-width: 720px), (max-height: 600px) {
     .palette :global(.destination-preview) {
       padding: var(--space-12);
     }
@@ -556,6 +558,49 @@ const projects = catalog((await publication()).entries);
     .palette :global(.destination-preview h3) {
       font-size: var(--type-18);
       margin: 0;
+    }
+  }
+  @media (max-height: 600px) {
+    /* Share the input row with Close once the full catalog replaces the loading view. */
+    .palette:not(:has(.initial)) {
+      padding: var(--space-10);
+      max-height: calc(100dvh - var(--space-20));
+    }
+    .palette:not(:has(.initial)) .panel-head {
+      position: absolute;
+      top: var(--space-19);
+      right: var(--space-14);
+      margin: 0;
+    }
+    .palette:not(:has(.initial)) .panel-head strong {
+      display: none;
+    }
+    .palette :global([data-slot='command-input-wrapper']) {
+      padding-right: var(--space-80);
+    }
+    .palette :global(.search-suggestions) {
+      padding-block: var(--space-6);
+      gap: var(--space-6);
+    }
+    .palette :global(.search-suggestions button) {
+      padding-inline: var(--space-8);
+      font-size: var(--type-13);
+    }
+    .palette :global([cmdk-list]) {
+      max-height: min(50dvh, 260px);
+    }
+    /* Leave space for two rows of suggested searches until the user starts typing. */
+    .palette :global(.search-suggestions + .catalog-results [cmdk-list]) {
+      max-height: clamp(72px, 100dvh - 212px, 260px);
+    }
+  }
+  @media (max-height: 600px) and (max-width: 460px) {
+    .palette :global(.search-suggestions) {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+    .palette :global(.search-suggestions button) {
+      flex: none;
     }
   }
   @media (max-width: 1199px) {
