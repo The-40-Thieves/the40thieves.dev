@@ -24,7 +24,11 @@ test('mobile menu stays open on panel padding and closes outside', async ({ page
   const menu = page.getByRole('button', { name: 'Menu', exact: true });
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   const width = await page.evaluate(() => document.body.clientWidth);
+  const root = page.locator('html');
+  const overflow = await root.evaluate((el) => getComputedStyle(el).overflowY);
+  expect(overflow).not.toBe('hidden');
   await menu.click();
+  await expect(root).toHaveCSS('overflow-y', 'hidden');
   expect(await page.evaluate(() => document.body.clientWidth)).toBe(width);
   await nav.click({ position: { x: 4, y: 12 } });
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
@@ -32,6 +36,8 @@ test('mobile menu stays open on panel padding and closes outside', async ({ page
   await page.mouse.click(4, 800);
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await expect(nav).toBeHidden();
+  await expect(menu).not.toHaveAttribute('data-scrollbar');
+  await expect(root).toHaveCSS('overflow-y', overflow);
   expect(await page.evaluate(() => document.body.clientWidth)).toBe(width);
 });
 
@@ -69,7 +75,7 @@ test('mobile navigation returns focus to Menu after a search interruption', asyn
   await expect(nav).toBeHidden();
 });
 
-for (const size of ['standard', 'enlarged']) {
+for (const size of ['standard', 'enlarged', 'large default font']) {
   test(`landscape menu keeps each ${size} link visible in both tab directions`, async ({
     page,
   }) => {
@@ -82,6 +88,10 @@ for (const size of ['standard', 'enlarged']) {
       await nav.evaluate((el) => {
         el.style.setProperty('--type-20', '32px');
       });
+    } else if (size === 'large default font') {
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '32px';
+      });
     }
     await page.evaluate(() => {
       scrollTo({ top: 680, behavior: 'instant' });
@@ -92,6 +102,7 @@ for (const size of ['standard', 'enlarged']) {
     );
     expect(readingPosition).toBeGreaterThan(500);
     await menu.press('Enter');
+    await expect(nav).toBeInViewport({ ratio: 1 });
     const links = await nav.getByRole('link').all();
     expect(links.length).toBeGreaterThan(1);
     for (const link of links) {

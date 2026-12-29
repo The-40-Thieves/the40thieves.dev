@@ -799,7 +799,8 @@ html[data-theme='light'] .theme-track path {
     left: 0;
     display: grid;
     gap: 0;
-    max-height: calc(100dvh - 72px);
+    /* The same 100% as top follows the masthead as browser text grows. */
+    max-height: calc(100dvh - 100%);
     overflow: auto;
     overscroll-behavior-y: contain;
     /* Match the bottom clearance to the padding so WebKit can fit the last

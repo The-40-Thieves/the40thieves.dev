@@ -4,17 +4,18 @@
   const header = document.querySelector('.masthead');
   const panel = document.getElementById('main-nav');
   if (!(menu instanceof HTMLButtonElement) || !header || !panel) return;
-  const close = () => menu.setAttribute('aria-expanded', 'false');
+  const close = () => {
+    menu.setAttribute('aria-expanded', 'false');
+    menu.removeAttribute('data-scrollbar');
+  };
   menu.addEventListener('click', () => {
-    const opening = menu.getAttribute('aria-expanded') !== 'true';
-    if (opening) {
-      // Measure before the scroll lock hides a classic scrollbar.
-      menu.toggleAttribute(
-        'data-scrollbar',
-        window.innerWidth > document.documentElement.clientWidth,
-      );
-    }
-    menu.setAttribute('aria-expanded', String(opening));
+    if (menu.getAttribute('aria-expanded') === 'true') return close();
+    // Measure before the scroll lock hides a classic scrollbar.
+    menu.toggleAttribute(
+      'data-scrollbar',
+      window.innerWidth > document.documentElement.clientWidth,
+    );
+    menu.setAttribute('aria-expanded', 'true');
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
