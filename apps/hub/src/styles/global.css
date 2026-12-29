@@ -780,6 +780,8 @@ html[data-theme='light'] .theme-track path {
     gap: 0;
     max-height: calc(100dvh - 72px);
     overflow: auto;
+    /* Keep the whole focused row in view when Firefox scrolls a short menu. */
+    scroll-padding-block: var(--space-64);
     padding: 0 var(--space-nav-gutter) var(--space-20);
     background: var(--header);
     grid-template-columns: 1fr;
