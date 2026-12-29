@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { searchGuides } from '../lib/guide-search.ts';
 import { createRoot } from 'react-dom/client';
 import MiniSearch from 'minisearch';
@@ -11,7 +11,15 @@ function Preview({ item }: { item: Destination }) {
   const board = item.href.includes('caravanserai') || item.href.endsWith('#handoff');
   const vault = item.href.includes('reliquary-tc');
   return (
-    <aside className="destination-preview" aria-label="Selected destination">
+    <aside
+      className="destination-preview"
+      aria-label="Selected destination"
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        // Leave scrolling and link activation to the browser, outside cmdk's shortcuts.
+        if (event.key !== 'Escape' && event.key !== 'Tab') event.stopPropagation();
+      }}
+    >
       <svg
         viewBox="0 0 240 104"
         aria-hidden="true"
@@ -118,6 +126,24 @@ function Palette({
   const [highlight, setHighlight] = useState('');
   const phrase = query.trim().toLowerCase().replace(/\s+/g, ' ');
   const [extra, setExtra] = useState<{ term: string; hits: Destination[] }>();
+  // Reserve room for the tallest of at most 15 matches. Changing selection
+  // must not move targets under the pointer or disturb manual scrolling.
+  useLayoutEffect(() => {
+    const list = dialog.querySelector<HTMLElement>('[cmdk-list]');
+    if (!list) return;
+    const rows = Array.from(list.querySelectorAll<HTMLElement>('[cmdk-item]'));
+    const measure = () => {
+      const height = Math.max(0, ...rows.map((row) => row.offsetHeight));
+      list.style.setProperty('--match-height', String(height) + 'px');
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const row of rows) observer.observe(row);
+    return () => {
+      observer.disconnect();
+    };
+  }, [dialog, query, extra]);
+
   useEffect(() => {
     if (phrase.length < 3 || phrase.length > 240) return;
     const controller = new AbortController();
@@ -176,7 +202,30 @@ function Palette({
   const hits = extra?.term === phrase ? extra.hits : [];
   const ordinary = base.filter((item) => !hits.some((m) => m.href === item.href));
   const results = [...ordinary.slice(0, 3), ...hits, ...ordinary.slice(3)].slice(0, 15);
-  const selected = results.find((item) => item.href === highlight) ?? results.at(0);
+  const match = results.find((item) => item.href === highlight);
+  const selected = match ?? results.at(0);
+  const lostSelection = Boolean(highlight && !match);
+  const previousQuery = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    // Guide hits can displace the selected item from the capped result list.
+    // Preserve manual scroll when the same selection survives the update.
+    if (previousQuery.current === query && !lostSelection) return;
+    previousQuery.current = query;
+    if (
+      lostSelection &&
+      dialog.open &&
+      (dialog.querySelector('.destination-preview')?.contains(document.activeElement) ||
+        document.activeElement === document.body)
+    ) {
+      dialog.querySelector<HTMLInputElement>('[cmdk-input]')?.focus({ preventScroll: true });
+    }
+    const list = dialog.querySelector<HTMLElement>('[cmdk-list]');
+    if (list) list.scrollTop = 0;
+    const body = dialog.querySelector<HTMLElement>('.search-body');
+    if (body) body.scrollTop = 0;
+    dialog.scrollTop = 0;
+    list?.querySelector('[cmdk-item]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [dialog, query, lostSelection]);
   return (
     <Command
       label="Search the site"
@@ -187,69 +236,71 @@ function Palette({
     >
       <CommandInput
         autoFocus
-        placeholder="Search projects, docs, tools"
+        placeholder="Search"
         value={query}
         onValueChange={(value) => {
           setQuery(value);
           setHighlight('');
         }}
       />
-      {!phrase && (
-        <div
-          className="flex flex-wrap gap-2 border-b border-border px-2 py-3"
-          role="group"
-          aria-label="Suggested searches"
-        >
-          {items
-            .filter((item) => item.kind !== 'Demo' && item.suggest !== false)
-            .flatMap((item) => item.tasks?.slice(0, 1) ?? [])
-            .map((task) => (
-              <button
-                key={task}
-                type="button"
-                className="quiet-action"
-                onClick={() => {
-                  setHighlight('');
-                  setQuery(task);
-                  dialog.querySelector<HTMLInputElement>('[cmdk-input]')?.focus();
+      <div className="search-body">
+        {!phrase && (
+          <div
+            className="search-suggestions flex flex-wrap gap-2 border-b border-border px-2 py-3"
+            role="group"
+            aria-label="Suggested searches"
+          >
+            {items
+              .filter((item) => item.kind !== 'Demo' && item.suggest !== false)
+              .flatMap((item) => item.tasks?.slice(0, 1) ?? [])
+              .map((task) => (
+                <button
+                  key={task}
+                  type="button"
+                  className="quiet-action"
+                  onClick={() => {
+                    setHighlight('');
+                    setQuery(task);
+                    dialog.querySelector<HTMLInputElement>('[cmdk-input]')?.focus();
+                  }}
+                >
+                  {task}
+                </button>
+              ))}
+          </div>
+        )}
+        <div className="catalog-results">
+          <CommandList data-single-or-empty={results.length <= 1 ? '' : undefined}>
+            {results.length === 0 && (
+              <p role="status" className="p-6 text-muted-foreground">
+                {phrase.length >= 3 && phrase.length <= 240 && extra?.term !== phrase
+                  ? 'Searching guides…'
+                  : 'No results. Try “file history”, “share notes” or a project name.'}
+              </p>
+            )}
+            {results.map((item) => (
+              <CommandItem
+                key={item.href}
+                value={item.href}
+                onSelect={() => {
+                  dialog.close();
+                  window.location.assign(item.href);
                 }}
               >
-                {task}
-              </button>
+                <span className="min-w-0 wrap-anywhere">{item.title}</span>
+                <span className="ml-auto shrink-0 max-w-1/2 text-xs text-muted-foreground">
+                  {!phrase && recent.includes(item) ? 'Recent' : item.kind}
+                </span>
+                {item.href.startsWith('https:') ? (
+                  <ArrowUpRight aria-hidden />
+                ) : (
+                  <CornerDownLeft aria-hidden />
+                )}
+              </CommandItem>
             ))}
+          </CommandList>
+          {selected && <Preview item={selected} />}
         </div>
-      )}
-      <div className="catalog-results">
-        <CommandList>
-          {results.length === 0 && (
-            <p role="status" className="p-6 text-muted-foreground">
-              {phrase.length >= 3 && phrase.length <= 240 && extra?.term !== phrase
-                ? 'Searching guides…'
-                : 'No results. Try “file history”, “share notes” or a project name.'}
-            </p>
-          )}
-          {results.map((item) => (
-            <CommandItem
-              key={item.href}
-              value={item.href}
-              onSelect={() => {
-                dialog.close();
-                window.location.assign(item.href);
-              }}
-            >
-              <span className="min-w-0 wrap-anywhere">{item.title}</span>
-              <span className="ml-auto shrink-0 max-w-1/2 text-xs text-muted-foreground">
-                {!phrase && recent.includes(item) ? 'Recent' : item.kind}
-              </span>
-              {item.href.startsWith('https:') ? (
-                <ArrowUpRight aria-hidden />
-              ) : (
-                <CornerDownLeft aria-hidden />
-              )}
-            </CommandItem>
-          ))}
-        </CommandList>
-        {selected && <Preview item={selected} />}
       </div>
       <div className="keys" aria-hidden="true">
         <span>↑ ↓ Navigate</span>

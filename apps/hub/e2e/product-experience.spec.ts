@@ -385,6 +385,223 @@ test('the saved decision links to the file history and the matching board task',
   await expect(page.locator('#sample-vault .name')).toHaveText('Project notes');
 });
 
+for (const [width, height] of [
+  [280, 180],
+  [280, 220],
+  [320, 140],
+  [320, 180],
+  [568, 320],
+  [844, 390],
+  [390, 844],
+] as const) {
+  test(`search keeps controls and the selected match in view at ${String(width)}x${String(height)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const toggle = page.locator('#search-toggle');
+    await toggle.click();
+    const input = page.getByRole('combobox', { name: 'Search the site' });
+    await expect(input).toBeFocused();
+    const dialog = page.locator('#search-dialog');
+    const options = dialog.getByRole('option');
+    const selected = dialog.getByRole('option', { selected: true });
+    const close = dialog.getByRole('button', { name: 'Close' });
+    if (width === 320) {
+      await close.evaluate((button) => {
+        button.style.fontSize = '28px';
+      });
+      const field = dialog.locator('[data-slot="input-group"]');
+      const fieldRight = await field.evaluate((el) => el.getBoundingClientRect().right);
+      expect(await close.evaluate((el) => el.getBoundingClientRect().left)).toBeGreaterThan(
+        fieldRight,
+      );
+    }
+    const checkVisible = async () => {
+      for (const item of [selected, input, close]) {
+        await expect(item).toBeInViewport({ ratio: 1 });
+      }
+    };
+    for (let i = 0; i < 5; i++) await input.press('ArrowDown');
+    await expect(options.nth(5)).toHaveAttribute('aria-selected', 'true');
+    await checkVisible();
+    for (const query of ['agent', '']) {
+      await input.fill(query);
+      await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+      await checkVisible();
+    }
+    // Scrolling without changing the selection must not hide the next query's first match.
+    await options.last().evaluate((item) => {
+      item.scrollIntoView({ block: 'end' });
+    });
+    await expect(selected).not.toBeInViewport();
+    await input.fill('agent');
+    await expect(selected).toContainText('Agent Graph');
+    await checkVisible();
+    if (height <= 180) {
+      const list = dialog.getByRole('listbox');
+      expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+      const action = dialog.getByRole('link', { name: /Try the demo/ });
+      await action.focus();
+      await expect(action).toBeInViewport({ ratio: 1 });
+      await expect(close).toBeInViewport({ ratio: 1 });
+      await input.focus();
+      await input.press('ArrowDown');
+      await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
+      await checkVisible();
+    }
+    if (width === 280) {
+      await input.fill('awards 2026');
+      const awards = options.filter({ hasText: 'D&AD Impact Awards' });
+      await expect(awards).toBeAttached();
+      const preview = dialog.getByRole('complementary');
+      await dialog.getByRole('button', { name: 'Show selected preview' }).click();
+      await expect(preview).toBeFocused();
+      await expect(preview).toBeInViewport();
+      await input.focus();
+      const steps = (await options.allTextContents()).findIndex((text) =>
+        text.includes('D&AD Impact Awards'),
+      );
+      expect(steps).toBeGreaterThan(0);
+      for (let i = 0; i < steps; i++) await input.press('ArrowDown');
+      await expect(awards).toHaveAttribute('aria-selected', 'true');
+      await checkVisible();
+      await input.press('ArrowDown');
+      await input.press('ArrowUp');
+      await expect(awards).toHaveAttribute('aria-selected', 'true');
+      await checkVisible();
+      const list = dialog.getByRole('listbox');
+      const beforeHover = await list.evaluate((el) => el.clientHeight);
+      await options.first().hover();
+      await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+      expect(await list.evaluate((el) => el.clientHeight)).toBe(beforeHover);
+      await input.hover();
+      expect(await list.evaluate((el) => el.clientHeight)).toBe(beforeHover);
+      await awards.hover();
+      await expect(awards).toHaveAttribute('aria-selected', 'true');
+      await input.hover();
+      await expect.poll(() => list.evaluate((el) => el.clientHeight)).toBe(beforeHover);
+      await checkVisible();
+      await options.first().hover();
+      const scrolled = await list.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+        return el.scrollTop;
+      });
+      expect(scrolled).toBeGreaterThan(0);
+      await input.press('Shift');
+      expect(await list.evaluate((el) => el.scrollTop)).toBe(scrolled);
+      await input.fill('safeguard fairness');
+      await expect(selected).toContainText('D&AD Impact Awards');
+      await checkVisible();
+    }
+    if (width === 568) {
+      await input.fill('tool');
+      const list = dialog.getByRole('listbox');
+      await expect(options.nth(5)).toBeAttached();
+      await expect
+        .poll(() =>
+          list.evaluate((el) => {
+            const body = el.closest('.search-body');
+            if (!body) throw new Error('Missing search results container');
+            return body.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom;
+          }),
+        )
+        .toBeGreaterThanOrEqual(44);
+      await expect(dialog.getByRole('complementary')).toBeInViewport();
+      await checkVisible();
+    }
+    if (height <= 240) {
+      await input.fill('zznomatch');
+      await expect(dialog.getByRole('status')).toContainText('No results');
+      await expect(dialog.getByRole('status')).toBeInViewport({ ratio: 1 });
+    }
+    await close.click();
+    await expect(toggle).toBeFocused();
+  });
+}
+
+test('a late guide that displaces the last selection reveals the fallback', async ({ page }) => {
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/guide-passages/_directory.json', (route) =>
+    route.fulfill({ json: [{ slug: 'agent-graph', terms: 'tool' }] }),
+  );
+  await page.route('**/guide-passages/agent-graph.json', async (route) => {
+    await waiting;
+    await route.fulfill({
+      json: [
+        {
+          id: 'agent-graph/file-history',
+          href: 'https://docs.the40thieves.dev/agent-graph/file-history',
+          title: 'Late tool guide',
+          revision: 'a'.repeat(64),
+          passages: [{ heading: 'Tool history', text: 'Use the tool to trace a file.' }],
+        },
+      ],
+    });
+  });
+  await page.setViewportSize({ width: 320, height: 180 });
+  await page.goto('/');
+  await page.locator('#search-toggle').click();
+  const dialog = page.locator('#search-dialog');
+  const input = dialog.getByRole('combobox');
+  const options = dialog.getByRole('option');
+  try {
+    await input.fill('tool');
+    await expect(options).toHaveCount(15);
+    await input.press('ArrowUp');
+    await expect(options.last()).toHaveAttribute('aria-selected', 'true');
+    await expect(options.last()).toBeInViewport();
+    await dialog.getByRole('button', { name: 'Show selected preview' }).click();
+    await expect(dialog.getByRole('complementary')).toBeFocused();
+  } finally {
+    release();
+  }
+  await expect(options.nth(3)).toContainText('Late tool guide');
+  await expect(input).toBeFocused();
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(options.first()).toBeInViewport({ ratio: 1 });
+});
+
+test('compact preview keeps the search shortcut on both the panel and its link', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 180 });
+  await page.goto('/');
+  const toggle = page.locator('#search-toggle');
+  const dialog = page.locator('#search-dialog');
+  for (const shortcut of ['Control+k', 'Meta+k']) {
+    await toggle.click();
+    await dialog.getByRole('combobox').fill('agent');
+    await dialog.getByRole('button', { name: 'Show selected preview' }).click();
+    const preview = dialog.getByRole('complementary');
+    await expect(preview).toBeFocused();
+    if (shortcut === 'Meta+k') await preview.getByRole('link', { name: /Try the demo/ }).focus();
+    await page.keyboard.press(shortcut);
+    await expect(dialog).toBeHidden();
+    await expect(toggle).toBeFocused();
+  }
+});
+
+test('compact preview scroll keys preserve selection and Enter follows its action', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 180 });
+  await page.goto('/');
+  await page.locator('#search-toggle').click();
+  const dialog = page.locator('#search-dialog');
+  await dialog.getByRole('combobox').fill('agent');
+  await dialog.getByRole('button', { name: 'Show selected preview' }).click();
+  const preview = dialog.getByRole('complementary');
+  await expect(preview).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(dialog.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
+  await preview.getByRole('link', { name: /Try the demo/ }).press('Enter');
+  await expect(page).toHaveURL(/\/agent-graph\/#demo$/);
+});
+
 test('search presents a useful destination preview and only remembers public paths', async ({
   page,
 }) => {

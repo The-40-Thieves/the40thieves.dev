@@ -99,6 +99,14 @@
       "ttl": 1
     },
     {
+      "type": "TXT",
+      "name": "openai-business-profile.the40thieves.dev",
+      "content": "\"openai-business-profile=gbdJEr2A2JS0qQerAYTFIh3eEU2hLNwzbkJdTsyeXN4\"",
+      "proxied": false,
+      "ttl": 1,
+      "comment": "ChatGPT Business Hub domain verification"
+    },
+    {
       "type": "AAAA",
       "name": "relay.the40thieves.dev",
       "content": "100::",
