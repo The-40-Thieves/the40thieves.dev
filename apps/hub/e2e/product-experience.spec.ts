@@ -465,6 +465,11 @@ for (const [width, height] of [
       await input.press('ArrowUp');
       await expect(awards).toHaveAttribute('aria-selected', 'true');
       await checkVisible();
+      const list = dialog.getByRole('listbox');
+      const beforeHover = await list.evaluate((el) => el.clientHeight);
+      await options.first().hover();
+      await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+      expect(await list.evaluate((el) => el.clientHeight)).toBe(beforeHover);
       await input.fill('safeguard fairness');
       await expect(selected).toContainText('D&AD Impact Awards');
       await checkVisible();

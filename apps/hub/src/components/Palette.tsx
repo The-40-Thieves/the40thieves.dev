@@ -118,14 +118,18 @@ function Palette({
   const [highlight, setHighlight] = useState('');
   const phrase = query.trim().toLowerCase().replace(/\s+/g, ' ');
   const [extra, setExtra] = useState<{ term: string; hits: Destination[] }>();
+  const keyboard = useRef(true);
   // A new query selects the first match, even if it was already selected before scrolling.
   useLayoutEffect(() => {
     const list = dialog.querySelector<HTMLElement>('[cmdk-list]');
-    if (list) list.scrollTop = 0;
+    keyboard.current = true;
+    if (list) {
+      list.style.removeProperty('--match-height');
+      list.scrollTop = 0;
+    }
     const body = dialog.querySelector<HTMLElement>('.search-body');
     if (body) body.scrollTop = 0;
     dialog.scrollTop = 0;
-    list?.querySelector('[cmdk-item]')?.scrollIntoView({ block: 'nearest' });
   }, [dialog, query]);
 
   useEffect(() => {
@@ -188,8 +192,10 @@ function Palette({
   const results = [...ordinary.slice(0, 3), ...hits, ...ordinary.slice(3)].slice(0, 15);
   const selected = results.find((item) => item.href === highlight) ?? results.at(0);
   const match = useRef<HTMLDivElement>(null);
-  const keyboard = useRef(false);
   useLayoutEffect(() => {
+    // Keep the previous height while hovering so the target cannot slide
+    // away from the pointer between selection and click.
+    if (!keyboard.current) return;
     const row = match.current;
     const list = row?.closest<HTMLElement>('[cmdk-list]');
     if (!row || !list) return;
@@ -200,14 +206,13 @@ function Palette({
     measure();
     // cmdk scrolls before the row's new height takes effect. Realign after
     // sizing on keyboard navigation without pulling a hovered row under the pointer.
-    if (keyboard.current) row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     const observer = new ResizeObserver(measure);
     observer.observe(row);
     return () => {
       observer.disconnect();
-      list.style.removeProperty('--match-height');
     };
-  }, [selected?.href]);
+  }, [selected?.href, query]);
   return (
     <Command
       label="Search the site"
