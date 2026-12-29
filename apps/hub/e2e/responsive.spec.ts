@@ -66,6 +66,39 @@ test('mobile navigation returns focus to Menu after a search interruption', asyn
   await expect(nav).toBeHidden();
 });
 
+for (const size of ['standard', 'enlarged']) {
+  test(`landscape menu keeps each ${size} link visible in both tab directions`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.goto('/projects/');
+    await page.evaluate(() => document.fonts.ready);
+    const menu = page.locator('.menu-toggle');
+    const nav = page.locator('#main-nav');
+    if (size === 'enlarged') {
+      await nav.evaluate((el) => {
+        el.style.setProperty('--type-20', '32px');
+      });
+    }
+    await menu.press('Enter');
+    const links = await nav.getByRole('link').all();
+    expect(links.length).toBeGreaterThan(1);
+    for (const link of links) {
+      await page.keyboard.press('Tab');
+      await expect(link).toBeFocused();
+      await expect(link).toBeInViewport({ ratio: 1 });
+    }
+    for (const link of links.slice(0, -1).reverse()) {
+      await page.keyboard.press('Shift+Tab');
+      await expect(link).toBeFocused();
+      await expect(link).toBeInViewport({ ratio: 1 });
+    }
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeFocused();
+    await expect(nav).toBeHidden();
+  });
+}
+
 test('reverse tabbing stays open on Menu and closes at the logo', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/tools/');
