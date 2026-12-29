@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { searchGuides } from '../lib/guide-search.ts';
 import { createRoot } from 'react-dom/client';
 import MiniSearch from 'minisearch';
@@ -187,6 +187,27 @@ function Palette({
   const ordinary = base.filter((item) => !hits.some((m) => m.href === item.href));
   const results = [...ordinary.slice(0, 3), ...hits, ...ordinary.slice(3)].slice(0, 15);
   const selected = results.find((item) => item.href === highlight) ?? results.at(0);
+  const match = useRef<HTMLDivElement>(null);
+  const keyboard = useRef(false);
+  useLayoutEffect(() => {
+    const row = match.current;
+    const list = row?.closest<HTMLElement>('[cmdk-list]');
+    if (!row || !list) return;
+    // A wrapped keyboard selection takes priority over the preview's swipe area.
+    const measure = () => {
+      list.style.setProperty('--match-height', String(row.offsetHeight) + 'px');
+    };
+    measure();
+    // cmdk scrolls before the row's new height takes effect. Realign after
+    // sizing on keyboard navigation without pulling a hovered row under the pointer.
+    if (keyboard.current) row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => {
+      observer.disconnect();
+      list.style.removeProperty('--match-height');
+    };
+  }, [selected?.href]);
   return (
     <Command
       label="Search the site"
@@ -194,6 +215,12 @@ function Palette({
       shouldFilter={false}
       value={selected?.href ?? ''}
       onValueChange={setHighlight}
+      onKeyDownCapture={() => {
+        keyboard.current = true;
+      }}
+      onPointerMoveCapture={() => {
+        keyboard.current = false;
+      }}
     >
       <CommandInput
         autoFocus
@@ -242,6 +269,7 @@ function Palette({
             {results.map((item) => (
               <CommandItem
                 key={item.href}
+                ref={item === selected ? match : undefined}
                 value={item.href}
                 onSelect={() => {
                   dialog.close();

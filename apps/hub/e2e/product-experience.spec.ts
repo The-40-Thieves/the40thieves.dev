@@ -386,6 +386,7 @@ test('the saved decision links to the file history and the matching board task',
 });
 
 for (const [width, height] of [
+  [280, 180],
   [280, 220],
   [320, 140],
   [320, 180],
@@ -450,6 +451,20 @@ for (const [width, height] of [
       await checkVisible();
     }
     if (width === 280) {
+      await input.fill('awards 2026');
+      const awards = options.filter({ hasText: 'D&AD Impact Awards' });
+      await expect(awards).toBeAttached();
+      const steps = (await options.allTextContents()).findIndex((text) =>
+        text.includes('D&AD Impact Awards'),
+      );
+      expect(steps).toBeGreaterThan(0);
+      for (let i = 0; i < steps; i++) await input.press('ArrowDown');
+      await expect(awards).toHaveAttribute('aria-selected', 'true');
+      await checkVisible();
+      await input.press('ArrowDown');
+      await input.press('ArrowUp');
+      await expect(awards).toHaveAttribute('aria-selected', 'true');
+      await checkVisible();
       await input.fill('safeguard fairness');
       await expect(selected).toContainText('D&AD Impact Awards');
       await checkVisible();

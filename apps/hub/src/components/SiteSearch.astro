@@ -591,7 +591,9 @@ const projects = catalog((await publication()).entries);
       min-height: 0;
     }
     .palette :global(.search-body [cmdk-list]) {
-      max-height: clamp(72px, 29dvh, 260px);
+      /* Include the scroll padding above and below the selected item. */
+      --match-space: calc(var(--match-height, 0px) + 2 * var(--space-2));
+      max-height: max(var(--match-space), clamp(72px, 29dvh, 260px));
     }
     /* Size containment needs a supported intrinsic height to avoid a
        collapsed row. Older engines keep the ordinary flowing body. */
@@ -602,7 +604,7 @@ const projects = catalog((await publication()).entries);
       }
       /* Leave the preview exposed as a swipe target below a long list. */
       .palette :global(.search-body [cmdk-list]) {
-        max-height: clamp(72px, 100cqh - 60px, 260px);
+        max-height: max(var(--match-space), clamp(72px, 100cqh - 60px, 260px));
       }
     }
     /* A single hit or empty message can share the preview's scroll area. */
@@ -623,6 +625,9 @@ const projects = catalog((await publication()).entries);
     }
   }
   @media (max-height: 240px) {
+    .palette :global([cmdk-list]) {
+      margin-top: 0;
+    }
     .palette[open]:not(:has(.initial)) {
       max-height: 100dvh;
       padding-block: var(--space-4);
