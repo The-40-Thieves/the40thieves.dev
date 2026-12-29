@@ -1,3 +1,5 @@
+import { readFile, writeFile } from 'node:fs/promises';
+
 import cloudflare from '@astrojs/cloudflare';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
@@ -21,6 +23,24 @@ export default defineConfig({
   session: false,
   integrations: [
     react(),
+    {
+      name: 'alexandria-style-preload',
+      hooks: {
+        async 'astro:build:done'({ dir }) {
+          // Astro appends the hashed stylesheet after the inline intro. Let the
+          // preload scanner start it before the theme script without moving any CSS.
+          const file = new URL('alexandria/try/index.html', dir);
+          const html = await readFile(file, 'utf8');
+          const href = /<link rel="stylesheet" href="(\/_astro\/Base\.[\w-]+\.css)"/.exec(
+            html,
+          )?.[1];
+          if (!href) return;
+          const hint = `<link rel="preload" as="style" href="${href}">`;
+          if (!html.includes(hint))
+            await writeFile(file, html.replace('<script>', hint + '<script>'));
+        },
+      },
+    },
     // Only real pages belong in the sitemap; the 404 route is excluded.
     sitemap({ filter: (page) => !page.endsWith('/404/') }),
   ],

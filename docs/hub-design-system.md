@@ -120,6 +120,23 @@ Use the [section illustrations](../apps/hub/src/components/SectionPlate.astro) f
 
 These pages preload Inter only. On phones, use the small summit image for the active theme. The Alexandria playground keeps analytics disabled. Preview the calculator with both local Workers and the origin mapping in the [sandbox test](../apps/hub/e2e/sandbox.spec.ts).
 
+### Alexandria cold loads
+
+Run `node apps/hub/scripts/measure-alexandria.mjs` from the repository root with
+Playwright Chromium installed. It opens the live playground ten times in fresh
+browser processes, alternating saved themes at 390 × 844 with 4× CPU slowdown,
+60 ms latency and 9 Mbps download speed. No search is submitted.
+
+Each local JSON line includes a UTC start time for matching a slow sample to Worker
+logs. DNS, connection (including TLS) and request wait are durations. TTFB, resource
+completion and LCP are measured from navigation start. The request wait includes
+network time. Compare cold runs with the same settings and keep the slow samples.
+The operating system and Cloudflare may still have warm caches.
+
+The build places a preload for the generated site stylesheet before the theme script
+on this page only. Keep the actual stylesheet in cascade order and verify a single
+download when updating the build.
+
 ## Reliquary search dial
 
 On the project hero, changing the theme or recalling a match sweeps a reflection across the vault. Repeated input restarts the sweep without resetting the dial angle. The reflection layer rests after the sweep and disappears when reduced motion is enabled. Restoring motion should leave it still until the next interaction.
