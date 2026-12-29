@@ -131,7 +131,10 @@ Each local JSON line includes a UTC start time for matching a slow sample to Wor
 logs. DNS, connection (including TLS) and request wait are durations. TTFB, resource
 completion and LCP are measured from navigation start. The request wait includes
 network time. Compare cold runs with the same settings and keep the slow samples.
-The operating system and Cloudflare may still have warm caches.
+The operating system and Cloudflare may still have warm caches. Only same-origin
+assets contribute to the timing fields. A timeout, unexpected status or incomplete
+sample produces a timestamped failure record. The command finishes all ten attempts
+and exits with a nonzero status if any failed.
 
 The build places a preload for the generated site stylesheet before the theme script
 on this page only. Keep the actual stylesheet in cascade order and verify a single

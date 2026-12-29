@@ -3,7 +3,8 @@ import { chromium } from '@playwright/test';
 
 const pageUrl = 'https://the40thieves.dev/alexandria/try/';
 
-async function measure(theme) {
+async function measure(sample) {
+  const { theme } = sample;
   // A new process also drops the previous sample's connection pool.
   const browser = await chromium.launch();
   try {
@@ -29,10 +30,13 @@ async function measure(theme) {
       uploadThroughput: 585_000,
       connectionType: 'cellular4g',
     });
-    const start = new Date().toISOString();
+    sample.start = new Date().toISOString();
     const response = await page.goto(pageUrl);
-    if (response?.status() !== 200 || page.url() !== pageUrl)
-      throw new Error('Playground unavailable');
+    sample.status = response?.status() ?? null;
+    if (sample.status !== 200 || page.url() !== pageUrl) {
+      sample.error = 'unexpected-response';
+      return;
+    }
     const timings = await page.evaluate(async () => {
       let paint = 0;
       const observer = new PerformanceObserver((list) => {
@@ -43,7 +47,9 @@ async function measure(theme) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       observer.disconnect();
       const [nav] = performance.getEntriesByType('navigation');
-      const resources = performance.getEntriesByType('resource');
+      const resources = performance
+        .getEntriesByType('resource')
+        .filter((entry) => new URL(entry.name).origin === location.origin);
       const styles = resources.filter((entry) => new URL(entry.name).pathname.endsWith('.css'));
       const finish = (pattern) => {
         const matches = resources.filter((entry) => pattern.test(new URL(entry.name).pathname));
@@ -52,7 +58,7 @@ async function measure(theme) {
           : null;
       };
       return {
-        theme: document.documentElement.dataset.theme,
+        renderedTheme: document.documentElement.dataset.theme,
         dnsMs: Math.round(nav.domainLookupEnd - nav.domainLookupStart),
         connectMs: Math.round(nav.connectEnd - nav.connectStart),
         tlsMs: nav.secureConnectionStart
@@ -69,22 +75,35 @@ async function measure(theme) {
         lcpMs: Math.round(paint),
       };
     });
-    console.log(JSON.stringify({ start, ...timings }));
+    Object.assign(sample, timings);
     if (
       !timings.lcpMs ||
-      timings.theme !== theme ||
+      timings.renderedTheme !== theme ||
       !timings.cssEndMs ||
       !timings.summitEndMs ||
       !timings.fontEndMs
     ) {
-      throw new Error('Incomplete paint measurement');
+      sample.error = 'incomplete-measurement';
     }
   } finally {
     await browser.close();
   }
 }
 
-for (let i = 0; i < 5; i++) {
-  await measure('light');
-  await measure('dark');
+for (let i = 0; i < 10; i++) {
+  const sample = {
+    start: new Date().toISOString(),
+    theme: i % 2 ? 'dark' : 'light',
+    status: null,
+    error: null,
+  };
+  try {
+    await measure(sample);
+  } catch (error) {
+    // Keep the output free of browser error text, which may contain full URLs.
+    sample.error =
+      error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'browser-error';
+  }
+  console.log(JSON.stringify(sample));
+  if (sample.error) process.exitCode = 1;
 }

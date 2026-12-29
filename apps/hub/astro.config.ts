@@ -34,10 +34,15 @@ export default defineConfig({
           const href = /<link rel="stylesheet" href="(\/_astro\/Base\.[\w-]+\.css)"/.exec(
             html,
           )?.[1];
-          if (!href) return;
+          if (!href || !html.includes('<script>')) {
+            throw new Error(
+              'Alexandria preload needs the generated Base stylesheet and theme script',
+            );
+          }
           const hint = `<link rel="preload" as="style" href="${href}">`;
-          if (!html.includes(hint))
+          if (!html.includes(hint)) {
             await writeFile(file, html.replace('<script>', hint + '<script>'));
+          }
         },
       },
     },
