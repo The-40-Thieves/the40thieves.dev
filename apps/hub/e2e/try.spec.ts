@@ -418,9 +418,11 @@ for (const [width, font] of [
     page,
   }) => {
     const requests: string[] = [];
+    const styles: string[] = [];
     page.on('request', (request) => {
       const path = new URL(request.url()).pathname;
       if (path.startsWith('/fonts/inter-')) requests.push(path);
+      if (request.resourceType() === 'stylesheet') styles.push(path);
     });
     await page.setViewportSize({ width, height: 800 });
     await page.goto(PAGE);
@@ -429,6 +431,12 @@ for (const [width, font] of [
       .evaluateAll((links) => links.map((link) => link.getAttribute('rel')));
     // The intro travels with the HTML. Only the shared site CSS should block paint.
     expect(order).toEqual(['stylesheet', 'preload', 'preload']);
+    const sheet = await page.locator('link[rel="stylesheet"]').getAttribute('href');
+    if (!sheet) throw new Error('Missing site stylesheet');
+    const hint = page.locator('head link[rel="preload"][as="style"]');
+    await expect(hint).toHaveAttribute('href', sheet);
+    expect(await hint.evaluate((link) => link.matches('head script ~ link'))).toBe(false);
+    expect(styles).toEqual([sheet]);
     await expect(page.locator('.page-intro .peaks')).toHaveCSS('position', 'absolute');
     await expect(
       page.locator(`link[rel="preload"][as="font"][href="/fonts/${font}.woff2"]`),
