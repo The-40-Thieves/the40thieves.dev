@@ -437,6 +437,13 @@ for (const [width, height] of [
     await expect(selected).toContainText('Agent Graph');
     await checkVisible();
     if (height <= 180) {
+      const list = dialog.getByRole('listbox');
+      expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+      const action = dialog.getByRole('link', { name: /Try the demo/ });
+      await action.focus();
+      await expect(action).toBeInViewport({ ratio: 1 });
+      await expect(close).toBeInViewport({ ratio: 1 });
+      await input.focus();
       await input.press('ArrowDown');
       await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
       await checkVisible();

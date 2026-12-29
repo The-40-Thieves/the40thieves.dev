@@ -537,7 +537,8 @@ const projects = catalog((await publication()).entries);
       align-items: stretch;
     }
     .palette :global([cmdk-list]) {
-      max-height: min(29dvh, 260px);
+      /* Fit a wrapped match while keeping the preview close to the control row. */
+      max-height: clamp(80px, 29dvh, 260px);
     }
   }
   @media (max-width: 720px), (max-height: 600px) {
@@ -607,11 +608,6 @@ const projects = catalog((await publication()).entries);
     .palette[open]:not(:has(.initial)) {
       max-height: 100dvh;
       padding-block: var(--space-4);
-    }
-    /* A viewport-based list cap can be shorter than a single wrapped option. */
-    .palette :global([cmdk-list]) {
-      max-height: none;
-      overflow: visible;
     }
     .palette :global([cmdk-list] [role='status']) {
       padding: var(--space-4);
