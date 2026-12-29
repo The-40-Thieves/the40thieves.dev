@@ -90,7 +90,19 @@ html[data-theme='light'] .on-dark {
 }
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 108px;
+  --masthead-clearance: 108px;
+  scroll-padding-top: var(--masthead-clearance);
+}
+/* The document reserves space above content for the sticky header. Its own
+   controls are already visible. Keep the mobile menu's scroll area independent. */
+.site-header > :is(a, button),
+.header-actions > :is(a, button) {
+  scroll-margin-top: calc(-1 * var(--masthead-clearance));
+}
+@media (min-width: 961px) {
+  .site-header .site-nav > a {
+    scroll-margin-top: calc(-1 * var(--masthead-clearance));
+  }
 }
 html[data-directory-history] {
   scroll-behavior: auto;
@@ -439,7 +451,7 @@ html[data-theme='light'] .theme-track path {
 /* Leave the header's flow height intact so crossing the hero never moves the page. */
 @media (min-width: 1100px) {
   html:has(.hero) {
-    scroll-padding-top: 83px;
+    --masthead-clearance: 83px;
   }
   .masthead.compact {
     min-height: 83px;
@@ -734,7 +746,7 @@ html[data-theme='light'] .theme-track path {
 }
 @media (max-width: 960px) {
   html {
-    scroll-padding-top: 88px;
+    --masthead-clearance: 88px;
   }
   .shell {
     width: calc(100% - 48px);

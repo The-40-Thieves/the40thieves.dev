@@ -821,6 +821,50 @@ test('two theme switches before the next paint preserve the original theme', asy
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
+for (const width of [390, 1280]) {
+  test(`keyboard focus in the sticky header preserves reading position at ${String(width)}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const brand = page.locator('.masthead .brand');
+    await brand.focus();
+    await page.evaluate(() => {
+      scrollTo({ top: 1250, behavior: 'instant' });
+    });
+    await expect(brand).toBeInViewport({ ratio: 1 });
+    const top = await page.evaluate(() => scrollY);
+    expect(top).toBeGreaterThan(500);
+
+    const theme = page.locator('#theme-toggle');
+    const navigation =
+      width === 390
+        ? [page.locator('.menu-toggle')]
+        : await page.locator('#main-nav > a:visible').all();
+    expect(navigation.length).toBeGreaterThan(0);
+    const stops = [brand, ...navigation, page.locator('#search-toggle')];
+    if (width === 1280) stops.push(page.locator('.header-github'));
+    stops.push(theme);
+    for (const stop of stops.slice(1)) {
+      await page.keyboard.press('Tab');
+      await expect(stop).toBeFocused();
+      await expect(stop).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => scrollY)).toBe(top);
+    }
+    await page.keyboard.press('Enter');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(theme).toBeFocused();
+    expect(await page.evaluate(() => scrollY)).toBe(top);
+    for (const stop of stops.slice(0, -1).reverse()) {
+      await page.keyboard.press('Shift+Tab');
+      await expect(stop).toBeFocused();
+      expect(await page.evaluate(() => scrollY)).toBe(top);
+    }
+  });
+}
+
 test('theme choice updates the artwork and survives navigation and reload', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
