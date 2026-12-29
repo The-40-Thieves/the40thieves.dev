@@ -1,0 +1,21 @@
+---
+interface Props {
+  lowPriorityCore?: boolean;
+}
+---
+
+{/* The wordmark is an SVG. Leave Thieves Incised to CSS when actually used. */}
+{[
+  ['(max-width: 800px)', 'inter-core'],
+  ['not all and (max-width: 800px)', 'inter-latin'],
+].map(([media, file]) => (
+  <link
+    rel="preload"
+    href={`/fonts/${file}.woff2`}
+    media={media}
+    as="font"
+    fetchpriority={Astro.props.lowPriorityCore && file === 'inter-core' ? 'low' : undefined}
+    type="font/woff2"
+    crossorigin
+  />
+))}
