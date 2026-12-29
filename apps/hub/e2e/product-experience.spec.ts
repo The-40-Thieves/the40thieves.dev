@@ -386,6 +386,7 @@ test('the saved decision links to the file history and the matching board task',
 });
 
 for (const [width, height] of [
+  [320, 140],
   [320, 180],
   [568, 320],
   [844, 390],
@@ -428,13 +429,21 @@ for (const [width, height] of [
       await checkVisible();
     }
     // Scrolling without changing the selection must not hide the next query's first match.
-    await dialog.getByRole('listbox').evaluate((list) => {
-      list.scrollTop = list.scrollHeight;
+    await options.last().evaluate((item) => {
+      item.scrollIntoView({ block: 'end' });
     });
     await expect(selected).not.toBeInViewport();
     await input.fill('agent');
     await expect(selected).toContainText('Agent Graph');
     await checkVisible();
+    if (height <= 180) {
+      await input.press('ArrowDown');
+      await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
+      await checkVisible();
+      await input.fill('zznomatch');
+      await expect(dialog.getByRole('status')).toContainText('No results');
+      await expect(dialog.getByRole('status')).toBeInViewport({ ratio: 1 });
+    }
     await close.click();
     await expect(toggle).toBeFocused();
   });

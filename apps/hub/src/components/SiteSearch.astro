@@ -608,6 +608,14 @@ const projects = catalog((await publication()).entries);
       max-height: 100dvh;
       padding-block: var(--space-4);
     }
+    /* A viewport-based list cap can be shorter than a single wrapped option. */
+    .palette :global([cmdk-list]) {
+      max-height: none;
+      overflow: visible;
+    }
+    .palette :global([cmdk-list] [role='status']) {
+      padding: var(--space-4);
+    }
   }
   @media (max-height: 600px) and (max-width: 460px) {
     .palette :global(.search-suggestions) {
