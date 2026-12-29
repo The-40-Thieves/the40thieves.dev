@@ -537,8 +537,7 @@ const projects = catalog((await publication()).entries);
       align-items: stretch;
     }
     .palette :global([cmdk-list]) {
-      /* Fit a wrapped match while keeping the preview close to the control row. */
-      max-height: clamp(80px, 29dvh, 260px);
+      max-height: min(29dvh, 260px);
     }
   }
   @media (max-width: 720px), (max-height: 600px) {
@@ -590,6 +589,13 @@ const projects = catalog((await publication()).entries);
       grid-area: 2 / 1 / 3 / -1;
       overflow: auto;
       min-height: 0;
+      container-type: size;
+      contain-intrinsic-block-size: 22rem;
+    }
+    /* Give wrapped titles the space left below the controls. Keep the
+       preview within one scroll of the list even for a full catalog. */
+    .palette :global(.search-body [cmdk-list]) {
+      max-height: min(100cqh, 260px);
     }
     .palette :global(.search-body),
     .palette :global([cmdk-list]) {
@@ -614,6 +620,11 @@ const projects = catalog((await publication()).entries);
     }
   }
   @media (max-height: 600px) and (max-width: 460px) {
+    .palette :global([cmdk-item]) {
+      flex-wrap: wrap;
+      row-gap: 0;
+      padding: var(--space-6);
+    }
     .palette :global(.search-suggestions) {
       flex-wrap: nowrap;
       overflow-x: auto;

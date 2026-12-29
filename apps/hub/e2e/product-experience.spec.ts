@@ -386,6 +386,7 @@ test('the saved decision links to the file history and the matching board task',
 });
 
 for (const [width, height] of [
+  [280, 220],
   [320, 140],
   [320, 180],
   [568, 320],
@@ -447,6 +448,13 @@ for (const [width, height] of [
       await input.press('ArrowDown');
       await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
       await checkVisible();
+    }
+    if (width === 280) {
+      await input.fill('safeguard fairness');
+      await expect(selected).toContainText('D&AD Impact Awards');
+      await checkVisible();
+    }
+    if (height <= 240) {
       await input.fill('zznomatch');
       await expect(dialog.getByRole('status')).toContainText('No results');
       await expect(dialog.getByRole('status')).toBeInViewport({ ratio: 1 });
