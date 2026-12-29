@@ -80,6 +80,14 @@ for (const size of ['standard', 'enlarged']) {
         el.style.setProperty('--type-20', '32px');
       });
     }
+    await page.evaluate(() => {
+      scrollTo({ top: 680, behavior: 'instant' });
+    });
+    const readingPosition = await page.evaluate(() => scrollY);
+    const clearance = await page.evaluate(
+      () => getComputedStyle(document.documentElement).scrollPaddingTop,
+    );
+    expect(readingPosition).toBeGreaterThan(500);
     await menu.press('Enter');
     const links = await nav.getByRole('link').all();
     expect(links.length).toBeGreaterThan(1);
@@ -87,15 +95,19 @@ for (const size of ['standard', 'enlarged']) {
       await page.keyboard.press('Tab');
       await expect(link).toBeFocused();
       await expect(link).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => scrollY)).toBe(readingPosition);
     }
     for (const link of links.slice(0, -1).reverse()) {
       await page.keyboard.press('Shift+Tab');
       await expect(link).toBeFocused();
       await expect(link).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => scrollY)).toBe(readingPosition);
     }
     await page.keyboard.press('Escape');
     await expect(menu).toBeFocused();
     await expect(nav).toBeHidden();
+    expect(await page.evaluate(() => scrollY)).toBe(readingPosition);
+    await expect(page.locator('html')).toHaveCSS('scroll-padding-top', clearance);
   });
 }
 

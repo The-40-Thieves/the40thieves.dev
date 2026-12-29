@@ -780,6 +780,11 @@ html[data-theme='light'] .theme-track path {
   .menu-toggle:not([hidden])[aria-expanded='false'] + nav {
     display: none;
   }
+  /* The panel scrolls its own links. Document padding would also move the
+     page behind it when focus reaches the first row. */
+  html:has(.menu-toggle[aria-expanded='true'] + nav:focus-within) {
+    scroll-padding-top: 0;
+  }
   .menu-toggle[aria-expanded='true'] + nav {
     position: absolute;
     top: 100%;
@@ -788,9 +793,10 @@ html[data-theme='light'] .theme-track path {
     gap: 0;
     max-height: calc(100dvh - 72px);
     overflow: auto;
-    /* Keep the whole focused row in view when Firefox scrolls a short menu. */
+    /* Firefox needs room around each focused row. Match the bottom padding
+       so WebKit can fit the last row without scrolling the page behind it. */
     scroll-padding-block: var(--space-64);
-    padding: 0 var(--space-nav-gutter) var(--space-20);
+    padding: 0 var(--space-nav-gutter) var(--space-64);
     background: var(--header);
     grid-template-columns: 1fr;
     border-bottom: 1px solid var(--line);
