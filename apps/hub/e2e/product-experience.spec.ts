@@ -542,7 +542,7 @@ test('a late guide that displaces the last selection reveals the fallback', asyn
       ],
     });
   });
-  await page.setViewportSize({ width: 568, height: 320 });
+  await page.setViewportSize({ width: 320, height: 180 });
   await page.goto('/');
   await page.locator('#search-toggle').click();
   const dialog = page.locator('#search-dialog');
@@ -554,12 +554,32 @@ test('a late guide that displaces the last selection reveals the fallback', asyn
     await input.press('ArrowUp');
     await expect(options.last()).toHaveAttribute('aria-selected', 'true');
     await expect(options.last()).toBeInViewport();
+    await dialog.getByRole('button', { name: 'Show selected preview' }).click();
+    await expect(dialog.getByRole('complementary')).toBeFocused();
   } finally {
     release();
   }
   await expect(options.nth(3)).toContainText('Late tool guide');
+  await expect(input).toBeFocused();
   await expect(options.first()).toHaveAttribute('aria-selected', 'true');
   await expect(options.first()).toBeInViewport({ ratio: 1 });
+});
+
+test('compact preview scroll keys preserve selection and Enter follows its action', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 180 });
+  await page.goto('/');
+  await page.locator('#search-toggle').click();
+  const dialog = page.locator('#search-dialog');
+  await dialog.getByRole('combobox').fill('agent');
+  await dialog.getByRole('button', { name: 'Show selected preview' }).click();
+  const preview = dialog.getByRole('complementary');
+  await expect(preview).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(dialog.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
+  await preview.getByRole('link', { name: /Try the demo/ }).press('Enter');
+  await expect(page).toHaveURL(/\/agent-graph\/#demo$/);
 });
 
 test('search presents a useful destination preview and only remembers public paths', async ({

@@ -11,7 +11,15 @@ function Preview({ item }: { item: Destination }) {
   const board = item.href.includes('caravanserai') || item.href.endsWith('#handoff');
   const vault = item.href.includes('reliquary-tc');
   return (
-    <aside className="destination-preview" aria-label="Selected destination" tabIndex={-1}>
+    <aside
+      className="destination-preview"
+      aria-label="Selected destination"
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        // Leave scrolling and link activation to the browser, outside cmdk's shortcuts.
+        if (event.key !== 'Escape' && event.key !== 'Tab') event.stopPropagation();
+      }}
+    >
       <svg
         viewBox="0 0 240 104"
         aria-hidden="true"
@@ -203,6 +211,14 @@ function Palette({
     // Preserve manual scroll when the same selection survives the update.
     if (previousQuery.current === query && !lostSelection) return;
     previousQuery.current = query;
+    if (
+      lostSelection &&
+      dialog.open &&
+      (dialog.querySelector('.destination-preview')?.contains(document.activeElement) ||
+        document.activeElement === document.body)
+    ) {
+      dialog.querySelector<HTMLInputElement>('[cmdk-input]')?.focus({ preventScroll: true });
+    }
     const list = dialog.querySelector<HTMLElement>('[cmdk-list]');
     if (list) list.scrollTop = 0;
     const body = dialog.querySelector<HTMLElement>('.search-body');
