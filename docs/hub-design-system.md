@@ -125,7 +125,9 @@ These pages preload Inter only. On phones, use the small summit image for the ac
 Run `node apps/hub/scripts/measure-alexandria.mjs` from the repository root with
 Playwright Chromium installed. It opens the live playground ten times in fresh
 browser processes, alternating saved themes at 390 × 844 with 4× CPU slowdown,
-60 ms latency and 9 Mbps download speed. No search is submitted.
+60 ms latency and 9 Mbps download speed. Five seconds after page load and font
+readiness, the browser presses Escape to end LCP observation without submitting a
+search. `inputMs` records that cutoff from navigation start.
 
 Each local JSON line includes a UTC start time for matching a slow sample to Worker
 logs. DNS, connection (including TLS) and request wait are durations. TTFB, resource

@@ -37,15 +37,29 @@ async function measure(sample) {
       sample.error = 'unexpected-response';
       return;
     }
-    const timings = await page.evaluate(async () => {
+    const finishPaint = await page.evaluateHandle(async () => {
       let paint = 0;
+      let input = 0;
+      document.addEventListener('keydown', (event) => (input = event.timeStamp), {
+        capture: true,
+        once: true,
+      });
       const observer = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) paint = entry.startTime;
       });
       observer.observe({ type: 'largest-contentful-paint', buffered: true });
       await document.fonts.ready;
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      observer.disconnect();
+      // Give late candidates five seconds after load and fonts, then end the
+      // visit with a real browser input that cannot submit a search.
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      return () => {
+        for (const entry of observer.takeRecords()) paint = entry.startTime;
+        observer.disconnect();
+        return { lcpMs: Math.round(paint), inputMs: Math.round(input) };
+      };
+    });
+    await page.keyboard.press('Escape');
+    const timings = await page.evaluate((readPaint) => {
       const [nav] = performance.getEntriesByType('navigation');
       const resources = performance
         .getEntriesByType('resource')
@@ -72,12 +86,15 @@ async function measure(sample) {
         cssEndMs: finish(/\.css$/),
         summitEndMs: finish(/\/brand\/summit-/),
         fontEndMs: finish(/\/fonts\/inter-core\.woff2$/),
-        lcpMs: Math.round(paint),
+        ...readPaint(),
       };
-    });
+    }, finishPaint);
+    await finishPaint.dispose();
     Object.assign(sample, timings);
     if (
       !timings.lcpMs ||
+      !timings.inputMs ||
+      timings.lcpMs > timings.inputMs ||
       timings.renderedTheme !== theme ||
       !timings.cssEndMs ||
       !timings.summitEndMs ||
