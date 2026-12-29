@@ -410,10 +410,13 @@ async function violations(page: Page): Promise<string[]> {
 }
 
 for (const [width, font] of [
+  [390, 'inter-core'],
   [800, 'inter-core'],
   [801, 'inter-latin'],
 ] as const) {
-  test(`Alexandria discovers styles before the ${font} preload`, async ({ page }) => {
+  test(`Alexandria discovers styles before the ${font} preload at ${String(width)}px`, async ({
+    page,
+  }) => {
     const requests: string[] = [];
     page.on('request', (request) => {
       const path = new URL(request.url()).pathname;
@@ -424,8 +427,9 @@ for (const [width, font] of [
     const order = await page
       .locator('link[rel="stylesheet"], link[rel="preload"][as="font"]')
       .evaluateAll((links) => links.map((link) => link.getAttribute('rel')));
-    expect(order.indexOf('stylesheet')).toBe(0);
-    expect(order.lastIndexOf('stylesheet')).toBeLessThan(order.indexOf('preload'));
+    // The intro travels with the HTML. Only the shared site CSS should block paint.
+    expect(order).toEqual(['stylesheet', 'preload', 'preload']);
+    await expect(page.locator('.page-intro .peaks')).toHaveCSS('position', 'absolute');
     await expect(
       page.locator(`link[rel="preload"][as="font"][href="/fonts/${font}.woff2"]`),
     ).toHaveCount(1);
