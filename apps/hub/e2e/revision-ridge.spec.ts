@@ -394,15 +394,14 @@ test.describe('Commit Atlas touch input', () => {
       for (const y of [360, 460, 560, 660, 760]) await move(y);
       await expect.poll(position).toBe(0);
       await expect(dial).toHaveCSS('--separation', '0');
-    } catch (error) {
-      // A closed page can reject cleanup. Preserve the original test failure.
-      if (touching) await endTouch().catch(() => undefined);
-      throw error;
+      await endTouch();
+      touching = false;
+      await expect(dial).toBeInViewport();
     } finally {
       release.resolve(undefined);
+      // Only a failed gesture needs cleanup. Don't mask the original failure.
+      if (touching) await endTouch().catch(() => undefined);
     }
-    await endTouch();
-    await expect(dial).toBeInViewport();
   });
 });
 
