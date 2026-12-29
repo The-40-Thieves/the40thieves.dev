@@ -203,6 +203,20 @@ test.describe('without JavaScript', () => {
     ).toBeVisible();
   });
 
+  test('tabbing to inline mobile links preserves reading position', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.locator('.masthead .brand').focus();
+    await page.evaluate(() => {
+      scrollTo({ top: 900, behavior: 'instant' });
+    });
+    const first = page.locator('#main-nav > a:visible').first();
+    await expect(first).toBeInViewport();
+    await page.keyboard.press('Tab');
+    await expect(first).toBeFocused();
+    expect(await page.evaluate(() => scrollY)).toBe(900);
+  });
+
   test('the vault search bookmark lands on the static demo', async ({ page }) => {
     await page.goto('/reliquary-tc/#sample-vault-search');
     await expect(page.locator('#sample-vault-search')).toBeInViewport();

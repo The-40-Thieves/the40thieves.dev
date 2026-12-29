@@ -96,13 +96,9 @@ html {
 /* The document reserves space above content for the sticky header. Its own
    controls are already visible. Keep the mobile menu's scroll area independent. */
 .site-header > :is(a, button),
-.header-actions > :is(a, button) {
+.header-actions > :is(a, button),
+.site-header .site-nav > a {
   scroll-margin-top: calc(-1 * var(--masthead-clearance));
-}
-@media (min-width: 961px) {
-  .site-header .site-nav > a {
-    scroll-margin-top: calc(-1 * var(--masthead-clearance));
-  }
 }
 html[data-directory-history] {
   scroll-behavior: auto;
@@ -805,6 +801,7 @@ html[data-theme='light'] .theme-track path {
     display: block;
   }
   .menu-toggle[aria-expanded='true'] + nav a {
+    scroll-margin-top: 0;
     padding: var(--space-19) var(--space-12);
     border-top: 1px solid var(--line);
     font-size: var(--type-20);
