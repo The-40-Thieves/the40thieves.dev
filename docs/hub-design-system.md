@@ -138,6 +138,26 @@ assets contribute to the timing fields. A timeout, unexpected status or incomple
 sample produces a timestamped failure record. The command finishes all ten attempts
 and exits with a nonzero status if any failed.
 
+For a slow visit, compare `requestStartMs` with `waitMs`. Together they account
+for time to first byte, allowing for rounding. Read the intervals before the
+request in order.
+
+1. `fetchStartMs` from navigation start, then `beforeDnsMs` until lookup begins.
+2. `dnsMs`, `beforeConnectMs` and `connectMs`. TLS is part of the connection.
+3. `afterConnectMs` from the end of the connection until the request starts.
+
+The `network` object uses Chromium's separate clock for the main document.
+`dispatchToNetworkMs` measures the gap between the dispatch event and the network
+timing baseline. `networkToSendMs` runs from that baseline until sending begins.
+Check `proxyMs` for proxy resolution inside that interval. `sendToHeadersMs`
+includes transit time. These diagnostics overlap the page timings. Do not add
+them to TTFB. A null value means the browser did not supply that timing.
+
+For failures, `stage` records progress through setup, navigation, dispatch, headers,
+load and measurement. Correlate a long response wait with the same UTC window in
+Worker logs. A delay before sending occurs before the Worker can handle this
+request. Keep the first visit after idle in the sample.
+
 The build places a preload for the generated site stylesheet before the theme script
 on this page only. Keep the actual stylesheet in cascade order and verify a single
 download when updating the build.

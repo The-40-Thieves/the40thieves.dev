@@ -1,0 +1,51 @@
+type Navigation = Pick<
+  PerformanceNavigationTiming,
+  | 'fetchStart'
+  | 'domainLookupStart'
+  | 'domainLookupEnd'
+  | 'connectStart'
+  | 'secureConnectionStart'
+  | 'connectEnd'
+  | 'requestStart'
+  | 'responseStart'
+>;
+
+// Sent to page.evaluate. Keep this function independent of the Node environment.
+export function navigationTiming(nav: Navigation = performance.getEntriesByType('navigation')[0]) {
+  return {
+    fetchStartMs: Math.round(nav.fetchStart),
+    beforeDnsMs: Math.round(nav.domainLookupStart - nav.fetchStart),
+    dnsMs: Math.round(nav.domainLookupEnd - nav.domainLookupStart),
+    beforeConnectMs: Math.round(nav.connectStart - nav.domainLookupEnd),
+    connectMs: Math.round(nav.connectEnd - nav.connectStart),
+    tlsMs: nav.secureConnectionStart ? Math.round(nav.connectEnd - nav.secureConnectionStart) : 0,
+    afterConnectMs: Math.round(nav.requestStart - nav.connectEnd),
+    requestStartMs: Math.round(nav.requestStart),
+    waitMs: Math.round(nav.responseStart - nav.requestStart),
+    ttfbMs: Math.round(nav.responseStart),
+  };
+}
+
+type ResourceTiming = {
+  requestTime: number;
+  proxyStart: number;
+  proxyEnd: number;
+  sendStart: number;
+  receiveHeadersStart: number;
+};
+
+// DevTools uses monotonic seconds for timestamps and millisecond offsets for phases.
+// These intervals overlap Navigation Timing. Never add them to the page's TTFB.
+export function networkTiming(dispatch: number, timing?: ResourceTiming) {
+  if (!timing) return null;
+  const { requestTime, proxyStart, proxyEnd, sendStart, receiveHeadersStart } = timing;
+  return {
+    dispatchToNetworkMs: Math.round((requestTime - dispatch) * 1000),
+    proxyMs: proxyStart >= 0 && proxyEnd >= proxyStart ? Math.round(proxyEnd - proxyStart) : null,
+    networkToSendMs: sendStart >= 0 ? Math.round(sendStart) : null,
+    sendToHeadersMs:
+      sendStart >= 0 && receiveHeadersStart >= sendStart
+        ? Math.round(receiveHeadersStart - sendStart)
+        : null,
+  };
+}
