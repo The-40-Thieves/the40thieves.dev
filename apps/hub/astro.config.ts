@@ -27,6 +27,14 @@ export default defineConfig({
   // Shiki emits inline styles that break the hashed CSP; Prism does not.
   markdown: { syntaxHighlight: 'prism' },
   vite: {
+    build: {
+      // Keep the small shared intro in the initial HTML so its artwork can paint
+      // without a second blocking stylesheet. Leave larger bundles cacheable.
+      assetsInlineLimit(file, content) {
+        if (/(?:^|\/)PageIntro\.[\w-]+\.css$/.test(file) && content.length <= 8192) return true;
+        return undefined;
+      },
+    },
     plugins: [
       tailwindcss(),
       {
