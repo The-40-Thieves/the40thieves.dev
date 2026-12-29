@@ -454,6 +454,11 @@ for (const [width, height] of [
       await input.fill('awards 2026');
       const awards = options.filter({ hasText: 'D&AD Impact Awards' });
       await expect(awards).toBeAttached();
+      const preview = dialog.getByRole('complementary');
+      await dialog.getByRole('button', { name: 'Show selected preview' }).click();
+      await expect(preview).toBeFocused();
+      await expect(preview).toBeInViewport();
+      await input.focus();
       const steps = (await options.allTextContents()).findIndex((text) =>
         text.includes('D&AD Impact Awards'),
       );
@@ -514,6 +519,48 @@ for (const [width, height] of [
     await expect(toggle).toBeFocused();
   });
 }
+
+test('a late guide that displaces the last selection reveals the fallback', async ({ page }) => {
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/guide-passages/_directory.json', (route) =>
+    route.fulfill({ json: [{ slug: 'agent-graph', terms: 'tool' }] }),
+  );
+  await page.route('**/guide-passages/agent-graph.json', async (route) => {
+    await waiting;
+    await route.fulfill({
+      json: [
+        {
+          id: 'agent-graph/file-history',
+          href: 'https://docs.the40thieves.dev/agent-graph/file-history',
+          title: 'Late tool guide',
+          revision: 'a'.repeat(64),
+          passages: [{ heading: 'Tool history', text: 'Use the tool to trace a file.' }],
+        },
+      ],
+    });
+  });
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/');
+  await page.locator('#search-toggle').click();
+  const dialog = page.locator('#search-dialog');
+  const input = dialog.getByRole('combobox');
+  const options = dialog.getByRole('option');
+  try {
+    await input.fill('tool');
+    await expect(options).toHaveCount(15);
+    await input.press('ArrowUp');
+    await expect(options.last()).toHaveAttribute('aria-selected', 'true');
+    await expect(options.last()).toBeInViewport();
+  } finally {
+    release();
+  }
+  await expect(options.nth(3)).toContainText('Late tool guide');
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(options.first()).toBeInViewport({ ratio: 1 });
+});
 
 test('search presents a useful destination preview and only remembers public paths', async ({
   page,

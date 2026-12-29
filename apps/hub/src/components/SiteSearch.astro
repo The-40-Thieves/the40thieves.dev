@@ -31,6 +31,25 @@ const projects = catalog((await publication()).entries);
 <dialog class="studio-dialog palette" aria-label="Site search" id="search-dialog">
   <div class="panel-head">
     <strong>Site search</strong>
+    <button
+      type="button"
+      data-preview
+      aria-label="Show selected preview"
+      title="Show selected preview"
+    >
+      <svg
+        aria-hidden="true"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+      >
+        <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    </button>
     <button type="button" class="quiet-action" data-close>
       Close
     </button>
@@ -80,6 +99,11 @@ const projects = catalog((await publication()).entries);
   const dialog = document.querySelector<HTMLDialogElement>('#search-dialog')!;
   const close = dialog.querySelector<HTMLButtonElement>('[data-close]')!;
   close.addEventListener('click', () => dialog.close());
+  dialog.querySelector('[data-preview]')?.addEventListener('click', () => {
+    const preview = dialog.querySelector<HTMLElement>('.destination-preview');
+    preview?.focus({ preventScroll: true });
+    preview?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  });
   const host = document.querySelector<HTMLElement>('#palette-host')!;
   const early = host.querySelector<HTMLInputElement>('#early-search')!;
   const links = host.querySelectorAll<HTMLAnchorElement>('.fast-projects a');
@@ -379,6 +403,9 @@ const projects = catalog((await publication()).entries);
   .palette [data-close] {
     touch-action: manipulation;
   }
+  .palette [data-preview] {
+    display: none;
+  }
   #early-search {
     width: 100%;
     font-size: var(--type-16);
@@ -637,6 +664,29 @@ const projects = catalog((await publication()).entries);
     }
   }
   @media (max-height: 600px) and (max-width: 460px) {
+    .palette[open]:not(:has(.initial)) {
+      column-gap: var(--space-4);
+    }
+    .palette:not(:has(.initial)) [data-close] {
+      min-width: 44px;
+      padding-inline: var(--space-6);
+    }
+    .palette:not(:has(.initial)) .panel-head {
+      flex-wrap: nowrap;
+      gap: var(--space-4);
+    }
+    .palette:has(:global(.destination-preview)) [data-preview] {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-pill);
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .palette :global([data-slot='input-group-addon']) {
+      display: none;
+    }
     .palette :global([cmdk-item]) {
       flex-wrap: wrap;
       row-gap: 0;

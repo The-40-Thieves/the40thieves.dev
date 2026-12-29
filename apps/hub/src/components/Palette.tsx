@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { searchGuides } from '../lib/guide-search.ts';
 import { createRoot } from 'react-dom/client';
 import MiniSearch from 'minisearch';
@@ -11,7 +11,7 @@ function Preview({ item }: { item: Destination }) {
   const board = item.href.includes('caravanserai') || item.href.endsWith('#handoff');
   const vault = item.href.includes('reliquary-tc');
   return (
-    <aside className="destination-preview" aria-label="Selected destination">
+    <aside className="destination-preview" aria-label="Selected destination" tabIndex={-1}>
       <svg
         viewBox="0 0 240 104"
         aria-hidden="true"
@@ -136,16 +136,6 @@ function Palette({
     };
   }, [dialog, query, extra]);
 
-  // A new query selects the first match, even if it was already selected before scrolling.
-  useLayoutEffect(() => {
-    const list = dialog.querySelector<HTMLElement>('[cmdk-list]');
-    if (list) list.scrollTop = 0;
-    const body = dialog.querySelector<HTMLElement>('.search-body');
-    if (body) body.scrollTop = 0;
-    dialog.scrollTop = 0;
-    list?.querySelector('[cmdk-item]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-  }, [dialog, query]);
-
   useEffect(() => {
     if (phrase.length < 3 || phrase.length > 240) return;
     const controller = new AbortController();
@@ -204,7 +194,22 @@ function Palette({
   const hits = extra?.term === phrase ? extra.hits : [];
   const ordinary = base.filter((item) => !hits.some((m) => m.href === item.href));
   const results = [...ordinary.slice(0, 3), ...hits, ...ordinary.slice(3)].slice(0, 15);
-  const selected = results.find((item) => item.href === highlight) ?? results.at(0);
+  const match = results.find((item) => item.href === highlight);
+  const selected = match ?? results.at(0);
+  const lostSelection = Boolean(highlight && !match);
+  const previousQuery = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    // Guide hits can displace the selected item from the capped result list.
+    // Preserve manual scroll when the same selection survives the update.
+    if (previousQuery.current === query && !lostSelection) return;
+    previousQuery.current = query;
+    const list = dialog.querySelector<HTMLElement>('[cmdk-list]');
+    if (list) list.scrollTop = 0;
+    const body = dialog.querySelector<HTMLElement>('.search-body');
+    if (body) body.scrollTop = 0;
+    dialog.scrollTop = 0;
+    list?.querySelector('[cmdk-item]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [dialog, query, lostSelection]);
   return (
     <Command
       label="Search the site"
@@ -215,7 +220,7 @@ function Palette({
     >
       <CommandInput
         autoFocus
-        placeholder="Search the site"
+        placeholder="Search"
         value={query}
         onValueChange={(value) => {
           setQuery(value);
