@@ -784,6 +784,8 @@ html[data-theme='light'] .theme-track path {
      chain scrolling at its boundaries. Preserve the desktop scrollbar gap. */
   html:has(.menu-toggle[aria-expanded='true']) {
     overflow-y: hidden;
+  }
+  html:has(.menu-toggle[aria-expanded='true'][data-scrollbar]) {
     scrollbar-gutter: stable;
   }
   /* The panel scrolls its own links. Document padding would also move the
@@ -811,10 +813,12 @@ html[data-theme='light'] .theme-track path {
     box-shadow: var(--menu-shadow);
     counter-reset: link;
   }
-  @media (max-height: 720px) {
-    .menu-toggle[aria-expanded='true'] + nav {
-      /* Firefox needs extra clearance for enlarged rows in a short panel. */
-      --menu-bottom: var(--space-64);
+  @supports (-moz-appearance: none) {
+    @media (max-height: 720px) {
+      .menu-toggle[aria-expanded='true'] + nav {
+        /* Firefox needs extra clearance for enlarged rows in a short panel. */
+        --menu-bottom: var(--space-64);
+      }
     }
   }
   .menu-toggle[aria-expanded='true'] + nav .mobile-shortcut {

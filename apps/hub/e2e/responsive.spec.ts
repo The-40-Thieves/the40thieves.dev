@@ -23,13 +23,16 @@ test('mobile menu stays open on panel padding and closes outside', async ({ page
   await page.goto('/');
   const menu = page.getByRole('button', { name: 'Menu', exact: true });
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const width = await page.evaluate(() => document.body.clientWidth);
   await menu.click();
+  expect(await page.evaluate(() => document.body.clientWidth)).toBe(width);
   await nav.click({ position: { x: 4, y: 12 } });
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
   await expect(nav).toBeVisible();
   await page.mouse.click(4, 800);
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await expect(nav).toBeHidden();
+  expect(await page.evaluate(() => document.body.clientWidth)).toBe(width);
 });
 
 test('mobile navigation returns focus to Menu after a search interruption', async ({ page }) => {
