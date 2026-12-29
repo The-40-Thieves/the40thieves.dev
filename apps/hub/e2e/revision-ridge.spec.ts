@@ -369,6 +369,9 @@ test.describe('Commit Atlas touch input', () => {
     const position = () => page.evaluate(() => window.scrollY);
     const move = (y: number) =>
       session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 125, y }] });
+    const endTouch = () =>
+      session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    let touching = false;
 
     try {
       await page.goto('/');
@@ -378,6 +381,7 @@ test.describe('Commit Atlas touch input', () => {
         type: 'touchStart',
         touchPoints: [{ x: 125, y: 690 }],
       });
+      touching = true;
       for (const y of [650, 550, 450, 350, 270]) await move(y);
       await expect.poll(position).toBeGreaterThan(350);
       await expect.poll(() => waiting).toBe(true);
@@ -390,10 +394,14 @@ test.describe('Commit Atlas touch input', () => {
       for (const y of [360, 460, 560, 660, 760]) await move(y);
       await expect.poll(position).toBe(0);
       await expect(dial).toHaveCSS('--separation', '0');
+    } catch (error) {
+      // A closed page can reject cleanup. Preserve the original test failure.
+      if (touching) await endTouch().catch(() => undefined);
+      throw error;
     } finally {
       release.resolve(undefined);
-      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     }
+    await endTouch();
     await expect(dial).toBeInViewport();
   });
 });
