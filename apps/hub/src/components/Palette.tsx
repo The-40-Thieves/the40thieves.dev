@@ -122,7 +122,10 @@ function Palette({
   useLayoutEffect(() => {
     const list = dialog.querySelector<HTMLElement>('[cmdk-list]');
     if (list) list.scrollTop = 0;
+    const body = dialog.querySelector<HTMLElement>('.search-body');
+    if (body) body.scrollTop = 0;
     dialog.scrollTop = 0;
+    list?.querySelector('[cmdk-item]')?.scrollIntoView({ block: 'nearest' });
   }, [dialog, query]);
 
   useEffect(() => {
@@ -201,62 +204,64 @@ function Palette({
           setHighlight('');
         }}
       />
-      {!phrase && (
-        <div
-          className="search-suggestions flex flex-wrap gap-2 border-b border-border px-2 py-3"
-          role="group"
-          aria-label="Suggested searches"
-        >
-          {items
-            .filter((item) => item.kind !== 'Demo' && item.suggest !== false)
-            .flatMap((item) => item.tasks?.slice(0, 1) ?? [])
-            .map((task) => (
-              <button
-                key={task}
-                type="button"
-                className="quiet-action"
-                onClick={() => {
-                  setHighlight('');
-                  setQuery(task);
-                  dialog.querySelector<HTMLInputElement>('[cmdk-input]')?.focus();
+      <div className="search-body">
+        {!phrase && (
+          <div
+            className="search-suggestions flex flex-wrap gap-2 border-b border-border px-2 py-3"
+            role="group"
+            aria-label="Suggested searches"
+          >
+            {items
+              .filter((item) => item.kind !== 'Demo' && item.suggest !== false)
+              .flatMap((item) => item.tasks?.slice(0, 1) ?? [])
+              .map((task) => (
+                <button
+                  key={task}
+                  type="button"
+                  className="quiet-action"
+                  onClick={() => {
+                    setHighlight('');
+                    setQuery(task);
+                    dialog.querySelector<HTMLInputElement>('[cmdk-input]')?.focus();
+                  }}
+                >
+                  {task}
+                </button>
+              ))}
+          </div>
+        )}
+        <div className="catalog-results">
+          <CommandList>
+            {results.length === 0 && (
+              <p role="status" className="p-6 text-muted-foreground">
+                {phrase.length >= 3 && phrase.length <= 240 && extra?.term !== phrase
+                  ? 'Searching guides…'
+                  : 'No results. Try “file history”, “share notes” or a project name.'}
+              </p>
+            )}
+            {results.map((item) => (
+              <CommandItem
+                key={item.href}
+                value={item.href}
+                onSelect={() => {
+                  dialog.close();
+                  window.location.assign(item.href);
                 }}
               >
-                {task}
-              </button>
+                <span className="min-w-0 wrap-anywhere">{item.title}</span>
+                <span className="ml-auto shrink-0 max-w-1/2 text-xs text-muted-foreground">
+                  {!phrase && recent.includes(item) ? 'Recent' : item.kind}
+                </span>
+                {item.href.startsWith('https:') ? (
+                  <ArrowUpRight aria-hidden />
+                ) : (
+                  <CornerDownLeft aria-hidden />
+                )}
+              </CommandItem>
             ))}
+          </CommandList>
+          {selected && <Preview item={selected} />}
         </div>
-      )}
-      <div className="catalog-results">
-        <CommandList>
-          {results.length === 0 && (
-            <p role="status" className="p-6 text-muted-foreground">
-              {phrase.length >= 3 && phrase.length <= 240 && extra?.term !== phrase
-                ? 'Searching guides…'
-                : 'No results. Try “file history”, “share notes” or a project name.'}
-            </p>
-          )}
-          {results.map((item) => (
-            <CommandItem
-              key={item.href}
-              value={item.href}
-              onSelect={() => {
-                dialog.close();
-                window.location.assign(item.href);
-              }}
-            >
-              <span className="min-w-0 wrap-anywhere">{item.title}</span>
-              <span className="ml-auto shrink-0 max-w-1/2 text-xs text-muted-foreground">
-                {!phrase && recent.includes(item) ? 'Recent' : item.kind}
-              </span>
-              {item.href.startsWith('https:') ? (
-                <ArrowUpRight aria-hidden />
-              ) : (
-                <CornerDownLeft aria-hidden />
-              )}
-            </CommandItem>
-          ))}
-        </CommandList>
-        {selected && <Preview item={selected} />}
       </div>
       <div className="keys" aria-hidden="true">
         <span>↑ ↓ Navigate</span>

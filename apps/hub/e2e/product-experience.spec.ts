@@ -386,6 +386,7 @@ test('the saved decision links to the file history and the matching board task',
 });
 
 for (const [width, height] of [
+  [320, 180],
   [568, 320],
   [844, 390],
   [390, 844],
@@ -403,6 +404,16 @@ for (const [width, height] of [
     const options = dialog.getByRole('option');
     const selected = dialog.getByRole('option', { selected: true });
     const close = dialog.getByRole('button', { name: 'Close' });
+    if (width === 320) {
+      await close.evaluate((button) => {
+        button.style.fontSize = '28px';
+      });
+      const field = dialog.locator('[data-slot="input-group"]');
+      const fieldRight = await field.evaluate((el) => el.getBoundingClientRect().right);
+      expect(await close.evaluate((el) => el.getBoundingClientRect().left)).toBeGreaterThan(
+        fieldRight,
+      );
+    }
     const checkVisible = async () => {
       for (const item of [selected, input, close]) {
         await expect(item).toBeInViewport({ ratio: 1 });

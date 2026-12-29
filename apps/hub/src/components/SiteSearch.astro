@@ -562,21 +562,37 @@ const projects = catalog((await publication()).entries);
   }
   @media (max-height: 600px) {
     /* Share the input row with Close once the full catalog replaces the loading view. */
-    .palette:not(:has(.initial)) {
+    .palette[open]:not(:has(.initial)) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto minmax(0, 1fr);
+      column-gap: var(--space-10);
       padding: var(--space-10);
       max-height: calc(100dvh - var(--space-20));
     }
+    .palette:not(:has(.initial)) #palette-host,
+    .palette :global([cmdk-root]) {
+      display: contents;
+    }
     .palette:not(:has(.initial)) .panel-head {
-      position: absolute;
-      top: var(--space-19);
-      right: var(--space-14);
+      grid-area: 1 / 2;
       margin: 0;
     }
     .palette:not(:has(.initial)) .panel-head strong {
       display: none;
     }
     .palette :global([data-slot='command-input-wrapper']) {
-      padding-right: var(--space-80);
+      grid-area: 1 / 1;
+      min-width: 0;
+    }
+    .palette :global(.search-body) {
+      grid-area: 2 / 1 / 3 / -1;
+      overflow: auto;
+      min-height: 0;
+    }
+    .palette :global(.search-body),
+    .palette :global([cmdk-list]) {
+      scroll-padding-block: var(--space-2);
     }
     .palette :global(.search-suggestions) {
       padding-block: var(--space-6);
@@ -586,12 +602,11 @@ const projects = catalog((await publication()).entries);
       padding-inline: var(--space-8);
       font-size: var(--type-13);
     }
-    .palette :global([cmdk-list]) {
-      max-height: min(50dvh, 260px);
-    }
-    /* Leave space for two rows of suggested searches until the user starts typing. */
-    .palette :global(.search-suggestions + .catalog-results [cmdk-list]) {
-      max-height: clamp(72px, 100dvh - 212px, 260px);
+  }
+  @media (max-height: 240px) {
+    .palette[open]:not(:has(.initial)) {
+      max-height: 100dvh;
+      padding-block: var(--space-4);
     }
   }
   @media (max-height: 600px) and (max-width: 460px) {
