@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { searchGuides } from '../lib/guide-search.ts';
 import { createRoot } from 'react-dom/client';
 import MiniSearch from 'minisearch';
@@ -118,19 +118,32 @@ function Palette({
   const [highlight, setHighlight] = useState('');
   const phrase = query.trim().toLowerCase().replace(/\s+/g, ' ');
   const [extra, setExtra] = useState<{ term: string; hits: Destination[] }>();
-  const keyboard = useRef(true);
-  const [hovering, setHovering] = useState(false);
+  // Reserve room for the tallest of at most 15 matches. Changing selection
+  // must not move targets under the pointer or disturb manual scrolling.
+  useLayoutEffect(() => {
+    const list = dialog.querySelector<HTMLElement>('[cmdk-list]');
+    if (!list) return;
+    const rows = Array.from(list.querySelectorAll<HTMLElement>('[cmdk-item]'));
+    const measure = () => {
+      const height = Math.max(0, ...rows.map((row) => row.offsetHeight));
+      list.style.setProperty('--match-height', String(height) + 'px');
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const row of rows) observer.observe(row);
+    return () => {
+      observer.disconnect();
+    };
+  }, [dialog, query, extra]);
+
   // A new query selects the first match, even if it was already selected before scrolling.
   useLayoutEffect(() => {
     const list = dialog.querySelector<HTMLElement>('[cmdk-list]');
-    keyboard.current = true;
-    if (list) {
-      list.style.removeProperty('--match-height');
-      list.scrollTop = 0;
-    }
+    if (list) list.scrollTop = 0;
     const body = dialog.querySelector<HTMLElement>('.search-body');
     if (body) body.scrollTop = 0;
     dialog.scrollTop = 0;
+    list?.querySelector('[cmdk-item]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }, [dialog, query]);
 
   useEffect(() => {
@@ -192,38 +205,6 @@ function Palette({
   const ordinary = base.filter((item) => !hits.some((m) => m.href === item.href));
   const results = [...ordinary.slice(0, 3), ...hits, ...ordinary.slice(3)].slice(0, 15);
   const selected = results.find((item) => item.href === highlight) ?? results.at(0);
-  const match = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    // Keep the previous height while hovering so the target cannot slide
-    // away from the pointer between selection and click.
-    if (hovering) return;
-    const row = match.current;
-    const list = row?.closest<HTMLElement>('[cmdk-list]');
-    if (!row || !list) return;
-    // A wrapped keyboard selection takes priority over the preview's swipe area.
-    const measure = () => {
-      list.style.setProperty('--match-height', String(row.offsetHeight) + 'px');
-    };
-    measure();
-    if (keyboard.current) {
-      // cmdk scrolls before the row's new height takes effect.
-      row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    } else {
-      // On pointer exit, only adjust a partially visible match inside the
-      // list. Leave the surrounding preview and the user's page position alone.
-      const box = row.getBoundingClientRect();
-      const bounds = list.getBoundingClientRect();
-      if (box.top < bounds.bottom && box.bottom > bounds.top && box.height <= bounds.height) {
-        if (box.top < bounds.top) list.scrollTop += box.top - bounds.top;
-        else if (box.bottom > bounds.bottom) list.scrollTop += box.bottom - bounds.bottom;
-      }
-    }
-    const observer = new ResizeObserver(measure);
-    observer.observe(row);
-    return () => {
-      observer.disconnect();
-    };
-  }, [selected?.href, query, hovering]);
   return (
     <Command
       label="Search the site"
@@ -231,10 +212,6 @@ function Palette({
       shouldFilter={false}
       value={selected?.href ?? ''}
       onValueChange={setHighlight}
-      onKeyDownCapture={() => {
-        keyboard.current = true;
-        setHovering(false);
-      }}
     >
       <CommandInput
         autoFocus
@@ -272,17 +249,7 @@ function Palette({
           </div>
         )}
         <div className="catalog-results">
-          <CommandList
-            data-single-or-empty={results.length <= 1 ? '' : undefined}
-            onPointerMoveCapture={(event) => {
-              if (event.pointerType === 'touch') return;
-              keyboard.current = false;
-              setHovering(true);
-            }}
-            onPointerLeave={() => {
-              setHovering(false);
-            }}
-          >
+          <CommandList data-single-or-empty={results.length <= 1 ? '' : undefined}>
             {results.length === 0 && (
               <p role="status" className="p-6 text-muted-foreground">
                 {phrase.length >= 3 && phrase.length <= 240 && extra?.term !== phrase
@@ -293,7 +260,6 @@ function Palette({
             {results.map((item) => (
               <CommandItem
                 key={item.href}
-                ref={item === selected ? match : undefined}
                 value={item.href}
                 onSelect={() => {
                   dialog.close();

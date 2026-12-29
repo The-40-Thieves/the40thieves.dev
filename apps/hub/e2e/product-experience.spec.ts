@@ -471,12 +471,20 @@ for (const [width, height] of [
       await expect(options.first()).toHaveAttribute('aria-selected', 'true');
       expect(await list.evaluate((el) => el.clientHeight)).toBe(beforeHover);
       await input.hover();
-      await expect.poll(() => list.evaluate((el) => el.clientHeight)).toBeLessThan(beforeHover);
+      expect(await list.evaluate((el) => el.clientHeight)).toBe(beforeHover);
       await awards.hover();
       await expect(awards).toHaveAttribute('aria-selected', 'true');
       await input.hover();
       await expect.poll(() => list.evaluate((el) => el.clientHeight)).toBe(beforeHover);
       await checkVisible();
+      await options.first().hover();
+      const scrolled = await list.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+        return el.scrollTop;
+      });
+      expect(scrolled).toBeGreaterThan(0);
+      await input.press('Shift');
+      expect(await list.evaluate((el) => el.scrollTop)).toBe(scrolled);
       await input.fill('safeguard fairness');
       await expect(selected).toContainText('D&AD Impact Awards');
       await checkVisible();
