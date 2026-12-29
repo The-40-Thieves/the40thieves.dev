@@ -1,5 +1,6 @@
 // Manual production check. Keep timing data on this machine and never submit a query.
 import { chromium } from '@playwright/test';
+import { navigationTiming, networkTiming } from './navigation-timing.ts';
 
 const pageUrl = 'https://the40thieves.dev/alexandria/try/';
 
@@ -30,11 +31,52 @@ async function measure(sample) {
       uploadThroughput: 585_000,
       connectionType: 'cellular4g',
     });
+    const { frameTree } = await session.send('Page.getFrameTree');
+    let documentRequest;
+    // Keep only the first hop, including when its redirect target never loads.
+    const recordHeaders = (id, response) => {
+      if (
+        !documentRequest ||
+        id !== documentRequest.id ||
+        sample.redirected ||
+        response.url !== pageUrl
+      )
+        return;
+      sample.status = response.status;
+      sample.network = networkTiming(documentRequest.dispatch, response.timing);
+      sample.stage = 'headers';
+    };
+    session.on('Network.requestWillBeSent', (event) => {
+      if (event.type !== 'Document' || event.frameId !== frameTree.frame.id) return;
+      if (event.redirectResponse && event.requestId === documentRequest?.id) {
+        recordHeaders(event.requestId, event.redirectResponse);
+        sample.redirected = true;
+        return;
+      }
+      if (documentRequest || event.request.url !== pageUrl) return;
+      documentRequest = { id: event.requestId, dispatch: event.timestamp };
+      sample.stage = 'dispatched';
+    });
+    session.on('Network.responseReceived', (event) =>
+      recordHeaders(event.requestId, event.response),
+    );
     sample.start = new Date().toISOString();
+    sample.stage = 'navigating';
     const response = await page.goto(pageUrl);
-    sample.status = response?.status() ?? null;
-    if (sample.status !== 200 || page.url() !== pageUrl) {
+    sample.stage = 'loaded';
+    if (sample.redirected || page.url() !== pageUrl) {
       sample.error = 'unexpected-response';
+      return;
+    }
+    sample.status = response?.status() ?? null;
+    const navigation = await page.evaluate(navigationTiming);
+    Object.assign(sample, navigation);
+    if (sample.status !== 200) {
+      sample.error = 'unexpected-response';
+      return;
+    }
+    if (!navigation) {
+      sample.error = 'incomplete-measurement';
       return;
     }
     const finishPaint = await page.evaluateHandle(async () => {
@@ -60,7 +102,6 @@ async function measure(sample) {
     });
     await page.keyboard.press('Escape');
     const timings = await page.evaluate((readPaint) => {
-      const [nav] = performance.getEntriesByType('navigation');
       const resources = performance
         .getEntriesByType('resource')
         .filter((entry) => new URL(entry.name).origin === location.origin);
@@ -73,14 +114,6 @@ async function measure(sample) {
       };
       return {
         renderedTheme: document.documentElement.dataset.theme,
-        dnsMs: Math.round(nav.domainLookupEnd - nav.domainLookupStart),
-        connectMs: Math.round(nav.connectEnd - nav.connectStart),
-        tlsMs: nav.secureConnectionStart
-          ? Math.round(nav.connectEnd - nav.secureConnectionStart)
-          : 0,
-        waitMs: Math.round(nav.responseStart - nav.requestStart),
-        ttfbMs: Math.round(nav.responseStart),
-        htmlEndMs: Math.round(nav.responseEnd),
         stylesheets: styles.length,
         cssStartMs: styles.length ? Math.round(styles[0].startTime) : null,
         cssEndMs: finish(/\.css$/),
@@ -92,6 +125,7 @@ async function measure(sample) {
     await finishPaint.dispose();
     Object.assign(sample, timings);
     if (
+      sample.network?.networkToSendMs == null ||
       !timings.lcpMs ||
       !timings.inputMs ||
       timings.lcpMs > timings.inputMs ||
@@ -101,6 +135,8 @@ async function measure(sample) {
       !timings.fontEndMs
     ) {
       sample.error = 'incomplete-measurement';
+    } else {
+      sample.stage = 'measured';
     }
   } finally {
     await browser.close();
@@ -111,6 +147,9 @@ for (let i = 0; i < 10; i++) {
   const sample = {
     start: new Date().toISOString(),
     theme: i % 2 ? 'dark' : 'light',
+    stage: 'setup',
+    redirected: false,
+    network: null,
     status: null,
     error: null,
   };

@@ -1,0 +1,91 @@
+import { expect, test } from 'vitest';
+import { navigationTiming, networkTiming } from '../scripts/navigation-timing';
+
+const navigation = {
+  fetchStart: 2,
+  domainLookupStart: 2680,
+  domainLookupEnd: 2684,
+  connectStart: 2686,
+  secureConnectionStart: 2702,
+  connectEnd: 2723,
+  requestStart: 2728,
+  responseStart: 3545,
+  responseEnd: 3565,
+};
+
+test('a missing navigation entry yields no timings', () => {
+  expect(navigationTiming()).toBeNull();
+});
+
+test('separates a pre-DNS stall from request wait without counting TLS twice', () => {
+  // Synthetic split of the unobserved intervals from a 3,545 ms TTFB.
+  expect(navigationTiming(navigation)).toEqual({
+    fetchStartMs: 2,
+    beforeDnsMs: 2678,
+    dnsMs: 4,
+    beforeConnectMs: 2,
+    connectMs: 37,
+    tlsMs: 21,
+    afterConnectMs: 5,
+    requestStartMs: 2728,
+    waitMs: 817,
+    ttfbMs: 3545,
+    htmlEndMs: 3565,
+  });
+});
+
+test('distinguishes the same TTFB on a reused connection with a long response wait', () => {
+  expect(
+    navigationTiming({
+      ...navigation,
+      domainLookupStart: 2,
+      domainLookupEnd: 2,
+      connectStart: 2,
+      secureConnectionStart: 0,
+      connectEnd: 2,
+      requestStart: 4,
+    }),
+  ).toMatchObject({
+    beforeDnsMs: 0,
+    connectMs: 0,
+    tlsMs: 0,
+    afterConnectMs: 2,
+    waitMs: 3541,
+    ttfbMs: 3545,
+  });
+});
+
+test('converts only DevTools clock deltas from seconds and exports durations only', () => {
+  const timing = {
+    requestTime: 100.125,
+    proxyStart: 0.2,
+    proxyEnd: 2100.4,
+    sendStart: 2150.1,
+    receiveHeadersStart: 2211.3,
+    extra: 'not recorded',
+  };
+  expect(networkTiming(100, timing)).toEqual({
+    dispatchToNetworkMs: 125,
+    proxyMs: 2100,
+    networkToSendMs: 2150,
+    sendToHeadersMs: 61,
+  });
+});
+
+test('distinguishes absent DevTools timings from a measured zero', () => {
+  expect(networkTiming(10)).toBeNull();
+  expect(
+    networkTiming(10, {
+      requestTime: 10,
+      proxyStart: -1,
+      proxyEnd: -1,
+      sendStart: 0,
+      receiveHeadersStart: -1,
+    }),
+  ).toEqual({
+    dispatchToNetworkMs: 0,
+    proxyMs: null,
+    networkToSendMs: 0,
+    sendToHeadersMs: null,
+  });
+});
