@@ -154,7 +154,9 @@ includes transit time. These diagnostics overlap the page timings. Do not add
 them to TTFB. A null value means the browser did not supply that timing.
 
 For failures, `stage` records progress through setup, navigation, dispatch, headers,
-load and measurement. Correlate a long response wait with the same UTC window in
+load and measurement. Direct error pages retain navigation timings. Redirects
+fail the visit and preserve the original response status and network timing,
+even when the destination times out. Correlate a long response wait with the same UTC window in
 Worker logs. A delay before sending occurs before the Worker can handle this
 request. Keep the first visit after idle in the sample.
 

@@ -10,7 +10,12 @@ const navigation = {
   connectEnd: 2723,
   requestStart: 2728,
   responseStart: 3545,
+  responseEnd: 3565,
 };
+
+test('a missing navigation entry yields no timings', () => {
+  expect(navigationTiming()).toBeNull();
+});
 
 test('separates a pre-DNS stall from request wait without counting TLS twice', () => {
   // Synthetic split of the unobserved intervals from a 3,545 ms TTFB.
@@ -25,6 +30,7 @@ test('separates a pre-DNS stall from request wait without counting TLS twice', (
     requestStartMs: 2728,
     waitMs: 817,
     ttfbMs: 3545,
+    htmlEndMs: 3565,
   });
 });
 

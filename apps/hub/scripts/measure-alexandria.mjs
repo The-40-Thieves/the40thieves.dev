@@ -33,36 +33,52 @@ async function measure(sample) {
     });
     const { frameTree } = await session.send('Page.getFrameTree');
     let documentRequest;
+    // Keep only the first hop, including when its redirect target never loads.
+    const recordHeaders = (id, response) => {
+      if (
+        !documentRequest ||
+        id !== documentRequest.id ||
+        sample.redirected ||
+        response.url !== pageUrl
+      )
+        return;
+      sample.status = response.status;
+      sample.network = networkTiming(documentRequest.dispatch, response.timing);
+      sample.stage = 'headers';
+    };
     session.on('Network.requestWillBeSent', (event) => {
       if (event.type !== 'Document' || event.frameId !== frameTree.frame.id) return;
-      if (event.redirectResponse) sample.redirected = true;
+      if (event.redirectResponse && event.requestId === documentRequest?.id) {
+        recordHeaders(event.requestId, event.redirectResponse);
+        sample.redirected = true;
+        return;
+      }
       if (documentRequest || event.request.url !== pageUrl) return;
       documentRequest = { id: event.requestId, dispatch: event.timestamp };
       sample.stage = 'dispatched';
     });
-    session.on('Network.responseReceived', (event) => {
-      if (
-        !documentRequest ||
-        event.requestId !== documentRequest.id ||
-        sample.redirected ||
-        event.response.url !== pageUrl
-      )
-        return;
-      // Retain only numeric timings, even if a subresource prevents the load event.
-      sample.status = event.response.status;
-      sample.network = networkTiming(documentRequest.dispatch, event.response.timing);
-      sample.stage = 'headers';
-    });
+    session.on('Network.responseReceived', (event) =>
+      recordHeaders(event.requestId, event.response),
+    );
     sample.start = new Date().toISOString();
     sample.stage = 'navigating';
     const response = await page.goto(pageUrl);
-    sample.status = response?.status() ?? null;
-    if (sample.status !== 200 || page.url() !== pageUrl || sample.redirected) {
+    sample.stage = 'loaded';
+    if (sample.redirected || page.url() !== pageUrl) {
       sample.error = 'unexpected-response';
       return;
     }
-    sample.stage = 'loaded';
-    Object.assign(sample, await page.evaluate(navigationTiming));
+    sample.status = response?.status() ?? null;
+    const navigation = await page.evaluate(navigationTiming);
+    Object.assign(sample, navigation);
+    if (sample.status !== 200) {
+      sample.error = 'unexpected-response';
+      return;
+    }
+    if (!navigation) {
+      sample.error = 'incomplete-measurement';
+      return;
+    }
     const finishPaint = await page.evaluateHandle(async () => {
       let paint = 0;
       let input = 0;
@@ -86,7 +102,6 @@ async function measure(sample) {
     });
     await page.keyboard.press('Escape');
     const timings = await page.evaluate((readPaint) => {
-      const [nav] = performance.getEntriesByType('navigation');
       const resources = performance
         .getEntriesByType('resource')
         .filter((entry) => new URL(entry.name).origin === location.origin);
@@ -99,7 +114,6 @@ async function measure(sample) {
       };
       return {
         renderedTheme: document.documentElement.dataset.theme,
-        htmlEndMs: Math.round(nav.responseEnd),
         stylesheets: styles.length,
         cssStartMs: styles.length ? Math.round(styles[0].startTime) : null,
         cssEndMs: finish(/\.css$/),

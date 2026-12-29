@@ -8,10 +8,16 @@ type Navigation = Pick<
   | 'connectEnd'
   | 'requestStart'
   | 'responseStart'
+  | 'responseEnd'
 >;
 
 // Sent to page.evaluate. Keep this function independent of the Node environment.
-export function navigationTiming(nav: Navigation = performance.getEntriesByType('navigation')[0]) {
+export function navigationTiming(nav?: Navigation) {
+  if (!nav) {
+    const entry = performance.getEntriesByType('navigation').at(0);
+    if (!entry || !(entry instanceof PerformanceNavigationTiming)) return null;
+    nav = entry;
+  }
   return {
     fetchStartMs: Math.round(nav.fetchStart),
     beforeDnsMs: Math.round(nav.domainLookupStart - nav.fetchStart),
@@ -23,6 +29,7 @@ export function navigationTiming(nav: Navigation = performance.getEntriesByType(
     requestStartMs: Math.round(nav.requestStart),
     waitMs: Math.round(nav.responseStart - nav.requestStart),
     ttfbMs: Math.round(nav.responseStart),
+    htmlEndMs: Math.round(nav.responseEnd),
   };
 }
 
