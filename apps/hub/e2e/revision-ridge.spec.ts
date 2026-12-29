@@ -351,6 +351,60 @@ for (const swipe of ['short', 'past the dial']) {
   });
 }
 
+test.describe('Commit Atlas touch input', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('a swipe can reverse after the dial loads mid-gesture', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const release = Promise.withResolvers<undefined>();
+    let waiting = false;
+    await page.route('**/atlas-motion.*.js', async (route) => {
+      waiting = true;
+      await release.promise;
+      await route.continue();
+    });
+    const session = await page.context().newCDPSession(page);
+    const stage = page.locator('.dawn');
+    const dial = stage.locator('.dial');
+    const position = () => page.evaluate(() => window.scrollY);
+    const move = (y: number) =>
+      session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 125, y }] });
+    const endTouch = () =>
+      session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    let touching = false;
+
+    try {
+      await page.goto('/');
+      await expect(stage).toHaveAttribute('data-moving', '');
+      // Keep the same contact throughout so native momentum cannot mask a scroll jump.
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x: 125, y: 690 }],
+      });
+      touching = true;
+      for (const y of [650, 550, 450, 350, 270]) await move(y);
+      await expect.poll(position).toBeGreaterThan(350);
+      await expect.poll(() => waiting).toBe(true);
+      const scrolled = await position();
+      await expect(stage).not.toHaveAttribute('data-survey', '');
+      release.resolve(undefined);
+      await expect(dial).toHaveCSS('--separation', '1');
+      expect(await position()).toBe(scrolled);
+
+      for (const y of [360, 460, 560, 660, 760]) await move(y);
+      await expect.poll(position).toBe(0);
+      await expect(dial).toHaveCSS('--separation', '0');
+      await endTouch();
+      touching = false;
+      await expect(dial).toBeInViewport();
+    } finally {
+      release.resolve(undefined);
+      // Only a failed gesture needs cleanup. Don't mask the original failure.
+      if (touching) await endTouch().catch(() => undefined);
+    }
+  });
+});
+
 test('initial pageshow keeps a swipe that started after the dial mounted', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
