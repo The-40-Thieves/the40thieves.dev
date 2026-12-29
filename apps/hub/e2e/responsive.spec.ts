@@ -131,6 +131,10 @@ test('landscape menu contains scrolling at the last row', async ({ page }) => {
   await page.mouse.wheel(0, -90);
   await expect.poll(() => nav.evaluate((el) => el.scrollTop)).toBeLessThan(bottom);
   expect(await page.evaluate(() => scrollY)).toBe(position);
+  await page.keyboard.press('Escape');
+  await expect(nav).toBeHidden();
+  await page.mouse.wheel(0, 180);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(position);
 });
 
 test('reverse tabbing stays open on Menu and closes at the logo', async ({ page }) => {

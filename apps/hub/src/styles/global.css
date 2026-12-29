@@ -780,6 +780,12 @@ html[data-theme='light'] .theme-track path {
   .menu-toggle:not([hidden])[aria-expanded='false'] + nav {
     display: none;
   }
+  /* Keep wheel and touch input in the open panel even on engines that
+     chain scrolling at its boundaries. Preserve the desktop scrollbar gap. */
+  html:has(.menu-toggle[aria-expanded='true']) {
+    overflow-y: hidden;
+    scrollbar-gutter: stable;
+  }
   /* The panel scrolls its own links. Document padding would also move the
      page behind it when focus reaches the first row. */
   html:has(.menu-toggle[aria-expanded='true'] + nav:focus-within) {
@@ -794,15 +800,22 @@ html[data-theme='light'] .theme-track path {
     max-height: calc(100dvh - 72px);
     overflow: auto;
     overscroll-behavior-y: contain;
-    /* Firefox needs room around each focused row. Match the bottom padding
-       so WebKit can fit the last row without scrolling the page behind it. */
-    scroll-padding-block: var(--space-64);
-    padding: 0 var(--space-nav-gutter) var(--space-64);
+    /* Match the bottom clearance to the padding so WebKit can fit the last
+       row without scrolling the document. Keep the outside tap area on tall screens. */
+    --menu-bottom: var(--space-20);
+    scroll-padding-block: var(--space-64) var(--menu-bottom);
+    padding: 0 var(--space-nav-gutter) var(--menu-bottom);
     background: var(--header);
     grid-template-columns: 1fr;
     border-bottom: 1px solid var(--line);
     box-shadow: var(--menu-shadow);
     counter-reset: link;
+  }
+  @media (max-height: 720px) {
+    .menu-toggle[aria-expanded='true'] + nav {
+      /* Firefox needs extra clearance for enlarged rows in a short panel. */
+      --menu-bottom: var(--space-64);
+    }
   }
   .menu-toggle[aria-expanded='true'] + nav .mobile-shortcut {
     display: block;
