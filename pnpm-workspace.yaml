@@ -9,7 +9,10 @@ minimumReleaseAge: 10080
 # package update can never loosen these trust settings.
 blockExoticSubdeps: true
 trustPolicy: no-downgrade
-minimumReleaseAgeExclude: []
+# GHSA-p9q2-3w37-w9wr. Remove both exceptions after 2027-01-01 21:30 UTC.
+minimumReleaseAgeExclude:
+  - 'minimatch@11.0.25'
+  - '@isaacs/nonrecursive-glob-match@1.1.13'
 
 # No dependency may run install scripts unless listed here.
 # esbuild and workerd download their platform binary in postinstall; nothing else needs scripts.
@@ -36,7 +39,8 @@ overrides:
   'cross-spawn@7.0.6': 7.1.2
   'css-what@7.0.0': 8.1.0
   'fast-xml-parser@5.12.0': 5.12.1
-  'minimatch@10.2.6': 11.0.10
+  'minimatch@10.2.6': 11.0.25
+  '@ts-morph/common@0.29.1>minimatch': 11.0.25
   'ws@>=8.21.0 <8.23.1': 8.23.1
   # css-select and htmlparser2 still resolve older domutils through SVG and HTML tooling.
   'domutils@>=3 <4.1.0': 4.1.2
