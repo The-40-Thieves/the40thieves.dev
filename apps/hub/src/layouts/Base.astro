@@ -4,6 +4,7 @@ import LightField from '../components/LightField.astro';
 import { twinPath, WEBMCP_TOOLS_META, webmcpToolsFor } from '@the40thieves/manifest';
 import { docsHome } from '../lib/mintlify.ts';
 import SiteSearch from '../components/SiteSearch.astro';
+import AnalyticsPreferences from '../components/AnalyticsPreferences.astro';
 import type { HubHome, CloudinaryImage } from '@the40thieves/schemas';
 import { shareUrl } from '../lib/cloudinary.ts';
 import { shareCard, summitCard } from '../lib/share-cards.ts';
@@ -40,10 +41,21 @@ const { seo, jsonLd, analytics = true, wide = false } = Astro.props;
 const title = seo?.title ?? Astro.props.title;
 const description = seo?.description ?? Astro.props.description;
 const pathname = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
-const statsig =
-  analytics && pathname !== '/404/' && statsigKey(import.meta.env.PUBLIC_STATSIG_CLIENT_KEY);
-if (statsig) {
-  Astro.csp?.insertDirective(`connect-src 'self' ${POSTHOG_HOST} ${STATSIG_INITIALIZE}`);
+const eligible = analytics && pathname !== '/404/';
+const statsig = eligible && statsigKey(import.meta.env.PUBLIC_STATSIG_CLIENT_KEY);
+if (eligible) {
+  Astro.csp?.insertScriptResource("'self'");
+  Astro.csp?.insertScriptResource('https://www.googletagmanager.com/gtm.js');
+  Astro.csp?.insertScriptResource('https://www.googletagmanager.com/gtag/js');
+  const destinations = [
+    "'self'",
+    POSTHOG_HOST,
+    'https://www.google-analytics.com',
+    'https://region1.google-analytics.com',
+    'https://analytics.google.com',
+  ];
+  if (statsig) destinations.push(STATSIG_INITIALIZE);
+  Astro.csp?.insertDirective(`connect-src ${destinations.join(' ')}`);
 }
 const playground = pathname === '/alexandria/try/';
 const site = Astro.site ?? Astro.url;
@@ -414,6 +426,7 @@ if (Astro.csp) {
           />
         </a>
         <p>Independent tools. Open possibilities.</p>
+        {eligible && <AnalyticsPreferences />}
       </div>
       <nav aria-label="Footer navigation">
         <a href="/projects/">Projects</a>
