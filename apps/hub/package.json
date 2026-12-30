@@ -25,6 +25,7 @@
     "@portabletext/to-html": "catalog:",
     "@portabletext/types": "catalog:",
     "@sentry/cloudflare": "catalog:",
+    "@statsig/js-client": "3.33.9",
     "@tailwindcss/vite": "catalog:",
     "@the40thieves/manifest": "workspace:*",
     "@the40thieves/schemas": "workspace:*",

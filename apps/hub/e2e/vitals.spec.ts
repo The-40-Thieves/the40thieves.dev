@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { POSTHOG_CAPTURE_URL } from '../src/lib/analytics.ts';
+import { STATSIG_INITIALIZE } from '../src/lib/statsig.ts';
 
 const production = 'https://the40thieves.dev';
 test.use({ serviceWorkers: 'block' });
@@ -11,6 +12,7 @@ async function intercept(page: Page, baseURL: string | undefined) {
     throw new Error('Local Worker required');
   const events: { event: string; distinct_id: string; properties: Record<string, unknown> }[] = [];
   const chunks: string[] = [];
+  const gateRequests: string[] = [];
   await page.addInitScript(() => {
     window.PerformanceObserver = class extends PerformanceObserver {
       override observe(options?: PerformanceObserverInit) {
@@ -23,6 +25,11 @@ async function intercept(page: Page, baseURL: string | undefined) {
   await page.route('**/*', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
+    if (
+      url.pathname.startsWith('/_astro/statsig.') ||
+      url.origin === new URL(STATSIG_INITIALIZE).origin
+    )
+      gateRequests.push(url.pathname);
     if (url.href === POSTHOG_CAPTURE_URL) {
       events.push(JSON.parse(request.postData() ?? '') as (typeof events)[number]);
       await route.fulfill({ body: '{}', headers: { 'access-control-allow-origin': production } });
@@ -35,8 +42,71 @@ async function intercept(page: Page, baseURL: string | undefined) {
       await route.fulfill({ response });
     } else await route.abort();
   });
-  return { events, chunks };
+  return { events, chunks, gateRequests };
 }
+
+test('the visual gates enhance keyboard focus and search only after a successful response', async ({
+  page,
+  baseURL,
+}) => {
+  await intercept(page, baseURL);
+  let requests = 0;
+  await page.route(STATSIG_INITIALIZE + '?*', async (route) => {
+    requests++;
+    expect(route.request().headers().referer).toBeUndefined();
+    expect(route.request().headers().cookie).toBeUndefined();
+    await route.fulfill({
+      headers: { 'access-control-allow-origin': production },
+      json: {
+        has_updates: true,
+        feature_gates: {
+          hub_stronger_focus_rings: { value: true },
+          hub_search_selection_marker: { value: true },
+        },
+        dynamic_configs: {},
+        layer_configs: {},
+        time: Date.now(),
+      },
+    });
+  });
+  await page.goto(production + '/');
+  const configured = await page.locator('meta[name="statsig-client-key"]').count();
+  test.skip(!configured && !process.env.CI, 'Build with PUBLIC_STATSIG_CLIENT_KEY to test gates');
+  await expect(page.locator('html')).toHaveAttribute('data-stronger-focus', '');
+  await page.keyboard.press('Tab');
+  await expect(page.locator(':focus-visible').first()).toHaveCSS('outline-width', '3px');
+  await page.locator('#repo-filter').focus();
+  await expect(page.locator('#filter-label')).toHaveCSS('outline-width', '3px');
+  await page.locator('#search-toggle').click();
+  await page.locator('[cmdk-input]').fill('reliquary');
+  await expect(page.locator('[cmdk-item][aria-selected="true"]').first()).toHaveCSS(
+    'box-shadow',
+    /-5px/,
+  );
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.setViewportSize({ width: 390, height: 580 });
+  const rows = page.locator('[cmdk-item]');
+  const edges = () =>
+    rows.evaluateAll((items) =>
+      items
+        .map((item) => {
+          const style = getComputedStyle(item, '::before');
+          return [style.borderInlineStartWidth, style.borderInlineEndWidth].join('/');
+        })
+        .slice(0, 2),
+    );
+  await expect.poll(edges).toEqual(['4px/4px', '0px/0px']);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(edges).toEqual(['0px/0px', '4px/4px']);
+  expect(requests).toBe(1);
+  expect(
+    await page.evaluate(() =>
+      [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((key) =>
+        /statsig/i.test(key),
+      ),
+    ),
+  ).toEqual([]);
+});
 
 async function hide(page: Page) {
   await page.evaluate(() => {
@@ -293,7 +363,7 @@ test('private routes, unknown paths and nonproduction visits never start measure
   page,
   baseURL,
 }) => {
-  const { events, chunks } = await intercept(page, baseURL);
+  const { events, chunks, gateRequests } = await intercept(page, baseURL);
   for (const path of [
     '/',
     ...['/tools/', '/alexandria/try/', '/codecalc/try/', '/unknown-id/'].map(
@@ -306,11 +376,12 @@ test('private routes, unknown paths and nonproduction visits never start measure
   }
   expect(events).toEqual([]);
   expect(chunks).toEqual([]);
+  expect(gateRequests).toEqual([]);
 });
 
 for (const property of ['globalPrivacyControl', 'doNotTrack']) {
   test(property + ' suppresses analytics before observation', async ({ page, baseURL }) => {
-    const { events, chunks } = await intercept(page, baseURL);
+    const { events, chunks, gateRequests } = await intercept(page, baseURL);
     await page.addInitScript((key) => {
       Object.defineProperty(navigator, key, { value: key === 'doNotTrack' ? '1' : true });
     }, property);
@@ -318,6 +389,7 @@ for (const property of ['globalPrivacyControl', 'doNotTrack']) {
     await hideWithoutDelivery(page);
     expect(events).toEqual([]);
     expect(chunks).toEqual([]);
+    expect(gateRequests).toEqual([]);
     await expect(page.locator('html')).not.toHaveAttribute('data-observed-input', 'true');
   });
 }

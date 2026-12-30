@@ -168,7 +168,7 @@ const metrics = [
     box-shadow: var(--soft-well);
   }
   label:has(:focus-visible) {
-    outline: 2px solid var(--accent);
+    outline: var(--keyboard-outline) solid var(--accent);
     outline-offset: 2px;
   }
   @supports selector(label:has(:focus-visible)) {
