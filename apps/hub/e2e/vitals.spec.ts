@@ -84,10 +84,20 @@ test('the visual gates enhance keyboard focus and search only after a successful
     /-5px/,
   );
   await page.emulateMedia({ forcedColors: 'active' });
-  const selected = page.locator('[cmdk-item][aria-selected="true"]').first();
-  await expect(selected).toHaveCSS('border-inline-start-width', '4px');
-  await expect(selected).toHaveCSS('border-inline-end-width', '4px');
-  await expect(selected).not.toHaveCSS('border-inline-start-color', 'rgba(0, 0, 0, 0)');
+  await page.setViewportSize({ width: 390, height: 580 });
+  const rows = page.locator('[cmdk-item]');
+  const edges = () =>
+    rows.evaluateAll((items) =>
+      items
+        .map((item) => {
+          const style = getComputedStyle(item, '::before');
+          return [style.borderInlineStartWidth, style.borderInlineEndWidth].join('/');
+        })
+        .slice(0, 2),
+    );
+  await expect.poll(edges).toEqual(['4px/4px', '0px/0px']);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(edges).toEqual(['0px/0px', '4px/4px']);
   expect(requests).toBe(1);
   expect(
     await page.evaluate(() =>

@@ -520,12 +520,16 @@ const projects = catalog((await publication()).entries);
       inset -5px 0 var(--ring);
   }
   @media (forced-colors: active) {
-    :global(html[data-search-marker]) .palette :global([cmdk-item]) {
-      border-inline: 4px solid transparent;
-      padding-inline: var(--space-6);
-    }
     :global(html[data-search-marker]) .palette :global([cmdk-item][aria-selected='true']) {
-      border-inline-color: var(--forced-ink);
+      position: relative;
+    }
+    :global(html[data-search-marker]) .palette :global([cmdk-item][aria-selected='true']::before) {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-inline: 4px solid var(--forced-ink);
+      border-radius: inherit;
     }
   }
   .palette :global([cmdk-item] > svg:last-child) {
