@@ -1,3 +1,18 @@
+import type { ProjectEntry } from '@the40thieves/schemas';
+
+const morgianaSource = {
+  label: 'Browse the source',
+  href: 'https://github.com/The-40-Thieves/morgiana/tree/main/src',
+};
+
+/** Directory fallback when a repository has no published guide. */
+export function repositoryReading(project: Pick<ProjectEntry, 'slug' | 'readme' | 'url'>) {
+  if (project.slug === 'morgiana') return { ...morgianaSource, kind: 'Source' };
+  return project.readme
+    ? { kind: 'README', label: 'Read the README', href: project.url + '#readme' }
+    : { kind: 'Source', label: 'Browse the source', href: project.url };
+}
+
 /** Short first tasks shared by project HTML and its Markdown twin. Keep counts
  * and commands that change with releases in the project's own published data. */
 export const reading: Partial<
@@ -65,6 +80,12 @@ export const reading: Partial<
     title: 'Check the installed version',
     task: 'Choose alexandria-mcp for research or reliquary-tc for a notes vault. After installing one formula, run brew list --versions alexandria-mcp or brew list --versions reliquary-tc. Use brew update to refresh the tap and brew upgrade with the same name to upgrade it.',
   },
+  morgiana: {
+    subject: 'TypeScript source and project history',
+    title: 'Explore the source tree',
+    task: 'Open the src directory on GitHub to see how the code is organized. Check package.json for the project scripts and dependencies, then use the commit history to follow a change.',
+    next: morgianaSource,
+  },
   'own-the-house': {
     subject: 'Self-hosted AI on one server',
     title: 'Prepare the host',
@@ -74,6 +95,11 @@ export const reading: Partial<
     subject: 'Obsidian memory for coding agents',
     title: 'Start with a test vault',
     task: 'Connect a small vault and confirm you can find a known note before granting write access. If your client still uses the obsidian-tc name, check the migration instructions before changing its configuration.',
+  },
+  specter: {
+    subject: 'Specification-driven development with coding agents',
+    title: 'Map the local services',
+    task: 'Open the Quick Start and identify the three services you need locally. PostgreSQL stores the workspace, the Rust API serves it, and the Next.js control plane gives you a browser interface. Check that Docker, Cargo and npm are available before starting.',
   },
   'suavecitos-soundboost-ai-toolkit': {
     subject: 'Unofficial CLI and REAPER integration',

@@ -143,6 +143,18 @@ document.addEventListener('click', (event) => {
 });
 const position = () => ({ key: nativeKey(), url: location.href });
 let active = position();
+// A native link can commit and be traversed back before its hashchange runs.
+// Capture the entry while its key is current, including the outgoing offset.
+function recordPendingLink() {
+  if (!pending || pending.event.defaultPrevented || pending.url !== location.href) return false;
+  const { trip, directoryTop } = pending;
+  pending = undefined;
+  const from = trip?.from ?? active.key;
+  active = position();
+  recordLink(from, active.key, trip, directoryTop);
+  return true;
+}
+let linkedKey: string | undefined;
 // Let the browser restore the saved offset immediately. A smooth Back to
 // Home can keep running after Forward and pull #projects out of view.
 if (document.querySelector('.skip-points') && window.navigation instanceof EventTarget) {
@@ -171,16 +183,21 @@ if (document.querySelector('.skip-points') && window.navigation instanceof Event
   });
 }
 window.addEventListener('hashchange', (event) => {
+  if (event.newURL !== location.href) {
+    if (pending?.url === event.newURL) pending = undefined;
+    if (linkedKey !== nativeKey()) linkedKey = undefined;
+    return;
+  }
   const previous = active;
-  active = position();
-  const click = pending;
-  pending = undefined;
-  // A later handler (including one on window) can cancel a native link.
-  const fresh = click?.url === event.newURL && !click.event.defaultPrevented;
   const before = cursor;
-  if (fresh)
-    recordLink(click.trip?.from ?? previous.key, active.key, click.trip, click.directoryTop);
-  else cursor = locate(active.key);
+  // Also support browsers that only report hashchange for a new anchor.
+  const fresh = recordPendingLink() || linkedKey === nativeKey();
+  linkedKey = undefined;
+  pending = undefined;
+  if (!fresh) {
+    active = position();
+    cursor = locate(active.key);
+  }
   if (restoring) {
     restoring = false;
     return;
@@ -218,13 +235,21 @@ window.addEventListener('hashchange', (event) => {
   revealNote();
 });
 window.addEventListener('popstate', (event) => {
-  if (pending?.event.defaultPrevented) pending = undefined;
+  // A traversal away from an unreported click supersedes it. Forward
+  // must never consume the abandoned click as a new directory skip.
+  if (pending && (pending.event.defaultPrevented || pending.url !== location.href))
+    pending = undefined;
   const state = event.state as NavigationState;
   const saved = state?.atlasReturn;
   const previous = currentVisit;
   currentVisit = state?.atlasVisit;
   restoring = !!saved && saved.visit === previous;
   if (saved && restoring) restoreOrigin(saved);
+  linkedKey = recordPendingLink() ? active.key : undefined;
+  if (linkedKey) {
+    restoring = false;
+    return;
+  }
   // Traversing to another entry with the same hash emits no hashchange.
   if (active.url === location.href) {
     active = position();

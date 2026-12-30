@@ -166,17 +166,29 @@ const references = new Map([
   ['homebrew-tap', github + 'homebrew-tap#install'],
   ['the40thieves-dev', github + 'the40thieves.dev#publishing'],
 ]);
+// This reference ships with the hub independently of Mintlify. Check its
+// destination as soon as the deployed manifest lists the project.
+const hubReferences = new Map([['specter', github + 'specter#quick-start']]);
 const security = github + '.github/blob/main/SECURITY.md';
 
 export async function checkPublication(listed: Project[], load: (url: string) => Promise<string>) {
   const errors: string[] = [];
   const overviews = new Set<string>();
+  const hubLinks = new Set<string>();
   for (const p of listed) {
     if (!/^[a-z0-9-]+$/.test(p.slug)) {
       errors.push('Invalid guide slug');
       continue;
     }
-    const reference = references.get(p.slug);
+    if (p.slug === 'morgiana') {
+      if (p.docs !== null || p.repo !== github + 'morgiana')
+        errors.push('Incorrect source entry for morgiana');
+      hubLinks.add(github + 'morgiana/tree/main/src');
+      continue;
+    }
+    const hubLink = hubReferences.get(p.slug);
+    if (hubLink) hubLinks.add(hubLink);
+    const reference = hubLink ?? references.get(p.slug);
     if (p.docs !== (reference ?? docsHome + p.slug))
       errors.push('Incorrect docs link for ' + p.slug);
     if (!reference) overviews.add(p.slug);
@@ -263,6 +275,7 @@ export async function checkPublication(listed: Project[], load: (url: string) =>
     }
     const destinations = [
       ...references.values(),
+      ...hubLinks,
       security,
       ...Array.from(overviews, (slug) => docsHome + slug),
     ];
@@ -271,6 +284,7 @@ export async function checkPublication(listed: Project[], load: (url: string) =>
         const docs = url.startsWith(docsHome);
         if (
           directory !== undefined &&
+          !hubLinks.has(url) &&
           !directory.includes('href="' + url + '"') &&
           !(docs && directory.includes('href="' + new URL(url).pathname + '"'))
         )

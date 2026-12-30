@@ -4,6 +4,7 @@ import type { Guide } from '@the40thieves/manifest/publication';
 import { publishedDocs } from '@the40thieves/manifest';
 import { projectGuides } from '../lib/mintlify';
 import { projectName } from '../lib/catalog';
+import { repositoryReading } from '../lib/reading';
 import { notes } from '../lib/atlas';
 import { plates } from '../lib/project-plates';
 import { projectGlyph } from '../lib/project-glyph';
@@ -24,6 +25,8 @@ const tasks: Record<string, string> = {
   github: 'Find repo policies',
   'scoop-bucket': 'Install with Scoop',
   'homebrew-tap': 'Install with Brew',
+  morgiana: 'Explore source',
+  specter: 'Map local services',
   'own-the-house': 'Host AI locally',
   'reliquary-tc': 'Search a vault',
   'suavecitos-soundboost-ai-toolkit': 'Audit a mix',
@@ -61,6 +64,7 @@ const tasks: Record<string, string> = {
         const page = projectGuides(slug, guides);
         const guide = page.links.find((g) => g.id === slug + '/' + (notes[slug]?.guide ?? ''));
         const docs = guide?.href ?? publishedDocs(p, '', page.overview?.href);
+        const fallback = repositoryReading(p);
         const playground = slug === 'alexandria-mcp' || slug === 'codecalc';
         const demo =
           slug === 'alexandria-mcp'
@@ -73,7 +77,11 @@ const tasks: Record<string, string> = {
                   ? '/' + slug + '/#demo'
                   : undefined;
         return (
-          <article hidden={i !== 0} data-match={slug}>
+          <article
+            hidden={i !== 0}
+            data-match={slug}
+            data-resource={docs ? 'Guide' : fallback.kind}
+          >
             <svg
               viewBox="0 0 48 48"
               width="54"
@@ -91,8 +99,8 @@ const tasks: Record<string, string> = {
               <a data-to="project" href={'/' + slug + '/'}>
                 Open project →
               </a>
-              <a data-to="guide" hidden href={docs ?? p.url + '#readme'}>
-                {guide?.title ?? (docs ? 'Open documentation' : 'Read the README')} ↗
+              <a data-to="guide" hidden href={docs ?? fallback.href}>
+                {guide?.title ?? (docs ? 'Open documentation' : fallback.label)} ↗
               </a>
               {demo && (
                 <a data-to="demo" hidden href={demo}>
@@ -120,6 +128,7 @@ const tasks: Record<string, string> = {
         const demo = !!record.querySelector('[data-to="demo"]');
         if (!demo && mode === 'demo') mode = 'project';
         for (const tab of tabs) {
+          if (tab.dataset.kind === 'guide') tab.textContent = record.dataset.resource ?? 'Guide';
           tab.disabled = tab.dataset.kind === 'demo' && !demo;
           tab.setAttribute('aria-pressed', String(tab.dataset.kind === mode));
         }

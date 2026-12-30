@@ -435,7 +435,9 @@ for (const [width, height] of [
       item.scrollIntoView({ block: 'end' });
     });
     await expect(selected).not.toBeInViewport();
-    await input.fill('agent');
+    // The positional ArrowDown check below needs a stable list. The two
+    // late-guide tests exercise reordering separately by destination URL.
+    await input.fill('ag');
     await expect(selected).toContainText('Agent Graph');
     await checkVisible();
     if (height <= 180) {
@@ -518,6 +520,150 @@ for (const [width, height] of [
     await close.click();
     await expect(toggle).toBeFocused();
   });
+}
+
+for (const scenario of [
+  'normal',
+  'wrapped',
+  'wrapped-up',
+  'wrapped-first',
+  'flush',
+  'middle',
+  'partial',
+  'full',
+]) {
+  const wrapped = scenario.startsWith('wrapped') || scenario === 'middle' || scenario === 'flush';
+  test(
+    scenario === 'normal' || scenario.startsWith('wrapped')
+      ? 'late guides keep the selected destination visible — ' + scenario
+      : 'late guides respect a manual scroll away from selection — ' + scenario,
+    async ({ page }) => {
+      const href = 'https://docs.the40thieves.dev/agent-graph';
+      await page.route('**/search.json', (route) =>
+        route.fulfill({
+          json: [
+            { title: 'Agent Graph', slug: 'agent-graph', href: '/agent-graph/', kind: 'Project' },
+            {
+              title: scenario === 'wrapped-first' ? 'Other' : 'Tool',
+              href: '/tool/',
+              kind: 'Setup',
+            },
+            {
+              title: wrapped
+                ? 'Tool VeryLongReferenceNameForANarrowWindowWithMultipleLinesOfTextAndAnUnbrokenIdentifier'
+                : 'Tool reference',
+              href,
+              kind: 'Docs',
+            },
+            ...Array.from({ length: 8 }, (_, i) => ({
+              title: 'Tool installation example number ' + String(i),
+              kind: 'Setup',
+              href: '/example/' + String(i),
+            })),
+          ],
+        }),
+      );
+      await page.route('**/guide-passages/_directory.json', (route) =>
+        route.fulfill({ json: [{ slug: 'agent-graph', terms: 'tool' }] }),
+      );
+      let release!: () => void;
+      const waiting = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route('**/guide-passages/agent-graph.json', async (route) => {
+        await waiting;
+        await route.fulfill({
+          json: [
+            {
+              id: 'agent-graph',
+              href,
+              title: 'How the tool works',
+              revision: 'a'.repeat(64),
+              passages: [{ heading: 'How the tool works', text: 'Tool details.' }],
+            },
+          ],
+        });
+      });
+      await page.setViewportSize({ width: 320, height: 132 });
+      await page.goto('/');
+      await page.locator('#search-toggle').click();
+      const dialog = page.locator('#search-dialog');
+      const input = dialog.getByRole('combobox');
+      const selected = dialog.getByRole('option', { selected: true });
+      try {
+        await input.fill('tool');
+        const index = scenario === 'wrapped-first' ? 0 : 1;
+        await expect(dialog.getByRole('option').nth(index)).toHaveAttribute('data-value', href);
+        if (scenario !== 'partial' && index === 1) {
+          await input.press('ArrowDown');
+          await expect(selected).toHaveAttribute('data-value', href);
+        }
+        if (scenario === 'wrapped-up' || scenario === 'wrapped-first') {
+          await input.press('ArrowDown');
+          await input.press('ArrowUp');
+          await expect(selected).toHaveAttribute('data-value', href);
+        }
+        if (scenario === 'wrapped-first') {
+          // At the beginning of both scrollers the first item is flush
+          // with the viewport. There is no room for scroll padding.
+          await dialog.locator('.search-body').evaluate((body) => {
+            body.scrollTop = 0;
+          });
+          await expect(dialog.locator('[cmdk-list]')).toHaveJSProperty('scrollTop', 0);
+        }
+        if (wrapped) {
+          await expect(selected).toBeInViewport();
+          await expect(selected).not.toBeInViewport({ ratio: 1 });
+        } else await expect(selected).toBeInViewport({ ratio: 1 });
+        if (scenario === 'flush') {
+          await selected.evaluate((row) => {
+            const body = row.closest('.search-body');
+            if (!body) throw new Error('Missing search body');
+            body.scrollTop +=
+              row.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
+          });
+          await expect(selected).toBeInViewport();
+        } else if (scenario === 'middle') {
+          await dialog.locator('.search-body').evaluate((body) => {
+            body.scrollTop = 20;
+          });
+          await expect(dialog.locator('.search-body')).toHaveJSProperty('scrollTop', 20);
+          await expect(selected).toBeInViewport();
+        } else if (scenario === 'partial') {
+          await dialog.locator('[cmdk-list]').evaluate((list) => {
+            list.scrollBy(0, 18);
+          });
+          await expect(selected).toBeInViewport();
+          await expect(selected).not.toBeInViewport({ ratio: 1 });
+        } else if (scenario === 'full') {
+          await dialog
+            .getByRole('option')
+            .last()
+            .evaluate((el) => {
+              el.scrollIntoView({ block: 'end' });
+            });
+          await expect(selected).not.toBeInViewport();
+        }
+      } finally {
+        release();
+      }
+      await expect(dialog.getByRole('option', { name: /How the tool works/ })).toHaveAttribute(
+        'data-value',
+        href,
+      );
+      await expect(selected).toHaveAttribute(
+        'data-value',
+        scenario === 'partial' ? '/tool/' : href,
+      );
+      await expect(input).toBeFocused();
+      if (scenario === 'partial') {
+        await expect(selected).toBeInViewport();
+        await expect(selected).not.toBeInViewport({ ratio: 1 });
+      } else if (scenario === 'full' || scenario === 'middle' || scenario === 'flush')
+        await expect(selected).not.toBeInViewport();
+      else await expect(selected).toBeInViewport({ ratio: 1 });
+    },
+  );
 }
 
 test('a late guide that displaces the last selection reveals the fallback', async ({ page }) => {
@@ -646,7 +792,10 @@ test('project search works before the full index arrives and keeps keyboard focu
   const link = page.locator('.fast-projects a:visible');
   try {
     await expect(search).toBeFocused();
-    await expect(link).toHaveCount(14);
+    const catalog = (await (await page.request.get('/manifest.json')).json()) as {
+      projects: { page: string | null }[];
+    };
+    await expect(link).toHaveCount(catalog.projects.filter((project) => project.page).length);
     await search.fill('agent-graph');
     await expect(link).toHaveCount(1);
     await expect(link).toHaveAttribute('href', '/agent-graph/');

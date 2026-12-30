@@ -55,7 +55,7 @@ test.each([
 
 test('the manifest lists every repo, pages for the listed ones, and provenance everywhere', () => {
   const manifest = buildManifest(entries, build);
-  expect(manifest.projects).toHaveLength(14);
+  expect(manifest.projects).toHaveLength(16);
   expect(manifest.pages).toEqual([
     '/',
     '/404/',
@@ -74,11 +74,13 @@ test('the manifest lists every repo, pages for the listed ones, and provenance e
     '/design/library/',
     '/github/',
     '/homebrew-tap/',
+    '/morgiana/',
     '/own-the-house/',
     '/projects/',
     '/reliquary-tc/',
     '/reliquary-tc/benchmarks/',
     '/scoop-bucket/',
+    '/specter/',
     '/suavecitos-soundboost-ai-toolkit/',
     '/the40thieves-dev/',
     '/tools/',

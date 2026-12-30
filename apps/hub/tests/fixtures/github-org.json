@@ -445,6 +445,30 @@
             "hasDiscussionsEnabled": false
           },
           {
+            "name": "morgiana",
+            "description": null,
+            "url": "https://github.com/The-40-Thieves/morgiana",
+            "homepageUrl": null,
+            "stargazerCount": 0,
+            "licenseInfo": null,
+            "repositoryTopics": { "nodes": [] },
+            "defaultBranchRef": {
+              "name": "main",
+              "target": {
+                "oid": "10b22e36de9cc6527b81e765da6cc2d799a33da6",
+                "committedDate": "2026-10-28T09:05:50Z"
+              }
+            },
+            "primaryLanguage": { "name": "TypeScript" },
+            "hasIssuesEnabled": true,
+            "hasDiscussionsEnabled": false,
+            "latestRelease": null,
+            "readme": null,
+            "hub": null,
+            "server": null,
+            "mcpb": null
+          },
+          {
             "name": "own-the-house",
             "description": "Stand up your own single-host AI substrate in a weekend. A guided, LLM-runnable runbook: locked edge, model gateway, agent, tools, memory. Companion to the essay 'You Rent the Mind. You Own the House.'",
             "url": "https://github.com/The-40-Thieves/own-the-house",
@@ -682,6 +706,30 @@
             "readme": {
               "text": "# scoop-bucket\n\n[Scoop](https://scoop.sh) bucket for The 40 Thieves tools.\n\n## Install\n\n```powershell\nscoop bucket add the-40-thieves https://github.com/The-40-Thieves/scoop-bucket\nscoop install the-40-thieves/agent-graph\n```\n\nUpgrade later with `scoop update agent-graph`.\n\n## Manifests\n\n- `agent-graph`: turns transcripts from Claude Code, Codex, Cursor and other\n  coding agents into one queryable graph. Installs the `agent-graph` CLI and the\n  `agent-graph-mcp` server from the prebuilt Windows x86_64 archive on each\n  GitHub release. Homepage: https://github.com/The-40-Thieves/agent-graph\n\n## Updates\n\n`bump-agent-graph.yml` checks for a new release every 6 hours. It recomputes the\narchive's sha256 and requires the release's manifest to match before it prepares\na review branch. A maintainer opens and merges the pull request.\n"
             },
+            "hub": null,
+            "server": null,
+            "mcpb": null
+          },
+          {
+            "name": "specter",
+            "description": "Spec-first AI software factory",
+            "url": "https://github.com/The-40-Thieves/specter",
+            "homepageUrl": null,
+            "stargazerCount": 0,
+            "licenseInfo": { "spdxId": "Apache-2.0" },
+            "repositoryTopics": { "nodes": [] },
+            "defaultBranchRef": {
+              "name": "main",
+              "target": {
+                "oid": "bd767ff0d18baa1963f8e5a2fabcbc0bd0f16e3c",
+                "committedDate": "2026-12-30T16:50:36Z"
+              }
+            },
+            "primaryLanguage": { "name": "Rust" },
+            "hasIssuesEnabled": true,
+            "hasDiscussionsEnabled": false,
+            "latestRelease": null,
+            "readme": { "text": "# Specter\n\n## Quick Start\n" },
             "hub": null,
             "server": null,
             "mcpb": null

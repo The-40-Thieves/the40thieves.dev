@@ -61,6 +61,13 @@ The focus ring follows `--keyboard-outline` (2px) or `--keyboard-outline-strong`
 while the selection marker moves between results. The [visual tests](../apps/hub/visual/interactive-states.spec.ts)
 exercise both gates together at 390px and 1280px without contacting Statsig.
 
+At 320 × 140, the search field and one selected result fit above the fold.
+The [dark](../apps/hub/visual/baselines/win32/search-short-dark.png) and
+[light](../apps/hub/visual/baselines/win32/search-short-light.png) captures
+show the second result after ArrowDown. When a guide arrives late and moves
+the selected destination, keep it visible if the input still has focus.
+Respect a visitor who has scrolled away to browse other matches.
+
 Analytics preferences opens at the heading, including when reopened after
 scrolling. At 320 × 210, check that Tab brings each action into view and that
 Close returns focus to the footer without changing consent.

@@ -695,7 +695,10 @@ test('directory bearings follow the catalog, keyboard focus and search in either
   await expect(needle).toHaveCSS('transform', bearing);
   const marker = project.locator('.row-bearing');
   await expect(marker).toBeInViewport();
-  await expect(marker).toHaveCSS('rotate', (await station.getAttribute('data-angle')) ?? '');
+  // CSSOM drops trailing zeroes from the catalog's two-decimal bearings.
+  const angle = await station.getAttribute('data-angle');
+  expect(angle).toMatch(/^-?\d+(?:\.\d+)?deg$/);
+  await expect(marker).toHaveCSS('rotate', String(Number.parseFloat(angle ?? '')) + 'deg');
   await page.mouse.move(0, 0);
   await expect(marker).toHaveCount(0);
   await project.focus();

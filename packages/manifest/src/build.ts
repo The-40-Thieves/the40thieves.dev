@@ -139,6 +139,8 @@ export function publishedDocs(entry: ProjectEntry, site: string, overview?: stri
       return entry.url + '/blob/' + entry.default_branch + '/CONTRIBUTING.md';
     case 'the40thieves.dev':
       return entry.url + '#publishing';
+    case 'specter':
+      return entry.url + '#quick-start';
     case 'own-the-house':
       return entry.url + '#quickstart';
     default:

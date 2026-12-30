@@ -101,6 +101,10 @@ export const notes: Partial<Record<string, { task: string; note: string; guide?:
     task: 'Install Alexandria MCP or Reliquary-TC.',
     note: 'Choose the formula for the tool you need. Check the installed version before running an upgrade.',
   },
+  morgiana: {
+    task: 'Explore the TypeScript source on GitHub.',
+    note: 'Start in the src directory. The package manifest lists the dependencies and scripts.',
+  },
   'own-the-house': {
     task: 'Prepare a host for a self-managed AI setup.',
     note: 'Check the provisioning requirements before configuring the gateway. Keep credentials on the host.',
@@ -110,6 +114,10 @@ export const notes: Partial<Record<string, { task: string; note: string; guide?:
     task: 'Recall a decision from an Obsidian vault.',
     note: 'Start with a small test vault. Find a note you already know before enabling any write access.',
     guide: 'getting-started/install',
+  },
+  specter: {
+    task: 'Set up a local workspace for specification-driven development.',
+    note: 'Check the prerequisites for the database, Rust API and web control plane in the Quick Start.',
   },
   'suavecitos-soundboost-ai-toolkit': {
     task: 'Audit a mix offline before opening REAPER.',

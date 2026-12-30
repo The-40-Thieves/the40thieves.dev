@@ -183,6 +183,7 @@ function publicationFixture() {
     [guide, '<link rel="canonical" href="' + guide + '">'],
     [github + 'scoop-bucket', '<h2 id="user-content-install">Install</h2>'],
     [github + 'homebrew-tap', '<h2 id="user-content-install">Install</h2>'],
+    [github + 'specter', '<h2 id="user-content-quick-start">Quick Start</h2>'],
     [github + 'the40thieves.dev', '<h2 id="user-content-publishing">Publishing</h2>'],
     [github + '.github/blob/main/CONTRIBUTING.md', 'Contributing'],
     [github + '.github/blob/main/SECURITY.md', 'Security'],
@@ -194,6 +195,34 @@ function publicationFixture() {
   };
   return { data, listed, load, snapshot, github, page };
 }
+
+test('Morgiana links to public source without a guide or an installation claim', async () => {
+  const { listed, load, data, github } = publicationFixture();
+  const source = github + 'morgiana';
+  const entry = { ...project, slug: 'morgiana', repo: source, docs: null };
+  const url = source + '/tree/main/src';
+  expect(await checkPublication([...listed, entry], load)).toEqual([
+    'Guide destination failed for ' + url + ': Error: Unavailable ' + url,
+  ]);
+  data.set(url, 'Source');
+  expect(await checkPublication([...listed, entry], load)).toEqual([]);
+  expect(
+    await checkPublication([...listed, { ...entry, docs: docsHome + 'morgiana' }], load),
+  ).toEqual(['Incorrect source entry for morgiana']);
+});
+
+test('a hub-only Quick Start is checked when listed without requiring a Mintlify entry', async () => {
+  const { listed, load, data, github } = publicationFixture();
+  const url = github + 'specter';
+  const docs = url + '#quick-start';
+  data.delete(url);
+  expect(await checkPublication(listed, load)).toEqual([]);
+  const live = [...listed, { ...project, slug: 'specter', docs }];
+  data.set(url, '<h2 id="user-content-quick-start">Quick Start</h2>');
+  expect(await checkPublication(live, load)).toEqual([]);
+  data.set(url, '<h2>Quick Start</h2>');
+  expect(await checkPublication(live, load)).toEqual(['Missing GitHub heading ' + docs]);
+});
 
 test('the public guide check compares actual URLs and revisions, independent of catalog size', async () => {
   const { listed, load, data, page, snapshot } = publicationFixture();
