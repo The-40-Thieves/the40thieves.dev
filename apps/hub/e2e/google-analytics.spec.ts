@@ -99,17 +99,23 @@ test('an open tab stops analytics when consent is withdrawn elsewhere', async ({
   baseURL,
 }) => {
   const other = await context.newPage();
-  const requests = await intercept(other, baseURL);
-  await intercept(page, baseURL);
+  const otherRequests = await intercept(other, baseURL);
+  const grantingRequests = await intercept(page, baseURL);
   await other.goto(origin + '/projects/');
   await page.goto(origin);
   await page.locator('#analytics-open').click();
   await page.locator('#analytics-choice').click();
-  await expect.poll(() => requests.length).toBe(1);
-  await Promise.all([other.waitForEvent('load'), page.locator('#analytics-choice').click()]);
+  await expect.poll(() => grantingRequests).toEqual([tag]);
+  await expect.poll(() => otherRequests).toEqual([tag]);
+  await Promise.all([
+    page.waitForEvent('load'),
+    other.waitForEvent('load'),
+    page.locator('#analytics-choice').click(),
+  ]);
   await other.locator('#analytics-open').click();
   await expect(other.locator('#analytics-status')).toHaveText('Off on this browser.');
-  expect(requests).toEqual([tag]);
+  expect(otherRequests).toEqual([tag]);
+  expect(grantingRequests).toEqual([tag]);
 });
 
 for (const signal of ['globalPrivacyControl', 'doNotTrack']) {
@@ -144,7 +150,14 @@ test('saved consent cannot activate Google on excluded pages, unknown URLs or pr
     origin + '/codecalc/try/',
     origin + '/no-such-path/',
   ]) {
-    await page.goto(path);
+    const response = await page.goto(path);
+    const missing = path.endsWith('/no-such-path/');
+    expect(response?.status()).toBe(missing ? 404 : 200);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      missing ? origin + '/404/' : new URL(path, origin).href,
+    );
+    await expect(page.locator('.site-footer')).toBeVisible();
     await expect(page.locator('#analytics-open')).not.toBeVisible();
     expect(requests).toEqual([]);
   }

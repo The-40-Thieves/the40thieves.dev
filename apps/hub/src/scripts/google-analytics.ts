@@ -21,7 +21,7 @@ function privacySignal() {
   return nav.globalPrivacyControl === true || nav.doNotTrack === '1';
 }
 
-function start() {
+function start(canonical: string) {
   ga.dataLayer = [];
   ga.gtag = function () {
     // The Google tag distinguishes an Arguments command from a plain array.
@@ -37,7 +37,7 @@ function start() {
   ga.gtag('set', {
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
-    page_location: location.origin + location.pathname,
+    page_location: canonical,
     page_referrer: '',
   });
   ga.gtag('js', new Date());
@@ -64,11 +64,11 @@ function setup() {
   const status = document.querySelector('#analytics-status');
   if (!open || !dialog || !choice || !status) return;
   if (location.origin !== 'https://the40thieves.dev' || location.pathname === '/404/') return;
-  if (
-    document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href !==
-    location.origin + location.pathname
-  )
-    return;
+  // A missing page can contain private text in its URL. Only measure a known
+  // path, accepting a missing trailing slash but never forwarding the query.
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
+  const path = location.origin + location.pathname;
+  if (!canonical || (canonical !== path && canonical !== path + '/')) return;
 
   let canWithdraw = false;
   const refresh = () => {
@@ -96,7 +96,7 @@ function setup() {
       }
     } else if (!loaded) {
       loaded = true;
-      start();
+      start(canonical);
     }
   };
   choice.addEventListener('click', () => {

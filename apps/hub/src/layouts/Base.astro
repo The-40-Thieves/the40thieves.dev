@@ -44,6 +44,8 @@ const pathname = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astr
 const eligible = analytics && pathname !== '/404/';
 const statsig = eligible && statsigKey(import.meta.env.PUBLIC_STATSIG_CLIENT_KEY);
 if (eligible) {
+  // These pages are prerendered. CSP only permits requests. The client creates
+  // the script after opt-in and never embeds a preconnect or a noscript pixel.
   Astro.csp?.insertScriptResource("'self'");
   Astro.csp?.insertScriptResource('https://www.googletagmanager.com/gtm.js');
   Astro.csp?.insertScriptResource('https://www.googletagmanager.com/gtag/js');

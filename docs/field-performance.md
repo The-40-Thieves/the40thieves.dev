@@ -28,6 +28,12 @@ nothing. Do Not Track and Global Privacy Control override the stored choice.
 Withdrawing clears the preference and the two GA cookies, disables the measurement
 ID and reloads active pages. A storage change also updates other open tabs.
 
+Keep the Cloudflare configuration rule that disables Google tag gateway for
+`the40thieves.dev`. The gateway can inject a first-party script before the
+site checks consent, including on excluded pages. When verifying production
+in a fresh browser, check for the absence of `/czgv/` requests as well as
+requests to Google before opting in.
+
 The site uses the container from the .dev setup wizard, `GTM-KMX8H9GK`. It already
 initializes `G-CT1Q29QSHG`, so keep page view configuration in one place. The site
 queues a canonical page URL without query or fragment, a blank referrer and

@@ -78,7 +78,10 @@ test('the visual gates enhance keyboard focus and search only after a successful
   await page.locator('#repo-filter').focus();
   await expect(page.locator('#filter-label')).toHaveCSS('outline-width', '3px');
   await page.locator('#search-toggle').click();
-  await page.locator('[cmdk-input]').fill('reliquary');
+  // A short prefix keeps the match order stable while resizing. Longer
+  // queries also insert asynchronous guide results during navigation.
+  const input = page.locator('[cmdk-input]');
+  await input.fill('ag');
   await expect(page.locator('[cmdk-item][aria-selected="true"]').first()).toHaveCSS(
     'box-shadow',
     /-5px/,
@@ -96,7 +99,8 @@ test('the visual gates enhance keyboard focus and search only after a successful
         .slice(0, 2),
     );
   await expect.poll(edges).toEqual(['4px/4px', '0px/0px']);
-  await page.keyboard.press('ArrowDown');
+  await input.press('ArrowDown');
+  await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
   await expect.poll(edges).toEqual(['0px/0px', '4px/4px']);
   expect(requests).toBe(1);
   expect(
