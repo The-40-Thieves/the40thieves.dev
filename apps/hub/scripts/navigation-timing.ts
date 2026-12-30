@@ -1,3 +1,18 @@
+// Keep each pair in the same palette. Reverse the order every two pairs so
+// both palettes see both orders and the first cold visit keeps system routing.
+export function alexandriaVisits(args: string[]) {
+  if (args.length > 1 || (args.length === 1 && args[0] !== '--compare-proxy')) {
+    throw new Error('Usage: node apps/hub/scripts/measure-alexandria.mjs [--compare-proxy]');
+  }
+  return Array.from({ length: 10 }, (_, i) => {
+    const visit = { pair: i + 1, theme: i % 2 ? 'dark' : 'light' };
+    const system = { ...visit, routing: 'system' };
+    if (!args.length) return [system];
+    const direct = { ...visit, routing: 'direct' };
+    return i % 4 < 2 ? [system, direct] : [direct, system];
+  }).flat();
+}
+
 type Navigation = Pick<
   PerformanceNavigationTiming,
   | 'fetchStart'

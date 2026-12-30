@@ -1,5 +1,11 @@
 /// <reference types="astro/client" />
 
+declare namespace Astro {
+  interface ClientDirectives {
+    'client:after-paint'?: boolean;
+  }
+}
+
 /** Injected by `vite.define` in astro.config.ts; see src/lib/build-info.ts. */
 declare const __BUILD_INFO__: import('@the40thieves/manifest').BuildInfo;
 

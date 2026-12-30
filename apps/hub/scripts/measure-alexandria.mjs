@@ -1,13 +1,17 @@
 // Manual production check. Keep timing data on this machine and never submit a query.
 import { chromium } from '@playwright/test';
-import { navigationTiming, networkTiming } from './navigation-timing.ts';
+import { alexandriaVisits, navigationTiming, networkTiming } from './navigation-timing.ts';
 
 const pageUrl = 'https://the40thieves.dev/alexandria/try/';
+const visits = alexandriaVisits(process.argv.slice(2));
+const comparing = visits.some((visit) => visit.routing === 'direct');
 
 async function measure(sample) {
   const { theme } = sample;
   // A new process also drops the previous sample's connection pool.
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(
+    sample.routing === 'direct' ? { args: ['--no-proxy-server'] } : {},
+  );
   try {
     const page = await browser.newPage({
       viewport: { width: 390, height: 844 },
@@ -17,6 +21,14 @@ async function measure(sample) {
       colorScheme: theme,
       serviceWorkers: 'block',
     });
+    if (comparing) {
+      // Apply the same interception to both halves. No remote providers or
+      // third-party assets belong in this comparison.
+      const origin = new URL(pageUrl).origin;
+      await page.route('**/*', (route) =>
+        new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+      );
+    }
     await page.addInitScript((palette) => {
       localStorage.setItem('the40thieves.theme', palette);
       Object.defineProperty(navigator, 'globalPrivacyControl', { value: true });
@@ -106,6 +118,7 @@ async function measure(sample) {
         .getEntriesByType('resource')
         .filter((entry) => new URL(entry.name).origin === location.origin);
       const styles = resources.filter((entry) => new URL(entry.name).pathname.endsWith('.css'));
+      const start = (entry) => (entry ? Math.round(entry.startTime) : null);
       const finish = (pattern) => {
         const matches = resources.filter((entry) => pattern.test(new URL(entry.name).pathname));
         return matches.length
@@ -114,6 +127,14 @@ async function measure(sample) {
       };
       return {
         renderedTheme: document.documentElement.dataset.theme,
+        firstContentfulPaintMs: start(
+          performance.getEntriesByName('first-contentful-paint', 'paint')[0],
+        ),
+        searchStartMs: start(
+          resources.find((entry) =>
+            /^\/_astro\/TryApp\.[\w-]+\.js$/.test(new URL(entry.name).pathname),
+          ),
+        ),
         stylesheets: styles.length,
         cssStartMs: styles.length ? Math.round(styles[0].startTime) : null,
         cssEndMs: finish(/\.css$/),
@@ -143,10 +164,10 @@ async function measure(sample) {
   }
 }
 
-for (let i = 0; i < 10; i++) {
+for (const visit of visits) {
   const sample = {
     start: new Date().toISOString(),
-    theme: i % 2 ? 'dark' : 'light',
+    ...visit,
     stage: 'setup',
     redirected: false,
     network: null,

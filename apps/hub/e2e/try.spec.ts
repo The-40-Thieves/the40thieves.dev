@@ -456,6 +456,18 @@ test('the page carries the enforcing, reporting policy from _headers', async ({ 
   expect(response.headers()['reporting-endpoints']).toBe('csp-endpoint="/csp-report"');
 });
 
+test('landscape search becomes usable below the fold without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  const seen = await mockUpstreams(page);
+  await page.goto(PAGE);
+  const field = page.getByLabel('Question or keywords');
+  await expect(field).toBeAttached();
+  await expect(field).not.toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeEnabled();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(seen.cspReports).toBe(0);
+});
+
 test('mobile keeps a question typed before the search app loads', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const seen = await mockUpstreams(page);

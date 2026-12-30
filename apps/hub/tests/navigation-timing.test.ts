@@ -1,5 +1,29 @@
 import { expect, test } from 'vitest';
-import { navigationTiming, networkTiming } from '../scripts/navigation-timing';
+import { alexandriaVisits, navigationTiming, networkTiming } from '../scripts/navigation-timing';
+
+test('the default cold probe never opts out of system routing', () => {
+  const visits = alexandriaVisits([]);
+  expect(visits).toHaveLength(10);
+  expect(visits.every((visit) => visit.routing === 'system')).toBe(true);
+  expect(() => alexandriaVisits(['--direct'])).toThrow('Usage');
+  expect(() => alexandriaVisits(['--compare-proxy', 'other'])).toThrow('Usage');
+});
+
+test('the comparison pairs routes by theme and varies their order', () => {
+  const visits = alexandriaVisits(['--compare-proxy']);
+  expect(visits).toHaveLength(20);
+  expect(visits[0]?.routing).toBe('system');
+  for (const baseline of alexandriaVisits([])) {
+    const pair = visits.filter((visit) => visit.pair === baseline.pair);
+    expect(pair).toContainEqual(baseline);
+    expect(pair).toContainEqual({ ...baseline, routing: 'direct' });
+  }
+  for (const theme of ['dark', 'light']) {
+    const first = visits.filter((visit, i) => i % 2 === 0 && visit.theme === theme);
+    expect(first).toHaveLength(5);
+    expect(new Set(first.map((visit) => visit.routing)).size).toBe(2);
+  }
+});
 
 const navigation = {
   fetchStart: 2,
