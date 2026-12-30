@@ -24,6 +24,17 @@ export default defineConfig({
   integrations: [
     react(),
     {
+      name: 'alexandria-search',
+      hooks: {
+        'astro:config:setup'({ addClientDirective }) {
+          addClientDirective({
+            name: 'after-paint',
+            entrypoint: new URL('./src/scripts/after-paint.ts', import.meta.url),
+          });
+        },
+      },
+    },
+    {
       name: 'alexandria-style-preload',
       hooks: {
         async 'astro:build:done'({ dir }) {

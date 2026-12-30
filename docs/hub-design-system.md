@@ -122,6 +122,12 @@ These pages preload Inter only. On phones, use the small summit image for the ac
 
 ### Alexandria cold loads
 
+The playground sends the form in the initial HTML. Its React code normally
+starts loading after first contentful paint. Focusing or pressing inside the
+form starts the download immediately. If paint entries are unavailable the
+page uses two animation frames. A one-second timer bounds the wait for a
+signal once the directive is running.
+
 Run `node apps/hub/scripts/measure-alexandria.mjs` from the repository root with
 Playwright Chromium installed. It opens the live playground ten times in fresh
 browser processes, alternating saved themes at 390 × 844 with 4× CPU slowdown,
@@ -137,6 +143,22 @@ The operating system and Cloudflare may still have warm caches. Only same-origin
 assets contribute to the timing fields. A timeout, unexpected status or incomplete
 sample produces a timestamped failure record. The command finishes all ten attempts
 and exits with a nonzero status if any failed.
+
+To isolate automatic proxy discovery, run
+`node apps/hub/scripts/measure-alexandria.mjs --compare-proxy` only on a
+network that permits direct connections. This runs ten matched pairs. Each
+pair uses the same theme, and the order reverses every two pairs. Only the
+temporary Chromium processes labelled `routing: direct` start with
+`--no-proxy-server`. Windows settings, the regular browser and the deployed
+site stay unchanged. Both halves use the same request interception to limit
+page requests to the site origin. Compare within the paired run and keep
+failures and the first cold result. A faster direct visit alone cannot
+distinguish discovery from a warm OS cache.
+
+Compare `firstContentfulPaintMs` with `searchStartMs` (the TryApp module
+request) to see when the form starts loading relative to paint. Missing
+entries are null. The default ten visits keep system routing and do not
+intercept requests.
 
 For a slow visit, compare `requestStartMs` with `waitMs`. Together they account
 for time to first byte, allowing for rounding. Read the intervals before the

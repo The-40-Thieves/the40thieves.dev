@@ -1,13 +1,22 @@
 // Manual production check. Keep timing data on this machine and never submit a query.
 import { chromium } from '@playwright/test';
-import { navigationTiming, networkTiming } from './navigation-timing.ts';
+import {
+  alexandriaVisits,
+  navigationTiming,
+  networkTiming,
+  searchDispatchMs,
+} from './navigation-timing.ts';
 
 const pageUrl = 'https://the40thieves.dev/alexandria/try/';
+const visits = alexandriaVisits(process.argv.slice(2));
+const comparing = visits.some((visit) => visit.routing === 'direct');
 
 async function measure(sample) {
   const { theme } = sample;
   // A new process also drops the previous sample's connection pool.
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(
+    sample.routing === 'direct' ? { args: ['--no-proxy-server'] } : {},
+  );
   try {
     const page = await browser.newPage({
       viewport: { width: 390, height: 844 },
@@ -17,6 +26,14 @@ async function measure(sample) {
       colorScheme: theme,
       serviceWorkers: 'block',
     });
+    if (comparing) {
+      // Apply the same interception to both halves. No remote providers or
+      // third-party assets belong in this comparison.
+      const origin = new URL(pageUrl).origin;
+      await page.route('**/*', (route) =>
+        new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+      );
+    }
     await page.addInitScript((palette) => {
       localStorage.setItem('the40thieves.theme', palette);
       Object.defineProperty(navigator, 'globalPrivacyControl', { value: true });
@@ -33,6 +50,7 @@ async function measure(sample) {
     });
     const { frameTree } = await session.send('Page.getFrameTree');
     let documentRequest;
+    let searchDispatch = null;
     // Keep only the first hop, including when its redirect target never loads.
     const recordHeaders = (id, response) => {
       if (
@@ -47,7 +65,19 @@ async function measure(sample) {
       sample.stage = 'headers';
     };
     session.on('Network.requestWillBeSent', (event) => {
-      if (event.type !== 'Document' || event.frameId !== frameTree.frame.id) return;
+      if (event.frameId !== frameTree.frame.id) return;
+      if (event.type === 'Script' && searchDispatch === null && documentRequest) {
+        const url = new URL(event.request.url);
+        if (
+          url.origin === new URL(pageUrl).origin &&
+          /^\/_astro\/TryApp\.[\w-]+\.js$/.test(url.pathname)
+        ) {
+          // Resource Timing only publishes completed fetches. Capture the first
+          // dispatch even if the download stalls or Astro retries the import.
+          searchDispatch = event.wallTime;
+        }
+      }
+      if (event.type !== 'Document') return;
       if (event.redirectResponse && event.requestId === documentRequest?.id) {
         recordHeaders(event.requestId, event.redirectResponse);
         sample.redirected = true;
@@ -97,15 +127,16 @@ async function measure(sample) {
       return () => {
         for (const entry of observer.takeRecords()) paint = entry.startTime;
         observer.disconnect();
-        return { lcpMs: Math.round(paint), inputMs: Math.round(input) };
+        return { lcpMs: paint, inputMs: input };
       };
     });
     await page.keyboard.press('Escape');
-    const timings = await page.evaluate((readPaint) => {
+    const { timeOrigin, ...timings } = await page.evaluate((readPaint) => {
       const resources = performance
         .getEntriesByType('resource')
         .filter((entry) => new URL(entry.name).origin === location.origin);
       const styles = resources.filter((entry) => new URL(entry.name).pathname.endsWith('.css'));
+      const start = (entry) => (entry ? Math.round(entry.startTime) : null);
       const finish = (pattern) => {
         const matches = resources.filter((entry) => pattern.test(new URL(entry.name).pathname));
         return matches.length
@@ -113,7 +144,11 @@ async function measure(sample) {
           : null;
       };
       return {
+        timeOrigin: performance.timeOrigin,
         renderedTheme: document.documentElement.dataset.theme,
+        firstContentfulPaintMs: start(
+          performance.getEntriesByName('first-contentful-paint', 'paint')[0],
+        ),
         stylesheets: styles.length,
         cssStartMs: styles.length ? Math.round(styles[0].startTime) : null,
         cssEndMs: finish(/\.css$/),
@@ -123,9 +158,15 @@ async function measure(sample) {
       };
     }, finishPaint);
     await finishPaint.dispose();
-    Object.assign(sample, timings);
+    Object.assign(sample, timings, {
+      lcpMs: Math.round(timings.lcpMs),
+      inputMs: Math.round(timings.inputMs),
+    });
+    sample.searchStartMs = searchDispatchMs(searchDispatch, timeOrigin, timings.inputMs);
     if (
       sample.network?.networkToSendMs == null ||
+      timings.firstContentfulPaintMs == null ||
+      sample.searchStartMs == null ||
       !timings.lcpMs ||
       !timings.inputMs ||
       timings.lcpMs > timings.inputMs ||
@@ -143,10 +184,10 @@ async function measure(sample) {
   }
 }
 
-for (let i = 0; i < 10; i++) {
+for (const visit of visits) {
   const sample = {
     start: new Date().toISOString(),
-    theme: i % 2 ? 'dark' : 'light',
+    ...visit,
     stage: 'setup',
     redirected: false,
     network: null,

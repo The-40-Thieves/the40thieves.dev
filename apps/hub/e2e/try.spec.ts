@@ -456,6 +456,72 @@ test('the page carries the enforcing, reporting policy from _headers', async ({ 
   expect(response.headers()['reporting-endpoints']).toBe('csp-endpoint="/csp-report"');
 });
 
+test('landscape search becomes usable below the fold without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  const seen = await mockUpstreams(page);
+  await page.goto(PAGE);
+  const field = page.getByLabel('Question or keywords');
+  await expect(field).toBeAttached();
+  await expect(field).not.toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeEnabled();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  // report-to may batch delivery. Check the page's own violation events too.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            resolve();
+          }),
+        );
+      }),
+  );
+  expect(await violations(page)).toEqual([]);
+  expect(seen.cspReports).toBe(0);
+});
+
+for (const name of ['Search', 'Solar power']) {
+  test(`pressing disabled ${name} starts loading before paint without submitting`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const seen = await mockUpstreams(page);
+    const now = new Date('2026-12-28T12:00:00Z');
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(new Date(now.getTime() + 5000));
+    await page.addInitScript(() => {
+      window.PerformanceObserver = class extends PerformanceObserver {
+        override observe(options?: PerformanceObserverInit) {
+          if (options?.type !== 'paint') super.observe(options);
+        }
+      };
+    });
+    await page.goto(PAGE);
+    const button = page.getByRole('button', { name, exact: true });
+    await expect(button).toBeDisabled();
+    const box = await button.boundingBox();
+    if (!box) throw new Error('Missing button');
+    const loaded = page.waitForRequest('**/_astro/TryApp.*.js');
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await loaded;
+    await page.clock.resume();
+    await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeEnabled();
+    await expect(page.getByLabel('Question or keywords')).toHaveValue('');
+    expect(seen.mints).toBe(0);
+  });
+}
+
+test('search survives the first module request failing', async ({ page }) => {
+  await mockUpstreams(page);
+  let attempts = 0;
+  await page.route('**/_astro/TryApp.*.js*', (route) =>
+    ++attempts === 1 ? route.abort() : route.continue(),
+  );
+  await page.goto(PAGE);
+  await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeEnabled();
+  expect(attempts).toBe(2);
+});
+
 test('mobile keeps a question typed before the search app loads', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const seen = await mockUpstreams(page);

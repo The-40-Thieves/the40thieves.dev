@@ -1,5 +1,47 @@
 import { expect, test } from 'vitest';
-import { navigationTiming, networkTiming } from '../scripts/navigation-timing';
+import {
+  alexandriaVisits,
+  navigationTiming,
+  networkTiming,
+  searchDispatchMs,
+} from '../scripts/navigation-timing';
+
+test('times search dispatch even with no response, excluding other visits and late requests', () => {
+  const origin = 1_800_000_000_123;
+  expect(searchDispatchMs(1_800_000_000.523, origin, 6000)).toBe(400);
+  expect(searchDispatchMs(null, origin, 6000)).toBeNull();
+  expect(searchDispatchMs(1_799_999_999, origin, 6000)).toBeNull();
+  expect(searchDispatchMs(1_800_000_007, origin, 6000)).toBeNull();
+  expect(searchDispatchMs(1_800_000_000.12275, origin, 6000)).toBeNull();
+  expect(searchDispatchMs(1_800_000_006.12325, origin, 6000)).toBeNull();
+  expect(searchDispatchMs(1_800_000_006.123, origin, 5999.9)).toBeNull();
+  expect(searchDispatchMs(1_800_000_006.12325, origin, 6000.25)).toBe(6000);
+  expect(searchDispatchMs(1_800_000_006.1235, origin, 6000.75)).toBe(6001);
+});
+
+test('the default cold probe never opts out of system routing', () => {
+  const visits = alexandriaVisits([]);
+  expect(visits).toHaveLength(10);
+  expect(visits.every((visit) => visit.routing === 'system')).toBe(true);
+  expect(() => alexandriaVisits(['--direct'])).toThrow('Usage');
+  expect(() => alexandriaVisits(['--compare-proxy', 'other'])).toThrow('Usage');
+});
+
+test('the comparison pairs routes by theme and varies their order', () => {
+  const visits = alexandriaVisits(['--compare-proxy']);
+  expect(visits).toHaveLength(20);
+  expect(visits[0]?.routing).toBe('system');
+  for (const baseline of alexandriaVisits([])) {
+    const pair = visits.filter((visit) => visit.pair === baseline.pair);
+    expect(pair).toContainEqual(baseline);
+    expect(pair).toContainEqual({ ...baseline, routing: 'direct' });
+  }
+  for (const theme of ['dark', 'light']) {
+    const first = visits.filter((visit, i) => i % 2 === 0 && visit.theme === theme);
+    expect(first).toHaveLength(5);
+    expect(new Set(first.map((visit) => visit.routing)).size).toBe(2);
+  }
+});
 
 const navigation = {
   fetchStart: 2,
