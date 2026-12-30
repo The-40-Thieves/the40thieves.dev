@@ -55,9 +55,10 @@ view, omits credentials and referrers, disables storage and event logging, then
 shuts down. No session replay, automatic capture or experiment exposures are
 collected. Percentage rollouts can assign a returning visitor differently.
 
-Both gates default off. `hub_stronger_focus_rings` increases the keyboard outline
-width to 3px. `hub_search_selection_marker` marks both edges of the selected
-search result. Disable either gate in Statsig to return new page loads to the
+Both gates were enabled for all eligible views on 2026-12-30. The fallback
+remains off. `hub_stronger_focus_rings` increases the keyboard outline width
+to 3px, including the search field. `hub_search_selection_marker` marks both
+edges of the selected search result. Disable either gate in Statsig to return new page loads to the
 original styling. Missing keys, blocked requests and unknown gates retain the
 original styling. Removing the production variable and rebuilding stops requests.
 

@@ -56,6 +56,15 @@ Use the joined wordmark in the header and footer. Both reuse the same [brand ass
 
 ## Shared styles
 
+The focus ring follows `--keyboard-outline` (2px) or `--keyboard-outline-strong`
+(3px) when the stronger focus gate is active. The search field keeps that ring
+while the selection marker moves between results. The [visual tests](../apps/hub/visual/interactive-states.spec.ts)
+exercise both gates together at 390px and 1280px without contacting Statsig.
+
+Analytics preferences opens at the heading, including when reopened after
+scrolling. At 320 × 210, check that Tab brings each action into view and that
+Close returns focus to the footer without changing consent.
+
 [tokens.css](../apps/hub/src/styles/tokens.css) defines both palettes. [global.css](../apps/hub/src/styles/global.css) imports them and maps them to Tailwind and shadcn. Dark is the default. The theme switch saves the visitor's choice locally. Use ink on paper for body text, slate for secondary text, gold for links and focus, and red for selected states and tool actions. The `.folio-actions` group uses the foreground color on the primary hero action and a plain secondary link.
 
 Use semantic variables such as `var(--primary-hover)` for component colors. Keep literal colors in `tokens.css`. Run `pnpm lint:styles` to check hub stylesheets and Astro style blocks. CI runs the same check through `pnpm lint`. The rule covers hex, named colors, system colors and common color functions including `device-cmyk()`. Define any forced-color overrides in the token file. It allows `transparent`, `currentColor` and `color-mix()` with tokens. Inline SVG attributes and JavaScript styles are outside this check.

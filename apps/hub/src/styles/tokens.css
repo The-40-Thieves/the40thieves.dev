@@ -9,6 +9,8 @@
   --code-family: ui-monospace, monospace;
   --symbol-family: monospace;
   --ui-mono: ui-monospace, Consolas, monospace;
+  --keyboard-outline: 2px;
+  --keyboard-outline-strong: 3px;
 
   --type-11: 11px;
   --type-12: 12px;

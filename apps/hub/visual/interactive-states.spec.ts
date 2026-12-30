@@ -1,4 +1,22 @@
 import { expect, test } from '@playwright/test';
+import type { Destination } from '../src/pages/search.json.ts';
+
+// Keep the same three destinations in the focus comparison as the catalog grows.
+const searchItems: Destination[] = [
+  {
+    title: 'Agent Graph',
+    slug: 'agent-graph',
+    kind: 'Project',
+    href: '/agent-graph/',
+    text: 'Follow a file across coding sessions. See which agents read it, which changed it and where those edits landed in Git.',
+    actions: [
+      { label: 'Try the demo', href: '/agent-graph/#demo' },
+      { label: 'Install', href: '/agent-graph/#install' },
+    ],
+  },
+  { title: 'Install agent-graph', kind: 'Setup', href: '/agent-graph/#install' },
+  { title: 'Agent Graph · Try the demo', kind: 'Demo', href: '/agent-graph/#demo' },
+];
 
 for (const theme of ['dark', 'light']) {
   for (const width of [390, 1280]) {
@@ -58,6 +76,35 @@ for (const theme of ['dark', 'light']) {
         await expect(filter).toBeFocused();
         await expect(filter).toHaveValue('');
         await expect(directory.locator('[data-project]:visible')).toHaveCount(total);
+      });
+
+      test('enhanced search keeps focus and selection distinct', async ({ page }) => {
+        await page.route('**/search.json', (route) => route.fulfill({ json: searchItems }));
+        await page.goto('/');
+        // Exercise both visual decisions offline, independent of production rollouts.
+        await page.evaluate(() => {
+          document.documentElement.toggleAttribute('data-stronger-focus', true);
+          document.documentElement.toggleAttribute('data-search-marker', true);
+        });
+        await page.keyboard.press('Control+k');
+        const search = page.locator('#search-dialog');
+        const input = search.getByRole('combobox');
+        await input.fill('ag');
+        await expect(input).toBeFocused();
+        await expect(search.locator('[data-slot="input-group"]')).toHaveCSS('outline-width', '3px');
+        const options = search.getByRole('option');
+        const first = options.first();
+        const second = options.nth(1);
+        await expect(first).toHaveAttribute('aria-selected', 'true');
+        await expect(first).toHaveCSS('box-shadow', /-5px/);
+        await page.evaluate(() => document.fonts.ready);
+        await expect(search).toHaveScreenshot(`search-focus-${theme}-${String(width)}.png`);
+        await input.press('ArrowDown');
+        await expect(second).toHaveAttribute('aria-selected', 'true');
+        await expect(second).toHaveCSS('box-shadow', /-5px/);
+        await expect(first).toHaveAttribute('aria-selected', 'false');
+        await expect(first).not.toHaveCSS('box-shadow', /-5px/);
+        await expect(input).toBeFocused();
       });
 
       test('project-only search stays usable without the catalog', async ({ page }) => {

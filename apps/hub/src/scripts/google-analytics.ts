@@ -89,6 +89,8 @@ function setup() {
   open.addEventListener('click', () => {
     refresh();
     dialog.showModal();
+    // Reopening a short dialog should start at the explanation, even after scrolling to Close.
+    dialog.scrollTop = 0;
   });
   let loaded = false;
   const sync = () => {
