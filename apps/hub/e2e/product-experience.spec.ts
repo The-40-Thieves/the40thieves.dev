@@ -522,9 +522,10 @@ for (const [width, height] of [
   });
 }
 
-for (const scenario of ['normal', 'wrapped', 'partial', 'full']) {
+for (const scenario of ['normal', 'wrapped', 'wrapped-up', 'middle', 'partial', 'full']) {
+  const wrapped = scenario.startsWith('wrapped') || scenario === 'middle';
   test(
-    scenario === 'normal' || scenario === 'wrapped'
+    scenario === 'normal' || scenario.startsWith('wrapped')
       ? 'late guides keep the selected destination visible — ' + scenario
       : 'late guides respect a manual scroll away from selection — ' + scenario,
     async ({ page }) => {
@@ -535,10 +536,9 @@ for (const scenario of ['normal', 'wrapped', 'partial', 'full']) {
             { title: 'Agent Graph', slug: 'agent-graph', href: '/agent-graph/', kind: 'Project' },
             { title: 'Tool', href: '/tool/', kind: 'Setup' },
             {
-              title:
-                scenario === 'wrapped'
-                  ? 'Tool VeryLongReferenceNameForANarrowWindowWithMultipleLinesOfTextAndAnUnbrokenIdentifier'
-                  : 'Tool reference',
+              title: wrapped
+                ? 'Tool VeryLongReferenceNameForANarrowWindowWithMultipleLinesOfTextAndAnUnbrokenIdentifier'
+                : 'Tool reference',
               href,
               kind: 'Docs',
             },
@@ -584,11 +584,22 @@ for (const scenario of ['normal', 'wrapped', 'partial', 'full']) {
           await input.press('ArrowDown');
           await expect(selected).toHaveAttribute('data-value', href);
         }
-        if (scenario === 'wrapped') {
+        if (scenario === 'wrapped-up') {
+          await input.press('ArrowDown');
+          await input.press('ArrowUp');
+          await expect(selected).toHaveAttribute('data-value', href);
+        }
+        if (wrapped) {
           await expect(selected).toBeInViewport();
           await expect(selected).not.toBeInViewport({ ratio: 1 });
         } else await expect(selected).toBeInViewport({ ratio: 1 });
-        if (scenario === 'partial') {
+        if (scenario === 'middle') {
+          await dialog.locator('.search-body').evaluate((body) => {
+            body.scrollTop = 20;
+          });
+          await expect(dialog.locator('.search-body')).toHaveJSProperty('scrollTop', 20);
+          await expect(selected).toBeInViewport();
+        } else if (scenario === 'partial') {
           await dialog.locator('[cmdk-list]').evaluate((list) => {
             list.scrollBy(0, 18);
           });
@@ -618,7 +629,8 @@ for (const scenario of ['normal', 'wrapped', 'partial', 'full']) {
       if (scenario === 'partial') {
         await expect(selected).toBeInViewport();
         await expect(selected).not.toBeInViewport({ ratio: 1 });
-      } else if (scenario === 'full') await expect(selected).not.toBeInViewport();
+      } else if (scenario === 'full' || scenario === 'middle')
+        await expect(selected).not.toBeInViewport();
       else await expect(selected).toBeInViewport({ ratio: 1 });
     },
   );

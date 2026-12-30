@@ -184,6 +184,7 @@ if (document.querySelector('.skip-points') && window.navigation instanceof Event
 }
 window.addEventListener('hashchange', (event) => {
   if (event.newURL !== location.href) {
+    if (pending?.url === event.newURL) pending = undefined;
     if (linkedKey !== nativeKey()) linkedKey = undefined;
     return;
   }
@@ -234,7 +235,10 @@ window.addEventListener('hashchange', (event) => {
   revealNote();
 });
 window.addEventListener('popstate', (event) => {
-  if (pending?.event.defaultPrevented) pending = undefined;
+  // A traversal away from an unreported click supersedes it. Forward
+  // must never consume the abandoned click as a new directory skip.
+  if (pending && (pending.event.defaultPrevented || pending.url !== location.href))
+    pending = undefined;
   const state = event.state as NavigationState;
   const saved = state?.atlasReturn;
   const previous = currentVisit;

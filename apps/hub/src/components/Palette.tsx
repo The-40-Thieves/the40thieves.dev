@@ -8,7 +8,7 @@ import { Command, CommandInput, CommandList, CommandItem } from './ui/command';
 
 // The list and its parent can scroll independently on a short screen. Only
 // follow a keyboard selection that the visitor hasn't scrolled away from.
-function visibleSelection(dialog: HTMLDialogElement) {
+function alignedSelection(dialog: HTMLDialogElement) {
   if (!dialog.open || !dialog.querySelector('[cmdk-input]:focus')) return;
   const row = dialog.querySelector<HTMLElement>('[cmdk-item][aria-selected="true"]');
   if (!row) return;
@@ -20,12 +20,16 @@ function visibleSelection(dialog: HTMLDialogElement) {
     top = Math.max(top, clip.top);
     bottom = Math.min(bottom, clip.bottom);
   }
-  // A wrapped row can be taller than the entire visible list. Accept an
-  // edge-aligned row within the two pixels of scroll padding in that case.
-  const available = bottom - top;
-  const visible = Math.min(bounds.bottom, bottom) - Math.max(bounds.top, top);
-  if (visible <= 0 || visible < (bounds.height > available ? available - 2 : bounds.height - 0.5))
-    return;
+  if (bottom <= top) return;
+  if (bounds.height > bottom - top) {
+    // ArrowDown aligns the start, ArrowUp the end. A visitor reading the
+    // middle of a long title has neither edge at the scroll padding.
+    const body = dialog.querySelector('.search-body');
+    const padding = body ? Number.parseFloat(getComputedStyle(body).scrollPaddingTop) || 0 : 0;
+    const start = Math.abs(bounds.top - top - padding);
+    const end = Math.abs(bottom - bounds.bottom - padding);
+    if (Math.min(start, end) > 0.5) return;
+  } else if (bounds.top < top - 0.5 || bounds.bottom > bottom + 0.5) return;
   return row.dataset.value;
 }
 
@@ -175,7 +179,7 @@ function Palette({
     // A matching guide can move the same keyed row below the first three hits.
     if (!extra?.visibleHref || !dialog.querySelector('[cmdk-input]:focus')) return;
     const row = dialog.querySelector<HTMLElement>('[cmdk-item][aria-selected="true"]');
-    if (row?.dataset.value === extra.visibleHref && !visibleSelection(dialog))
+    if (row?.dataset.value === extra.visibleHref && !alignedSelection(dialog))
       row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }, [dialog, extra]);
 
@@ -195,7 +199,7 @@ function Palette({
           if (!controller.signal.aborted)
             setExtra({
               term: phrase,
-              visibleHref: matches.length ? visibleSelection(dialog) : undefined,
+              visibleHref: matches.length ? alignedSelection(dialog) : undefined,
               hits: matches.map((m) => ({
                 title: m.heading === m.title ? m.title : m.title + ' · ' + m.heading,
                 kind: 'Guide',
