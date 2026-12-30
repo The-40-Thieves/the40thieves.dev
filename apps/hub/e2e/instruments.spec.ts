@@ -45,6 +45,31 @@ test('finder picks projects, guides and examples on a phone', async ({ page }) =
   );
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+test('source-only projects link to code and switching projects restores the guide', async ({
+  page,
+}) => {
+  const source = 'https://github.com/The-40-Thieves/morgiana/tree/main/src';
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/projects/#finder');
+  const find = page.locator('#finder');
+  await find.locator('select').selectOption('morgiana');
+  await find.getByRole('button', { name: 'Source' }).click();
+  await expect(find.getByRole('link', { name: /Browse the source/ })).toHaveAttribute(
+    'href',
+    source,
+  );
+  await expect(page.locator('#project-morgiana .links a', { hasText: 'Source' })).toHaveAttribute(
+    'href',
+    source,
+  );
+  await expect(page.locator('a[href$="/morgiana#readme"]')).toHaveCount(0);
+  await find.locator('select').selectOption('specter');
+  await expect(find.getByRole('button', { name: 'Guide' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(find.locator('a:visible')).toHaveAttribute(
+    'href',
+    'https://github.com/The-40-Thieves/specter#quick-start',
+  );
+});
 test('release enrollment stays closed outside the production origin', async ({ request }) => {
   const result = await request.get('/subscription?project=audio-forge');
   expect(result.status()).toBe(503);

@@ -4,6 +4,7 @@ import type { Guide } from '@the40thieves/manifest/publication';
 import { publishedDocs } from '@the40thieves/manifest';
 import { projectGlyph } from '../lib/project-glyph';
 import { projectName, projectSummary } from '../lib/catalog';
+import { repositoryReading } from '../lib/reading';
 import { notes, revisionRidge } from '../lib/atlas';
 import { projectGuides } from '../lib/mintlify';
 import AgentTrace from './AgentTrace.astro';
@@ -26,6 +27,7 @@ const { projects, guides, summaries, atlas = false } = Astro.props;
     const published = projectGuides(slug, guides);
     const guide = published.links.find((g) => g.id === slug + '/' + (entry?.guide ?? ''));
     const docs = guide?.href ?? publishedDocs(project, '', published.overview?.href);
+    const fallback = repositoryReading(project);
     return (
       <li data-project={slug} id={'project-' + slug}>
         <a class="project-link" href={'/' + slug + '/'}>
@@ -94,8 +96,8 @@ const { projects, guides, summaries, atlas = false } = Astro.props;
               <p>{entry?.note ?? projectSummary(project)}</p>
               <div class="links">
                 <a href={'/' + slug + '/'}>Open project →</a>
-                <a href={docs ?? url + '#readme'}>
-                  {guide?.title ?? (docs ? 'Documentation' : 'README')} ↗
+                <a href={docs ?? fallback.href}>
+                  {guide?.title ?? (docs ? 'Documentation' : fallback.kind)} ↗
                 </a>
                 <a href={url + '/commit/' + head.sha}>Commit {head.sha.slice(0, 7)} ↗</a>
               </div>

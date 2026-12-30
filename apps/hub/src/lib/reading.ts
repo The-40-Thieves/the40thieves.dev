@@ -1,3 +1,18 @@
+import type { ProjectEntry } from '@the40thieves/schemas';
+
+const morgianaSource = {
+  label: 'Browse the source',
+  href: 'https://github.com/The-40-Thieves/morgiana/tree/main/src',
+};
+
+/** Directory fallback when a repository has no published guide. */
+export function repositoryReading(project: Pick<ProjectEntry, 'slug' | 'readme' | 'url'>) {
+  if (project.slug === 'morgiana') return { ...morgianaSource, kind: 'Source' };
+  return project.readme
+    ? { kind: 'README', label: 'Read the README', href: project.url + '#readme' }
+    : { kind: 'Source', label: 'Browse the source', href: project.url };
+}
+
 /** Short first tasks shared by project HTML and its Markdown twin. Keep counts
  * and commands that change with releases in the project's own published data. */
 export const reading: Partial<
@@ -69,10 +84,7 @@ export const reading: Partial<
     subject: 'TypeScript source and project history',
     title: 'Explore the source tree',
     task: 'Open the src directory on GitHub to see how the code is organized. Check package.json for the project scripts and dependencies, then use the commit history to follow a change.',
-    next: {
-      label: 'Browse the source',
-      href: 'https://github.com/The-40-Thieves/morgiana/tree/main/src',
-    },
+    next: morgianaSource,
   },
   'own-the-house': {
     subject: 'Self-hosted AI on one server',
