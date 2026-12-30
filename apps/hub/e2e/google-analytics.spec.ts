@@ -85,6 +85,12 @@ test('closing the dialog or blocking storage leaves Google off', async ({ page, 
   });
   await page.goto(origin);
   await page.locator('#analytics-open').click();
+  await page
+    .getByRole('dialog', { name: 'Google Analytics' })
+    .getByRole('button', { name: 'Close' })
+    .click();
+  await expect(page.locator('#analytics-open')).toBeFocused();
+  await page.locator('#analytics-open').click();
   await page.keyboard.press('Escape');
   await expect(page.locator('#analytics-open')).toBeFocused();
   await page.locator('#analytics-open').click();

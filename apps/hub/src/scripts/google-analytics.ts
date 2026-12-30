@@ -60,9 +60,10 @@ function withdraw() {
 function setup() {
   const open = document.querySelector<HTMLButtonElement>('#analytics-open');
   const dialog = document.querySelector<HTMLDialogElement>('#analytics-settings');
+  const close = document.querySelector<HTMLButtonElement>('#analytics-close');
   const choice = document.querySelector<HTMLButtonElement>('#analytics-choice');
   const status = document.querySelector('#analytics-status');
-  if (!open || !dialog || !choice || !status) return;
+  if (!open || !dialog || !close || !choice || !status) return;
   if (location.origin !== 'https://the40thieves.dev' || location.pathname === '/404/') return;
   // A missing page can contain private text in its URL. Only measure a known
   // path, accepting a missing trailing slash but never forwarding the query.
@@ -82,6 +83,9 @@ function setup() {
         : 'Off on this browser.';
   };
   open.hidden = false;
+  close.addEventListener('click', () => {
+    dialog.close();
+  });
   open.addEventListener('click', () => {
     refresh();
     dialog.showModal();

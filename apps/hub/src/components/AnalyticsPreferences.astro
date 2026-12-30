@@ -8,22 +8,20 @@
   Analytics preferences
 </button>
 <dialog id="analytics-settings" aria-labelledby="analytics-title" aria-describedby="analytics-info">
-  <form method="dialog">
-    <h2 id="analytics-title">Google Analytics</h2>
-    <p id="analytics-info">
-      Help me see which pages people use. If you allow it, Google Analytics sets cookies and
-      measures visits and interactions on this browser. Advertising is off. You can change your
-      choice here anytime.
-    </p>
-    <p>
-      This choice only controls Google Analytics. Anonymous site performance checks are separate.
-    </p>
-    <p id="analytics-status" role="status"></p>
-    <div>
-      <button type="button" id="analytics-choice"></button>
-      <button type="submit">Close</button>
-    </div>
-  </form>
+  <h2 id="analytics-title">Google Analytics</h2>
+  <p id="analytics-info">
+    Help me see which pages people use. If you allow it, Google Analytics sets cookies and measures
+    visits and interactions on this browser. Advertising is off. You can change your choice here
+    anytime.
+  </p>
+  <p>This choice only controls Google Analytics. Anonymous site performance checks are separate.</p>
+  <p id="analytics-status" role="status"></p>
+  <div>
+    <button type="button" id="analytics-choice"></button>
+    <button type="button" id="analytics-close">
+      Close
+    </button>
+  </div>
 </dialog>
 <script src="../scripts/google-analytics.ts"></script>
 <style>
@@ -61,13 +59,13 @@
   #analytics-status {
     color: var(--accent);
   }
-  form div {
+  dialog div {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-12);
     margin-top: var(--space-20);
   }
-  form button {
+  dialog button {
     padding-inline: var(--space-16);
     min-height: var(--touch-target);
     border-radius: var(--radius-pill);
