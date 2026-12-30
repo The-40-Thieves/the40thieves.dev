@@ -105,6 +105,16 @@ for (const theme of ['dark', 'light']) {
         await expect(first).toHaveAttribute('aria-selected', 'false');
         await expect(first).not.toHaveCSS('box-shadow', /-5px/);
         await expect(input).toBeFocused();
+        if (width === 390) {
+          await page.setViewportSize({ width: 320, height: 140 });
+          await input.press('ArrowUp');
+          await expect(first).toBeInViewport({ ratio: 1 });
+          await input.press('ArrowDown');
+          await expect(second).toHaveAttribute('aria-selected', 'true');
+          await expect(second).toBeInViewport({ ratio: 1 });
+          await expect(input).toBeInViewport({ ratio: 1 });
+          await expect(search).toHaveScreenshot(`search-short-${theme}.png`);
+        }
       });
 
       test('project-only search stays usable without the catalog', async ({ page }) => {

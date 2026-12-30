@@ -6,6 +6,20 @@ import { ArrowUpRight, CornerDownLeft } from 'lucide-react';
 import type { Destination } from '../pages/search.json.ts';
 import { Command, CommandInput, CommandList, CommandItem } from './ui/command';
 
+// The list and its parent can scroll independently on a short screen. Only
+// follow a keyboard selection that the visitor hasn't scrolled away from.
+function visibleSelection(dialog: HTMLDialogElement) {
+  if (!dialog.open || !dialog.querySelector('[cmdk-input]:focus')) return;
+  const row = dialog.querySelector<HTMLElement>('[cmdk-item][aria-selected="true"]');
+  if (!row) return;
+  const bounds = row.getBoundingClientRect();
+  for (const container of dialog.querySelectorAll('[cmdk-list], .search-body')) {
+    const clip = container.getBoundingClientRect();
+    if (bounds.bottom <= clip.top || bounds.top >= clip.bottom) return;
+  }
+  return row.dataset.value;
+}
+
 function Preview({ item }: { item: Destination }) {
   const graph = item.href.includes('agent-graph');
   const board = item.href.includes('caravanserai') || item.href.endsWith('#handoff');
@@ -125,7 +139,11 @@ function Palette({
   const [query, setQuery] = useState(initial);
   const [highlight, setHighlight] = useState('');
   const phrase = query.trim().toLowerCase().replace(/\s+/g, ' ');
-  const [extra, setExtra] = useState<{ term: string; hits: Destination[] }>();
+  const [extra, setExtra] = useState<{
+    term: string;
+    hits: Destination[];
+    visibleHref?: string | undefined;
+  }>();
   // Reserve room for the tallest of at most 15 matches. Changing selection
   // must not move targets under the pointer or disturb manual scrolling.
   useLayoutEffect(() => {
@@ -144,6 +162,14 @@ function Palette({
     };
   }, [dialog, query, extra]);
 
+  useLayoutEffect(() => {
+    // A matching guide can move the same keyed row below the first three hits.
+    if (!extra?.visibleHref || !dialog.querySelector('[cmdk-input]:focus')) return;
+    const row = dialog.querySelector<HTMLElement>('[cmdk-item][aria-selected="true"]');
+    if (row?.dataset.value === extra.visibleHref)
+      row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [dialog, extra]);
+
   useEffect(() => {
     if (phrase.length < 3 || phrase.length > 240) return;
     const controller = new AbortController();
@@ -160,6 +186,7 @@ function Palette({
           if (!controller.signal.aborted)
             setExtra({
               term: phrase,
+              visibleHref: matches.length ? visibleSelection(dialog) : undefined,
               hits: matches.map((m) => ({
                 title: m.heading === m.title ? m.title : m.title + ' · ' + m.heading,
                 kind: 'Guide',

@@ -761,6 +761,47 @@ test('keyboard return keeps the selected point clear of the sticky header', asyn
     .toBe(true);
 });
 
+test('a late skip notification cannot pull Back to the directory', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Reproduce Chromium committing Back before delivering the outgoing hashchange.
+    let delayed: HashChangeEvent | undefined;
+    window.addEventListener(
+      'hashchange',
+      (event) => {
+        if (!event.isTrusted) return;
+        if (event.newURL.endsWith('#main-content')) {
+          event.stopImmediatePropagation();
+          delayed = event;
+        } else if (delayed && event.newURL.endsWith('#projects')) {
+          // Some Chromium runs replay the fragment instead of restoring zero.
+          document.querySelector('#projects')?.scrollIntoView({ behavior: 'instant' });
+          window.dispatchEvent(
+            new HashChangeEvent('hashchange', {
+              oldURL: delayed.oldURL,
+              newURL: delayed.newURL,
+            }),
+          );
+          document.documentElement.dataset.delayedSkip = 'delivered';
+        }
+      },
+      true,
+    );
+  });
+  await page.goto('/');
+  await page.locator('.skip-points').press('Enter');
+  await expect(page.locator('#projects')).toBeInViewport();
+  await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+  await page.locator('.skip-link').first().press('Enter');
+  await expect(page).toHaveURL(/#main-content$/);
+  await page.goBack();
+  await expect(page.locator('html')).toHaveAttribute('data-delayed-skip', 'delivered');
+  await expect(page).toHaveURL(/#projects$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.locator('#projects')).not.toBeInViewport();
+});
+
 test('Back preserves a deliberate scroll away from the project directory', async ({ page }) => {
   await page.goto('/');
   await page.locator('.skip-points').press('Enter');

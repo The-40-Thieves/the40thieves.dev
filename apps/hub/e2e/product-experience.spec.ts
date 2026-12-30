@@ -435,7 +435,9 @@ for (const [width, height] of [
       item.scrollIntoView({ block: 'end' });
     });
     await expect(selected).not.toBeInViewport();
-    await input.fill('agent');
+    // The positional ArrowDown check below needs a stable list. The two
+    // late-guide tests exercise reordering separately by destination URL.
+    await input.fill('ag');
     await expect(selected).toContainText('Agent Graph');
     await checkVisible();
     if (height <= 180) {
@@ -518,6 +520,81 @@ for (const [width, height] of [
     await close.click();
     await expect(toggle).toBeFocused();
   });
+}
+
+for (const manual of [false, true]) {
+  test(
+    manual
+      ? 'late guides respect a manual scroll away from selection'
+      : 'late guides keep the selected destination visible',
+    async ({ page }) => {
+      const href = 'https://docs.the40thieves.dev/agent-graph';
+      await page.route('**/search.json', (route) =>
+        route.fulfill({
+          json: [
+            { title: 'Agent Graph', slug: 'agent-graph', href: '/agent-graph/', kind: 'Project' },
+            { title: 'Tool', href: '/tool/', kind: 'Setup' },
+            { title: 'Tool reference', href, kind: 'Docs' },
+            ...Array.from({ length: 8 }, (_, i) => ({
+              title: 'Tool installation example number ' + String(i),
+              kind: 'Setup',
+              href: '/example/' + String(i),
+            })),
+          ],
+        }),
+      );
+      await page.route('**/guide-passages/_directory.json', (route) =>
+        route.fulfill({ json: [{ slug: 'agent-graph', terms: 'tool' }] }),
+      );
+      let release!: () => void;
+      const waiting = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route('**/guide-passages/agent-graph.json', async (route) => {
+        await waiting;
+        await route.fulfill({
+          json: [
+            {
+              id: 'agent-graph',
+              href,
+              title: 'How the tool works',
+              revision: 'a'.repeat(64),
+              passages: [{ heading: 'How the tool works', text: 'Tool details.' }],
+            },
+          ],
+        });
+      });
+      await page.setViewportSize({ width: 320, height: 140 });
+      await page.goto('/');
+      await page.locator('#search-toggle').click();
+      const dialog = page.locator('#search-dialog');
+      const input = dialog.getByRole('combobox');
+      const selected = dialog.getByRole('option', { selected: true });
+      try {
+        await input.fill('tool');
+        await expect(dialog.getByRole('option').nth(1)).toHaveAttribute('data-value', href);
+        await input.press('ArrowDown');
+        await expect(selected).toHaveAttribute('data-value', href);
+        await expect(selected).toBeInViewport({ ratio: 1 });
+        if (manual) {
+          await dialog
+            .getByRole('option')
+            .last()
+            .evaluate((el) => {
+              el.scrollIntoView({ block: 'end' });
+            });
+          await expect(selected).not.toBeInViewport();
+        }
+      } finally {
+        release();
+      }
+      await expect(selected).toContainText('How the tool works');
+      await expect(selected).toHaveAttribute('data-value', href);
+      await expect(input).toBeFocused();
+      if (manual) await expect(selected).not.toBeInViewport();
+      else await expect(selected).toBeInViewport({ ratio: 1 });
+    },
+  );
 }
 
 test('a late guide that displaces the last selection reveals the fallback', async ({ page }) => {

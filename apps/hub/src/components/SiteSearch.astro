@@ -686,9 +686,22 @@ const projects = catalog((await publication()).entries);
     .palette[open]:not(:has(.initial)) {
       max-height: 100dvh;
       padding-block: var(--space-4);
+      row-gap: var(--space-4);
     }
     .palette :global([cmdk-list] [role='status']) {
       padding: var(--space-4);
+    }
+  }
+  @media (max-height: 160px) {
+    .palette[open]:not(:has(.initial)) {
+      row-gap: var(--space-8);
+    }
+    /* Keep the previous line out of the gap beneath the focus ring when
+       only one result fits. Allow room for the list's scroll padding. */
+    @supports (contain-intrinsic-block-size: 22rem) and (height: 1cqh) {
+      .palette :global(.search-body [cmdk-item]) {
+        min-height: max(var(--touch-target), 100cqh - 2 * var(--space-2));
+      }
     }
   }
   @media (max-height: 600px) and (max-width: 460px) {
