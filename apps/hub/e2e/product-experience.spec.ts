@@ -522,7 +522,15 @@ for (const [width, height] of [
   });
 }
 
-for (const scenario of ['normal', 'wrapped', 'wrapped-up', 'middle', 'partial', 'full']) {
+for (const scenario of [
+  'normal',
+  'wrapped',
+  'wrapped-up',
+  'wrapped-first',
+  'middle',
+  'partial',
+  'full',
+]) {
   const wrapped = scenario.startsWith('wrapped') || scenario === 'middle';
   test(
     scenario === 'normal' || scenario.startsWith('wrapped')
@@ -534,7 +542,11 @@ for (const scenario of ['normal', 'wrapped', 'wrapped-up', 'middle', 'partial', 
         route.fulfill({
           json: [
             { title: 'Agent Graph', slug: 'agent-graph', href: '/agent-graph/', kind: 'Project' },
-            { title: 'Tool', href: '/tool/', kind: 'Setup' },
+            {
+              title: scenario === 'wrapped-first' ? 'Other' : 'Tool',
+              href: '/tool/',
+              kind: 'Setup',
+            },
             {
               title: wrapped
                 ? 'Tool VeryLongReferenceNameForANarrowWindowWithMultipleLinesOfTextAndAnUnbrokenIdentifier'
@@ -579,15 +591,24 @@ for (const scenario of ['normal', 'wrapped', 'wrapped-up', 'middle', 'partial', 
       const selected = dialog.getByRole('option', { selected: true });
       try {
         await input.fill('tool');
-        await expect(dialog.getByRole('option').nth(1)).toHaveAttribute('data-value', href);
-        if (scenario !== 'partial') {
+        const index = scenario === 'wrapped-first' ? 0 : 1;
+        await expect(dialog.getByRole('option').nth(index)).toHaveAttribute('data-value', href);
+        if (scenario !== 'partial' && index === 1) {
           await input.press('ArrowDown');
           await expect(selected).toHaveAttribute('data-value', href);
         }
-        if (scenario === 'wrapped-up') {
+        if (scenario === 'wrapped-up' || scenario === 'wrapped-first') {
           await input.press('ArrowDown');
           await input.press('ArrowUp');
           await expect(selected).toHaveAttribute('data-value', href);
+        }
+        if (scenario === 'wrapped-first') {
+          // At the beginning of both scrollers the first item is flush
+          // with the viewport. There is no room for scroll padding.
+          await dialog.locator('.search-body').evaluate((body) => {
+            body.scrollTop = 0;
+          });
+          await expect(dialog.locator('[cmdk-list]')).toHaveJSProperty('scrollTop', 0);
         }
         if (wrapped) {
           await expect(selected).toBeInViewport();

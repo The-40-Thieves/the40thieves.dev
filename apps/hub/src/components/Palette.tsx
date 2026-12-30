@@ -26,9 +26,9 @@ function alignedSelection(dialog: HTMLDialogElement) {
     // middle of a long title has neither edge at the scroll padding.
     const body = dialog.querySelector('.search-body');
     const padding = body ? Number.parseFloat(getComputedStyle(body).scrollPaddingTop) || 0 : 0;
-    const start = Math.abs(bounds.top - top - padding);
-    const end = Math.abs(bottom - bounds.bottom - padding);
-    if (Math.min(start, end) > 0.5) return;
+    // At a scroll limit the browser can apply only part of the padding.
+    const atEdge = (inset: number) => inset >= -0.5 && inset <= padding + 0.5;
+    if (!atEdge(bounds.top - top) && !atEdge(bottom - bounds.bottom)) return;
   } else if (bounds.top < top - 0.5 || bounds.bottom > bottom + 0.5) return;
   return row.dataset.value;
 }
