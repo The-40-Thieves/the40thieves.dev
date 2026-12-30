@@ -1,6 +1,11 @@
 // Manual production check. Keep timing data on this machine and never submit a query.
 import { chromium } from '@playwright/test';
-import { alexandriaVisits, navigationTiming, networkTiming } from './navigation-timing.ts';
+import {
+  alexandriaVisits,
+  navigationTiming,
+  networkTiming,
+  searchDispatchMs,
+} from './navigation-timing.ts';
 
 const pageUrl = 'https://the40thieves.dev/alexandria/try/';
 const visits = alexandriaVisits(process.argv.slice(2));
@@ -45,6 +50,7 @@ async function measure(sample) {
     });
     const { frameTree } = await session.send('Page.getFrameTree');
     let documentRequest;
+    let searchDispatch = null;
     // Keep only the first hop, including when its redirect target never loads.
     const recordHeaders = (id, response) => {
       if (
@@ -59,7 +65,19 @@ async function measure(sample) {
       sample.stage = 'headers';
     };
     session.on('Network.requestWillBeSent', (event) => {
-      if (event.type !== 'Document' || event.frameId !== frameTree.frame.id) return;
+      if (event.frameId !== frameTree.frame.id) return;
+      if (event.type === 'Script' && searchDispatch === null && documentRequest) {
+        const url = new URL(event.request.url);
+        if (
+          url.origin === new URL(pageUrl).origin &&
+          /^\/_astro\/TryApp\.[\w-]+\.js$/.test(url.pathname)
+        ) {
+          // Resource Timing only publishes completed fetches. Capture the first
+          // dispatch even if the download stalls or Astro retries the import.
+          searchDispatch = event.wallTime;
+        }
+      }
+      if (event.type !== 'Document') return;
       if (event.redirectResponse && event.requestId === documentRequest?.id) {
         recordHeaders(event.requestId, event.redirectResponse);
         sample.redirected = true;
@@ -113,7 +131,7 @@ async function measure(sample) {
       };
     });
     await page.keyboard.press('Escape');
-    const timings = await page.evaluate((readPaint) => {
+    const { timeOrigin, ...timings } = await page.evaluate((readPaint) => {
       const resources = performance
         .getEntriesByType('resource')
         .filter((entry) => new URL(entry.name).origin === location.origin);
@@ -126,14 +144,10 @@ async function measure(sample) {
           : null;
       };
       return {
+        timeOrigin: performance.timeOrigin,
         renderedTheme: document.documentElement.dataset.theme,
         firstContentfulPaintMs: start(
           performance.getEntriesByName('first-contentful-paint', 'paint')[0],
-        ),
-        searchStartMs: start(
-          resources.find((entry) =>
-            /^\/_astro\/TryApp\.[\w-]+\.js$/.test(new URL(entry.name).pathname),
-          ),
         ),
         stylesheets: styles.length,
         cssStartMs: styles.length ? Math.round(styles[0].startTime) : null,
@@ -145,10 +159,11 @@ async function measure(sample) {
     }, finishPaint);
     await finishPaint.dispose();
     Object.assign(sample, timings);
+    sample.searchStartMs = searchDispatchMs(searchDispatch, timeOrigin, timings.inputMs);
     if (
       sample.network?.networkToSendMs == null ||
       timings.firstContentfulPaintMs == null ||
-      timings.searchStartMs == null ||
+      sample.searchStartMs == null ||
       !timings.lcpMs ||
       !timings.inputMs ||
       timings.lcpMs > timings.inputMs ||

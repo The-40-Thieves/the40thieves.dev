@@ -13,6 +13,14 @@ export function alexandriaVisits(args: string[]) {
   }).flat();
 }
 
+// CDP wallTime is epoch seconds. Performance.timeOrigin is epoch milliseconds.
+// Compare only requests dispatched during this visit, before the Escape cutoff.
+export function searchDispatchMs(wallTime: number | null, timeOrigin: number, inputMs: number) {
+  if (wallTime == null) return null;
+  const start = Math.round(wallTime * 1000 - timeOrigin);
+  return start >= 0 && start <= inputMs ? start : null;
+}
+
 type Navigation = Pick<
   PerformanceNavigationTiming,
   | 'fetchStart'

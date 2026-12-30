@@ -1,5 +1,18 @@
 import { expect, test } from 'vitest';
-import { alexandriaVisits, navigationTiming, networkTiming } from '../scripts/navigation-timing';
+import {
+  alexandriaVisits,
+  navigationTiming,
+  networkTiming,
+  searchDispatchMs,
+} from '../scripts/navigation-timing';
+
+test('times search dispatch even with no response, excluding other visits and late requests', () => {
+  const origin = 1_800_000_000_123;
+  expect(searchDispatchMs(1_800_000_000.523, origin, 6000)).toBe(400);
+  expect(searchDispatchMs(null, origin, 6000)).toBeNull();
+  expect(searchDispatchMs(1_799_999_999, origin, 6000)).toBeNull();
+  expect(searchDispatchMs(1_800_000_007, origin, 6000)).toBeNull();
+});
 
 test('the default cold probe never opts out of system routing', () => {
   const visits = alexandriaVisits([]);
