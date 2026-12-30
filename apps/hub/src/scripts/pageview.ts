@@ -25,6 +25,19 @@ function sendPageview(): void {
   if (!distinctId) return;
   // Register the lifecycle handlers before starting either network request.
   observeVitals(path, distinctId, allowed);
+  const key = document.querySelector<HTMLMetaElement>('meta[name="statsig-client-key"]')?.content;
+  if (key) {
+    const start = () => {
+      if (!allowed()) return;
+      void import('./statsig.ts')
+        .then(({ initializeStatsig }) => initializeStatsig(key, allowed))
+        .catch(() => {
+          // The site must work with third-party scripts or requests blocked.
+        });
+    };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+  }
   const event = pageviewEvent({
     url: location.href,
     referrer: document.referrer,

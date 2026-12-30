@@ -383,6 +383,9 @@ importers:
       '@sentry/cloudflare':
         specifier: 'catalog:'
         version: 11.9.0(@cloudflare/workers-types@5.20261026.1)(vite@8.3.7(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.152.0(@cloudflare/workers-types@5.20261026.1)(@types/node@26.6.5))
+      '@statsig/js-client':
+        specifier: 3.33.9
+        version: 3.33.9
       '@tailwindcss/vite':
         specifier: 'catalog:'
         version: 4.3.3(vite@8.3.7(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -2381,6 +2384,12 @@ packages:
 
   '@speed-highlight/core@1.2.24':
     resolution: {integrity: sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw==}
+
+  '@statsig/client-core@3.33.9':
+    resolution: {integrity: sha512-zo1HTgDPBsveFbLV9q1ICpGKRwB0vJ0W5JKsfcw1uHbeyRHvzrWkeYE5YWeZp0GaEMTi/sRLyxLNBmE5qHQ8AQ==}
+
+  '@statsig/js-client@3.33.9':
+    resolution: {integrity: sha512-vuYkacucG5DCkzCa6jcO4eQnew2hlqQeX/zAyyUMB3B4qXe5apxkzmLPiVCftvP6axQIch8+VyrU23UQb7dx1w==}
 
   '@tailwindcss/node@4.3.3':
     resolution: {integrity: sha512-/T8IKEsf9VTU6tLjgC7+sv2mOPtQxzE2jMw7u4Tt40Tx+QSZxpzh95/H6cMKoja9XuW7iMdLJYBB0o9G1CaAgg==}
@@ -7078,6 +7087,12 @@ snapshots:
   '@sindresorhus/merge-streams@4.0.0': {}
 
   '@speed-highlight/core@1.2.24': {}
+
+  '@statsig/client-core@3.33.9': {}
+
+  '@statsig/js-client@3.33.9':
+    dependencies:
+      '@statsig/client-core': 3.33.9
 
   '@tailwindcss/node@4.3.3':
     dependencies:

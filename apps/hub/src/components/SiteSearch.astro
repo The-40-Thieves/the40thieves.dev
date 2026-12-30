@@ -514,6 +514,11 @@ const projects = catalog((await publication()).entries);
     box-shadow: inset 3px 0 var(--ring);
     color: var(--accent);
   }
+  :global(html[data-search-marker]) .palette :global([cmdk-item][aria-selected='true']) {
+    box-shadow:
+      inset 5px 0 var(--ring),
+      inset -5px 0 var(--ring);
+  }
   .palette :global([cmdk-item] > svg:last-child) {
     display: none;
   }

@@ -19,6 +19,30 @@ Do Not Track, Global Privacy Control, nonproduction origins, unknown paths and
 pages with analytics disabled are excluded. That includes the Tool Atlas and the
 Alexandria and CodeCalc playgrounds. The browser tests intercept delivery.
 
+## Statsig visual gates
+
+Only the browser client key belongs in `PUBLIC_STATSIG_CLIENT_KEY`. The production
+build reads it from the GitHub Actions production environment. For a local build,
+use the ignored `apps/hub/.env.local`. Leave the variable unset to omit the key
+and the extra connection permission. Keep Console API credentials in Siggy.
+
+After page load, eligible production views request flag values from
+`https://featureassets.org/v1/initialize`. As with any direct request the provider
+can see the connection's IP address. The client uses a separate random ID per
+view, omits credentials and referrers, disables storage and event logging, then
+shuts down. No session replay, automatic capture or experiment exposures are
+collected. Percentage rollouts can assign a returning visitor differently.
+
+Both gates default off. `hub_stronger_focus_rings` increases the keyboard outline
+width to 3px. `hub_search_selection_marker` marks both edges of the selected
+search result. Disable either gate in Statsig to return new page loads to the
+original styling. Missing keys, blocked requests and unknown gates retain the
+original styling. Removing the production variable and rebuilding stops requests.
+
+Check configuration with `siggy config` and the two gates with `siggy gates list`.
+The browser tests in `apps/hub/e2e/vitals.spec.ts` exercise an enabled response
+locally and intercept all outgoing requests. CI uses a placeholder client key.
+
 ## Check the seven-day interaction target
 
 Use the following query in the shared PostHog SQL editor. Keep the host filter.

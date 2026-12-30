@@ -92,6 +92,8 @@ jobs:
           permission-metadata: read
       - run: pnpm build
         env:
+          # Exercise the optional gate path with intercepted responses, without a production key.
+          PUBLIC_STATSIG_CLIENT_KEY: client-ci-visual-gates
           # The GitHub loader reads the org's public repositories over GraphQL (one query, 1 point).
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           HUB_GITHUB_FIXTURE: ${{ steps.app-token.outputs.token == '' && format('{0}/apps/hub/tests/fixtures/github-org.json', github.workspace) || '' }}
@@ -140,6 +142,7 @@ jobs:
       # dist/server as well as the assets in dist/client.
       - run: pnpm build
         env:
+          PUBLIC_STATSIG_CLIENT_KEY: client-ci-visual-gates
           GITHUB_TOKEN: ${{ github.token }}
           SANITY_READ_TOKEN: ${{ secrets.SANITY_READ_TOKEN }}
       - name: Install the Chromium headless shell
