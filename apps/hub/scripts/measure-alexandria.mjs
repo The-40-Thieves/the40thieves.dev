@@ -147,6 +147,8 @@ async function measure(sample) {
     Object.assign(sample, timings);
     if (
       sample.network?.networkToSendMs == null ||
+      timings.firstContentfulPaintMs == null ||
+      timings.searchStartMs == null ||
       !timings.lcpMs ||
       !timings.inputMs ||
       timings.lcpMs > timings.inputMs ||

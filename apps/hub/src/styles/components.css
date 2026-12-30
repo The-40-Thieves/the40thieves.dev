@@ -356,6 +356,11 @@ select.quiet-action {
 .research-options summary::-webkit-details-marker {
   display: none;
 }
+/* Before hydration, presses on disabled buttons should reach the form and
+   start loading search. Native disabled controls still prevent submission. */
+astro-island[ssr] .research-panel form button:disabled {
+  pointer-events: none;
+}
 .research .hero-action:disabled {
   cursor: default;
   opacity: 0.65;
