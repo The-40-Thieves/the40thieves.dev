@@ -127,7 +127,7 @@ async function measure(sample) {
       return () => {
         for (const entry of observer.takeRecords()) paint = entry.startTime;
         observer.disconnect();
-        return { lcpMs: Math.round(paint), inputMs: Math.round(input) };
+        return { lcpMs: paint, inputMs: input };
       };
     });
     await page.keyboard.press('Escape');
@@ -158,7 +158,10 @@ async function measure(sample) {
       };
     }, finishPaint);
     await finishPaint.dispose();
-    Object.assign(sample, timings);
+    Object.assign(sample, timings, {
+      lcpMs: Math.round(timings.lcpMs),
+      inputMs: Math.round(timings.inputMs),
+    });
     sample.searchStartMs = searchDispatchMs(searchDispatch, timeOrigin, timings.inputMs);
     if (
       sample.network?.networkToSendMs == null ||

@@ -12,6 +12,11 @@ test('times search dispatch even with no response, excluding other visits and la
   expect(searchDispatchMs(null, origin, 6000)).toBeNull();
   expect(searchDispatchMs(1_799_999_999, origin, 6000)).toBeNull();
   expect(searchDispatchMs(1_800_000_007, origin, 6000)).toBeNull();
+  expect(searchDispatchMs(1_800_000_000.12275, origin, 6000)).toBeNull();
+  expect(searchDispatchMs(1_800_000_006.12325, origin, 6000)).toBeNull();
+  expect(searchDispatchMs(1_800_000_006.123, origin, 5999.9)).toBeNull();
+  expect(searchDispatchMs(1_800_000_006.12325, origin, 6000.25)).toBe(6000);
+  expect(searchDispatchMs(1_800_000_006.1235, origin, 6000.75)).toBe(6001);
 });
 
 test('the default cold probe never opts out of system routing', () => {
