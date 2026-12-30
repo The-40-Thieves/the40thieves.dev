@@ -522,11 +522,11 @@ for (const [width, height] of [
   });
 }
 
-for (const manual of ['none', 'partial', 'full']) {
+for (const scenario of ['normal', 'wrapped', 'partial', 'full']) {
   test(
-    manual === 'none'
-      ? 'late guides keep the selected destination visible'
-      : 'late guides respect a manual scroll away from selection — ' + manual,
+    scenario === 'normal' || scenario === 'wrapped'
+      ? 'late guides keep the selected destination visible — ' + scenario
+      : 'late guides respect a manual scroll away from selection — ' + scenario,
     async ({ page }) => {
       const href = 'https://docs.the40thieves.dev/agent-graph';
       await page.route('**/search.json', (route) =>
@@ -534,7 +534,14 @@ for (const manual of ['none', 'partial', 'full']) {
           json: [
             { title: 'Agent Graph', slug: 'agent-graph', href: '/agent-graph/', kind: 'Project' },
             { title: 'Tool', href: '/tool/', kind: 'Setup' },
-            { title: 'Tool reference', href, kind: 'Docs' },
+            {
+              title:
+                scenario === 'wrapped'
+                  ? 'Tool VeryLongReferenceNameForANarrowWindowWithMultipleLinesOfTextAndAnUnbrokenIdentifier'
+                  : 'Tool reference',
+              href,
+              kind: 'Docs',
+            },
             ...Array.from({ length: 8 }, (_, i) => ({
               title: 'Tool installation example number ' + String(i),
               kind: 'Setup',
@@ -573,18 +580,21 @@ for (const manual of ['none', 'partial', 'full']) {
       try {
         await input.fill('tool');
         await expect(dialog.getByRole('option').nth(1)).toHaveAttribute('data-value', href);
-        if (manual !== 'partial') {
+        if (scenario !== 'partial') {
           await input.press('ArrowDown');
           await expect(selected).toHaveAttribute('data-value', href);
         }
-        await expect(selected).toBeInViewport({ ratio: 1 });
-        if (manual === 'partial') {
+        if (scenario === 'wrapped') {
+          await expect(selected).toBeInViewport();
+          await expect(selected).not.toBeInViewport({ ratio: 1 });
+        } else await expect(selected).toBeInViewport({ ratio: 1 });
+        if (scenario === 'partial') {
           await dialog.locator('[cmdk-list]').evaluate((list) => {
             list.scrollBy(0, 18);
           });
           await expect(selected).toBeInViewport();
           await expect(selected).not.toBeInViewport({ ratio: 1 });
-        } else if (manual === 'full') {
+        } else if (scenario === 'full') {
           await dialog
             .getByRole('option')
             .last()
@@ -600,12 +610,15 @@ for (const manual of ['none', 'partial', 'full']) {
         'data-value',
         href,
       );
-      await expect(selected).toHaveAttribute('data-value', manual === 'partial' ? '/tool/' : href);
+      await expect(selected).toHaveAttribute(
+        'data-value',
+        scenario === 'partial' ? '/tool/' : href,
+      );
       await expect(input).toBeFocused();
-      if (manual === 'partial') {
+      if (scenario === 'partial') {
         await expect(selected).toBeInViewport();
         await expect(selected).not.toBeInViewport({ ratio: 1 });
-      } else if (manual === 'full') await expect(selected).not.toBeInViewport();
+      } else if (scenario === 'full') await expect(selected).not.toBeInViewport();
       else await expect(selected).toBeInViewport({ ratio: 1 });
     },
   );

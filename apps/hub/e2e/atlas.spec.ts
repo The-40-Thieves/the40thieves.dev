@@ -764,6 +764,8 @@ test('keyboard return keeps the selected point clear of the sticky header', asyn
 test('a late skip notification cannot pull Back to the directory', async ({ page }) => {
   await page.addInitScript(() => {
     // Reproduce Chromium committing Back before delivering the outgoing hashchange.
+    // Native scroll restoration would mask a missing app-level correction.
+    history.scrollRestoration = 'manual';
     window.addEventListener(
       'hashchange',
       (event) => {
@@ -781,12 +783,15 @@ test('a late skip notification cannot pull Back to the directory', async ({ page
   });
   await page.locator('.skip-link').first().press('Enter');
   await expect(page).toHaveURL(/#main-content$/);
+  await page.locator('#projects').evaluate((el) => {
+    el.scrollIntoView({ behavior: 'instant' });
+  });
+  await expect(page.locator('#projects')).toBeInViewport();
   await page.evaluate(() => {
     const newURL = location.href;
     window.addEventListener(
       'popstate',
       () => {
-        document.querySelector('#projects')?.scrollIntoView({ behavior: 'instant' });
         window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: location.href, newURL }));
         document.documentElement.dataset.delayedSkip = 'delivered';
       },

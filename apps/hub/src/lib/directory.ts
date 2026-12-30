@@ -242,7 +242,10 @@ window.addEventListener('popstate', (event) => {
   restoring = !!saved && saved.visit === previous;
   if (saved && restoring) restoreOrigin(saved);
   linkedKey = recordPendingLink() ? active.key : undefined;
-  if (linkedKey) return;
+  if (linkedKey) {
+    restoring = false;
+    return;
+  }
   // Traversing to another entry with the same hash emits no hashchange.
   if (active.url === location.href) {
     active = position();

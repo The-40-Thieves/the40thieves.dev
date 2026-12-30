@@ -13,10 +13,19 @@ function visibleSelection(dialog: HTMLDialogElement) {
   const row = dialog.querySelector<HTMLElement>('[cmdk-item][aria-selected="true"]');
   if (!row) return;
   const bounds = row.getBoundingClientRect();
+  let top = 0;
+  let bottom = window.innerHeight;
   for (const container of dialog.querySelectorAll('[cmdk-list], .search-body')) {
     const clip = container.getBoundingClientRect();
-    if (bounds.top < clip.top || bounds.bottom > clip.bottom) return;
+    top = Math.max(top, clip.top);
+    bottom = Math.min(bottom, clip.bottom);
   }
+  // A wrapped row can be taller than the entire visible list. Accept an
+  // edge-aligned row within the two pixels of scroll padding in that case.
+  const available = bottom - top;
+  const visible = Math.min(bounds.bottom, bottom) - Math.max(bounds.top, top);
+  if (visible <= 0 || visible < (bounds.height > available ? available - 2 : bounds.height - 0.5))
+    return;
   return row.dataset.value;
 }
 

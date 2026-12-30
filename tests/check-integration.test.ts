@@ -161,7 +161,6 @@ function publicationFixture() {
       ['github', '.github/blob/main/CONTRIBUTING.md'],
       ['scoop-bucket', 'scoop-bucket#install'],
       ['homebrew-tap', 'homebrew-tap#install'],
-      ['specter', 'specter#quick-start'],
       ['the40thieves-dev', 'the40thieves.dev#publishing'],
     ].map(([slug = '', path = '']) => ({ ...project, slug, docs: github + path })),
   ];
@@ -196,6 +195,19 @@ function publicationFixture() {
   };
   return { data, listed, load, snapshot, github, page };
 }
+
+test('a hub-only Quick Start is checked when listed without requiring a Mintlify entry', async () => {
+  const { listed, load, data, github } = publicationFixture();
+  const url = github + 'specter';
+  const docs = url + '#quick-start';
+  data.delete(url);
+  expect(await checkPublication(listed, load)).toEqual([]);
+  const live = [...listed, { ...project, slug: 'specter', docs }];
+  data.set(url, '<h2 id="user-content-quick-start">Quick Start</h2>');
+  expect(await checkPublication(live, load)).toEqual([]);
+  data.set(url, '<h2>Quick Start</h2>');
+  expect(await checkPublication(live, load)).toEqual(['Missing GitHub heading ' + docs]);
+});
 
 test('the public guide check compares actual URLs and revisions, independent of catalog size', async () => {
   const { listed, load, data, page, snapshot } = publicationFixture();
