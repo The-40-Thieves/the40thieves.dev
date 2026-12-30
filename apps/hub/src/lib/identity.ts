@@ -15,6 +15,7 @@ const identities = new Map<string, readonly [string, string]>([
   ['specter', ['Specter', 'Build and review software from specifications with coding agents.']],
   ['homebrew-tap', ['Homebrew Tap', 'Install Alexandria MCP or Reliquary-TC with Homebrew.']],
   ['own-the-house', ['Own the House', 'Set up a self-hosted AI environment.']],
+  ['morgiana', ['Morgiana', 'Browse the TypeScript source and project history on GitHub.']],
   ['reliquary-tc', ['Reliquary-TC', 'Connect coding agents to your Obsidian vault.']],
   [
     'suavecitos-soundboost-ai-toolkit',

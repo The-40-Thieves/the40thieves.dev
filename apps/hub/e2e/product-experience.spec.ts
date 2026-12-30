@@ -527,11 +527,12 @@ for (const scenario of [
   'wrapped',
   'wrapped-up',
   'wrapped-first',
+  'flush',
   'middle',
   'partial',
   'full',
 ]) {
-  const wrapped = scenario.startsWith('wrapped') || scenario === 'middle';
+  const wrapped = scenario.startsWith('wrapped') || scenario === 'middle' || scenario === 'flush';
   test(
     scenario === 'normal' || scenario.startsWith('wrapped')
       ? 'late guides keep the selected destination visible — ' + scenario
@@ -614,7 +615,15 @@ for (const scenario of [
           await expect(selected).toBeInViewport();
           await expect(selected).not.toBeInViewport({ ratio: 1 });
         } else await expect(selected).toBeInViewport({ ratio: 1 });
-        if (scenario === 'middle') {
+        if (scenario === 'flush') {
+          await selected.evaluate((row) => {
+            const body = row.closest('.search-body');
+            if (!body) throw new Error('Missing search body');
+            body.scrollTop +=
+              row.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
+          });
+          await expect(selected).toBeInViewport();
+        } else if (scenario === 'middle') {
           await dialog.locator('.search-body').evaluate((body) => {
             body.scrollTop = 20;
           });
@@ -650,7 +659,7 @@ for (const scenario of [
       if (scenario === 'partial') {
         await expect(selected).toBeInViewport();
         await expect(selected).not.toBeInViewport({ ratio: 1 });
-      } else if (scenario === 'full' || scenario === 'middle')
+      } else if (scenario === 'full' || scenario === 'middle' || scenario === 'flush')
         await expect(selected).not.toBeInViewport();
       else await expect(selected).toBeInViewport({ ratio: 1 });
     },

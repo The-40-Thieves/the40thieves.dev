@@ -20,6 +20,7 @@ are shared by HTML and Markdown. Keep versioned facts in the source project.
 | [own-the-house](https://github.com/The-40-Thieves/own-the-house)                                       | README         | docs/00-provision-oci.md                         | [Host provisioning](https://docs.the40thieves.dev/own-the-house)                          | Off            |
 | [reliquary-tc](https://github.com/The-40-Thieves/reliquary-tc)                                         | hub.json       | docs/src/content/docs/getting-started/install.md | [Connect a vault](https://docs.the40thieves.dev/reliquary-tc)                             | On, maintain   |
 | [specter](https://github.com/The-40-Thieves/specter)                                                   | README         | README                                           | [Quick Start](https://github.com/The-40-Thieves/specter#quick-start)                      | On, use README |
+| [morgiana](https://github.com/The-40-Thieves/morgiana)                                                 | Source only    | src/                                             | [Source tree](https://github.com/The-40-Thieves/morgiana/tree/main/src)                   | On, use source |
 | [suavecitos-soundboost-ai-toolkit](https://github.com/The-40-Thieves/Suavecitos-Soundboost.AI-Toolkit) | Site override  | `docs/first-audit.mdx`                           | [First audit](https://docs.the40thieves.dev/suavecitos-soundboost-ai-toolkit/first-audit) | Off            |
 | [the40thieves-dev](https://github.com/The-40-Thieves/the40thieves.dev)                                 | README         | README                                           | [Publishing](https://github.com/The-40-Thieves/the40thieves.dev#publishing)               | Off            |
 
@@ -28,7 +29,8 @@ are shared by HTML and Markdown. Keep versioned facts in the source project.
 [Agent Graph](https://github.com/The-40-Thieves/agent-graph/wiki)
 and [Reliquary](https://github.com/The-40-Thieves/reliquary-tc/wiki) publish Wikis.
 Specter has the Wiki feature enabled and uses its [README Quick Start](https://github.com/The-40-Thieves/specter#quick-start)
-as the site reference. The other 12 public repositories have the Wiki disabled. Scoop keeps its Windows
+as the site reference. Morgiana also has the Wiki feature enabled and links directly to its
+source tree until a guide is published. The other 12 public repositories have the Wiki disabled. Scoop keeps its Windows
 installation instructions in the [bucket README](https://github.com/The-40-Thieves/scoop-bucket#install).
 
 - Compare the built manifest, project page, Markdown and search with production before

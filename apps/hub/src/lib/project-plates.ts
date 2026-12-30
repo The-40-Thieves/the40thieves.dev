@@ -87,6 +87,7 @@ export const plates: Partial<Record<string, Plate>> = {
   },
   'scoop-bucket': { label: 'Check commands' },
   specter: { label: 'Map the services' },
+  morgiana: { label: 'Explore source' },
   'suavecitos-soundboost-ai-toolkit': {
     label: 'Audit a mix',
     lead: 'Start with the audio on your machine.',

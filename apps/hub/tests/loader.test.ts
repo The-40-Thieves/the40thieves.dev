@@ -85,9 +85,9 @@ test('release packages remain visible when signatures occupy the first page of l
 
 test('the public catalog combines repository files and hub overrides', () => {
   const entries = toEntries(clone(), readHubOverrides(overridesDir), fetchedAt);
-  expect(entries).toHaveLength(15);
+  expect(entries).toHaveLength(16);
   const listed = entries.filter((entry) => entry.listed).map((entry) => entry.slug);
-  expect(listed).toHaveLength(15);
+  expect(listed).toHaveLength(16);
   expect(entries.filter((p) => p.hub).map((p) => p.slug)).toEqual([
     'aetheris-rs',
     'agent-graph',
@@ -230,7 +230,7 @@ test('fetchOrganization sends one query with the org variable and a bearer token
     return Promise.resolve(new Response(JSON.stringify(fixture), { status: 200 }));
   };
   const raw = await fetchOrganization({ org: 'The-40-Thieves', token: 'tok', fetchImpl });
-  expect(raw.data.organization.repositories.nodes).toHaveLength(15);
+  expect(raw.data.organization.repositories.nodes).toHaveLength(16);
   expect(calls).toHaveLength(1);
   const headers = new Headers(calls[0]?.init.headers);
   expect(calls[0]?.url).toBe('https://api.github.com/graphql');

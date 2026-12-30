@@ -180,6 +180,12 @@ export async function checkPublication(listed: Project[], load: (url: string) =>
       errors.push('Invalid guide slug');
       continue;
     }
+    if (p.slug === 'morgiana') {
+      if (p.docs !== null || p.repo !== github + 'morgiana')
+        errors.push('Incorrect source entry for morgiana');
+      hubLinks.add(github + 'morgiana/tree/main/src');
+      continue;
+    }
     const hubLink = hubReferences.get(p.slug);
     if (hubLink) hubLinks.add(hubLink);
     const reference = hubLink ?? references.get(p.slug);

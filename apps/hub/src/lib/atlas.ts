@@ -101,6 +101,10 @@ export const notes: Partial<Record<string, { task: string; note: string; guide?:
     task: 'Install Alexandria MCP or Reliquary-TC.',
     note: 'Choose the formula for the tool you need. Check the installed version before running an upgrade.',
   },
+  morgiana: {
+    task: 'Explore the TypeScript source on GitHub.',
+    note: 'Start in the src directory. The package manifest lists the dependencies and scripts.',
+  },
   'own-the-house': {
     task: 'Prepare a host for a self-managed AI setup.',
     note: 'Check the provisioning requirements before configuring the gateway. Keep credentials on the host.',

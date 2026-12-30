@@ -15,7 +15,8 @@ function alignedSelection(dialog: HTMLDialogElement) {
   const bounds = row.getBoundingClientRect();
   let top = 0;
   let bottom = window.innerHeight;
-  for (const container of dialog.querySelectorAll('[cmdk-list], .search-body')) {
+  const scrollers = Array.from(dialog.querySelectorAll('[cmdk-list], .search-body'));
+  for (const container of scrollers) {
     const clip = container.getBoundingClientRect();
     top = Math.max(top, clip.top);
     bottom = Math.min(bottom, clip.bottom);
@@ -26,9 +27,19 @@ function alignedSelection(dialog: HTMLDialogElement) {
     // middle of a long title has neither edge at the scroll padding.
     const body = dialog.querySelector('.search-body');
     const padding = body ? Number.parseFloat(getComputedStyle(body).scrollPaddingTop) || 0 : 0;
-    // At a scroll limit the browser can apply only part of the padding.
-    const atEdge = (inset: number) => inset >= -0.5 && inset <= padding + 0.5;
-    if (!atEdge(bounds.top - top) && !atEdge(bottom - bounds.bottom)) return;
+    // Only accept a flush edge if scrolling farther is impossible. In
+    // particular, the outer scroller can still move into the preview.
+    const start = bounds.top - top;
+    const end = bottom - bounds.bottom;
+    const atStart = scrollers.every((el) => el.scrollTop <= 0.5);
+    const atEnd = scrollers.every((el) => el.scrollHeight - el.clientHeight - el.scrollTop <= 0.5);
+    if (
+      Math.abs(start - padding) > 0.5 &&
+      Math.abs(end - padding) > 0.5 &&
+      !(atStart && Math.abs(start) <= 0.5) &&
+      !(atEnd && Math.abs(end) <= 0.5)
+    )
+      return;
   } else if (bounds.top < top - 0.5 || bounds.bottom > bottom + 0.5) return;
   return row.dataset.value;
 }

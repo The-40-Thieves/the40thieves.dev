@@ -65,6 +65,15 @@ export const reading: Partial<
     title: 'Check the installed version',
     task: 'Choose alexandria-mcp for research or reliquary-tc for a notes vault. After installing one formula, run brew list --versions alexandria-mcp or brew list --versions reliquary-tc. Use brew update to refresh the tap and brew upgrade with the same name to upgrade it.',
   },
+  morgiana: {
+    subject: 'TypeScript source and project history',
+    title: 'Explore the source tree',
+    task: 'Open the src directory on GitHub to see how the code is organized. Check package.json for the project scripts and dependencies, then use the commit history to follow a change.',
+    next: {
+      label: 'Browse the source',
+      href: 'https://github.com/The-40-Thieves/morgiana/tree/main/src',
+    },
+  },
   'own-the-house': {
     subject: 'Self-hosted AI on one server',
     title: 'Prepare the host',

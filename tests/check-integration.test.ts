@@ -196,6 +196,21 @@ function publicationFixture() {
   return { data, listed, load, snapshot, github, page };
 }
 
+test('Morgiana links to public source without a guide or an installation claim', async () => {
+  const { listed, load, data, github } = publicationFixture();
+  const source = github + 'morgiana';
+  const entry = { ...project, slug: 'morgiana', repo: source, docs: null };
+  const url = source + '/tree/main/src';
+  expect(await checkPublication([...listed, entry], load)).toEqual([
+    'Guide destination failed for ' + url + ': Error: Unavailable ' + url,
+  ]);
+  data.set(url, 'Source');
+  expect(await checkPublication([...listed, entry], load)).toEqual([]);
+  expect(
+    await checkPublication([...listed, { ...entry, docs: docsHome + 'morgiana' }], load),
+  ).toEqual(['Incorrect source entry for morgiana']);
+});
+
 test('a hub-only Quick Start is checked when listed without requiring a Mintlify entry', async () => {
   const { listed, load, data, github } = publicationFixture();
   const url = github + 'specter';

@@ -14,6 +14,7 @@ const glyphs = new Map([
   ['scoop-bucket', 'M12 18h24l-4 18H16zM16 18a8 8 0 0 1 16 0M19 23l5 4-5 4m7 0h4'],
   ['homebrew-tap', 'M11 17l13-6 13 6v14l-13 6-13-6zM11 17l13 6 13-6M24 23v14M17 14l13 6'],
   ['own-the-house', 'M10 23l14-12 14 12m-24-3v15h20V20M21 35v-9h6v9'],
+  ['morgiana', 'M17 16l-8 8 8 8m14-16 8 8-8 8M27 11l-6 26'],
   ['specter', 'M11 12h20v24H11zM17 18h8m-8 6h5m-5 6h8M31 17h6v14h-6'],
   ['reliquary-tc', 'M24 10a14 14 0 1 0 .01 0M24 15a9 9 0 1 0 .01 0M24 10v8m-3 6h6m-3-3v6'],
   [

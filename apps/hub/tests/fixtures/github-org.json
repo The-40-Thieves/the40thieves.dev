@@ -445,6 +445,30 @@
             "hasDiscussionsEnabled": false
           },
           {
+            "name": "morgiana",
+            "description": null,
+            "url": "https://github.com/The-40-Thieves/morgiana",
+            "homepageUrl": null,
+            "stargazerCount": 0,
+            "licenseInfo": null,
+            "repositoryTopics": { "nodes": [] },
+            "defaultBranchRef": {
+              "name": "main",
+              "target": {
+                "oid": "10b22e36de9cc6527b81e765da6cc2d799a33da6",
+                "committedDate": "2026-10-28T09:05:50Z"
+              }
+            },
+            "primaryLanguage": { "name": "TypeScript" },
+            "hasIssuesEnabled": true,
+            "hasDiscussionsEnabled": false,
+            "latestRelease": null,
+            "readme": null,
+            "hub": null,
+            "server": null,
+            "mcpb": null
+          },
+          {
             "name": "own-the-house",
             "description": "Stand up your own single-host AI substrate in a weekend. A guided, LLM-runnable runbook: locked edge, model gateway, agent, tools, memory. Companion to the essay 'You Rent the Mind. You Own the House.'",
             "url": "https://github.com/The-40-Thieves/own-the-house",
