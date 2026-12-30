@@ -222,6 +222,37 @@ for (const theme of ['dark', 'light']) {
           });
           await page.evaluate(() => document.fonts.ready);
           await expect(lens).toHaveScreenshot(`measure-${slug}-${theme}-${String(width)}.png`);
+          if (slug !== 'reliquary-tc') continue;
+
+          await page.keyboard.press('ArrowRight');
+          const rate = lens.getByRole('radio', { name: 'Indexing rate' });
+          await expect(rate).toBeChecked();
+          await expect(rate).toBeFocused();
+          const panel = lens.getByRole('group', { name: 'Indexing rate' });
+          await expect(panel.locator('strong')).toContainText('notes/s');
+          await expect(panel.locator('.scale, meter')).toHaveCount(0);
+          await expect(panel.locator('.baseline')).toContainText('host calibration');
+          // The focused last label draws outside the lens. Include the full
+          // outline and a little background so a clipped ring is visible.
+          for (const size of width === 390 ? [390, 320] : [width]) {
+            await page.setViewportSize({ width: size, height: 900 });
+            await lens.evaluate((el) => {
+              el.scrollIntoView({ block: 'center', behavior: 'instant' });
+            });
+            await expect(lens).toBeInViewport({ ratio: 1 });
+            const box = await lens.boundingBox();
+            if (!box) throw new Error('Missing measurement panel');
+            const margin = 8;
+            const clip = {
+              x: Math.floor(box.x) - margin,
+              y: Math.floor(box.y) - margin,
+              width: Math.ceil(box.width) + 2 * margin,
+              height: Math.ceil(box.height) + 2 * margin,
+            };
+            expect(clip.x).toBeGreaterThanOrEqual(0);
+            expect(clip.x + clip.width).toBeLessThanOrEqual(size);
+            await expect(page).toHaveScreenshot(`indexing-${theme}-${String(size)}.png`, { clip });
+          }
         }
       });
     });

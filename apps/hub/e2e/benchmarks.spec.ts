@@ -35,6 +35,16 @@ for (const [slug, result] of [
         }
         if (value.endsWith('notes/s')) {
           await expect(active.locator('meter')).toHaveCount(0);
+          // Arrow navigation may still scroll the viewport. Measure both
+          // edges in one layout pass after the readout font has loaded.
+          const gap = await active.locator('.readout').evaluate(async (row) => {
+            await document.fonts.ready;
+            const valueBox = row.querySelector('strong')?.getBoundingClientRect();
+            const caption = row.querySelector('span')?.getBoundingClientRect();
+            if (!valueBox || !caption) throw new Error('Missing throughput readout');
+            return caption.top - valueBox.bottom;
+          });
+          expect(gap).toBeGreaterThan(0);
         } else {
           const meter = active.locator('meter');
           await expect(meter).toHaveAttribute('max', value.endsWith('%') ? '100' : '1');
