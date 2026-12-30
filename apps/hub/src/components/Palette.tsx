@@ -15,7 +15,7 @@ function visibleSelection(dialog: HTMLDialogElement) {
   const bounds = row.getBoundingClientRect();
   for (const container of dialog.querySelectorAll('[cmdk-list], .search-body')) {
     const clip = container.getBoundingClientRect();
-    if (bounds.bottom <= clip.top || bounds.top >= clip.bottom) return;
+    if (bounds.top < clip.top || bounds.bottom > clip.bottom) return;
   }
   return row.dataset.value;
 }
@@ -166,7 +166,7 @@ function Palette({
     // A matching guide can move the same keyed row below the first three hits.
     if (!extra?.visibleHref || !dialog.querySelector('[cmdk-input]:focus')) return;
     const row = dialog.querySelector<HTMLElement>('[cmdk-item][aria-selected="true"]');
-    if (row?.dataset.value === extra.visibleHref)
+    if (row?.dataset.value === extra.visibleHref && !visibleSelection(dialog))
       row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }, [dialog, extra]);
 

@@ -154,7 +154,7 @@ function recordPendingLink() {
   recordLink(from, active.key, trip, directoryTop);
   return true;
 }
-let linked = false;
+let linkedKey: string | undefined;
 // Let the browser restore the saved offset immediately. A smooth Back to
 // Home can keep running after Forward and pull #projects out of view.
 if (document.querySelector('.skip-points') && window.navigation instanceof EventTarget) {
@@ -183,12 +183,15 @@ if (document.querySelector('.skip-points') && window.navigation instanceof Event
   });
 }
 window.addEventListener('hashchange', (event) => {
-  if (event.newURL !== location.href) return;
+  if (event.newURL !== location.href) {
+    if (linkedKey !== nativeKey()) linkedKey = undefined;
+    return;
+  }
   const previous = active;
   const before = cursor;
   // Also support browsers that only report hashchange for a new anchor.
-  const fresh = linked || recordPendingLink();
-  linked = false;
+  const fresh = recordPendingLink() || linkedKey === nativeKey();
+  linkedKey = undefined;
   pending = undefined;
   if (!fresh) {
     active = position();
@@ -238,8 +241,8 @@ window.addEventListener('popstate', (event) => {
   currentVisit = state?.atlasVisit;
   restoring = !!saved && saved.visit === previous;
   if (saved && restoring) restoreOrigin(saved);
-  linked = recordPendingLink();
-  if (linked) return;
+  linkedKey = recordPendingLink() ? active.key : undefined;
+  if (linkedKey) return;
   // Traversing to another entry with the same hash emits no hashchange.
   if (active.url === location.href) {
     active = position();

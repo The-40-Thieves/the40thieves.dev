@@ -6,7 +6,7 @@ import { reading } from '../src/lib/reading.ts';
 const file = (path: string) => readFileSync('dist/client/' + path, 'utf8');
 const manifest = JSON.parse(file('manifest.json')) as Manifest;
 const search = JSON.parse(file('search.json')) as { href: string }[];
-const informational = new Set(['own-the-house', 'github', 'the40thieves-dev']);
+const informational = new Set(['own-the-house', 'github', 'specter', 'the40thieves-dev']);
 
 test('every catalog entry has a first task and a documented Wiki decision', () => {
   const coverage = readFileSync('../../docs/project-coverage.md', 'utf8');

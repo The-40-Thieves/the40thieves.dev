@@ -164,6 +164,7 @@ const references = new Map([
   ['github', github + '.github/blob/main/CONTRIBUTING.md'],
   ['scoop-bucket', github + 'scoop-bucket#install'],
   ['homebrew-tap', github + 'homebrew-tap#install'],
+  ['specter', github + 'specter#quick-start'],
   ['the40thieves-dev', github + 'the40thieves.dev#publishing'],
 ]);
 const security = github + '.github/blob/main/SECURITY.md';

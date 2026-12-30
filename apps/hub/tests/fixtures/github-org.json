@@ -687,6 +687,30 @@
             "mcpb": null
           },
           {
+            "name": "specter",
+            "description": "Spec-first AI software factory",
+            "url": "https://github.com/The-40-Thieves/specter",
+            "homepageUrl": null,
+            "stargazerCount": 0,
+            "licenseInfo": { "spdxId": "Apache-2.0" },
+            "repositoryTopics": { "nodes": [] },
+            "defaultBranchRef": {
+              "name": "main",
+              "target": {
+                "oid": "bd767ff0d18baa1963f8e5a2fabcbc0bd0f16e3c",
+                "committedDate": "2026-12-30T16:50:36Z"
+              }
+            },
+            "primaryLanguage": { "name": "Rust" },
+            "hasIssuesEnabled": true,
+            "hasDiscussionsEnabled": false,
+            "latestRelease": null,
+            "readme": { "text": "# Specter\n\n## Quick Start\n" },
+            "hub": null,
+            "server": null,
+            "mcpb": null
+          },
+          {
             "name": "Suavecitos-Soundboost.AI-Toolkit",
             "description": "Master, split, tag, and ship your tracks from the terminal, your AI agent, or REAPER. Unofficial CLI + MCP server for SoundBoost.ai, built with their permission.",
             "url": "https://github.com/The-40-Thieves/Suavecitos-Soundboost.AI-Toolkit",

@@ -75,6 +75,11 @@ export const reading: Partial<
     title: 'Start with a test vault',
     task: 'Connect a small vault and confirm you can find a known note before granting write access. If your client still uses the obsidian-tc name, check the migration instructions before changing its configuration.',
   },
+  specter: {
+    subject: 'Specification-driven development with coding agents',
+    title: 'Map the local services',
+    task: 'Open the Quick Start and identify the three services you need locally. PostgreSQL stores the workspace, the Rust API serves it, and the Next.js control plane gives you a browser interface. Check that Docker, Cargo and npm are available before starting.',
+  },
   'suavecitos-soundboost-ai-toolkit': {
     subject: 'Unofficial CLI and REAPER integration',
     title: 'Audit a mix locally',

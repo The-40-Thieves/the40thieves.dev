@@ -764,25 +764,11 @@ test('keyboard return keeps the selected point clear of the sticky header', asyn
 test('a late skip notification cannot pull Back to the directory', async ({ page }) => {
   await page.addInitScript(() => {
     // Reproduce Chromium committing Back before delivering the outgoing hashchange.
-    let delayed: HashChangeEvent | undefined;
     window.addEventListener(
       'hashchange',
       (event) => {
-        if (!event.isTrusted) return;
-        if (event.newURL.endsWith('#main-content')) {
+        if (event.isTrusted && event.newURL.endsWith('#main-content'))
           event.stopImmediatePropagation();
-          delayed = event;
-        } else if (delayed && event.newURL.endsWith('#projects')) {
-          // Some Chromium runs replay the fragment instead of restoring zero.
-          document.querySelector('#projects')?.scrollIntoView({ behavior: 'instant' });
-          window.dispatchEvent(
-            new HashChangeEvent('hashchange', {
-              oldURL: delayed.oldURL,
-              newURL: delayed.newURL,
-            }),
-          );
-          document.documentElement.dataset.delayedSkip = 'delivered';
-        }
       },
       true,
     );
@@ -795,6 +781,18 @@ test('a late skip notification cannot pull Back to the directory', async ({ page
   });
   await page.locator('.skip-link').first().press('Enter');
   await expect(page).toHaveURL(/#main-content$/);
+  await page.evaluate(() => {
+    const newURL = location.href;
+    window.addEventListener(
+      'popstate',
+      () => {
+        document.querySelector('#projects')?.scrollIntoView({ behavior: 'instant' });
+        window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: location.href, newURL }));
+        document.documentElement.dataset.delayedSkip = 'delivered';
+      },
+      { once: true },
+    );
+  });
   await page.goBack();
   await expect(page.locator('html')).toHaveAttribute('data-delayed-skip', 'delivered');
   await expect(page).toHaveURL(/#projects$/);

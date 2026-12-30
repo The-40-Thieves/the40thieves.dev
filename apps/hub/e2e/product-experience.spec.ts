@@ -522,11 +522,11 @@ for (const [width, height] of [
   });
 }
 
-for (const manual of [false, true]) {
+for (const manual of ['none', 'partial', 'full']) {
   test(
-    manual
-      ? 'late guides respect a manual scroll away from selection'
-      : 'late guides keep the selected destination visible',
+    manual === 'none'
+      ? 'late guides keep the selected destination visible'
+      : 'late guides respect a manual scroll away from selection — ' + manual,
     async ({ page }) => {
       const href = 'https://docs.the40thieves.dev/agent-graph';
       await page.route('**/search.json', (route) =>
@@ -564,7 +564,7 @@ for (const manual of [false, true]) {
           ],
         });
       });
-      await page.setViewportSize({ width: 320, height: 140 });
+      await page.setViewportSize({ width: 320, height: 132 });
       await page.goto('/');
       await page.locator('#search-toggle').click();
       const dialog = page.locator('#search-dialog');
@@ -573,10 +573,18 @@ for (const manual of [false, true]) {
       try {
         await input.fill('tool');
         await expect(dialog.getByRole('option').nth(1)).toHaveAttribute('data-value', href);
-        await input.press('ArrowDown');
-        await expect(selected).toHaveAttribute('data-value', href);
+        if (manual !== 'partial') {
+          await input.press('ArrowDown');
+          await expect(selected).toHaveAttribute('data-value', href);
+        }
         await expect(selected).toBeInViewport({ ratio: 1 });
-        if (manual) {
+        if (manual === 'partial') {
+          await dialog.locator('[cmdk-list]').evaluate((list) => {
+            list.scrollBy(0, 18);
+          });
+          await expect(selected).toBeInViewport();
+          await expect(selected).not.toBeInViewport({ ratio: 1 });
+        } else if (manual === 'full') {
           await dialog
             .getByRole('option')
             .last()
@@ -588,10 +596,16 @@ for (const manual of [false, true]) {
       } finally {
         release();
       }
-      await expect(selected).toContainText('How the tool works');
-      await expect(selected).toHaveAttribute('data-value', href);
+      await expect(dialog.getByRole('option', { name: /How the tool works/ })).toHaveAttribute(
+        'data-value',
+        href,
+      );
+      await expect(selected).toHaveAttribute('data-value', manual === 'partial' ? '/tool/' : href);
       await expect(input).toBeFocused();
-      if (manual) await expect(selected).not.toBeInViewport();
+      if (manual === 'partial') {
+        await expect(selected).toBeInViewport();
+        await expect(selected).not.toBeInViewport({ ratio: 1 });
+      } else if (manual === 'full') await expect(selected).not.toBeInViewport();
       else await expect(selected).toBeInViewport({ ratio: 1 });
     },
   );
@@ -723,7 +737,10 @@ test('project search works before the full index arrives and keeps keyboard focu
   const link = page.locator('.fast-projects a:visible');
   try {
     await expect(search).toBeFocused();
-    await expect(link).toHaveCount(14);
+    const catalog = (await (await page.request.get('/manifest.json')).json()) as {
+      projects: { page: string | null }[];
+    };
+    await expect(link).toHaveCount(catalog.projects.filter((project) => project.page).length);
     await search.fill('agent-graph');
     await expect(link).toHaveCount(1);
     await expect(link).toHaveAttribute('href', '/agent-graph/');

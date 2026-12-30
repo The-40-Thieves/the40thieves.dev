@@ -111,6 +111,10 @@ export const notes: Partial<Record<string, { task: string; note: string; guide?:
     note: 'Start with a small test vault. Find a note you already know before enabling any write access.',
     guide: 'getting-started/install',
   },
+  specter: {
+    task: 'Set up a local workspace for specification-driven development.',
+    note: 'Check the prerequisites for the database, Rust API and web control plane in the Quick Start.',
+  },
   'suavecitos-soundboost-ai-toolkit': {
     task: 'Audit a mix offline before opening REAPER.',
     note: 'Use a local audio file to run the first audit. Review the report before deciding whether to connect a SoundBoost account.',

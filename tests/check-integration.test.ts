@@ -161,6 +161,7 @@ function publicationFixture() {
       ['github', '.github/blob/main/CONTRIBUTING.md'],
       ['scoop-bucket', 'scoop-bucket#install'],
       ['homebrew-tap', 'homebrew-tap#install'],
+      ['specter', 'specter#quick-start'],
       ['the40thieves-dev', 'the40thieves.dev#publishing'],
     ].map(([slug = '', path = '']) => ({ ...project, slug, docs: github + path })),
   ];
@@ -183,6 +184,7 @@ function publicationFixture() {
     [guide, '<link rel="canonical" href="' + guide + '">'],
     [github + 'scoop-bucket', '<h2 id="user-content-install">Install</h2>'],
     [github + 'homebrew-tap', '<h2 id="user-content-install">Install</h2>'],
+    [github + 'specter', '<h2 id="user-content-quick-start">Quick Start</h2>'],
     [github + 'the40thieves.dev', '<h2 id="user-content-publishing">Publishing</h2>'],
     [github + '.github/blob/main/CONTRIBUTING.md', 'Contributing'],
     [github + '.github/blob/main/SECURITY.md', 'Security'],
