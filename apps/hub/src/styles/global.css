@@ -132,11 +132,8 @@ textarea {
     background-color var(--ui-fast),
     border-color var(--ui-fast);
 }
-:root {
-  --keyboard-outline: 2px;
-}
 html[data-stronger-focus] {
-  --keyboard-outline: 3px;
+  --keyboard-outline: var(--keyboard-outline-strong);
 }
 :focus-visible {
   outline: var(--keyboard-outline) solid var(--ring);

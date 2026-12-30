@@ -500,6 +500,11 @@ const projects = catalog((await publication()).entries);
       var(--soft-well),
       0 0 0 1px var(--accent);
   }
+  :global(html[data-stronger-focus]) .palette :global([data-slot='input-group']:focus-within) {
+    outline: var(--keyboard-outline) solid var(--ring);
+    outline-offset: -1px;
+    box-shadow: var(--soft-well);
+  }
   .palette :global([cmdk-list]) {
     max-height: min(50dvh, 420px);
     margin-top: var(--space-6);

@@ -74,6 +74,30 @@ test('consent precedes the tag, survives navigation and can be withdrawn', async
   expect(requests).toEqual([tag, tag]);
 });
 
+test('short screens open at the explanation before either choice, including on reopen', async ({
+  page,
+  baseURL,
+}) => {
+  const requests = await intercept(page, baseURL);
+  await page.setViewportSize({ width: 320, height: 210 });
+  await page.goto(origin);
+  const open = page.locator('#analytics-open');
+  const dialog = page.locator('#analytics-settings');
+  for (let i = 0; i < 2; i++) {
+    await open.press('Enter');
+    await expect(dialog.locator('h2')).toBeFocused();
+    await expect(dialog.locator('h2')).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#analytics-choice')).toBeFocused();
+    await expect(page.locator('#analytics-choice')).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#analytics-close')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(open).toBeFocused();
+  }
+  expect(requests).toEqual([]);
+});
+
 test('closing the dialog or blocking storage leaves Google off', async ({ page, baseURL }) => {
   const requests = await intercept(page, baseURL);
   await page.addInitScript(() => {

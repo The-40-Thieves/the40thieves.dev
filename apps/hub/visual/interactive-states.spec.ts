@@ -60,6 +60,37 @@ for (const theme of ['dark', 'light']) {
         await expect(directory.locator('[data-project]:visible')).toHaveCount(total);
       });
 
+      test('enhanced search keeps focus and selection distinct', async ({ page }) => {
+        // Keep new guide titles and unrelated catalog changes out of the comparison.
+        await page.route('**/search.json', async (route) => {
+          const response = await route.fetch();
+          const items = (await response.json()) as { href: string }[];
+          const json = items.filter((item) => item.href.startsWith('/agent-graph/'));
+          await route.fulfill({ json });
+        });
+        await page.goto('/');
+        // Exercise both visual decisions offline, independent of production rollouts.
+        await page.evaluate(() => {
+          document.documentElement.toggleAttribute('data-stronger-focus', true);
+          document.documentElement.toggleAttribute('data-search-marker', true);
+        });
+        await page.keyboard.press('Control+k');
+        const search = page.locator('#search-dialog');
+        const input = search.getByRole('combobox');
+        await input.fill('ag');
+        await expect(input).toBeFocused();
+        await expect(search.locator('[data-slot="input-group"]')).toHaveCSS('outline-width', '3px');
+        const selected = search.getByRole('option', { selected: true });
+        await expect(selected).toContainText('Agent Graph');
+        await expect(selected).toHaveCSS('box-shadow', /-5px/);
+        await page.evaluate(() => document.fonts.ready);
+        await expect(search).toHaveScreenshot(`search-focus-${theme}-${String(width)}.png`);
+        await input.press('ArrowDown');
+        await expect(search.getByRole('option').nth(1)).toHaveAttribute('aria-selected', 'true');
+        await expect(selected).toHaveCSS('box-shadow', /-5px/);
+        await expect(input).toBeFocused();
+      });
+
       test('project-only search stays usable without the catalog', async ({ page }) => {
         await page.route('**/search.json', (route) => route.fulfill({ status: 503 }));
         await page.goto('/');
