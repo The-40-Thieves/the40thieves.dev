@@ -75,12 +75,19 @@ test('the visual gates enhance keyboard focus and search only after a successful
   await expect(page.locator('html')).toHaveAttribute('data-stronger-focus', '');
   await page.keyboard.press('Tab');
   await expect(page.locator(':focus-visible').first()).toHaveCSS('outline-width', '3px');
+  await page.locator('#repo-filter').focus();
+  await expect(page.locator('#filter-label')).toHaveCSS('outline-width', '3px');
   await page.locator('#search-toggle').click();
   await page.locator('[cmdk-input]').fill('reliquary');
   await expect(page.locator('[cmdk-item][aria-selected="true"]').first()).toHaveCSS(
     'box-shadow',
     /-5px/,
   );
+  await page.emulateMedia({ forcedColors: 'active' });
+  const selected = page.locator('[cmdk-item][aria-selected="true"]').first();
+  await expect(selected).toHaveCSS('border-inline-start-width', '4px');
+  await expect(selected).toHaveCSS('border-inline-end-width', '4px');
+  await expect(selected).not.toHaveCSS('border-inline-start-color', 'rgba(0, 0, 0, 0)');
   expect(requests).toBe(1);
   expect(
     await page.evaluate(() =>
