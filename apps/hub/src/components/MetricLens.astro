@@ -167,11 +167,12 @@ const metrics = [
     background: var(--soft-base);
     box-shadow: var(--soft-well);
   }
-  label:has(:focus-visible) {
+  /* WebKit can drop :focus-visible during native radio arrow navigation. */
+  label:focus-within {
     outline: var(--keyboard-outline) solid var(--accent);
     outline-offset: var(--space-2);
   }
-  @supports selector(label:has(:focus-visible)) {
+  @supports selector(label:focus-within) {
     label input:focus-visible {
       outline: none;
     }

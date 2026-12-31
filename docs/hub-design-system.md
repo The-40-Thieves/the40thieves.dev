@@ -265,6 +265,8 @@ unit stays beside the score at the 660 px layout switch, on tablets and on wide 
 The Reliquary indexing-rate captures include the outer keyboard focus ring at 320, 390 and
 1280 px. Keep the notes-per-second unit and the host calibration note visible. A throughput
 reading has no percentage scale.
+The measurement label keeps its focus ring as the arrow keys move between native radio buttons,
+including in WebKit with JavaScript disabled.
 
 After building the hub, run `pnpm --filter hub visual` on Windows with Playwright Chromium. It compares the landing artwork, repository list, workflow, full search, project-only search during an index outage, expanded benchmark controls, compact header and vault in both themes against [the reviewed captures](../apps/hub/visual/baselines/win32). The comparison uses reduced motion to keep the frames stable. The baselines use the recorded GitHub catalog and Windows reduced transparency. Review differences before intentionally updating with `pnpm --filter hub visual --update-snapshots`. Other platforms need their own baseline because fonts and system rendering vary.
 

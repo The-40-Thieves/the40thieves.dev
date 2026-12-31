@@ -13,12 +13,16 @@ for (const [slug, result] of [
       const lens = p.locator('.lens');
       await lens.locator('summary').press('Enter');
       const options = lens.getByRole('radio');
-      await options.first().focus();
+      await p.keyboard.press('Tab');
       const values =
         slug === 'reliquary-tc' ? [result, '0.841', '822.6 notes/s'] : [result, '92.7%', '0.885'];
       for (const [idx, value] of values.entries()) {
         if (idx) await p.keyboard.press('ArrowRight');
         await expect(options.nth(idx)).toBeChecked();
+        await expect(options.nth(idx)).toBeFocused();
+        const label = lens.locator('label').nth(idx);
+        await expect(label).toHaveCSS('outline-style', 'solid');
+        await expect(label).toHaveCSS('outline-offset', '2px');
         const active = lens.locator('.reading-panel:visible');
         await expect(active).toHaveCount(1);
         await expect(active.locator('strong')).toHaveText(value);
