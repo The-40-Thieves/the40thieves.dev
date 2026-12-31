@@ -566,31 +566,31 @@ export default function TryApp() {
               passes it on and keeps nothing).
             </p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-medium">
-                Model provider
-                <select
-                  className={inputClass}
-                  value={provider}
-                  onChange={(event) => {
-                    const value = event.target.value as Provider;
-                    setProvider(value);
-                    setModel(PROVIDERS[value].model);
-                    // A key belongs to the provider it was entered for: choosing another provider
-                    // forgets it, so it is never sent to a host it was not issued by.
-                    if (value !== provider) {
-                      store?.set(LLM_KEY, '');
-                      setLlmKey('');
-                    }
-                  }}
-                >
-                  {Object.entries(PROVIDERS).map(([id, entry]) => (
-                    <option key={id} value={id}>
-                      {entry.label}
-                    </option>
+              {/* WebKit creates a CSP-blocked inline style even on a bare select. */}
+              <fieldset className="min-w-0 text-sm font-medium sm:col-span-2">
+                <legend>Model provider</legend>
+                <div className="provider-options">
+                  {(Object.keys(PROVIDERS) as Provider[]).map((id) => (
+                    <label key={id}>
+                      <input
+                        type="radio"
+                        name="model-provider"
+                        value={id}
+                        checked={provider === id}
+                        onChange={() => {
+                          setProvider(id);
+                          setModel(PROVIDERS[id].model);
+                          // Never reuse a key with a different provider.
+                          store?.set(LLM_KEY, '');
+                          setLlmKey('');
+                        }}
+                      />
+                      {PROVIDERS[id].label}
+                    </label>
                   ))}
-                </select>
-              </label>
-              <label className="block text-sm font-medium">
+                </div>
+              </fieldset>
+              <label className="block text-sm font-medium sm:col-span-2">
                 Model
                 <input
                   className={inputClass}
@@ -775,7 +775,9 @@ export default function TryApp() {
                 onClick={() => {
                   if (keys.current) {
                     keys.current.open = true;
-                    keys.current.querySelector('select')?.focus();
+                    keys.current
+                      .querySelector<HTMLInputElement>('input[name="model-provider"]:checked')
+                      ?.focus();
                   }
                 }}
               >

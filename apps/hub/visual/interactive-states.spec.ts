@@ -171,6 +171,24 @@ for (const theme of ['dark', 'light']) {
         await expect(builder).toHaveScreenshot(`research-stack-${theme}-${String(width)}.png`);
       });
 
+      test('Alexandria keeps keyboard focus on the selected model provider', async ({ page }) => {
+        await page.goto('/alexandria/try/');
+        await page.getByText('Optional keys').click();
+        const group = page.getByRole('group', { name: 'Model provider' });
+        const first = group.getByRole('radio', { name: 'Anthropic' });
+        await expect(first).toBeEnabled();
+        await first.press('ArrowRight');
+        const active = group.getByRole('radio', { name: 'OpenAI' });
+        await expect(active).toBeChecked();
+        await expect(active).toBeFocused();
+        await page.evaluate(() => document.fonts.ready);
+        await group.evaluate((el) => {
+          el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        });
+        await expect(group).toBeInViewport({ ratio: 1 });
+        await expect(group).toHaveScreenshot(`model-provider-${theme}-${String(width)}.png`);
+      });
+
       test.describe('Alexandria source status', () => {
         test.use({ locale: 'en-US', timezoneId: 'UTC' });
         test('a rate limit leaves the other counts readable', async ({ page }) => {

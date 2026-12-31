@@ -18,6 +18,50 @@
 .research-panel form .research-options {
   margin-top: var(--space-14);
 }
+.provider-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin-top: var(--space-6);
+}
+.provider-options label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-height: var(--touch-target);
+  padding: var(--space-8);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--soft-face);
+  box-shadow: var(--soft-key);
+  cursor: pointer;
+}
+.provider-options label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--soft-base);
+  box-shadow: var(--soft-well);
+}
+.provider-options input {
+  accent-color: var(--primary);
+  /* The whole label is the touch target. Keep the native radio and its focus ring round. */
+  min-height: 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex: none;
+}
+.provider-options input:focus-visible {
+  outline-offset: var(--space-2);
+}
+@media (max-width: 520px) {
+  .provider-options {
+    grid-template-columns: 1fr;
+  }
+  .provider-options label {
+    justify-content: start;
+    padding-inline: var(--space-14);
+  }
+}
 .research-options summary {
   display: flex;
   gap: var(--space-12);
