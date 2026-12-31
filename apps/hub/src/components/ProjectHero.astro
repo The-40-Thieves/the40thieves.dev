@@ -549,6 +549,12 @@ const action = hasInstall
     }
   }
   @media (max-width: 480px) {
+    .vault .range {
+      --project-mobile: url('/brand/summit-vault-night-small.webp');
+    }
+    :global(html[data-theme='light']) .vault .range {
+      --project-mobile: url('/brand/summit-vault-day-small.webp');
+    }
     .stamp > svg:first-child {
       display: none;
     }
