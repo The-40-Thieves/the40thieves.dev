@@ -44,9 +44,14 @@
 }
 .provider-options input {
   accent-color: var(--primary);
+  /* The whole label is the touch target. Keep the native radio and its focus ring round. */
+  min-height: 0;
   inline-size: 1rem;
   block-size: 1rem;
   flex: none;
+}
+.provider-options input:focus-visible {
+  outline-offset: var(--space-2);
 }
 @media (max-width: 520px) {
   .provider-options {
