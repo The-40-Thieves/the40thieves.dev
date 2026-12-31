@@ -153,7 +153,7 @@ function DirectoryRow({
         )}
       </div>
       {expanded && (
-        <div className="ta-extra">
+        <div className="ta-extra" tabIndex={-1}>
           <p className="ta-note">
             <Icon icon={http ? Globe02Icon : TerminalIcon} /> {http ? 'HTTP' : 'stdio'} ·{' '}
             {server.note}
@@ -169,13 +169,13 @@ function DirectoryRow({
                   <Icon icon={ArrowUpRight01Icon} size={14} />
                 </a>
               ) : (
-                <span key={t.name} title={t.summary}>
+                <span tabIndex={-1} key={t.name} title={t.summary}>
                   {t.name}
                 </span>
               ),
             )}
           </div>
-          <div className="ta-more">
+          <div className="ta-more" tabIndex={-1}>
             {tools.length > limit && (
               <button
                 onClick={() => {
@@ -297,17 +297,27 @@ function historyFocusTarget(builder: HTMLElement) {
   // Anchor the tab order at the most visible row without scrolling it.
   const top = Math.max(0, masthead?.bottom ?? 0);
   const bottom = dock?.height ? Math.min(dock.top, window.innerHeight) : window.innerHeight;
-  let anchor: HTMLElement | undefined;
-  let most = 0;
-  for (const row of main.querySelectorAll<HTMLElement>('.ta-row')) {
-    const rect = row.getBoundingClientRect();
-    const amount = Math.min(rect.bottom, bottom) - Math.max(rect.top, top);
-    if (amount > most) {
-      most = amount;
-      anchor = row;
+  function mostVisible(scope: HTMLElement, selector: string) {
+    let anchor: HTMLElement | undefined;
+    let most = 0;
+    for (const item of scope.querySelectorAll<HTMLElement>(selector)) {
+      const rect = item.getBoundingClientRect();
+      const amount = Math.min(rect.bottom, bottom) - Math.max(rect.top, top);
+      if (amount > most) {
+        most = amount;
+        anchor = item;
+      }
     }
+    return anchor;
   }
-  if (anchor) return anchor;
+  const row = mostVisible(main, '.ta-row');
+  if (row) {
+    const extra = row.querySelector<HTMLElement>('.ta-extra');
+    if (extra && extra.getBoundingClientRect().top <= top) {
+      return mostVisible(extra, '.ta-tools > *, .ta-more') ?? extra;
+    }
+    return row;
+  }
   const jump = main.querySelector<HTMLElement>('.ta-jump');
   return jump && visible(jump) ? jump : main;
 }
@@ -360,7 +370,14 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
           frame = requestAnimationFrame(restore);
           return;
         }
-        historyFocusTarget(builder.current)?.focus({ preventScroll: true });
+        const destination = historyFocusTarget(builder.current);
+        if (!destination) return;
+        destination.dataset.historyFocus = 'true';
+        try {
+          destination.focus({ preventScroll: true });
+        } finally {
+          delete destination.dataset.historyFocus;
+        }
       }
       return () => {
         cancelAnimationFrame(frame);

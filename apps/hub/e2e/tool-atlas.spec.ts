@@ -602,6 +602,22 @@ for (const { section, width, focus } of [
         if (width === 320) {
           await page.keyboard.press('Tab');
           await expect(page.locator(focus + ' .ta-info')).toBeFocused();
+          await expect
+            .poll(() =>
+              page
+                .locator(focus + ' strong')
+                .first()
+                .evaluate((el) => {
+                  const label = el.getBoundingClientRect();
+                  const top =
+                    document.querySelector('.masthead')?.getBoundingClientRect().bottom ?? 0;
+                  const bottom =
+                    document.querySelector('.ta-dock')?.getBoundingClientRect().top ??
+                    window.innerHeight;
+                  return label.top >= top - 0.5 && label.bottom <= bottom + 0.5;
+                }),
+            )
+            .toBe(true);
         }
         if (width === 375) {
           await page.keyboard.press('Tab');
@@ -616,6 +632,33 @@ for (const { section, width, focus } of [
     },
   );
 }
+
+test('Back over expanded tools resumes in the list instead of the server header', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 178 });
+  await page.route('**/stacks.json*', async (route) => {
+    await route.fulfill({ json: { client: 'cursor', servers: ['codecalc'] } });
+  });
+  const hash = '#stack=b80b20f8-2ff2-4448-bde9-ded892dea163';
+  await page.goto('/tools/' + hash);
+  const remove = page.getByRole('button', { name: 'Remove CodeCalc', exact: true });
+  await expect(remove).toBeEnabled();
+  await page.locator('#server-agent-graph').press('Enter');
+  const tools = page.locator('.ta-tools');
+  await expect(tools).toBeVisible();
+  // Save a local history entry over the expanded list without collapsing the row.
+  await tools.evaluate((el, fragment) => {
+    history.replaceState(null, '', location.pathname);
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    history.pushState(null, '', fragment);
+  }, hash);
+  await remove.focus();
+  await page.goBack();
+  await expect(tools.locator(':focus')).toHaveCount(1);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.ta-extra :focus')).toHaveCount(1);
+});
 
 test('a pending shared stack respects keyboard navigation on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

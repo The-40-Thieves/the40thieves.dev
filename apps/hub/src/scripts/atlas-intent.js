@@ -47,17 +47,32 @@
     const target = event.target;
     if (
       !(target instanceof HTMLElement) ||
-      !target.matches('.ta-directory :focus-visible:not(.ta-jump, .ta-row)')
+      target.dataset.historyFocus ||
+      !target.matches('.ta-directory :focus-visible:not(.ta-jump)')
     )
       return;
     requestAnimationFrame(() => {
       if (document.activeElement !== target) return;
       const dock = document.querySelector('.ta-dock')?.getBoundingClientRect();
       if (!dock?.height) return;
+      const top = Math.max(
+        0,
+        document.querySelector('.masthead')?.getBoundingClientRect().bottom ?? 0,
+      );
+      const bottom = Math.min(window.innerHeight, dock.top);
+      const height = bottom - top;
+      if (height <= 0) return;
       const rect = target.getBoundingClientRect();
-      const overlap = rect.bottom + 6 - dock.top;
-      if (overlap > 0 && rect.top < dock.bottom)
-        window.scrollBy({ top: overlap, behavior: 'instant' });
+      const focus =
+        rect.height + 12 <= height
+          ? rect
+          : (target.querySelector('.ta-label strong')?.getBoundingClientRect() ?? rect);
+      const gap = Math.max(0, Math.min(6, (height - focus.height) / 2));
+      const shift =
+        focus.height >= height
+          ? focus.top - top
+          : Math.min(0, focus.top - top - gap) + Math.max(0, focus.bottom + gap - bottom);
+      if (Math.abs(shift) >= 0.5) window.scrollBy({ top: shift, behavior: 'instant' });
     });
   });
 
