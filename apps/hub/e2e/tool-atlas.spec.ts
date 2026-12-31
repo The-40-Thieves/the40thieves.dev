@@ -490,6 +490,9 @@ for (const section of ['', '#builder']) {
     'Back from an early shared link restores the local stack at ' + (section || 'the directory'),
     async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 740 });
+      await page.addInitScript(() => {
+        Object.defineProperty(AbortSignal, 'any', { value: undefined });
+      });
       const gate = Promise.withResolvers<boolean>();
       await page.route('**/ToolAtlas.*.js', async (route) => {
         await gate.promise;
@@ -537,6 +540,7 @@ for (const section of ['', '#builder']) {
         await expect(page.locator('.ta-status')).not.toContainText('Shared stack loaded');
         await expect(page.locator('#builder:focus, #builder :focus')).toHaveCount(1);
         await expect(share).toBeEnabled();
+        if (!section) await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
       } finally {
         saving.resolve(true);
         await page.context().setOffline(false);

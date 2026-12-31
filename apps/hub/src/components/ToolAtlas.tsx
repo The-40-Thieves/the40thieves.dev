@@ -230,6 +230,25 @@ const cache = 'the40thieves.stack.v1';
 function fragmentParams(hash: string) {
   return new URLSearchParams(hash.slice(1));
 }
+// Keep timeouts distinct from navigation cancellation, including in Safari without AbortSignal.any.
+async function stackJSON(url: string, signal: AbortSignal, init?: RequestInit): Promise<unknown> {
+  const request = new AbortController();
+  const stop = () => {
+    request.abort();
+  };
+  if (signal.aborted) stop();
+  signal.addEventListener('abort', stop, { once: true });
+  const timeout = window.setTimeout(stop, 12000);
+  try {
+    const response = await fetch(url, { ...init, signal: request.signal });
+    if (!response.ok) throw Error();
+    const data: unknown = await response.json();
+    return data;
+  } finally {
+    window.clearTimeout(timeout);
+    signal.removeEventListener('abort', stop);
+  }
+}
 const count = (rows: AtlasRow[]) => rows.reduce((sum, r) => sum + r.tools.length, 0);
 const norm = (s: string) => s.toLowerCase().replace(/[_-]/g, ' ');
 export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
@@ -271,7 +290,9 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
       typeof position === 'number' ? (controls[position] ?? controls[position - 1]) : undefined;
     const target = next ?? builder.current.querySelector('select');
     target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    // History traversal owns the restored scroll position.
+    if (!(position instanceof Element))
+      target?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }, [stack]);
   const active = rows.filter(
     (row): row is AtlasRow & { id: ServerId } => buildable(row.id) && chosen.includes(row.id),
@@ -314,11 +335,9 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
           return;
         }
         if (!linkId.safeParse(id).success) throw Error();
-        const result = await fetch('/stacks.json?id=' + id, {
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
-        });
-        if (!result.ok) throw Error();
-        const loaded = stackSchema.parse(await result.json());
+        const loaded = stackSchema.parse(
+          await stackJSON('/stacks.json?id=' + id, controller.signal),
+        );
         if (!loaded.servers.every((key) => rows.some((r) => r.id === key))) throw Error();
         if (!controller.signal.aborted) {
           setStack(loaded);
@@ -445,14 +464,11 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     setBusy(true);
     setStatus('');
     try {
-      const res = await fetch('/stacks.json', {
+      const data = await stackJSON('/stacks.json', controller.signal, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(stack),
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
       });
-      if (!res.ok) throw Error();
-      const data: unknown = await res.json();
       if (!data || typeof data !== 'object' || !('id' in data)) throw Error();
       const url = location.origin + location.pathname + '#stack=' + linkId.parse(data.id);
       if (version !== revision.current) return;
