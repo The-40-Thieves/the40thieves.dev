@@ -488,7 +488,7 @@ test('skip and builder links work before hydration and preserve a shared stack',
 for (const { section, width, focus } of [
   { section: '', width: 390, focus: '#main-content' },
   { section: '#builder', width: 390, focus: '#builder' },
-  { section: '', width: 375, focus: 'main :focus' },
+  { section: '', width: 375, focus: '#server-directory' },
   { section: '', width: 1280, focus: '.ta-target select' },
 ]) {
   test(
@@ -576,11 +576,12 @@ for (const { section, width, focus } of [
         await expect(page.locator('.ta-status')).not.toContainText('Shared stack loaded');
         await expect(page.locator(focus)).toBeFocused();
         await expect(page.locator(focus)).toBeInViewport();
-        if (width === 375) {
-          await expect(page.locator('.ta-filters select')).not.toBeFocused();
-        }
         await expect(share).toBeEnabled();
         if (!section) await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(savedY);
+        if (width === 375) {
+          await page.keyboard.press('Tab');
+          await expect(page.locator('.ta-search input')).toBeFocused();
+        }
       } finally {
         saving.resolve(true);
         await page.context().setOffline(false);

@@ -284,7 +284,10 @@ function historyFocusTarget(builder: HTMLElement) {
   const client = builder.querySelector('select:enabled');
   if (client instanceof HTMLElement && visible(client)) return client;
   const controls = main.querySelectorAll<HTMLElement>('button:enabled, a[href], select:enabled');
-  return Array.from(controls).find(visible) ?? main;
+  const first = Array.from(controls).find(visible);
+  // The dock is last in the directory's tab order. Start at search when the rows are obscured.
+  if (first?.closest('.ta-dock')) return document.getElementById('server-directory');
+  return first ?? main;
 }
 const count = (rows: AtlasRow[]) => rows.reduce((sum, r) => sum + r.tools.length, 0);
 const norm = (s: string) => s.toLowerCase().replace(/[_-]/g, ' ');
