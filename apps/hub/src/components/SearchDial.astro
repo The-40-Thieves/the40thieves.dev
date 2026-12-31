@@ -1,4 +1,6 @@
 ---
+import { ArrowLeft02Icon, ArrowRight02Icon, Search01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
 ---
 
@@ -15,10 +17,7 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
       Search 200 sample notes on this device. The red arc shows how many match your search.
     </p>
     <div class="well">
-      <svg aria-hidden="true" viewBox="0 0 24 24">
-        <circle cx="10.5" cy="10.5" r="7" />
-        <path d="m16 16 5 5" />
-      </svg>
+      <Icon icon={Search01Icon} size={21} />
       <input
         type="search"
         aria-label="Search sample notes"
@@ -49,11 +48,11 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
       </span>
       <div class="stepper">
         <button type="button" data-prev disabled aria-label="Previous search result">
-          ←
+          <Icon icon={ArrowLeft02Icon} size={20} />
         </button>
         <span data-position></span>
         <button type="button" data-next disabled aria-label="Next search result">
-          →
+          <Icon icon={ArrowRight02Icon} size={20} />
         </button>
       </div>
     </div>
@@ -365,14 +364,11 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
     outline: var(--keyboard-outline) solid var(--focus-ring);
     outline-offset: var(--space-4);
   }
-  .well svg {
+  .well :global(.ui-icon) {
     flex: none;
     width: 21px;
     height: 21px;
-    stroke: var(--accent);
-    fill: none;
-    stroke-width: 1.7;
-    stroke-linecap: round;
+    color: var(--accent);
     margin-left: var(--space-20);
   }
   input {

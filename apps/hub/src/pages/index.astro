@@ -1,4 +1,6 @@
 ---
+import { ArrowRight02Icon, ArrowUpRight01Icon, Search01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from '../components/ui/Icon';
 import RepositoryList from '../components/RepositoryList.astro';
 import Swatches from '../components/Swatches.astro';
 import { getCollection } from 'astro:content';
@@ -52,18 +54,7 @@ const spotlightHref =
           </output>
         </h2>
         <label id="filter-label" hidden>
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            aria-hidden="true"
-          >
-            <circle cx="10" cy="10" r="7" />
-            <path d="m15 15 6 6" />
-          </svg>
+          <Icon icon={Search01Icon} size={18} />
           <input
             aria-label="Find a project"
             type="search"
@@ -78,7 +69,9 @@ const spotlightHref =
           </a>
           <a href="/projects/">
             Browse all<span class="sr-only"> projects and compare tools</span>{' '}
-            <span aria-hidden="true">→</span>
+            <span aria-hidden="true">
+              <Icon icon={ArrowRight02Icon} />
+            </span>
           </a>
         </div>
       </div>
@@ -97,8 +90,12 @@ const spotlightHref =
         </div>
         <ReleaseList {entries} limit={5} />
         <div class="release-links">
-          <a href="/changelog/">View changelog →</a>
-          <a href="/releases.xml">RSS feed ↗</a>
+          <a href="/changelog/">
+            View changelog <Icon icon={ArrowRight02Icon} />
+          </a>
+          <a href="/releases.xml">
+            RSS feed <Icon icon={ArrowUpRight01Icon} />
+          </a>
         </div>
       </section>
       <aside class="library-card" aria-labelledby="library-title">
@@ -112,7 +109,10 @@ const spotlightHref =
           categories. Search by name, category, or licence.
         </p>
         <a href="/design/library/">
-          Explore the design library <span aria-hidden="true">↗</span>
+          Explore the design library{' '}
+          <span aria-hidden="true">
+            <Icon icon={ArrowUpRight01Icon} />
+          </span>
         </a>
       </aside>
     </div>
@@ -128,7 +128,13 @@ const spotlightHref =
             Spotlight
           </h2>
           <h3>
-            {spotlightHref ? <a href={spotlightHref}>{spotlight.title} ↗</a> : spotlight.title}
+            {spotlightHref ? (
+              <a href={spotlightHref}>
+                {spotlight.title} <Icon icon={ArrowUpRight01Icon} />
+              </a>
+            ) : (
+              spotlight.title
+            )}
           </h3>
           <p>{spotlight.summary}</p>
           {spotlight.body && (
@@ -154,7 +160,7 @@ const spotlightHref =
       <section class="more-section" aria-labelledby="site-build">
         <h2 id="site-build">Website build</h2>
         <a class="build-link" href={website.url + '/commit/' + website.head.sha}>
-          View site changes · {website.head.sha.slice(0, 7)} ↗
+          View site changes · {website.head.sha.slice(0, 7)} <Icon icon={ArrowUpRight01Icon} />
         </a>
         <time datetime={website.head.committed_at}>{day(website.head.committed_at)}</time>
       </section>
@@ -172,7 +178,9 @@ const spotlightHref =
               </span>
               <a href={'/changelog/#' + post.slug}>
                 {post.title}
-                <span aria-hidden="true">→</span>
+                <span aria-hidden="true">
+                  <Icon icon={ArrowRight02Icon} />
+                </span>
               </a>
               <p>{post.summary}</p>
             </li>
@@ -202,7 +210,7 @@ const spotlightHref =
               <h3>
                 {person.link ? (
                   <a href={person.link} rel="noopener">
-                    {person.name} ↗
+                    {person.name} <Icon icon={ArrowUpRight01Icon} />
                   </a>
                 ) : (
                   person.name
@@ -324,7 +332,7 @@ const spotlightHref =
     .browse {
       width: 100%;
     }
-    #filter-label svg {
+    #filter-label :global(.ui-icon) {
       width: 14px;
     }
     #filter-label:not([hidden]) {
@@ -347,7 +355,7 @@ const spotlightHref =
     #filter-label:not([hidden]) {
       width: 100%;
     }
-    #filter-label svg {
+    #filter-label :global(.ui-icon) {
       display: none;
     }
   }

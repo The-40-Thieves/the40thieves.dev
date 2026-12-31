@@ -5,22 +5,23 @@ import {
   useRef,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
+import { Icon } from './ui/Icon';
 import {
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  Copy,
-  Download,
-  Layers3,
-  Link2,
-  Plus,
-  Search,
-  SlidersHorizontal,
-  X,
-  FileJson2,
-  Globe2,
-  Terminal,
-} from 'lucide-react';
+  Add01Icon,
+  ArrowDown01Icon,
+  ArrowUpRight01Icon,
+  Cancel01Icon,
+  Copy01Icon,
+  Download02Icon,
+  FileCodeIcon,
+  FilterHorizontalIcon,
+  Globe02Icon,
+  Layers01Icon,
+  Link01Icon,
+  Search01Icon,
+  TerminalIcon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
 import {
   clients,
   directory,
@@ -122,7 +123,7 @@ function DirectoryRow({
           <span className="ta-label">
             <strong>
               {server.name}
-              <ChevronDown size={15} />
+              <Icon icon={ArrowDown01Icon} size={18} />
             </strong>
             <span>{server.summary}</span>
           </span>
@@ -142,18 +143,18 @@ function DirectoryRow({
             aria-pressed={selected}
             onClick={toggle}
           >
-            {selected ? <Check size={19} /> : <Plus size={19} />}
+            <Icon icon={selected ? Tick02Icon : Add01Icon} size={22} />
           </button>
         ) : (
           <a className="ta-add" href={docs} aria-label={'Setup guide for ' + server.name}>
-            <ArrowUpRight size={18} />
+            <Icon icon={ArrowUpRight01Icon} size={22} />
           </a>
         )}
       </div>
       {expanded && (
         <div className="ta-extra">
           <p className="ta-note">
-            {http ? <Globe2 size={15} /> : <Terminal size={15} />} {http ? 'HTTP' : 'stdio'} ·{' '}
+            <Icon icon={http ? Globe02Icon : TerminalIcon} /> {http ? 'HTTP' : 'stdio'} ·{' '}
             {server.note}
           </p>
           {row.verified > 0 && (
@@ -164,7 +165,7 @@ function DirectoryRow({
               t.href ? (
                 <a href={t.href} key={t.name} title={t.summary}>
                   {t.name}
-                  <ArrowUpRight size={12} />
+                  <Icon icon={ArrowUpRight01Icon} size={14} />
                 </a>
               ) : (
                 <span key={t.name} title={t.summary}>
@@ -184,15 +185,15 @@ function DirectoryRow({
               </button>
             )}
             <a href={'/' + id + '/'}>
-              Project <ArrowUpRight size={14} />
+              Project <Icon icon={ArrowUpRight01Icon} />
             </a>
             <a href={docs}>
               {docs.startsWith('https://github.com/') ? 'Source' : 'Docs'}{' '}
-              <ArrowUpRight size={14} />
+              <Icon icon={ArrowUpRight01Icon} />
             </a>
             {install && (
               <a href={install}>
-                Install in {clients[client].label} <ArrowUpRight size={14} />
+                Install in {clients[client].label} <Icon icon={ArrowUpRight01Icon} />
               </a>
             )}
           </div>
@@ -465,7 +466,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
         <section id="server-directory" aria-label="Server directory" className="ta-directory">
           <div className="ta-filters">
             <label className="ta-search">
-              <Search size={19} />
+              <Icon icon={Search01Icon} size={20} />
               <input
                 aria-label="Search servers and tools"
                 type="search"
@@ -477,7 +478,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
               />
             </label>
             <label className="ta-select">
-              <SlidersHorizontal size={16} />
+              <Icon icon={FilterHorizontalIcon} size={18} />
               <select
                 aria-label="Category"
                 value={category}
@@ -490,7 +491,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
                   <option key={name}>{name}</option>
                 ))}
               </select>
-              <ChevronDown size={15} />
+              <Icon icon={ArrowDown01Icon} size={18} />
             </label>
           </div>
           <div className="ta-caption" aria-live="polite">
@@ -506,7 +507,8 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
                   setCategory('');
                 }}
               >
-                {category ? category + ' ×' : 'Reset filters'}
+                {category || 'Reset filters'}
+                <Icon icon={Cancel01Icon} size={15} />
               </button>
             ) : (
               <span>Alphabetical</span>
@@ -539,7 +541,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
 
           <div className="ta-dock">
             <button className="ta-jump" onClick={showBuilder}>
-              <Layers3 size={17} /> Stack Builder{' '}
+              <Icon icon={Layers01Icon} size={19} /> Stack Builder{' '}
               <span>
                 {active.length} {active.length === 1 ? 'server' : 'servers'}
               </span>
@@ -554,7 +556,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
           aria-labelledby="builder-title"
         >
           <div className="ta-builder-title">
-            <Layers3 size={23} />
+            <Icon icon={Layers01Icon} size={26} />
             <h2 id="builder-title">Stack Builder</h2>
             <button
               disabled={waiting || !chosen.length}
@@ -570,7 +572,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
           <label className="ta-target">
             Client{' '}
             <span className="ta-select">
-              <Terminal size={16} />
+              <Icon icon={TerminalIcon} size={18} />
               <select
                 value={client}
                 disabled={waiting}
@@ -584,7 +586,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
                   </option>
                 ))}
               </select>
-              <ChevronDown size={16} />
+              <Icon icon={ArrowDown01Icon} size={18} />
             </span>
           </label>
           {active.length ? (
@@ -607,7 +609,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
                         toggle(id);
                       }}
                     >
-                      <X size={16} />
+                      <Icon icon={Cancel01Icon} size={18} />
                     </button>
                   </li>
                 ))}
@@ -632,9 +634,9 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
                     }}
                     aria-expanded={preview}
                   >
-                    <FileJson2 size={15} />
+                    <Icon icon={FileCodeIcon} />
                     {path}
-                    <ChevronDown size={14} />
+                    <Icon icon={ArrowDown01Icon} size={18} />
                   </button>
                   <button
                     aria-label="Copy configuration"
@@ -642,11 +644,11 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
                   >
                     {status === 'Configuration copied.' ? (
                       <>
-                        <Check size={16} /> Copied
+                        <Icon icon={Tick02Icon} size={18} /> Copied
                       </>
                     ) : (
                       <>
-                        <Copy size={16} /> Copy
+                        <Icon icon={Copy01Icon} size={18} /> Copy
                       </>
                     )}
                   </button>
@@ -655,11 +657,11 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
               </div>
               <div className="ta-actions">
                 <button className="ta-download" onClick={download}>
-                  <Download size={17} />
+                  <Icon icon={Download02Icon} size={19} />
                   Download config
                 </button>
                 <button disabled={waiting || busy} onClick={() => void share()}>
-                  <Link2 size={17} />
+                  <Icon icon={Link01Icon} size={18} />
                   {busy ? 'Saving…' : 'Share'}
                 </button>
               </div>
@@ -696,7 +698,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
                       setStatus('Research stack added. Alexandria MCP and CodeCalc selected.');
                     }}
                   >
-                    Try a research stack <Plus size={15} />
+                    Try a research stack <Icon icon={Add01Icon} size={18} />
                   </button>
                 )}
             </div>

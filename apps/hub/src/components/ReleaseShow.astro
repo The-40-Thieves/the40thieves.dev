@@ -1,4 +1,6 @@
 ---
+import { ArrowLeft02Icon, ArrowRight02Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import { latestReleases, projectName } from '../lib/catalog';
 import { projectGlyph } from '../lib/project-glyph';
 import type { ProjectEntry } from '@the40thieves/schemas';
@@ -42,19 +44,21 @@ const slides = latestReleases(Astro.props.entries);
                 {release.published_at.slice(0, 10)}
               </small>
               <h3>{projectName(entry)}</h3>
-              <a href={'/' + entry.slug + '/#release'}>{release.tag} · Release notes →</a>
+              <a href={'/' + entry.slug + '/#release'}>
+                {release.tag} · Release notes <Icon icon={ArrowRight02Icon} />
+              </a>
             </article>
           ))}
         </div>
         <div class="actions" hidden>
           <button type="button" data-offset="-1" aria-label="Previous release">
-            ←
+            <Icon icon={ArrowLeft02Icon} size={20} />
           </button>
           <button type="button" class="play">
             Play animation
           </button>
           <button type="button" data-offset="1" aria-label="Next release">
-            →
+            <Icon icon={ArrowRight02Icon} size={20} />
           </button>
         </div>
       </div>

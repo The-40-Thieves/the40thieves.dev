@@ -770,15 +770,16 @@ html[data-theme='light'] .theme-track path {
     border-color: var(--accent);
     color: var(--accent);
   }
+  /* Menu09Icon has two strokes at y=8.5 and y=15.5 on a 24-unit canvas. */
   .menu-toggle path {
     transform-origin: center;
     transition: transform var(--motion-control);
   }
   .menu-toggle[aria-expanded='true'] path:first-child {
-    transform: rotate(45deg) translateY(4px);
+    transform: rotate(45deg) translateY(3.5px);
   }
   .menu-toggle[aria-expanded='true'] path:last-child {
-    transform: rotate(-45deg) translateY(-4px);
+    transform: rotate(-45deg) translateY(-3.5px);
   }
   .menu-toggle:not([hidden])[aria-expanded='false'] + nav {
     display: none;
@@ -1066,4 +1067,11 @@ body:has(.directory, .project-head, .page-intro) {
   body.bg-paper {
     background-image: none;
   }
+}
+
+.ui-icon {
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+  pointer-events: none;
 }

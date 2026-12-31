@@ -1,4 +1,6 @@
 ---
+import { ArrowRight02Icon, ArrowUpRight01Icon, NotebookIcon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import VaultMap from './VaultMap.astro';
 import VaultExplorer from './VaultExplorer.astro';
 
@@ -13,17 +15,7 @@ const source =
   <legend class="sr-only">Reliquary memory demo</legend>
   <div class="toolbar" id="sample-vault-search">
     <span class="name">
-      <svg
-        aria-hidden="true"
-        width="17"
-        height="17"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.6"
-      >
-        <path d="M5 4h14v16H5zM9 4v16M12 9h4" />
-      </svg>
+      <Icon icon={NotebookIcon} size={18} />
       <span data-collection>Coffee notes</span>
     </span>
     <div class="views">
@@ -79,16 +71,19 @@ const source =
   <div class="caption">
     <VaultExplorer />
     <button type="button" class="recall jump" hidden>
-      View saved note →
+      View saved note <Icon icon={ArrowRight02Icon} />
     </button>
     <span class="note">The vault keeps the original file.</span>
 
     <a data-history-link hidden href="/agent-graph/#demo">
-      Trace search.ts →
+      Trace search.ts <Icon icon={ArrowRight02Icon} />
     </a>
 
     <a data-source-link href={source}>
-      Source <span aria-hidden="true">↗</span>
+      Source{' '}
+      <span aria-hidden="true">
+        <Icon icon={ArrowUpRight01Icon} />
+      </span>
     </a>
   </div>
 </fieldset>
@@ -284,7 +279,7 @@ const source =
     font-weight: 550;
     color: var(--color-ink);
   }
-  .name svg,
+  .name :global(.ui-icon),
   .caption a:hover {
     color: var(--accent);
   }
@@ -436,7 +431,7 @@ const source =
     font-size: var(--type-15);
     letter-spacing: -0.015em;
   }
-  .instrument .name svg {
+  .instrument .name :global(.ui-icon) {
     color: var(--accent);
   }
   .instrument label {
@@ -484,7 +479,7 @@ const source =
     .instrument .name {
       font-size: var(--type-13);
     }
-    .name svg {
+    .name :global(.ui-icon) {
       display: none;
     }
     .toolbar,

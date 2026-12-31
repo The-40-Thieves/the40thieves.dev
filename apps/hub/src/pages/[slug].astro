@@ -1,4 +1,6 @@
 ---
+import { ArrowRight02Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from '../components/ui/Icon';
 import { packageSteps, projectInstallation } from '../lib/project-map.ts';
 import InstallSnippet from '../components/InstallSnippet.astro';
 import { plates } from '../lib/project-plates.ts';
@@ -147,7 +149,10 @@ const steps =
       {posts.length > 0 && <a href="#updates">Updates</a>}
       {(hasDemo || hasInstall) && (
         <a class="source" href={project.url} aria-label={`${title} on GitHub`}>
-          GitHub <span aria-hidden="true">↗</span>
+          GitHub{' '}
+          <span aria-hidden="true">
+            <Icon icon={ArrowUpRight01Icon} />
+          </span>
         </a>
       )}
     </nav>
@@ -160,7 +165,9 @@ const steps =
             Follow a link between notes, open a note, or use Recall to find a decision from an
             earlier session.
           </p>
-          <a href="#sample-vault-search">Try the vault search example →</a>
+          <a href="#sample-vault-search">
+            Try the vault search example <Icon icon={ArrowRight02Icon} />
+          </a>
           <div class="note-art">
             <VaultNote />
           </div>
@@ -178,8 +185,16 @@ const steps =
           {['codecalc', 'agent-graph', 'audio-forge'].includes(project.slug) && (
             <InstrumentStudy slug={project.slug} />
           )}
-          {project.slug === 'codecalc' && <a href="/codecalc/try/">Open the playground →</a>}
-          {writesGuide && <a href={writesGuide.href}>Compare your own readings ↗</a>}
+          {project.slug === 'codecalc' && (
+            <a href="/codecalc/try/">
+              Open the playground <Icon icon={ArrowRight02Icon} />
+            </a>
+          )}
+          {writesGuide && (
+            <a href={writesGuide.href}>
+              Compare your own readings <Icon icon={ArrowUpRight01Icon} />
+            </a>
+          )}
         </div>
         <div class="experiment">
           <ProjectDemo slug={project.slug} handoff={hasTrail} />
@@ -201,7 +216,7 @@ const steps =
           <p class="max-w-prose">{start.task}</p>
           {next && (
             <a class="mt-2 inline-block underline underline-offset-4" href={next.href}>
-              {next.label} ↗
+              {next.label} <Icon icon={ArrowUpRight01Icon} />
             </a>
           )}
         </div>
@@ -224,7 +239,8 @@ const steps =
             <dt>Latest commit</dt>
             <dd>
               <a href={project.url + '/commit/' + project.head.sha}>
-                {day(project.head.committed_at)} · {project.head.sha.slice(0, 7)} ↗
+                {day(project.head.committed_at)} · {project.head.sha.slice(0, 7)}{' '}
+                <Icon icon={ArrowUpRight01Icon} />
               </a>
             </dd>
           </div>
@@ -248,7 +264,10 @@ const steps =
       <nav class="guides" aria-label="Documentation">
         {guides.links.map(({ href, title }) => (
           <a href={href}>
-            {title} <span aria-hidden="true">↗</span>
+            {title}{' '}
+            <span aria-hidden="true">
+              <Icon icon={ArrowUpRight01Icon} />
+            </span>
           </a>
         ))}
       </nav>
@@ -271,7 +290,7 @@ const steps =
                 {' '}
                 ·{' '}
                 <a class="underline underline-offset-2" href={reportPath}>
-                  Benchmark and method →
+                  Benchmark and method <Icon icon={ArrowRight02Icon} />
                 </a>
               </>
             )}
@@ -310,7 +329,10 @@ const steps =
         {distributors.map(({ source }) => (
           <a class="package-link" href={'/' + source.slug + '/#install'}>
             Install with {source.name}
-            {source.slug === 'scoop-bucket' && ' on Windows x64'} <span aria-hidden="true">→</span>
+            {source.slug === 'scoop-bucket' && ' on Windows x64'}{' '}
+            <span aria-hidden="true">
+              <Icon icon={ArrowRight02Icon} />
+            </span>
           </a>
         ))}
       </section>
@@ -385,7 +407,8 @@ const steps =
           {peers.map((p) => (
             <a href={'/' + p.slug + '/'}>
               {projectName(p)}
-              {reading[p.slug] && <span> · {reading[p.slug]?.title}</span>} →
+              {reading[p.slug] && <span> · {reading[p.slug]?.title}</span>}{' '}
+              <Icon icon={ArrowRight02Icon} />
             </a>
           ))}
         </nav>
@@ -395,7 +418,7 @@ const steps =
         class="underline underline-offset-2"
         href="https://github.com/The-40-Thieves/.github/blob/main/CONTRIBUTING.md"
       >
-        Contribution guide ↗
+        Contribution guide <Icon icon={ArrowUpRight01Icon} />
       </a>
       <p class="mt-2 text-sm text-ink/70">
         {project.language && <>{project.language} · </>}

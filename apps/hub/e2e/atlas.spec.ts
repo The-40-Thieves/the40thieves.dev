@@ -184,9 +184,16 @@ test('the compass works without WebGL and respects pause and reduced motion', as
   await expect(page.locator('.task')).toContainText('citation');
   await page.getByRole('button', { name: 'Previous project', exact: true }).click();
   await expect(page.locator('.atlas-choice')).toHaveValue('agent-graph');
+  await expect(page.locator('.open-project')).toHaveAccessibleName('Open project');
   await page.locator('.pause').click();
+  await expect(page.locator('.pause')).toHaveAccessibleName('Resume landscape motion');
+  await expect(page.locator('.play-mark svg')).toBeVisible();
+  await expect(page.locator('.pause-mark svg')).toBeHidden();
   await expect(page.locator('.mist')).toHaveCSS('animation-play-state', 'paused');
   await page.locator('.pause').click();
+  await expect(page.locator('.pause')).toHaveAccessibleName('Pause landscape motion');
+  await expect(page.locator('.pause-mark svg')).toBeVisible();
+  await expect(page.locator('.play-mark svg')).toBeHidden();
   await expect(page.locator('.mist')).toHaveCSS('animation-play-state', 'running');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('.mist')).toHaveCSS('animation-name', 'none');

@@ -1,4 +1,6 @@
 ---
+import { Cancel01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from '../../components/ui/Icon';
 import DesignStudy from '../../components/DesignStudy.astro';
 import PageIntro from '../../components/PageIntro.astro';
 import { badgeVariants } from '../../components/ui/badge';
@@ -92,6 +94,9 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
           </button>
         ))}
     </div>
+    <template id="remove-filter-icon">
+      <Icon icon={Cancel01Icon} size={14} />
+    </template>
     <div class="applied" hidden></div>
     <div class="results">
       <output aria-live="polite"></output>
@@ -265,6 +270,7 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
         ? 'Expand all'
         : 'Collapse all';
     }
+    const removeIcon = controls.querySelector<HTMLTemplateElement>('#remove-filter-icon')!;
     const applied = controls.querySelector<HTMLElement>('.applied')!;
     const shortcuts = controls.querySelector<HTMLElement>('.shortcuts')!;
     for (const button of shortcuts.querySelectorAll<HTMLButtonElement>('[data-category]')) {
@@ -302,7 +308,8 @@ const countBadge = badgeVariants({ variant: 'secondary', class: 'result-count' }
         const label = field instanceof HTMLSelectElement ? field.selectedOptions[0].text : value;
         const chip = document.createElement('button');
         chip.type = 'button';
-        chip.textContent = label + ' ×';
+        chip.textContent = label + ' ';
+        chip.appendChild(removeIcon.content.cloneNode(true));
         chip.setAttribute('aria-label', 'Remove filter ' + label);
         chip.addEventListener('click', () => {
           field.value = '';

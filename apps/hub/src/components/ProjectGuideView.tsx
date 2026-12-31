@@ -1,3 +1,5 @@
+import { ArrowRight02Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { InstallClient } from '@the40thieves/schemas';
@@ -67,14 +69,20 @@ function Details({ project: p }: { project: GuideProject }) {
           <path d={projectGlyph(p.slug)} />
         </svg>
         <h3>
-          <a href={'/' + p.slug + '/'}>{p.name} ↗</a>
+          <a href={'/' + p.slug + '/'}>
+            {p.name} <Icon icon={ArrowUpRight01Icon} />
+          </a>
         </h3>
       </div>
       <p>{p.summary}</p>
-      {p.release && <a href={p.release.url}>Release {p.release.tag} ↗</a>}
+      {p.release && (
+        <a href={p.release.url}>
+          Release {p.release.tag} <Icon icon={ArrowUpRight01Icon} />
+        </a>
+      )}
       {p.firstTask && (
         <a className="underline underline-offset-4" href={'/' + p.slug + '/#first-task'}>
-          {p.firstTask} →
+          {p.firstTask} <Icon icon={ArrowRight02Icon} />
         </a>
       )}
     </>
@@ -318,12 +326,13 @@ function ProjectGuideView({ projects, dialog }: Props) {
                   <p key={p.slug}>
                     {answer.release && p.release ? (
                       <a href={p.release.url}>
-                        {p.name} · {p.release.tag} ↗
+                        {p.name} · {p.release.tag} <Icon icon={ArrowUpRight01Icon} />
                       </a>
                     ) : (
                       <a href={'/' + p.slug + '/'}>
                         {p.name}
-                        {answer.release ? ' · No release listed' : ''} →
+                        {answer.release ? ' · No release listed' : ''}{' '}
+                        <Icon icon={ArrowRight02Icon} />
                       </a>
                     )}
                   </p>
@@ -334,7 +343,8 @@ function ProjectGuideView({ projects, dialog }: Props) {
               <article key={h.href}>
                 <a href={h.href}>
                   {h.title}
-                  {h.heading !== h.title ? ' · ' + h.heading : ''} ↗
+                  {h.heading !== h.title ? ' · ' + h.heading : ''}{' '}
+                  <Icon icon={ArrowUpRight01Icon} />
                 </a>
                 <p>{answer.quote?.href === h.href ? <mark>{answer.quote.text}</mark> : h.text}</p>
                 <small>
@@ -371,7 +381,7 @@ function ProjectGuideView({ projects, dialog }: Props) {
                           setup(project, c);
                         }}
                       >
-                        {names[c]} →
+                        {names[c]} <Icon icon={ArrowRight02Icon} />
                       </button>
                     ))}
                   </div>
@@ -426,7 +436,7 @@ function ProjectGuideView({ projects, dialog }: Props) {
                       setup(p, client);
                     }}
                   >
-                    View setup →
+                    View setup <Icon icon={ArrowRight02Icon} />
                   </button>
                 </article>
               ))
@@ -452,13 +462,15 @@ function ProjectGuideView({ projects, dialog }: Props) {
                               setup(choice.project, c);
                             }}
                           >
-                            Show {names[c]} instead →
+                            Show {names[c]} instead <Icon icon={ArrowRight02Icon} />
                           </button>
                         ))}
                     </div>
                   </>
                 )}
-                <a href={choice.project.repo}>View on GitHub ↗</a>
+                <a href={choice.project.repo}>
+                  View on GitHub <Icon icon={ArrowUpRight01Icon} />
+                </a>
               </article>
             )}
           </>

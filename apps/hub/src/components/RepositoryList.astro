@@ -1,4 +1,6 @@
 ---
+import { ArrowRight02Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import type { ProjectEntry } from '@the40thieves/schemas';
 import type { Guide } from '@the40thieves/manifest/publication';
 import { publishedDocs } from '@the40thieves/manifest';
@@ -95,11 +97,16 @@ const { projects, guides, summaries, atlas = false } = Astro.props;
               {summaries && <h3>{entry?.task ?? name}</h3>}
               <p>{entry?.note ?? projectSummary(project)}</p>
               <div class="links">
-                <a href={'/' + slug + '/'}>Open project →</a>
-                <a href={docs ?? fallback.href}>
-                  {guide?.title ?? (docs ? 'Documentation' : fallback.kind)} ↗
+                <a href={'/' + slug + '/'}>
+                  Open project <Icon icon={ArrowRight02Icon} />
                 </a>
-                <a href={url + '/commit/' + head.sha}>Commit {head.sha.slice(0, 7)} ↗</a>
+                <a href={docs ?? fallback.href}>
+                  {guide?.title ?? (docs ? 'Documentation' : fallback.kind)}{' '}
+                  <Icon icon={ArrowUpRight01Icon} />
+                </a>
+                <a href={url + '/commit/' + head.sha}>
+                  Commit {head.sha.slice(0, 7)} <Icon icon={ArrowUpRight01Icon} />
+                </a>
               </div>
             </div>
             {slug === 'agent-graph' && <AgentTrace />}
@@ -190,7 +197,7 @@ const { projects, guides, summaries, atlas = false } = Astro.props;
     font: var(--type-11) var(--code-family);
     color: var(--intro);
   }
-  svg {
+  svg:not(.ui-icon) {
     width: 100%;
     color: var(--accent);
   }
@@ -311,7 +318,7 @@ const { projects, guides, summaries, atlas = false } = Astro.props;
     .ridge path:not([id]) {
       display: none;
     }
-    svg,
+    svg:not(.ui-icon),
     summary span:first-child {
       display: none;
     }

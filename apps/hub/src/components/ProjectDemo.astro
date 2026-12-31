@@ -1,4 +1,6 @@
 ---
+import { ArrowDown02Icon, ArrowRight02Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import BoardPreview from './BoardPreview.tsx';
 import WriteComparison from './WriteComparison.astro';
 import MemoryDemo from './MemoryDemo.astro';
@@ -79,17 +81,26 @@ const searches = [
           {example.sources.map((source, i) => (
             <li>
               {source}
-              {i === 0 && <span aria-hidden="true"> ↓</span>}
+              {i === 0 && (
+                <span aria-hidden="true">
+                  {' '}
+                  <Icon icon={ArrowDown02Icon} />
+                </span>
+              )}
             </li>
           ))}
         </ul>
         <a href={example.href} class="citation">
           <span>Example citation · {example.credit}</span>
-          <cite>{example.title} ↗</cite>
+          <cite>
+            {example.title} <Icon icon={ArrowUpRight01Icon} />
+          </cite>
         </a>
       </div>
     ))}
-    <a href="/alexandria/try/">Run a real search ↗</a>
+    <a href="/alexandria/try/">
+      Run a real search <Icon icon={ArrowUpRight01Icon} />
+    </a>
   </fieldset>
 )}
 
@@ -152,7 +163,7 @@ const searches = [
       Enter a whole number from 0 to 65535.
     </p>
     <a class="underline underline-offset-4" href="/codecalc/try/">
-      Open the CodeCalc playground →
+      Open the CodeCalc playground <Icon icon={ArrowRight02Icon} />
     </a>
   </div>
 )}
@@ -239,7 +250,9 @@ const searches = [
       <details name="path">
         <summary>{label}</summary>
         <p>{info}</p>
-        <a href={href}>{link} ↗</a>
+        <a href={href}>
+          {link} <Icon icon={ArrowUpRight01Icon} />
+        </a>
       </details>
     ))}
   </div>
@@ -477,7 +490,7 @@ const searches = [
     display: grid;
     gap: var(--space-4);
   }
-  .route svg,
+  .route > svg,
   .waveform svg {
     width: 100%;
     height: 120px;

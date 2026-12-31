@@ -1,8 +1,13 @@
+import {
+  ArrowRight02Icon,
+  ArrowUpRight01Icon,
+  CornerDownLeftIcon,
+} from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { searchGuides } from '../lib/guide-search.ts';
 import { createRoot } from 'react-dom/client';
 import MiniSearch from 'minisearch';
-import { ArrowUpRight, CornerDownLeft } from 'lucide-react';
 import type { Destination } from '../pages/search.json.ts';
 import { Command, CommandInput, CommandList, CommandItem } from './ui/command';
 
@@ -141,7 +146,7 @@ function Preview({ item }: { item: Destination }) {
       {item.text && <p>{item.text}</p>}
       {item.actions?.map((a) => (
         <a key={a.href} href={a.href}>
-          {a.label} →
+          {a.label} <Icon icon={ArrowRight02Icon} />
         </a>
       ))}
     </aside>
@@ -343,9 +348,9 @@ function Palette({
                   {!phrase && recent.includes(item) ? 'Recent' : item.kind}
                 </span>
                 {item.href.startsWith('https:') ? (
-                  <ArrowUpRight aria-hidden />
+                  <Icon icon={ArrowUpRight01Icon} />
                 ) : (
-                  <CornerDownLeft aria-hidden />
+                  <Icon icon={CornerDownLeftIcon} />
                 )}
               </CommandItem>
             ))}

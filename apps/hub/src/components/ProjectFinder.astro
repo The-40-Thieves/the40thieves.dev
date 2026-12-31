@@ -1,4 +1,6 @@
 ---
+import { ArrowRight02Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import type { ProjectEntry } from '@the40thieves/schemas';
 import type { Guide } from '@the40thieves/manifest/publication';
 import { publishedDocs } from '@the40thieves/manifest';
@@ -97,14 +99,16 @@ const tasks: Record<string, string> = {
               <h2>{projectName(p)}</h2>
               <p>{notes[slug]?.note ?? p.hub?.tagline}</p>
               <a data-to="project" href={'/' + slug + '/'}>
-                Open project →
+                Open project <Icon icon={ArrowRight02Icon} />
               </a>
               <a data-to="guide" hidden href={docs ?? fallback.href}>
-                {guide?.title ?? (docs ? 'Open documentation' : fallback.label)} ↗
+                {guide?.title ?? (docs ? 'Open documentation' : fallback.label)}{' '}
+                <Icon icon={ArrowUpRight01Icon} />
               </a>
               {demo && (
                 <a data-to="demo" hidden href={demo}>
-                  {playground ? 'Open playground' : 'Try the example'} →
+                  {playground ? 'Open playground' : 'Try the example'}{' '}
+                  <Icon icon={ArrowRight02Icon} />
                 </a>
               )}
             </div>
@@ -233,7 +237,7 @@ const tasks: Record<string, string> = {
     gap: var(--space-16);
     overflow-wrap: anywhere;
   }
-  svg {
+  article > svg {
     flex-shrink: 0;
     color: var(--folio-gold);
   }
@@ -258,7 +262,7 @@ const tasks: Record<string, string> = {
     article {
       margin-top: var(--space-24);
     }
-    svg {
+    article > svg {
       width: 34px;
     }
     summary span {

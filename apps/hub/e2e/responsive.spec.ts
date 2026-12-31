@@ -987,7 +987,11 @@ test('each illustrated project links to its own example or first task by keyboar
     const instrument = page.locator('.stage .instrument');
     await expect(instrument).toBeVisible();
     await expect(instrument).toHaveAccessibleName(/\w/);
-    await expect(instrument.locator('svg')).toBeVisible();
+    await expect(instrument.locator('svg.project-artwork')).toBeVisible();
+    await expect(instrument.locator('.jump-label svg.ui-icon')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
     const id = (await page.locator('#demo').count()) ? '#demo' : '#first-task';
     await expect(instrument).toHaveAttribute('href', id);
     await instrument.focus();

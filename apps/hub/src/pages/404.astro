@@ -1,4 +1,6 @@
 ---
+import { ArrowRight02Icon } from '@hugeicons/core-free-icons';
+import { Icon } from '../components/ui/Icon';
 import { buttonVariants } from '../components/ui/button';
 import PageIntro from '../components/PageIntro.astro';
 import Base from '../layouts/Base.astro';
@@ -17,7 +19,10 @@ import { notFoundLd } from '../lib/json-ld.ts';
     <p>This page may have moved or the link may be incomplete.</p>
     <div class="folio-actions mt-6 flex flex-wrap items-center gap-5">
       <a class={buttonVariants({ size: 'lg', class: 'hero-action button-primary' })} href="/">
-        Back to the hub <span aria-hidden="true">→</span>
+        Back to the hub{' '}
+        <span aria-hidden="true">
+          <Icon icon={ArrowRight02Icon} />
+        </span>
       </a>
       <a
         class={buttonVariants({
@@ -42,7 +47,9 @@ import { notFoundLd } from '../lib/json-ld.ts';
       <a {href}>
         {label}
         <span>{description}</span>
-        <span aria-hidden="true">→</span>
+        <span aria-hidden="true">
+          <Icon icon={ArrowRight02Icon} />
+        </span>
       </a>
     ))}
   </nav>

@@ -1,4 +1,6 @@
 ---
+import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import type { ProjectEntry } from '@the40thieves/schemas';
 
 interface Props {
@@ -69,7 +71,10 @@ function fileSize(bytes: number) {
       </div>
     )}
     <a class="all" href={release.url}>
-      All files on GitHub <span aria-hidden="true">↗</span>
+      All files on GitHub{' '}
+      <span aria-hidden="true">
+        <Icon icon={ArrowUpRight01Icon} />
+      </span>
     </a>
   </div>
 </div>

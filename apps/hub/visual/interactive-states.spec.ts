@@ -32,6 +32,19 @@ for (const theme of ['dark', 'light']) {
         test('mobile menu distinguishes keyboard focus from the current page', async ({ page }) => {
           await page.goto('/tools/');
           await page.locator('.menu-toggle').press('Enter');
+          // The two strokes rotate independently to form the close mark.
+          const strokes = page.locator('.menu-toggle svg path');
+          await expect(strokes).toHaveCount(2);
+          await expect
+            .poll(() =>
+              strokes.evaluateAll((paths) =>
+                paths.map((path) => {
+                  const transform = getComputedStyle(path).transform;
+                  return transform === 'none' ? 0 : Math.sign(new DOMMatrix(transform).b);
+                }),
+              ),
+            )
+            .toEqual([1, -1]);
           await page.keyboard.press('Tab');
           const nav = page.locator('#main-nav');
           await expect(nav.getByRole('link').first()).toBeFocused();
@@ -97,6 +110,9 @@ for (const theme of ['dark', 'light']) {
         const second = options.nth(1);
         await expect(first).toHaveAttribute('aria-selected', 'true');
         await expect(first).toHaveCSS('box-shadow', /-5px/);
+        const preview = search.locator('.destination-preview');
+        await expect(preview.locator('a svg').first()).toBeVisible();
+        if (width === 390) await expect(preview.locator(':scope > svg')).toBeHidden();
         await page.evaluate(() => document.fonts.ready);
         await expect(search).toHaveScreenshot(`search-focus-${theme}-${String(width)}.png`);
         await input.press('ArrowDown');

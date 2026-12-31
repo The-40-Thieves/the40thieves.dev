@@ -1,4 +1,6 @@
 ---
+import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import { projectName, latestReleases } from '../lib/catalog.ts';
 import type { ProjectEntry } from '@the40thieves/schemas';
 
@@ -21,7 +23,9 @@ const releases = latestReleases(entries).slice(0, limit);
             <span class="release-tag">{release.tag}</span>
           </div>
           <time datetime={release.published_at}>{release.published_at.slice(0, 10)}</time>
-          <span aria-hidden="true">↗</span>
+          <span aria-hidden="true">
+            <Icon icon={ArrowUpRight01Icon} />
+          </span>
         </a>
       </li>
     ))}

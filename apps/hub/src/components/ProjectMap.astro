@@ -1,4 +1,6 @@
 ---
+import { ArrowRight02Icon, ArrowUpRight01Icon, GitBranchIcon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import RouteStudy from './RouteStudy.astro';
 import type { ProjectEntry } from '@the40thieves/schemas';
 import type { PublishedGuide } from '@the40thieves/manifest/publication';
@@ -18,20 +20,7 @@ const connections = routes.reduce((n, r) => n + r.projects.length, 0);
 
 <details class="network" id="project-map" name="directory-tools">
   <summary>
-    <svg
-      aria-hidden="true"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-    >
-      <path d="M5 7v10M7 12h2c4 0 3-7 8-7M7 12h2c4 0 3 7 8 7" />
-      <circle cx="5" cy="12" r="2" />
-      <circle cx="19" cy="5" r="2" />
-      <circle cx="19" cy="19" r="2" />
-    </svg>
+    <Icon icon={GitBranchIcon} size={24} />
     Project map
     <span>
       {projects.length} {projects.length === 1 ? 'project' : 'projects'}{' '}
@@ -98,9 +87,11 @@ const connections = routes.reduce((n, r) => n + r.projects.length, 0);
         {inputs.map((input) => (
           <div>
             <a href={'/' + input.slug + '/'}>{input.name}</a>
-            <span aria-hidden="true">→</span>
+            <span aria-hidden="true">
+              <Icon icon={ArrowRight02Icon} />
+            </span>
             <a href={'https://github.com/The-40-Thieves/the40thieves.dev/blob/main/' + input.file}>
-              {input.label} ↗
+              {input.label} <Icon icon={ArrowUpRight01Icon} />
             </a>
           </div>
         ))}
@@ -143,7 +134,10 @@ const connections = routes.reduce((n, r) => n + r.projects.length, 0);
       />
     ))}
     <a class="atlas" href="/tools/">
-      Explore the Tool Atlas <span aria-hidden="true">↗</span>
+      Explore the Tool Atlas{' '}
+      <span aria-hidden="true">
+        <Icon icon={ArrowUpRight01Icon} />
+      </span>
     </a>
   </div>
 </details>
@@ -183,7 +177,7 @@ const connections = routes.reduce((n, r) => n + r.projects.length, 0);
   summary::-webkit-details-marker {
     display: none;
   }
-  summary svg,
+  summary :global(.ui-icon),
   .atlas,
   .origin svg,
   summary::after,
