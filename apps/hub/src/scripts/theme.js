@@ -59,8 +59,10 @@
     // Keep the breakpoints aligned with Dawn, ProjectHorizon, ProjectHero and PageIntro.
     const breakpoint = hero === 'directory' ? 1000 : hero === 'project' ? 800 : 760;
     const small = landing || matchMedia('(max-width: ' + breakpoint + 'px)').matches;
-    const edge = playground && matchMedia('(max-width: 480px)').matches;
-    const art = edge ? 'summit-edge' : summit ? 'summit' : 'obsidian';
+    const phone = matchMedia('(max-width: 480px)').matches;
+    let art = summit ? 'summit' : 'obsidian';
+    if (phone && playground) art = 'summit-edge';
+    if (phone && vault) art = 'summit-vault';
     const primary = preloadImage(
       '/brand/' + art + (light ? '-day' : '-night') + (small ? '-small.webp' : '.webp'),
       'high',

@@ -151,6 +151,8 @@ At widths up to 480px, the Alexandria playground loads only the visible edge of 
 
 To rebuild the two `summit-edge` images in Sharp, extract the top right 400 × 320 pixels from `summit-day-small.webp` and `summit-night-small.webp`. Extend the bottom by 89 pixels in the corresponding background color (`#f7f5ef` by day and `#090e14` by night). Encode as WebP at quality 82 and effort 6. If the mask or scaling changes, check that the padding stays hidden and that the preload in `theme.js` matches the CSS breakpoint.
 
+On Reliquary-TC at widths up to 480px, the mountain spans the full header width. Keep the same framing in both themes. Generate `summit-vault-{day,night}-small.webp` from the corresponding `summit-{day,night}-small.webp` in Sharp with `.resize(768).webp({ quality: 74, effort: 6 })`. Keep the 480px breakpoint in `ProjectHero.astro` and `theme.js` in sync so the preload and background share a single request.
+
 Use the [section illustrations](../apps/hub/src/components/SectionPlate.astro) for navigation and reference pages. The two playgrounds reuse their project illustrations. Both sets share the metal gradients and engraved tick marks in [Engraving](../apps/hub/src/components/Engraving.astro). Include one illustration per page so that each SVG definition has a unique ID. The illustrations are decorative. Keep headings, controls and instructions available when artwork is hidden.
 
 These pages preload Inter only. On phones, use the small summit image for the active theme. The Alexandria playground keeps analytics disabled. Preview the calculator with both local Workers and the origin mapping in the [sandbox test](../apps/hub/e2e/sandbox.spec.ts).
