@@ -330,8 +330,9 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     function reload(event: HashChangeEvent) {
       const previous = fragmentParams(new URL(event.oldURL).hash).get('stack');
       const next = fragmentParams(new URL(event.newURL).hash).get('stack');
-      // A section jump is not a request to restore the local stack.
-      if (previous !== next && (next !== null || !new URL(event.newURL).hash)) location.reload();
+      // atlas-intent.js keeps the stack fragment for skip, directory and builder clicks.
+      // Back to a local section (even #builder) must restore the local selection.
+      if (previous !== next) location.reload();
     }
     window.addEventListener('hashchange', reload);
     void open();

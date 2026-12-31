@@ -485,6 +485,44 @@ test('skip and builder links work before hydration and preserve a shared stack',
   expect(new URL(page.url()).hash).toBe('#view=directory');
 });
 
+test('Back from an early shared link restores the local stack at the previous section', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  const gate = Promise.withResolvers<boolean>();
+  await page.route('**/ToolAtlas.*.js', async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  await page.route('**/stacks.json*', async (route) => {
+    await route.fulfill({ json: { client: 'cursor', servers: ['codecalc'] } });
+  });
+  const hash = '#stack=b80b20f8-2ff2-4448-bde9-ded892dea163';
+  try {
+    await page.goto('/tools/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => {
+      localStorage.setItem(
+        'the40thieves.stack.v1',
+        JSON.stringify({ client: 'cursor', servers: ['agent-graph'] }),
+      );
+    });
+    await page.locator('.ta-jump').click();
+    await expect(page).toHaveURL(/#builder$/);
+    await page.evaluate((value) => {
+      location.hash = value;
+    }, hash);
+    await expect(page.locator('.ta-target select')).toBeDisabled();
+  } finally {
+    gate.resolve(true);
+  }
+  await expect(page.locator('.ta-picked')).toContainText('CodeCalc');
+  await page.goBack();
+  await expect(page).toHaveURL(/#builder$/);
+  await expect(page.locator('.ta-picked')).toContainText('Agent Graph');
+  await page.goForward();
+  await expect(page.locator('.ta-picked')).toContainText('CodeCalc');
+});
+
 test('a pending shared stack respects keyboard navigation on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const gate = Promise.withResolvers<boolean>();
