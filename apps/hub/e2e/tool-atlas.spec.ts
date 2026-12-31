@@ -489,6 +489,7 @@ for (const { section, width, focus } of [
   { section: '', width: 390, focus: '#main-content' },
   { section: '#builder', width: 390, focus: '#builder' },
   { section: '', width: 375, focus: '#server-directory' },
+  { section: '', width: 360, focus: '.ta-builder-title button' },
   { section: '', width: 1280, focus: '.ta-target select' },
 ]) {
   test(
@@ -497,7 +498,7 @@ for (const { section, width, focus } of [
       ' at ' +
       String(width),
     async ({ page }) => {
-      await page.setViewportSize({ width, height: width === 375 ? 320 : 740 });
+      await page.setViewportSize({ width, height: width <= 375 ? 320 : 740 });
       let savedY = 0;
       await page.addInitScript(() => {
         Object.defineProperty(AbortSignal, 'any', { value: undefined });
@@ -538,6 +539,18 @@ for (const { section, width, focus } of [
           expect(overlap).toBeLessThan(20);
           savedY = await page.evaluate(() => window.scrollY);
           expect(savedY).toBeGreaterThan(0);
+        }
+        if (width === 360) {
+          await page.locator(focus).evaluate((el) => {
+            window.scrollBy({
+              top: el.getBoundingClientRect().bottom - window.innerHeight + 16,
+              behavior: 'instant',
+            });
+          });
+          savedY = await page.evaluate(() => window.scrollY);
+          await expect(page.locator('.ta-jump')).toBeInViewport();
+          await expect(page.locator(focus)).toBeInViewport();
+          await expect(page.locator('.ta-target select')).not.toBeInViewport();
         }
         if (width === 1280) {
           await page.locator('#server-directory').evaluate((el) => {
