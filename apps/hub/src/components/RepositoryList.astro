@@ -211,7 +211,7 @@ const { projects, guides, summaries, atlas = false } = Astro.props;
     top: 0;
     right: 0;
     height: 92px;
-    min-width: 44px;
+    min-width: var(--touch-target);
     display: flex;
     gap: var(--space-12);
     align-items: center;
@@ -263,7 +263,7 @@ const { projects, guides, summaries, atlas = false } = Astro.props;
   .links a {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--touch-target);
     color: var(--accent);
     overflow-wrap: anywhere;
   }

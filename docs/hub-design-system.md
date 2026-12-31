@@ -86,7 +86,12 @@ Test an interruption by pressing Ctrl+K or ⌘K on a navigation link as the pane
 
 Use the shared scales in `tokens.css` for font sizes, padding, margins and gaps. Fixed scales use pixel values as keys, so `--type-14` sets 14px text and `--space-16` sets 16px of space. Responsive values have names that describe where they belong, such as `--type-hero` and `--space-nav-gap`. Use `--code-family` for compact labels and `--ui-mono` for code in shared panels.
 
-Stylelint checks lengths and percentages on these properties in CSS and Astro, including shorthand values and fallbacks. Unitless zero, `auto`, font weights and line-height ratios are allowed. Keep layout dimensions, breakpoints and illustration coordinates local to the component.
+Stylelint checks lengths and percentages on these properties and outline offsets in CSS and Astro, including shorthand values and fallbacks. Unitless zero, `auto`, font weights and line-height ratios are allowed. Keep layout dimensions, breakpoints and illustration coordinates local to the component.
+
+Use `--touch-target` for 44px controls. Stylelint checks the physical and logical minimum sizes.
+Use the spacing scale for outline offsets, including inward rings such as `calc(-1 * var(--space-2))`.
+Give native radio labels a visible outline with `:focus-within` so arrow-key navigation keeps the
+indicator on the active choice even when WebKit drops `:focus-visible`.
 
 ## Project identity
 

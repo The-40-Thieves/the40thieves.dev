@@ -1,6 +1,32 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+test.describe('native example controls', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  for (const [slug, name] of [
+    ['aetheris-rs', 'ssd'],
+    ['alexandria-mcp', 'route'],
+    ['reliquary-tc', 'memory-view'],
+  ] as const) {
+    test(slug + ' moves the focus ring with the selected example', async ({ page }) => {
+      await page.goto('/' + slug + '/');
+      const radios = page.locator(`input[type="radio"][name="${name}"]`);
+      const current = radios.and(page.locator(':checked'));
+      const initial = await current.inputValue();
+      await current.focus();
+      for (const key of ['ArrowLeft', 'ArrowRight']) {
+        await page.keyboard.press(key);
+        if (key === 'ArrowLeft') await expect(current).not.toHaveValue(initial);
+        else await expect(current).toHaveValue(initial);
+        await expect(current).toBeFocused();
+        const selected = page.locator('label').filter({ has: current });
+        await expect(selected).toHaveCSS('outline-style', 'solid');
+        await expect(selected).toHaveCSS('outline-width', '2px');
+      }
+    });
+  }
+});
+
 for (const width of [360, 1360]) {
   test('trace a file and finish its task at width ' + String(width), async ({ page }) => {
     await page.setViewportSize({ width, height: 820 });

@@ -390,7 +390,7 @@ const projects = catalog((await publication()).entries);
     gap: var(--space-9);
     align-items: center;
     justify-content: center;
-    min-width: 44px;
+    min-width: var(--touch-target);
     border-radius: var(--radius-pill);
     padding-inline: var(--space-12);
     color: var(--nav-text);
@@ -428,11 +428,11 @@ const projects = catalog((await publication()).entries);
   .search-state {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   .search-state button {
     color: var(--accent);
-    min-height: 44px;
+    min-height: var(--touch-target);
     cursor: pointer;
     text-decoration: underline;
     text-underline-offset: var(--space-4);
@@ -459,7 +459,7 @@ const projects = catalog((await publication()).entries);
     gap: var(--space-10);
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--touch-target);
     padding-inline: var(--space-10);
     border-bottom: 1px solid var(--rule);
     overflow-wrap: anywhere;
@@ -468,7 +468,7 @@ const projects = catalog((await publication()).entries);
     color: var(--accent);
     background: var(--accent-soft);
     box-shadow: inset 3px 0 var(--ring);
-    outline-offset: -2px;
+    outline-offset: calc(-1 * var(--space-2));
   }
   #palette-host {
     min-height: 112px;
@@ -502,7 +502,7 @@ const projects = catalog((await publication()).entries);
   }
   :global(html[data-stronger-focus]) .palette :global([data-slot='input-group']:focus-within) {
     outline: var(--keyboard-outline) solid var(--ring);
-    outline-offset: -1px;
+    outline-offset: calc(-1 * var(--space-1));
     box-shadow: var(--soft-well);
   }
   .palette :global([cmdk-list]) {
@@ -511,7 +511,7 @@ const projects = catalog((await publication()).entries);
   }
   .palette :global([cmdk-item]) {
     padding: var(--space-10);
-    min-height: 44px;
+    min-height: var(--touch-target);
     cursor: pointer;
   }
   .palette :global([cmdk-item][aria-selected='true']) {
@@ -568,7 +568,7 @@ const projects = catalog((await publication()).entries);
   .palette :global(.destination-preview a) {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--touch-target);
     color: var(--accent);
     margin-right: var(--space-16);
   }
@@ -708,7 +708,7 @@ const projects = catalog((await publication()).entries);
       column-gap: var(--space-4);
     }
     .palette:not(:has(.initial)) [data-close] {
-      min-width: 44px;
+      min-width: var(--touch-target);
       padding-inline: var(--space-6);
     }
     .palette:not(:has(.initial)) .panel-head {
@@ -718,8 +718,8 @@ const projects = catalog((await publication()).entries);
     .palette:has(:global(.destination-preview)) [data-preview] {
       display: grid;
       place-items: center;
-      width: 44px;
-      height: 44px;
+      width: var(--touch-target);
+      height: var(--touch-target);
       border-radius: var(--radius-pill);
       color: var(--accent);
       cursor: pointer;

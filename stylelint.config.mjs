@@ -17,6 +17,8 @@ export default {
       '/^cubic-bezier$/i',
     ],
     'declaration-property-value-disallowed-list': {
+      '/^outline-offset$/i': [literalLength],
+      '/^min-(?:height|width|block-size|inline-size)$/i': [/^44px$/i],
       '/^border(?:-.*)?-radius$/i': [/(?:^|[\s,(])\d*\.?\d+(?:px|rem|em)\b/i],
       '/^(?:font(?:-size)?|(?:margin|padding)(?:-(?:top|bottom|left|right|(?:block|inline)(?:-start|-end)?))?|(?:grid-)?(?:column-|row-)?gap)$/i':
         [literalLength],

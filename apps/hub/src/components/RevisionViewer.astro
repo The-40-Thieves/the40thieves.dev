@@ -283,7 +283,7 @@ const { sha, title } = Astro.props;
     left: 22%;
   }
   canvas {
-    outline-offset: -4px;
+    outline-offset: calc(-1 * var(--space-4));
     filter: drop-shadow(var(--obsidian-drop));
     cursor: grab;
     touch-action: none;

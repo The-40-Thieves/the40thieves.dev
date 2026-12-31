@@ -445,9 +445,9 @@ const searches = [
     box-shadow: var(--soft-key);
     border-color: var(--accent);
   }
-  .choices label:has(:focus-visible) {
+  .choices label:focus-within {
     outline: var(--keyboard-outline) solid var(--color-ink);
-    outline-offset: 1px;
+    outline-offset: var(--space-1);
   }
   .route {
     display: none;
