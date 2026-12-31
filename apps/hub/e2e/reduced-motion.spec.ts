@@ -2,6 +2,28 @@ import { expect, test } from '@playwright/test';
 
 test.use({ reducedMotion: 'reduce' });
 
+test('reduced motion skips the timeline and leaves the vault ticks still', async ({ page }) => {
+  const chunks: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/atlas-motion.')) chunks.push(request.url());
+  });
+  await page.goto('/');
+  await page.locator('#repo-filter').focus();
+  await expect(page.locator('.dawn')).not.toHaveAttribute('data-survey');
+  expect(chunks).toEqual([]);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
+  await page.goto('/reliquary-tc/');
+  const hero = page.locator('.hero').filter({ has: page.locator('.dial .ticks') });
+  const ticks = hero.locator('.ticks');
+  await hero.dispatchEvent('vault-recall');
+  await expect(ticks).toHaveCSS('transform', /matrix/);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(ticks).toHaveCSS('transform', 'none');
+  await hero.dispatchEvent('vault-recall');
+  await expect(ticks).toHaveCSS('transform', 'none');
+});
+
 const paths = [
   '/',
   '/missing-visual-route/',

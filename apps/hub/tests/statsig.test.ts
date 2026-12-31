@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { STATSIG_INITIALIZE, statsigKey } from '../src/lib/statsig.ts';
-import { initializeStatsig } from '../src/scripts/statsig.ts';
+import { evaluateStatsigGate } from '../src/scripts/statsig.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -10,8 +10,8 @@ it('only accepts client keys and skips initialization when tracking is disallowe
   for (const key of [undefined, '', 'secret-example', 'console-example', 'client-', 'client-a b']) {
     expect(statsigKey(key)).toBeUndefined();
   }
-  await initializeStatsig('client-local-test', () => false);
-  await initializeStatsig('secret-example', () => true);
+  await evaluateStatsigGate('client-local-test', 'test_only', () => false);
+  await evaluateStatsigGate('secret-example', 'test_only', () => true);
   expect(request).not.toHaveBeenCalled();
 });
 
@@ -28,13 +28,9 @@ it('initializes the actual client with an isolated response and sends no exposur
       }),
     );
   vi.stubGlobal('fetch', request);
-  const toggleAttribute = vi.fn();
-  vi.stubGlobal('document', { documentElement: { toggleAttribute } });
-  await initializeStatsig('client-offline-test', () => true);
-  expect(toggleAttribute.mock.calls).toEqual([
-    ['data-stronger-focus', false],
-    ['data-search-marker', false],
-  ]);
+  await expect(evaluateStatsigGate('client-offline-test', 'test_only', () => true)).resolves.toBe(
+    false,
+  );
   expect(request).toHaveBeenCalledTimes(1);
   const [url, options] = request.mock.calls[0];
   expect(url.split('?')[0]).toBe(STATSIG_INITIALIZE);

@@ -35,7 +35,7 @@ const description =
   analytics={false}
 >
   <!-- AtlasHorizon provides the server-rendered heading even without hydration. -->
-  <ToolAtlas {rows} client:load />
+  <ToolAtlas {rows} client:after-paint />
   <div class="shell">
     <Walkthrough name="stack" />
   </div>

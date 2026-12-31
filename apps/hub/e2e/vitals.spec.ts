@@ -45,34 +45,13 @@ async function intercept(page: Page, baseURL: string | undefined) {
   return { events, chunks, gateRequests };
 }
 
-test('the visual gates enhance keyboard focus and search only after a successful response', async ({
+test('keyboard focus and selection work without an experiment request', async ({
   page,
   baseURL,
 }) => {
-  await intercept(page, baseURL);
-  let requests = 0;
-  await page.route(STATSIG_INITIALIZE + '?*', async (route) => {
-    requests++;
-    expect(route.request().headers().referer).toBeUndefined();
-    expect(route.request().headers().cookie).toBeUndefined();
-    await route.fulfill({
-      headers: { 'access-control-allow-origin': production },
-      json: {
-        has_updates: true,
-        feature_gates: {
-          hub_stronger_focus_rings: { value: true },
-          hub_search_selection_marker: { value: true },
-        },
-        dynamic_configs: {},
-        layer_configs: {},
-        time: Date.now(),
-      },
-    });
-  });
+  const { gateRequests } = await intercept(page, baseURL);
   await page.goto(production + '/');
-  const configured = await page.locator('meta[name="statsig-client-key"]').count();
-  test.skip(!configured && !process.env.CI, 'Build with PUBLIC_STATSIG_CLIENT_KEY to test gates');
-  await expect(page.locator('html')).toHaveAttribute('data-stronger-focus', '');
+  await expect(page.locator('meta[name="statsig-client-key"]')).toHaveCount(0);
   await page.keyboard.press('Tab');
   await expect(page.locator(':focus-visible').first()).toHaveCSS('outline-width', '3px');
   await page.locator('#repo-filter').focus();
@@ -102,7 +81,7 @@ test('the visual gates enhance keyboard focus and search only after a successful
   await input.press('ArrowDown');
   await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
   await expect.poll(edges).toEqual(['0px/0px', '4px/4px']);
-  expect(requests).toBe(1);
+  expect(gateRequests).toEqual([]);
   expect(
     await page.evaluate(() =>
       [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((key) =>

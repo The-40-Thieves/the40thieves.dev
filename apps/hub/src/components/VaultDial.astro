@@ -63,7 +63,11 @@ import { Icon } from './ui/Icon';
     }
     reduced.addEventListener('change', (event) => {
       // Removing the CSS animation alone would replay it when motion resumes.
-      if (event.matches) clearReflection();
+      if (event.matches) {
+        clearReflection();
+        step = 0;
+        ticks.style.removeProperty('transform');
+      }
     });
     sheen.addEventListener('animationend', () => {
       // A queued end event may belong to a reflection already restarted.
@@ -82,6 +86,7 @@ import { Icon } from './ui/Icon';
     }
     document.querySelector('#theme-toggle')?.addEventListener('click', reflect);
     dial.closest('.hero')?.addEventListener('vault-recall', () => {
+      if (reduced.matches) return;
       step += 1;
       ticks.style.transform = 'rotate(' + String(step * 9) + 'deg)';
       reflect();
@@ -200,7 +205,9 @@ import { Icon } from './ui/Icon';
   .ticks {
     transform-box: fill-box;
     transform-origin: center;
-    transition: transform var(--motion-dial) var(--ease-dial);
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform var(--motion-dial) var(--ease-dial);
+    }
   }
   .metal {
     background: var(--render) center/90% no-repeat;

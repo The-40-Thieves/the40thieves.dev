@@ -446,7 +446,6 @@ const projects = catalog((await publication()).entries);
   .fast-projects a:is(:hover, :focus-visible) {
     color: var(--accent);
     background: var(--accent-soft);
-    box-shadow: inset 3px 0 var(--ring);
     outline-offset: calc(-1 * var(--space-2));
   }
   #palette-host {
@@ -465,7 +464,7 @@ const projects = catalog((await publication()).entries);
   }
   .palette :global([data-slot='input-group']) {
     min-height: 50px;
-    border-color: var(--control-line);
+    border-color: var(--field-border);
     border-radius: var(--radius-pill);
     background: var(--soft-base);
     box-shadow: var(--soft-well);
@@ -475,11 +474,6 @@ const projects = catalog((await publication()).entries);
   }
   .palette :global([data-slot='input-group']:focus-within) {
     border-color: var(--accent);
-    box-shadow:
-      var(--soft-well),
-      0 0 0 1px var(--accent);
-  }
-  :global(html[data-stronger-focus]) .palette :global([data-slot='input-group']:focus-within) {
     outline: var(--keyboard-outline) solid var(--ring);
     outline-offset: calc(-1 * var(--space-1));
     box-shadow: var(--soft-well);
@@ -495,19 +489,16 @@ const projects = catalog((await publication()).entries);
   }
   .palette :global([cmdk-item][aria-selected='true']) {
     background: var(--accent-soft);
-    box-shadow: inset 3px 0 var(--ring);
     color: var(--accent);
-  }
-  :global(html[data-search-marker]) .palette :global([cmdk-item][aria-selected='true']) {
     box-shadow:
       inset 5px 0 var(--ring),
       inset -5px 0 var(--ring);
   }
   @media (forced-colors: active) {
-    :global(html[data-search-marker]) .palette :global([cmdk-item][aria-selected='true']) {
+    .palette :global([cmdk-item][aria-selected='true']) {
       position: relative;
     }
-    :global(html[data-search-marker]) .palette :global([cmdk-item][aria-selected='true']::before) {
+    .palette :global([cmdk-item][aria-selected='true']::before) {
       content: '';
       position: absolute;
       inset: 0;

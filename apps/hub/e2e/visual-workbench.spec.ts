@@ -255,6 +255,28 @@ test('a blocked retry pointer leaves no orphan file and the tone still runs', as
   expect(pending).toEqual([]);
 });
 
+test('mobile project visits preload their summit and defer install code until needed', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+  await page.goto('/aetheris-rs/');
+  await expect(page.locator('link[rel=preload][as=image]')).toHaveAttribute(
+    'href',
+    '/brand/summit-night-small.webp',
+  );
+  await page.evaluate(() => document.fonts.ready);
+  expect(requests.filter((path) => path.startsWith('/fonts/inter-'))).toEqual([
+    '/fonts/inter-core.woff2',
+  ]);
+  const install = page.locator('.install-set');
+  await expect(install.locator('code').first()).toBeAttached();
+  expect(requests.some((path) => path.includes('/InstallTabs.'))).toBe(false);
+  await install.scrollIntoViewIfNeeded();
+  await expect(install.locator('[data-copy]').first()).toBeVisible();
+});
+
 test('homepage prioritizes only the selected mobile poster', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const posters: string[] = [];
@@ -273,7 +295,7 @@ test('homepage prioritizes only the selected mobile poster', async ({ page }) =>
   await expect(hint).toHaveAttribute('href', '/brand/obsidian-day-small.webp');
   expect(posters).toEqual(['/brand/obsidian-day-small.webp']);
   await page.goto('/projects/');
-  await expect(hint).toHaveCount(0);
+  await expect(hint).toHaveAttribute('href', '/brand/summit-day-small.webp');
   await page.goto('/#main-content');
   await expect(hint).toHaveAttribute('href', '/brand/obsidian-day-small.webp');
   await page.goto('/projects/');
@@ -339,7 +361,11 @@ for (const [route, breakpoint, width, art] of [
     await page.emulateMedia({ forcedColors: 'none' });
     await page.setViewportSize({ width: breakpoint + 1, height: 900 });
     await page.reload();
-    await expect(hint).toHaveCount(0);
+    await expect(hint).toHaveCount(1);
+    await expect(hint).toHaveAttribute('href', '/brand/summit-day.webp');
+    await expect(
+      page.locator(route === '/reliquary-tc/' ? '.stage .range' : '.page-intro .peaks'),
+    ).toHaveCSS('background-image', /summit-day\.webp/);
   });
 }
 

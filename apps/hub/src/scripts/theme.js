@@ -23,12 +23,9 @@
   const redirect = /^#(?:principle|sample-vault|ecosystem|tools|more|project-[a-z0-9-]+)$/.test(
     location.hash,
   );
-  const landing =
-    location.pathname === '/' && !redirect && matchMedia('(max-width: 850px)').matches;
-  // Match PageIntro and ProjectHero. A jump past the vault hero leaves
-  // discovery of its background to CSS at normal priority.
-  const playground =
-    /^\/alexandria\/try\/?$/.test(location.pathname) && matchMedia('(max-width: 760px)').matches;
+  const landing = location.pathname === '/' && !redirect;
+  const hero = root.dataset.summit;
+  const playground = /^\/alexandria\/try\/?$/.test(location.pathname);
   function jumpsPastVault() {
     if (!location.hash) return false;
     // MemoryDemo also scrolls to these exact option keys without an element ID.
@@ -45,11 +42,9 @@
       return false;
     }
   }
-  const vault =
-    /^\/reliquary-tc\/?$/.test(location.pathname) &&
-    matchMedia('(max-width: 800px)').matches &&
-    !jumpsPastVault();
-  const summit = (playground || vault) && !matchMedia('(forced-colors: active)').matches;
+  const vaultPage = /^\/reliquary-tc\/?$/.test(location.pathname);
+  const vault = vaultPage && matchMedia('(max-width: 800px)').matches;
+  const summit = hero && (vaultPage ? !jumpsPastVault() : !location.hash);
   function preloadImage(href, priority) {
     const poster = document.createElement('link');
     poster.rel = 'preload';
@@ -59,11 +54,14 @@
     document.head.append(poster);
     return poster;
   }
-  if (landing || summit) {
+  if ((landing || summit) && !matchMedia('(forced-colors: active)').matches) {
+    // Keep the breakpoints aligned with Dawn, ProjectHorizon, ProjectHero and PageIntro.
+    const breakpoint = landing ? 850 : hero === 'directory' ? 1000 : hero === 'project' ? 800 : 760;
+    const small = matchMedia('(max-width: ' + breakpoint + 'px)').matches;
     const edge = playground && matchMedia('(max-width: 480px)').matches;
     const art = edge ? 'summit-edge' : summit ? 'summit' : 'obsidian';
     const primary = preloadImage(
-      '/brand/' + art + (light ? '-day-small.webp' : '-night-small.webp'),
+      '/brand/' + art + (light ? '-day' : '-night') + (small ? '-small.webp' : '.webp'),
       'high',
     );
     if (vault && !matchMedia('(prefers-reduced-data: reduce)').matches) {

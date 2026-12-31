@@ -1,15 +1,18 @@
 // The directory is scrollable before the React island loads. Browser-restored
 // scroll positions do not count as input on the new page.
 (() => {
-  // Start the mobile ridge ahead of hydration,
+  // Start the ridge ahead of hydration,
   // once the theme script has selected the right artwork.
-  if (matchMedia('(max-width: 760px) and (forced-colors: none)').matches) {
+  if (!location.hash && matchMedia('(forced-colors: none)').matches) {
     const link = document.createElement('link');
     link.rel = 'preload';
     link.as = 'image';
     link.fetchPriority = 'high';
     const palette = document.documentElement.dataset.theme === 'light' ? 'day' : 'night';
-    link.href = '/brand/summit-' + palette + '-small.webp';
+    link.href =
+      '/brand/summit-' +
+      palette +
+      (matchMedia('(max-width: 760px)').matches ? '-small.webp' : '.webp');
     document.head.append(link);
   }
   // A shared fragment can arrive after first paint, before React registers hashchange.

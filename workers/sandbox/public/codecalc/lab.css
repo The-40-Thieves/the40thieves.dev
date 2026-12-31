@@ -35,6 +35,7 @@ a {
   text-underline-offset: 4px;
 }
 nav {
+  flex-wrap: wrap;
   justify-content: start;
   border-bottom: 1px solid var(--line);
   gap: clamp(8px, 3vw, 30px);
@@ -49,6 +50,7 @@ nav button,
   color: var(--muted);
 }
 nav button {
+  min-width: 44px;
   font-weight: 600;
   border-bottom: 2px solid transparent;
 }
@@ -127,7 +129,7 @@ textarea {
 .console .bar {
   padding: 4px 16px;
   border-bottom: 1px solid var(--line);
-  min-height: 42px;
+  min-height: 44px;
 }
 #result {
   overflow-wrap: anywhere;
@@ -137,6 +139,7 @@ textarea {
   color: var(--ink);
 }
 .actions {
+  flex-wrap: wrap;
   margin-top: 12px;
   justify-content: start;
 }

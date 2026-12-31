@@ -1,6 +1,23 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
+test('keyboard focus clears the sticky Stack Builder dock on narrow screens', async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/tools/');
+    await page.locator('.ta-info').first().click();
+    const link = page.locator('.ta-more a').first();
+    const dock = page.locator('.ta-dock');
+    await expect(dock).toBeVisible();
+    await link.evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+    await link.focus();
+    await expect(link).toBeFocused();
+    const bottom = await link.evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(bottom).toBeLessThan(await dock.evaluate((el) => el.getBoundingClientRect().top));
+    await expect(page.locator('.ta-target .ta-select')).toHaveCSS('height', '44px');
+  }
+});
+
 test('the Atlas heading and server directory work without JavaScript', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
   try {

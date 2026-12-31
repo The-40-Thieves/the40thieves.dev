@@ -2,8 +2,12 @@ import { StatsigClient } from '@statsig/js-client';
 import { STATSIG_INITIALIZE, statsigKey } from '../lib/statsig.ts';
 import { newViewId } from './vitals.ts';
 
-/** Evaluate flags for this page only. Never share the PostHog identifier. */
-export async function initializeStatsig(key: string, allowed: () => boolean): Promise<void> {
+/** For future opt-in experiments. Never use a remote gate for accessibility. */
+export async function evaluateStatsigGate(
+  key: string,
+  gate: string,
+  allowed: () => boolean,
+): Promise<boolean | undefined> {
   if (!statsigKey(key) || !allowed()) return;
   const userID = newViewId();
   if (!userID) return;
@@ -37,11 +41,7 @@ export async function initializeStatsig(key: string, allowed: () => boolean): Pr
   try {
     const result = await client.initializeAsync();
     if (!result.success || !allowed()) return;
-    const focus = client.checkGate('hub_stronger_focus_rings');
-    const marker = client.checkGate('hub_search_selection_marker');
-    const root = document.documentElement;
-    root.toggleAttribute('data-stronger-focus', focus);
-    root.toggleAttribute('data-search-marker', marker);
+    return client.checkGate(gate);
   } finally {
     // These decisions last for one view. No SDK timers or event queue are needed afterwards.
     await client.shutdown();

@@ -26,6 +26,23 @@ and the matching `light-` colors for light screens. Compare both at mobile and d
 Keep generated CSS out of the hub build. Implement approved changes in the existing components
 and semantic variables so the theme switch, motion preferences and accessibility checks still apply.
 
+### Stitch skill
+
+With the Stitch CLI installed and signed in, run `stitch agent-skills add` once from the repository
+root if the skill is missing. Run `pnpm stitch:check` to verify the design tokens and inspect
+Canvas and Loop readiness. Check that the workspace belongs to this site before acting on a
+proposal. The skill, workspace binding and captures stay local. CI only needs `pnpm check:design`.
+
+To review a page, build the hub with `pnpm build`, then serve it in one terminal with
+`pnpm --filter hub preview --ip 127.0.0.1 --port 8787 --var SENTRY_DSN:`. From the repository
+root in a second terminal, run `pnpm stitch:capture --route /codecalc/`. Substitute another
+public route as needed. Each run replaces the local `.stitch/captured-dom.html` and
+`.stitch/verify-capture.png` without uploading them. Stop the preview with Ctrl+C when finished.
+
+Ask the Stitch skill to compare the capture with `DESIGN.md`. Verify Loop findings at the
+affected widths with Playwright because the desktop capture alone cannot show mobile behavior.
+For the CodeCalc bit grid, run `pnpm --filter hub e2e e2e/project-traces.spec.ts` after rebuilding.
+
 ## Brand and layout
 
 The homepage at `/` introduces The 40 Thieves as one developer’s open-source work. Use the emblem from the Veil Stacked logo in the hero and write in the first person singular. The homepage pairs a short task with each project. The directory at `/projects/` adds full descriptions, sorting and the project guide. Visitors can filter and open field notes on both pages. Both views use the same alphabetical [catalog](../apps/hub/src/lib/catalog.ts) and give every repository equal visual weight. Each eligible listed public repository has its own page for demos, documentation, available installs and releases. When hub metadata is absent, use repository facts and the README introduction. Honor explicit opt-outs and the hub-exclude topic.
@@ -56,10 +73,7 @@ Use the joined wordmark in the header and footer. Both reuse the same [brand ass
 
 ## Shared styles
 
-The focus ring follows `--keyboard-outline` (2px) or `--keyboard-outline-strong`
-(3px) when the stronger focus gate is active. The search field keeps that ring
-while the selection marker moves between results. The [visual tests](../apps/hub/visual/interactive-states.spec.ts)
-exercise both gates together at 390px and 1280px without contacting Statsig.
+The 3px focus ring and two-sided search marker are always available, including in forced colors. The [visual tests](../apps/hub/visual/interactive-states.spec.ts) exercise these defaults at 390px and 1280px.
 
 At 320 × 140, the search field and one selected result fit above the fold.
 The [dark](../apps/hub/visual/baselines/win32/search-short-dark.png) and
@@ -126,7 +140,7 @@ After updating either source font, regenerate its subset from `apps/hub/public/f
 
 ```sh
 pyftsubset ThievesIncised-Variable.woff2 --unicodes=U+0020-007E,U+00A0,U+00B7,U+00E9,U+2000-206F,U+2190-2193,U+2212 --layout-features='*' --flavor=woff2 --output-file=ThievesIncised-core.woff2
-pyftsubset inter-latin.woff2 --unicodes=U+0020-007E,U+00A0,U+00B7,U+00E9,U+2000-206F,U+2191,U+2193,U+2212 --layout-features='*' --flavor=woff2 --output-file=inter-core.woff2
+pyftsubset inter-latin.woff2 --unicodes=U+0020-007E,U+00A0,U+00B7,U+00D7,U+00E9,U+2000-206F,U+2191,U+2193,U+2212 --layout-features='*' --flavor=woff2 --output-file=inter-core.woff2
 ```
 
 ### Secondary pages

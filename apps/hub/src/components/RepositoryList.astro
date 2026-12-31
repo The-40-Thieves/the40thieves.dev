@@ -170,12 +170,8 @@ const { projects, guides, summaries, atlas = false } = Astro.props;
     .ridge {
       display: block;
       color: var(--folio-gold);
-      opacity: 0.85;
       max-width: 142px;
       justify-self: end;
-    }
-    li:is(:hover, :focus-within, :has(details[open])) .ridge {
-      opacity: 1;
     }
     li:is(:hover, :focus-within, :has(details[open])) .ridge use:first-of-type {
       stroke: var(--folio-mark);

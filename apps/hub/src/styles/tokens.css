@@ -9,8 +9,7 @@
   --code-family: ui-monospace, monospace;
   --symbol-family: monospace;
   --ui-mono: ui-monospace, Consolas, monospace;
-  --keyboard-outline: 2px;
-  --keyboard-outline-strong: 3px;
+  --keyboard-outline: 3px;
 
   --type-11: 11px;
   --type-12: 12px;
@@ -426,6 +425,8 @@
   :root,
   :root[data-theme='light'] {
     --forced-ink: CanvasText;
+    --forced-control: ButtonText;
+    --forced-selection: Highlight;
     --contours: none;
     --stock: none;
     --plate-strength: 0;

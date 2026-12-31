@@ -361,6 +361,18 @@ function initCompass(stage: HTMLElement) {
       segment.setAttribute('data-reached', '');
   }
   const startTimeline = (openingY?: number) => {
+    if (!motion.matches) {
+      showStaticRoute();
+      // The timeline manages later preference changes once mounted.
+      motion.addEventListener(
+        'change',
+        () => {
+          startTimeline();
+        },
+        { once: true },
+      );
+      return;
+    }
     void import('./atlas-motion')
       .then(({ mountAtlasMotion }) => {
         if (!mountAtlasMotion(stage, dial, renderOpening, openingY)) showStaticRoute();

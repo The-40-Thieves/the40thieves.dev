@@ -67,7 +67,7 @@ input {
   border-radius: 6px;
   background: var(--well);
   padding: 7px 13px;
-  min-height: 42px;
+  min-height: 44px;
 }
 button {
   cursor: pointer;
@@ -78,7 +78,7 @@ button:hover {
   border-color: var(--on);
 }
 :focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 3px solid var(--on);
   outline-offset: 2px;
 }
 .readout {
@@ -109,6 +109,9 @@ output {
 #error {
   color: var(--signal);
   margin: -16px 0 12px;
+}
+#register {
+  container-type: inline-size;
 }
 #bits {
   display: grid;
@@ -153,6 +156,9 @@ p {
   label {
     grid-column: span 2;
   }
+}
+/* Fit 16 keys with 5px gaps, or eight with 3px gaps. */
+@container (width < 779px) {
   #bits {
     grid-template-columns: repeat(8, 1fr);
     row-gap: 28px;
@@ -160,6 +166,11 @@ p {
   }
   #bits button {
     height: 44px;
+  }
+}
+@container (width < 373px) {
+  #bits {
+    grid-template-columns: repeat(4, 1fr);
   }
 }
 @media (forced-colors: active) {

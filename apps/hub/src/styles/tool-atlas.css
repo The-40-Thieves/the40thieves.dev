@@ -21,7 +21,7 @@
   color: var(--accent);
 }
 .ta-work button:disabled {
-  opacity: 0.55;
+  color: var(--muted);
   cursor: default;
 }
 .ta-work button:focus-visible,
@@ -63,7 +63,7 @@
   color: var(--muted);
   background: var(--soft-base);
   box-shadow: var(--soft-well);
-  border: 1px solid var(--control-line);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-pill);
   height: 46px;
   position: relative;
@@ -117,7 +117,7 @@
 }
 .ta-search:focus-within,
 .ta-select:focus-within {
-  outline: 2px solid var(--ring);
+  outline: var(--keyboard-outline) solid var(--ring);
   outline-offset: var(--space-2);
 }
 .ta-caption {
@@ -236,8 +236,8 @@
 .ta-add {
   background: var(--soft-face);
   box-shadow: var(--soft-key);
-  width: 40px;
-  min-height: 40px;
+  width: var(--touch-target);
+  min-height: var(--touch-target);
   justify-content: center;
   border: 1px solid var(--control-line);
   border-radius: 50%;
@@ -297,6 +297,9 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--card);
+}
+.ta-tools a {
+  min-height: var(--touch-target);
 }
 .ta-tools a,
 .ta-more,
@@ -359,7 +362,7 @@
   color: var(--muted);
 }
 .ta-target .ta-select {
-  height: 42px;
+  height: var(--touch-target);
   min-width: 60%;
   background: color-mix(in srgb, var(--background) 72%, var(--card));
 }
@@ -619,8 +622,8 @@
     font: var(--type-12)/1 var(--ui-mono);
     margin-left: auto;
   }
-  .ta-directory button {
-    scroll-margin-bottom: 80px;
+  .ta-directory :is(button, a, select, input):not(.ta-jump) {
+    scroll-margin-bottom: calc(80px + env(safe-area-inset-bottom));
   }
   .ta-info {
     scroll-margin-top: 90px;

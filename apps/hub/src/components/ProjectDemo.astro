@@ -40,7 +40,7 @@ const searches = [
 ---
 
 {slug === 'aetheris-rs' && <WriteComparison />}
-{slug === 'caravanserai' && <BoardPreview client:visible={{ rootMargin: '240px 0px' }} />}
+{slug === 'caravanserai' && <BoardPreview client:visible />}
 {slug === 'reliquary-tc' && <MemoryDemo />}
 {slug === 'agent-graph' && (
   <AgentHistory handoff={Astro.props.handoff} client:visible={{ rootMargin: '240px 0px' }} />
@@ -304,7 +304,7 @@ const searches = [
     margin: var(--space-8) var(--space-8) var(--space-8) 0;
   }
   .tasks button:disabled {
-    opacity: 0.65;
+    color: var(--muted);
     box-shadow: var(--soft-well);
     cursor: default;
   }
@@ -546,6 +546,11 @@ const searches = [
     min-width: 80px;
     accent-color: var(--red);
   }
+  .demo > a.underline {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+  }
   .register {
     container-type: inline-size;
     margin-bottom: var(--space-16);
@@ -560,7 +565,8 @@ const searches = [
     grid-template-columns: repeat(8, minmax(0, 1fr));
     gap: var(--space-6) var(--space-4);
   }
-  @container (max-width: 260px) {
+  /* Eight 44px keys and seven 4px gaps need 380px of register space. */
+  @container (width < 380px) {
     .register div {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
@@ -595,7 +601,7 @@ const searches = [
     box-shadow: 0 0 8px var(--accent-edge);
   }
   .register button:disabled {
-    opacity: 0.5;
+    color: var(--muted);
   }
   @media (forced-colors: active) {
     .register button {

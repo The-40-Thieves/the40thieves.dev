@@ -11,7 +11,6 @@ import type { HubHome, CloudinaryImage } from '@the40thieves/schemas';
 import { shareUrl } from '../lib/cloudinary.ts';
 import { shareCard, summitCard } from '../lib/share-cards.ts';
 import { POSTHOG_HOST } from '../lib/analytics.ts';
-import { STATSIG_INITIALIZE, statsigKey } from '../lib/statsig.ts';
 
 import { activeTrialTokens, TRIAL_ENTRIES } from '../lib/origin-trials.ts';
 import atlasIntent from '../scripts/atlas-intent.js?raw';
@@ -20,6 +19,8 @@ import projectMotion from '../scripts/project-motion.js?raw';
 import menuSource from '../scripts/menu.js?raw';
 import themeSource from '../scripts/theme.js?raw';
 import '../styles/global.css';
+import projectTraces from '../styles/project-traces.css?inline';
+import research from '../styles/research.css?inline';
 
 interface Props {
   title: string;
@@ -44,7 +45,6 @@ const title = seo?.title ?? Astro.props.title;
 const description = seo?.description ?? Astro.props.description;
 const pathname = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
 const eligible = analytics && pathname !== '/404/';
-const statsig = eligible && statsigKey(import.meta.env.PUBLIC_STATSIG_CLIENT_KEY);
 if (eligible) {
   // These pages are prerendered. CSP only permits requests. The client creates
   // the script after opt-in and never embeds a preconnect or a noscript pixel.
@@ -58,7 +58,6 @@ if (eligible) {
     'https://region1.google-analytics.com',
     'https://analytics.google.com',
   ];
-  if (statsig) destinations.push(STATSIG_INITIALIZE);
   Astro.csp?.insertDirective(`connect-src ${destinations.join(' ')}`);
 }
 const playground = pathname === '/alexandria/try/';
@@ -121,7 +120,21 @@ const hasFan = libraryIntro?.includes(' id="library-fan"');
 const motionSource = projectJourney ? projectMotion : hasFan ? libraryMotion : '';
 const motionScript = motionSource.replaceAll('\r\n', '\n').trim();
 const atlasScript = pathname === '/tools/' ? atlasIntent.replaceAll('\r\n', '\n').trim() : '';
+// Keep one-off demo styles off unrelated routes without adding a blocking request.
+const demoStyles = (
+  playground
+    ? research
+    : ['/caravanserai/', '/agent-graph/'].includes(pathname)
+      ? projectTraces
+      : ''
+)
+  .replaceAll('\r\n', '\n')
+  .trim();
 if (Astro.csp) {
+  if (demoStyles) {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(demoStyles));
+    Astro.csp.insertStyleHash(`sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}`);
+  }
   for (const script of [themeScript, menuScript, atlasScript, motionScript].filter(Boolean)) {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(script));
     Astro.csp.insertScriptHash(`sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}`);
@@ -136,7 +149,18 @@ if (Astro.csp) {
 ---
 
 <!doctype html>
-<html lang="en">
+<html
+  lang="en"
+  data-summit={
+    hasIntro
+      ? 'intro'
+      : pathname === '/projects/'
+        ? 'directory'
+        : projectJourney && Astro.props.project
+          ? 'project'
+          : undefined
+  }
+>
   <head>
     <meta charset="utf-8" />
     {playground && <meta name="referrer" content="no-referrer" />}
@@ -188,10 +212,10 @@ if (Astro.csp) {
       <meta http-equiv="origin-trial" content={token} />
     ))}
     {pageTools.length > 0 && <meta name={WEBMCP_TOOLS_META} content={pageTools.join(' ')} />}
-    {statsig && <meta name="statsig-client-key" content={statsig} />}
     {analytics && <script src="../scripts/pageview.ts"></script>}
     <script src="../scripts/feedback.ts"></script>
     <script src="../scripts/webmcp.ts"></script>
+    {demoStyles && <style is:inline set:html={demoStyles}></style>}
     <slot name="head" />
   </head>
   <body class:list={['min-h-dvh bg-paper font-sans text-ink antialiased', { playground }]}>
