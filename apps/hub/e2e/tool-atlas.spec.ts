@@ -488,6 +488,7 @@ test('skip and builder links work before hydration and preserve a shared stack',
 for (const { section, width, focus } of [
   { section: '', width: 390, focus: '#main-content' },
   { section: '#builder', width: 390, focus: '#builder' },
+  { section: '', width: 375, focus: 'main :focus' },
   { section: '', width: 1280, focus: '.ta-target select' },
 ]) {
   test(
@@ -496,7 +497,7 @@ for (const { section, width, focus } of [
       ' at ' +
       String(width),
     async ({ page }) => {
-      await page.setViewportSize({ width, height: 740 });
+      await page.setViewportSize({ width, height: width === 375 ? 320 : 740 });
       let savedY = 0;
       await page.addInitScript(() => {
         Object.defineProperty(AbortSignal, 'any', { value: undefined });
@@ -518,6 +519,26 @@ for (const { section, width, focus } of [
             JSON.stringify({ client: 'cursor', servers: ['agent-graph'] }),
           );
         });
+        if (width === 375) {
+          const dockTop = await page
+            .locator('.ta-dock')
+            .evaluate((el) => window.innerHeight - el.getBoundingClientRect().height);
+          await page.locator('.ta-filters select').evaluate((el, top) => {
+            window.scrollBy({
+              top: el.getBoundingClientRect().bottom - top - 8,
+              behavior: 'instant',
+            });
+          }, dockTop);
+          const overlap = await page.locator('.ta-filters select').evaluate((el) => {
+            const bar = document.querySelector('.ta-dock');
+            if (!bar) throw new Error('Missing dock');
+            return el.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
+          });
+          expect(overlap).toBeGreaterThan(0);
+          expect(overlap).toBeLessThan(20);
+          savedY = await page.evaluate(() => window.scrollY);
+          expect(savedY).toBeGreaterThan(0);
+        }
         if (width === 1280) {
           await page.locator('#server-directory').evaluate((el) => {
             el.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -555,6 +576,9 @@ for (const { section, width, focus } of [
         await expect(page.locator('.ta-status')).not.toContainText('Shared stack loaded');
         await expect(page.locator(focus)).toBeFocused();
         await expect(page.locator(focus)).toBeInViewport();
+        if (width === 375) {
+          await expect(page.locator('.ta-filters select')).not.toBeFocused();
+        }
         await expect(share).toBeEnabled();
         if (!section) await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(savedY);
       } finally {

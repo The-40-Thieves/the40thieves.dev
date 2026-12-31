@@ -258,9 +258,24 @@ function historyFocusTarget(builder: HTMLElement) {
   if (location.hash === '#server-directory') return document.getElementById('server-directory');
   if (!main || window.scrollY <= 0) return main;
   // A hashless entry can restore a scrolled directory. Exclude controls behind sticky UI.
+  const masthead = document.querySelector('.masthead')?.getBoundingClientRect();
+  const dock = main.querySelector('.ta-dock')?.getBoundingClientRect();
   function visible(control: HTMLElement) {
     const rect = control.getBoundingClientRect();
-    if (!rect.width || !rect.height || rect.top < 0 || rect.bottom > window.innerHeight)
+    const gap = 6; // Match the focus ring clearance in atlas-intent.js.
+    if (
+      !rect.width ||
+      !rect.height ||
+      rect.top < Math.max(0, masthead?.bottom ?? 0) + gap ||
+      rect.bottom + gap > window.innerHeight
+    )
+      return false;
+    if (
+      dock?.height &&
+      !control.closest('.ta-dock') &&
+      rect.bottom + gap > dock.top &&
+      rect.top - gap < dock.bottom
+    )
       return false;
     return control.contains(
       document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2),
@@ -303,6 +318,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     if (position === null || !builder.current) return;
     if (position instanceof Element) {
       // History restores scroll asynchronously. Wait for layout and respect intervening focus.
+      const previousFocus = position;
       let lastY = window.scrollY;
       let stable = 0;
       let frame = requestAnimationFrame(restore);
@@ -310,7 +326,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
         if (
           !builder.current ||
           (document.activeElement !== document.body &&
-            (document.activeElement !== position || !position.matches(':disabled')))
+            (document.activeElement !== previousFocus || !previousFocus.matches(':disabled')))
         )
           return;
         stable = lastY === window.scrollY ? stable + 1 : 0;
