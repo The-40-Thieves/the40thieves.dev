@@ -13,12 +13,16 @@ for (const [slug, result] of [
       const lens = p.locator('.lens');
       await lens.locator('summary').press('Enter');
       const options = lens.getByRole('radio');
-      await options.first().focus();
+      await p.keyboard.press('Tab');
       const values =
         slug === 'reliquary-tc' ? [result, '0.841', '822.6 notes/s'] : [result, '92.7%', '0.885'];
       for (const [idx, value] of values.entries()) {
         if (idx) await p.keyboard.press('ArrowRight');
         await expect(options.nth(idx)).toBeChecked();
+        await expect(options.nth(idx)).toBeFocused();
+        const label = lens.locator('label').nth(idx);
+        await expect(label).toHaveCSS('outline-style', 'solid');
+        await expect(label).toHaveCSS('outline-offset', '2px');
         const active = lens.locator('.reading-panel:visible');
         await expect(active).toHaveCount(1);
         await expect(active.locator('strong')).toHaveText(value);
@@ -35,6 +39,16 @@ for (const [slug, result] of [
         }
         if (value.endsWith('notes/s')) {
           await expect(active.locator('meter')).toHaveCount(0);
+          // Arrow navigation may still scroll the viewport. Measure both
+          // edges in one layout pass after the readout font has loaded.
+          const gap = await active.locator('.readout').evaluate(async (row) => {
+            await document.fonts.ready;
+            const valueBox = row.querySelector('strong')?.getBoundingClientRect();
+            const caption = row.querySelector('span')?.getBoundingClientRect();
+            if (!valueBox || !caption) throw new Error('Missing throughput readout');
+            return caption.top - valueBox.bottom;
+          });
+          expect(gap).toBeGreaterThan(0);
         } else {
           const meter = active.locator('meter');
           await expect(meter).toHaveAttribute('max', value.endsWith('%') ? '100' : '1');
