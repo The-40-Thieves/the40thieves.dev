@@ -11,6 +11,7 @@ test('reduced motion skips the timeline and leaves the vault ticks still', async
   await page.locator('#repo-filter').focus();
   await expect(page.locator('.dawn')).not.toHaveAttribute('data-survey');
   expect(chunks).toEqual([]);
+  await expect(page.locator('.approach.changed[data-reached]')).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(page.locator('.dawn')).toHaveAttribute('data-survey', '');
   await page.goto('/reliquary-tc/');

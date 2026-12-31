@@ -9,14 +9,34 @@ test('keyboard focus clears the sticky Stack Builder dock on narrow screens', as
     const link = page.locator('.ta-more a').first();
     const dock = page.locator('.ta-dock');
     await expect(dock).toBeVisible();
-    await link.evaluate((el) => {
-      el.scrollIntoView({ block: 'end', behavior: 'instant' });
-    });
+    // Place the link behind the sticky bar while focus remains on its predecessor.
     await link.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => {
+            resolve();
+          }),
+        ),
+    );
+    const dockTop = () => dock.evaluate((el) => el.getBoundingClientRect().top);
+    await link.evaluate(
+      (el, top) => {
+        window.scrollBy({ top: el.getBoundingClientRect().top - top - 4, behavior: 'instant' });
+      },
+      await dockTop(),
+    );
+    const clearance = async () =>
+      (await dockTop()) - (await link.evaluate((el) => el.getBoundingClientRect().bottom));
+    expect(await clearance()).toBeLessThan(0);
+    await page.keyboard.press('Tab');
     await expect(link).toBeFocused();
-    const bottom = await link.evaluate((el) => el.getBoundingClientRect().bottom);
-    expect(bottom).toBeLessThan(await dock.evaluate((el) => el.getBoundingClientRect().top));
-    await expect(page.locator('.ta-target .ta-select')).toHaveCSS('height', '44px');
+    await expect.poll(clearance).toBeGreaterThan(0);
+    const select = page.locator('.ta-target select');
+    expect(await select.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(
+      44,
+    );
   }
 });
 
@@ -406,6 +426,34 @@ test('a slow share cannot replace a later edit', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Share', exact: true })).toBeEnabled();
   await expect(page.locator('.ta-link')).toHaveCount(0);
   await expect(page.locator('.ta-picked li')).toHaveCount(3);
+});
+
+test('skip and builder links work before hydration and preserve a shared stack', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  const gate = Promise.withResolvers<boolean>();
+  await page.route('**/ToolAtlas.*.js', async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  await page.route('**/stacks.json*', async (route) => {
+    await route.fulfill({ json: { client: 'cursor', servers: ['codecalc'] } });
+  });
+  const hash = '#stack=b80b20f8-2ff2-4448-bde9-ded892dea163';
+  try {
+    await page.goto('/tools/' + hash, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.ta-target select')).toBeDisabled();
+    await page.locator('.skip-link').press('Enter');
+    await expect(page.locator('#main-content')).toBeFocused();
+    await page.locator('.ta-jump').click();
+    await expect(page.locator('#builder')).toBeFocused();
+    expect(new URL(page.url()).hash).toBe(hash);
+  } finally {
+    gate.resolve(true);
+  }
+  await expect(page.locator('.ta-status')).toContainText('Shared stack loaded');
+  await expect(page.locator('.ta-picked li')).toHaveCount(1);
 });
 
 test('a pending shared stack respects keyboard navigation on mobile', async ({ page }) => {

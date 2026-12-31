@@ -15,6 +15,49 @@
       (matchMedia('(max-width: 760px)').matches ? '-small.webp' : '.webp');
     document.head.append(link);
   }
+  // Keep the shared fragment intact even before the React island is ready.
+  document.addEventListener('click', (event) => {
+    if (
+      !(event.target instanceof Element) ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    const jump = event.target.closest('a.ta-jump[href="#builder"]');
+    const skip =
+      location.hash.startsWith('#stack=') &&
+      event.target.closest('a.skip-link[href="#main-content"]');
+    if (!jump && !skip) return;
+    const target = document.getElementById(jump ? 'builder' : 'main-content');
+    if (!target) return;
+    event.preventDefault();
+    document.documentElement.dataset.atlasInteracted = 'true';
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start' });
+  });
+  // Native keyboard focus can land behind a sticky dock without triggering a scroll.
+  document.addEventListener('focusin', (event) => {
+    const target = event.target;
+    if (
+      !(target instanceof HTMLElement) ||
+      !target.matches('.ta-directory :focus-visible:not(.ta-jump)')
+    )
+      return;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== target) return;
+      const dock = document.querySelector('.ta-dock')?.getBoundingClientRect();
+      if (!dock?.height) return;
+      const rect = target.getBoundingClientRect();
+      const overlap = rect.bottom + 6 - dock.top;
+      if (overlap > 0 && rect.top < dock.bottom)
+        window.scrollBy({ top: overlap, behavior: 'instant' });
+    });
+  });
+
   // A shared fragment can arrive after first paint, before React registers hashchange.
   const gestures = new AbortController();
   const done = () => gestures.abort();

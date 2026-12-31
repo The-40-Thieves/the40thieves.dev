@@ -23,7 +23,8 @@
   const redirect = /^#(?:principle|sample-vault|ecosystem|tools|more|project-[a-z0-9-]+)$/.test(
     location.hash,
   );
-  const landing = location.pathname === '/' && !redirect;
+  const landing =
+    location.pathname === '/' && !redirect && matchMedia('(max-width: 850px)').matches;
   const hero = root.dataset.summit;
   const playground = /^\/alexandria\/try\/?$/.test(location.pathname);
   function jumpsPastVault() {
@@ -56,8 +57,8 @@
   }
   if ((landing || summit) && !matchMedia('(forced-colors: active)').matches) {
     // Keep the breakpoints aligned with Dawn, ProjectHorizon, ProjectHero and PageIntro.
-    const breakpoint = landing ? 850 : hero === 'directory' ? 1000 : hero === 'project' ? 800 : 760;
-    const small = matchMedia('(max-width: ' + breakpoint + 'px)').matches;
+    const breakpoint = hero === 'directory' ? 1000 : hero === 'project' ? 800 : 760;
+    const small = landing || matchMedia('(max-width: ' + breakpoint + 'px)').matches;
     const edge = playground && matchMedia('(max-width: 480px)').matches;
     const art = edge ? 'summit-edge' : summit ? 'summit' : 'obsidian';
     const primary = preloadImage(

@@ -157,6 +157,20 @@ p {
     grid-column: span 2;
   }
 }
+/* In browsers without container queries, allow for the main element's padding. */
+@supports not (container-type: inline-size) {
+  @media (max-width: 840px) {
+    #bits {
+      grid-template-columns: repeat(8, 1fr);
+      gap: 28px 3px;
+    }
+  }
+  @media (max-width: 405px) {
+    #bits {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+}
 /* Fit 16 keys with 5px gaps, or eight with 3px gaps. */
 @container (width < 779px) {
   #bits {

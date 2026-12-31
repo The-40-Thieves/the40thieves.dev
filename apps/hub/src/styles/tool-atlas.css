@@ -21,6 +21,10 @@
   color: var(--accent);
 }
 .ta-work button:disabled {
+  background: var(--soft-base);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--soft-well);
   color: var(--muted);
   cursor: default;
 }
@@ -350,6 +354,7 @@
 }
 .ta-builder-title button {
   margin-left: auto;
+  min-width: var(--touch-target);
   font-size: var(--type-13);
   color: var(--muted);
   padding-inline: var(--space-4);
@@ -361,8 +366,11 @@
   font-size: var(--type-14);
   color: var(--muted);
 }
+.ta-target select {
+  min-height: var(--touch-target);
+}
 .ta-target .ta-select {
-  height: var(--touch-target);
+  min-height: var(--touch-target);
   min-width: 60%;
   background: color-mix(in srgb, var(--background) 72%, var(--card));
 }
@@ -603,6 +611,7 @@
   }
   .ta-jump {
     display: flex;
+    min-height: var(--touch-target);
     align-items: center;
     justify-content: center;
     gap: var(--space-8);

@@ -329,26 +329,6 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
       if (hash.startsWith('#stack=') || (!hash && new URL(event.oldURL).hash.startsWith('#stack=')))
         location.reload();
     }
-    // A skip link should move focus without replacing the shared stack fragment.
-    const skipLink = document.querySelector<HTMLAnchorElement>('a.skip-link[href="#main-content"]');
-    function skip(event: MouseEvent) {
-      if (
-        !location.hash.startsWith('#stack=') ||
-        event.defaultPrevented ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      const main = document.getElementById('main-content');
-      if (!main) return;
-      event.preventDefault();
-      document.documentElement.dataset.atlasInteracted = 'true';
-      main.focus({ preventScroll: true });
-      main.scrollIntoView();
-    }
-    skipLink?.addEventListener('click', skip, { signal: controller.signal });
     window.addEventListener('hashchange', reload);
     void open();
     return () => {
@@ -540,12 +520,12 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
           </p>
 
           <div className="ta-dock">
-            <button className="ta-jump" onClick={showBuilder}>
+            <a className="ta-jump" href="#builder">
               <Icon icon={Layers01Icon} size={19} /> Stack Builder{' '}
               <span>
                 {active.length} {active.length === 1 ? 'server' : 'servers'}
               </span>
-            </button>
+            </a>
           </div>
         </section>
         <aside

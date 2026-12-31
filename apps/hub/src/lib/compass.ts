@@ -362,12 +362,13 @@ function initCompass(stage: HTMLElement) {
   }
   const startTimeline = (openingY?: number) => {
     if (!motion.matches) {
-      showStaticRoute();
+      // Leave the static route intact. Only the timeline should mark arrivals.
       // The timeline manages later preference changes once mounted.
       motion.addEventListener(
         'change',
         () => {
-          startTimeline();
+          // Resume from the current mobile pose, even after a long static scroll.
+          startTimeline(openingY === undefined ? undefined : scrollY);
         },
         { once: true },
       );

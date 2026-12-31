@@ -40,7 +40,7 @@ const searches = [
 ---
 
 {slug === 'aetheris-rs' && <WriteComparison />}
-{slug === 'caravanserai' && <BoardPreview client:visible />}
+{slug === 'caravanserai' && <BoardPreview client:visible={{ rootMargin: '120px 0px' }} />}
 {slug === 'reliquary-tc' && <MemoryDemo />}
 {slug === 'agent-graph' && (
   <AgentHistory handoff={Astro.props.handoff} client:visible={{ rootMargin: '240px 0px' }} />
@@ -600,7 +600,7 @@ const searches = [
     border-color: currentColor;
     box-shadow: 0 0 8px var(--accent-edge);
   }
-  .register button:disabled {
+  .register button:disabled:not([aria-pressed='true']) {
     color: var(--muted);
   }
   @media (forced-colors: active) {

@@ -55,6 +55,10 @@ astro-island[ssr] .research-panel form button:disabled {
 .research .hero-action:disabled {
   cursor: default;
   opacity: 1;
+  background: var(--soft-base);
+  color: var(--muted);
+  border: 1px solid var(--field-border);
+  box-shadow: none;
 }
 .research [data-source] {
   display: grid;
@@ -71,6 +75,7 @@ astro-island[ssr] .research-panel form button:disabled {
 }
 .research [data-state='ok'] .source-reading {
   font: var(--type-14) var(--ui-mono);
+  font-variant-numeric: tabular-nums;
 }
 .research [data-state='limited'] time {
   display: inline-block;
