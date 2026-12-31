@@ -18,6 +18,7 @@
   // Keep the shared fragment intact even before the React island is ready.
   document.addEventListener('click', (event) => {
     if (
+      !location.hash.startsWith('#stack=') ||
       !(event.target instanceof Element) ||
       event.defaultPrevented ||
       event.button !== 0 ||
@@ -28,9 +29,7 @@
     )
       return;
     const jump = event.target.closest('a.ta-jump[href="#builder"]');
-    const skip =
-      location.hash.startsWith('#stack=') &&
-      event.target.closest('a.skip-link[href="#main-content"]');
+    const skip = event.target.closest('a.skip-link[href="#main-content"]');
     if (!jump && !skip) return;
     const target = document.getElementById(jump ? 'builder' : 'main-content');
     if (!target) return;

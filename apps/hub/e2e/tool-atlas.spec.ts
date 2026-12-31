@@ -10,6 +10,9 @@ test('keyboard focus clears the sticky Stack Builder dock on narrow screens', as
     const dock = page.locator('.ta-dock');
     await expect(dock).toBeVisible();
     // Place the link behind the sticky bar while focus remains on its predecessor.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
     await link.focus();
     await page.keyboard.press('Shift+Tab');
     await page.evaluate(
@@ -20,19 +23,20 @@ test('keyboard focus clears the sticky Stack Builder dock on narrow screens', as
           }),
         ),
     );
-    const dockTop = () => dock.evaluate((el) => el.getBoundingClientRect().top);
-    await link.evaluate(
-      (el, top) => {
-        window.scrollBy({ top: el.getBoundingClientRect().top - top - 4, behavior: 'instant' });
-      },
-      await dockTop(),
-    );
-    const clearance = async () =>
-      (await dockTop()) - (await link.evaluate((el) => el.getBoundingClientRect().bottom));
-    expect(await clearance()).toBeLessThan(0);
+    const clearance = (placeBehind = false) =>
+      link.evaluate((el, place) => {
+        const bar = document.querySelector('.ta-dock');
+        if (!bar) throw new Error('Missing Stack Builder dock');
+        const top = bar.getBoundingClientRect().top;
+        if (place) {
+          window.scrollBy({ top: el.getBoundingClientRect().top - top - 4, behavior: 'instant' });
+        }
+        return bar.getBoundingClientRect().top - el.getBoundingClientRect().bottom;
+      }, placeBehind);
+    await expect.poll(() => clearance(true)).toBeLessThan(0);
     await page.keyboard.press('Tab');
     await expect(link).toBeFocused();
-    await expect.poll(clearance).toBeGreaterThan(0);
+    await expect.poll(() => clearance()).toBeGreaterThan(0);
     const select = page.locator('.ta-target select');
     expect(await select.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(
       44,
@@ -350,11 +354,18 @@ test('anonymous links restore only the selected client and IDs on a phone', asyn
   });
   await page.goto('/tools/');
   await page.getByRole('button', { name: 'Try a research stack' }).click();
+  const directoryUrl = page.url();
   await page.locator('.ta-jump').click();
+  await expect(page).toHaveURL(directoryUrl + '#builder');
+  await expect(page.locator('#builder')).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL(directoryUrl);
+  await page.goForward();
+  await expect(page).toHaveURL(directoryUrl + '#builder');
   await page.getByRole('combobox', { name: 'Client', exact: true }).selectOption('cursor');
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   const link = await page.getByLabel('Stack link').inputValue();
-  expect(link).toBe(page.url() + '#stack=' + id);
+  expect(link).toBe(directoryUrl + '#stack=' + id);
   await page.getByRole('button', { name: 'Clear', exact: true }).click();
   await page.evaluate(() => {
     window.scrollTo(0, 460);

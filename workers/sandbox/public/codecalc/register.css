@@ -157,15 +157,15 @@ p {
     grid-column: span 2;
   }
 }
-/* In browsers without container queries, allow for the main element's padding. */
+/* In browsers without container queries, budget for 8vw padding and classic scrollbars. */
 @supports not (container-type: inline-size) {
-  @media (max-width: 840px) {
+  @media (max-width: 880px) {
     #bits {
       grid-template-columns: repeat(8, 1fr);
       gap: 28px 3px;
     }
   }
-  @media (max-width: 405px) {
+  @media (max-width: 440px) {
     #bits {
       grid-template-columns: repeat(4, 1fr);
     }
