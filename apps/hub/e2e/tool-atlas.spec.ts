@@ -451,10 +451,19 @@ test('skip and builder links work before hydration and preserve a shared stack',
   await page.route('**/stacks.json*', async (route) => {
     await route.fulfill({ json: { client: 'cursor', servers: ['codecalc'] } });
   });
-  const hash = '#stack=b80b20f8-2ff2-4448-bde9-ded892dea163';
+  const hash = '#view=directory&stack=b80b20f8-2ff2-4448-bde9-ded892dea163';
   try {
     await page.goto('/tools/' + hash, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.ta-target select')).toBeDisabled();
+    const builder = page.locator('.ta-builder');
+    await builder.evaluate((el) => {
+      el.removeAttribute('id');
+    });
+    await page.locator('.ta-jump').click();
+    expect(new URL(page.url()).hash).toBe(hash);
+    await builder.evaluate((el) => {
+      el.id = 'builder';
+    });
     await page.locator('.skip-link').press('Enter');
     await expect(page.locator('#main-content')).toBeFocused();
     await page.locator('.ta-jump').click();
@@ -465,6 +474,10 @@ test('skip and builder links work before hydration and preserve a shared stack',
   }
   await expect(page.locator('.ta-status')).toContainText('Shared stack loaded');
   await expect(page.locator('.ta-picked li')).toHaveCount(1);
+  await page.locator('.ta-jump').click();
+  expect(new URL(page.url()).hash).toBe(hash);
+  await page.getByRole('button', { name: 'Remove CodeCalc', exact: true }).click();
+  expect(new URL(page.url()).hash).toBe('#view=directory');
 });
 
 test('a pending shared stack respects keyboard navigation on mobile', async ({ page }) => {

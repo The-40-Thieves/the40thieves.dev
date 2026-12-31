@@ -227,6 +227,9 @@ function Preview({ config }: { config: string }) {
 }
 
 const cache = 'the40thieves.stack.v1';
+function fragmentParams(hash: string) {
+  return new URLSearchParams(hash.slice(1));
+}
 const count = (rows: AtlasRow[]) => rows.reduce((sum, r) => sum + r.tools.length, 0);
 const norm = (s: string) => s.toLowerCase().replace(/[_-]/g, ' ');
 export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
@@ -282,7 +285,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
   useEffect(() => {
     const controller = new AbortController();
     async function open() {
-      const id = new URLSearchParams(location.hash.slice(1)).get('stack');
+      const id = fragmentParams(location.hash).get('stack');
       function local() {
         try {
           const saved = localStorage.getItem(cache);
@@ -325,9 +328,9 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
       }
     }
     function reload(event: HashChangeEvent) {
-      const hash = new URL(event.newURL).hash;
-      if (hash.startsWith('#stack=') || (!hash && new URL(event.oldURL).hash.startsWith('#stack=')))
-        location.reload();
+      const previous = fragmentParams(new URL(event.oldURL).hash).get('stack');
+      const next = fragmentParams(new URL(event.newURL).hash).get('stack');
+      if (previous !== next) location.reload();
     }
     window.addEventListener('hashchange', reload);
     void open();
@@ -354,7 +357,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
       button?.focus({ preventScroll: true });
     }
     if (
-      location.hash.startsWith('#stack=') &&
+      fragmentParams(location.hash).has('stack') &&
       !document.documentElement.dataset.atlasInteracted &&
       document.activeElement === document.body &&
       matchMedia('(max-width: 900px)').matches
@@ -373,8 +376,13 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     setStack(next);
     setLink('');
     setStatus('');
-    if (location.hash.startsWith('#stack='))
-      history.replaceState(null, '', location.pathname + location.search);
+    const params = fragmentParams(location.hash);
+    if (params.has('stack')) {
+      params.delete('stack');
+      const url = new URL(location.href);
+      url.hash = params.toString();
+      history.replaceState(history.state, '', url);
+    }
     try {
       localStorage.setItem(cache, JSON.stringify(next));
     } catch {

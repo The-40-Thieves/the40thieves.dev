@@ -18,7 +18,6 @@
   // Keep the shared fragment intact even before the React island is ready.
   document.addEventListener('click', (event) => {
     if (
-      !location.hash.startsWith('#stack=') ||
       !(event.target instanceof Element) ||
       event.defaultPrevented ||
       event.button !== 0 ||
@@ -30,10 +29,10 @@
       return;
     const jump = event.target.closest('a.ta-jump[href="#builder"]');
     const skip = event.target.closest('a.skip-link[href="#main-content"]');
-    if (!jump && !skip) return;
+    if ((!jump && !skip) || !new URLSearchParams(location.hash.slice(1)).has('stack')) return;
+    event.preventDefault();
     const target = document.getElementById(jump ? 'builder' : 'main-content');
     if (!target) return;
-    event.preventDefault();
     document.documentElement.dataset.atlasInteracted = 'true';
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: 'start' });
