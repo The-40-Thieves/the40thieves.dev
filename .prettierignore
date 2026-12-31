@@ -6,6 +6,9 @@ dist
 .lighthouseci
 pnpm-lock.yaml
 .superpowers
+.agents/skills/stitch
+.stitch.json
+.stitch
 .claude
 tests/fixtures
 apps/hub/public/_headers

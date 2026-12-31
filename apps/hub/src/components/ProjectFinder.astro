@@ -214,7 +214,7 @@ const tasks: Record<string, string> = {
   select {
     padding: var(--space-12);
     text-overflow: ellipsis;
-    border: 1px solid var(--folio-line);
+    border: 1px solid var(--field-border);
   }
   button {
     flex: 1;
@@ -223,7 +223,7 @@ const tasks: Record<string, string> = {
     cursor: pointer;
   }
   button:disabled {
-    opacity: 0.48;
+    color: var(--muted);
     cursor: default;
   }
   button[aria-pressed='true'] {

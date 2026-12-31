@@ -144,8 +144,13 @@ const description =
   .explain a {
     color: var(--foreground);
   }
+  .explain a,
+  .page-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+  }
   .explain a {
-    display: block;
     text-decoration: underline;
     text-underline-offset: 4px;
   }

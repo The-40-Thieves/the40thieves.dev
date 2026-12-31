@@ -2,6 +2,27 @@ import { expect, test } from '@playwright/test';
 
 const app = 'http://127.0.0.1:8968/codecalc/';
 
+test('runtime tabs and register keys fit a phone with room for keyboard focus', async ({
+  page,
+}) => {
+  await page.goto(app);
+  await page.locator('[data-mode="bits"]').click();
+  await expect(page.locator('#bits button')).toHaveCount(16);
+  for (const width of [280, 320, 390, 768, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    const sizes = await page.locator('nav button, #bits button').evaluateAll((keys) =>
+      keys.map((key) => {
+        const box = key.getBoundingClientRect();
+        return Math.min(box.width, box.height);
+      }),
+    );
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+  await page.locator('[data-mode="bits"]').press('Shift+Tab');
+  await expect(page.locator('nav button:focus-visible')).toHaveCSS('outline-width', '3px');
+});
+
 test('saved scripts stay local and shared code needs an explicit run', async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(String.prototype, 'toWellFormed', { value: undefined }),

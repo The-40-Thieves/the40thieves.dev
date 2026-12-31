@@ -1,6 +1,49 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
+test('keyboard focus clears the sticky Stack Builder dock on narrow screens', async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/tools/');
+    await page.locator('.ta-info').first().click();
+    const link = page.locator('.ta-more a').first();
+    const dock = page.locator('.ta-dock');
+    await expect(dock).toBeVisible();
+    // Place the link behind the sticky bar while focus remains on its predecessor.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+    await link.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => {
+            resolve();
+          }),
+        ),
+    );
+    const clearance = (placeBehind = false) =>
+      link.evaluate((el, place) => {
+        const bar = document.querySelector('.ta-dock');
+        if (!bar) throw new Error('Missing Stack Builder dock');
+        const top = bar.getBoundingClientRect().top;
+        if (place) {
+          window.scrollBy({ top: el.getBoundingClientRect().top - top - 4, behavior: 'instant' });
+        }
+        return bar.getBoundingClientRect().top - el.getBoundingClientRect().bottom;
+      }, placeBehind);
+    await expect.poll(() => clearance(true)).toBeLessThan(0);
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+    await expect.poll(() => clearance()).toBeGreaterThan(0);
+    const select = page.locator('.ta-target select');
+    expect(await select.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(
+      44,
+    );
+  }
+});
+
 test('the Atlas heading and server directory work without JavaScript', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
   try {
@@ -311,11 +354,18 @@ test('anonymous links restore only the selected client and IDs on a phone', asyn
   });
   await page.goto('/tools/');
   await page.getByRole('button', { name: 'Try a research stack' }).click();
+  const directoryUrl = page.url();
   await page.locator('.ta-jump').click();
+  await expect(page).toHaveURL(directoryUrl + '#builder');
+  await expect(page.locator('#builder')).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL(directoryUrl);
+  await page.goForward();
+  await expect(page).toHaveURL(directoryUrl + '#builder');
   await page.getByRole('combobox', { name: 'Client', exact: true }).selectOption('cursor');
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   const link = await page.getByLabel('Stack link').inputValue();
-  expect(link).toBe(page.url() + '#stack=' + id);
+  expect(link).toBe(directoryUrl + '#stack=' + id);
   await page.getByRole('button', { name: 'Clear', exact: true }).click();
   await page.evaluate(() => {
     window.scrollTo(0, 460);
@@ -388,6 +438,253 @@ test('a slow share cannot replace a later edit', async ({ page }) => {
   await expect(page.locator('.ta-link')).toHaveCount(0);
   await expect(page.locator('.ta-picked li')).toHaveCount(3);
 });
+
+test('skip and builder links work before hydration and preserve a shared stack', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  const gate = Promise.withResolvers<boolean>();
+  await page.route('**/ToolAtlas.*.js', async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  await page.route('**/stacks.json*', async (route) => {
+    await route.fulfill({ json: { client: 'cursor', servers: ['codecalc'] } });
+  });
+  const hash = '#view=directory&stack=b80b20f8-2ff2-4448-bde9-ded892dea163';
+  try {
+    await page.goto('/tools/' + hash, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.ta-target select')).toBeDisabled();
+    const builder = page.locator('.ta-builder');
+    await builder.evaluate((el) => {
+      el.removeAttribute('id');
+    });
+    await page.locator('.ta-jump').click();
+    expect(new URL(page.url()).hash).toBe(hash);
+    await builder.evaluate((el) => {
+      el.id = 'builder';
+    });
+    await page.locator('.skip-link').press('Enter');
+    await expect(page.locator('#main-content')).toBeFocused();
+    await page.locator('.ta-jump').click();
+    await expect(page.locator('#builder')).toBeFocused();
+    expect(new URL(page.url()).hash).toBe(hash);
+  } finally {
+    gate.resolve(true);
+  }
+  await expect(page.locator('.ta-status')).toContainText('Shared stack loaded');
+  await expect(page.locator('.ta-picked li')).toHaveCount(1);
+  await page.locator('[data-walk=stack] summary').click();
+  await page.locator('a[href="#server-directory"]').click();
+  await expect(page.locator('#server-directory')).toBeFocused();
+  expect(new URL(page.url()).hash).toBe(hash);
+  await expect(page.locator('.ta-picked li')).toHaveCount(1);
+  await page.locator('.ta-jump').click();
+  expect(new URL(page.url()).hash).toBe(hash);
+  await page.getByRole('button', { name: 'Remove CodeCalc', exact: true }).click();
+  expect(new URL(page.url()).hash).toBe('#view=directory');
+});
+
+for (const { section, width, focus } of [
+  { section: '', width: 390, focus: '#main-content' },
+  { section: '#builder', width: 390, focus: '#builder' },
+  { section: '', width: 375, focus: '#server-directory' },
+  { section: '', width: 320, focus: '.ta-row:nth-child(3)' },
+  { section: '', width: 360, focus: '.ta-builder-title button' },
+  { section: '', width: 1280, focus: '.ta-target select' },
+]) {
+  test(
+    'Back from an early shared link restores the local stack at ' +
+      (section || 'the directory') +
+      ' at ' +
+      String(width),
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 320 ? 178 : width <= 375 ? 320 : 740 });
+      let savedY = 0;
+      await page.addInitScript(() => {
+        Object.defineProperty(AbortSignal, 'any', { value: undefined });
+      });
+      const gate = Promise.withResolvers<boolean>();
+      await page.route('**/ToolAtlas.*.js', async (route) => {
+        await gate.promise;
+        await route.continue();
+      });
+      await page.route('**/stacks.json*', async (route) => {
+        await route.fulfill({ json: { client: 'cursor', servers: ['codecalc'] } });
+      });
+      const hash = '#stack=b80b20f8-2ff2-4448-bde9-ded892dea163';
+      try {
+        await page.goto('/tools/', { waitUntil: 'domcontentloaded' });
+        await page.evaluate(() => {
+          localStorage.setItem(
+            'the40thieves.stack.v1',
+            JSON.stringify({ client: 'cursor', servers: ['agent-graph'] }),
+          );
+        });
+        if (width === 375) {
+          const dockTop = await page
+            .locator('.ta-dock')
+            .evaluate((el) => window.innerHeight - el.getBoundingClientRect().height);
+          await page.locator('.ta-filters select').evaluate((el, top) => {
+            window.scrollBy({
+              top: el.getBoundingClientRect().bottom - top - 8,
+              behavior: 'instant',
+            });
+          }, dockTop);
+          const overlap = await page.locator('.ta-filters select').evaluate((el) => {
+            const bar = document.querySelector('.ta-dock');
+            if (!bar) throw new Error('Missing dock');
+            return el.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
+          });
+          expect(overlap).toBeGreaterThan(0);
+          expect(overlap).toBeLessThan(20);
+          savedY = await page.evaluate(() => window.scrollY);
+          expect(savedY).toBeGreaterThan(0);
+        }
+        if (width === 320) {
+          await page.locator(focus).evaluate((el) => {
+            el.scrollIntoView({ block: 'center', behavior: 'instant' });
+          });
+          savedY = await page.evaluate(() => window.scrollY);
+          expect(savedY).toBeGreaterThan(0);
+        }
+        if (width === 360) {
+          await page.locator(focus).evaluate((el) => {
+            window.scrollBy({
+              top: el.getBoundingClientRect().bottom - window.innerHeight + 16,
+              behavior: 'instant',
+            });
+          });
+          savedY = await page.evaluate(() => window.scrollY);
+          await expect(page.locator('.ta-jump')).toBeInViewport();
+          await expect(page.locator(focus)).toBeInViewport();
+          await expect(page.locator('.ta-target select')).not.toBeInViewport();
+        }
+        if (width === 1280) {
+          await page.locator('#server-directory').evaluate((el) => {
+            el.scrollIntoView({ block: 'start', behavior: 'instant' });
+          });
+          savedY = await page.evaluate(() => window.scrollY);
+          expect(savedY).toBeGreaterThan(0);
+        }
+        if (section) {
+          await page.locator('.ta-jump').click();
+          await expect(page).toHaveURL(/#builder$/);
+        }
+        await page.evaluate((value) => {
+          location.hash = value;
+        }, hash);
+        await expect(page.locator('.ta-target select')).toBeDisabled();
+      } finally {
+        gate.resolve(true);
+      }
+      await expect(page.locator('.ta-picked')).toContainText('CodeCalc');
+      const saving = Promise.withResolvers<boolean>();
+      await page.route('**/stacks.json', async (route) => {
+        await saving.promise;
+        await route.fulfill({ json: { id: 'b80b20f8-2ff2-4448-bde9-ded892dea163' } });
+      });
+      const share = page.getByRole('button', { name: 'Share', exact: true });
+      const started = page.waitForRequest('**/stacks.json');
+      await share.click();
+      await started;
+      await page.getByRole('button', { name: 'Remove CodeCalc', exact: true }).focus();
+      await page.context().setOffline(true);
+      try {
+        await page.goBack();
+        expect(new URL(page.url()).hash).toBe(section);
+        await expect(page.locator('.ta-picked')).toContainText('Agent Graph');
+        await expect(page.locator('.ta-status')).not.toContainText('Shared stack loaded');
+        await expect(page.locator(focus)).toBeFocused();
+        await expect(page.locator(focus)).toBeInViewport();
+        await expect(share).toBeEnabled();
+        if (!section) await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(savedY);
+        if (width === 320) {
+          await page.keyboard.press('Tab');
+          await expect(page.locator(focus + ' .ta-info')).toBeFocused();
+          await expect
+            .poll(() =>
+              page
+                .locator(focus + ' strong')
+                .first()
+                .evaluate((el) => {
+                  const label = el.getBoundingClientRect();
+                  const top =
+                    document.querySelector('.masthead')?.getBoundingClientRect().bottom ?? 0;
+                  const bottom =
+                    document.querySelector('.ta-dock')?.getBoundingClientRect().top ??
+                    window.innerHeight;
+                  return label.top >= top - 0.5 && label.bottom <= bottom + 0.5;
+                }),
+            )
+            .toBe(true);
+        }
+        if (width === 375) {
+          await page.keyboard.press('Tab');
+          await expect(page.locator('.ta-search input')).toBeFocused();
+        }
+      } finally {
+        saving.resolve(true);
+        await page.context().setOffline(false);
+      }
+      await page.goForward();
+      await expect(page.locator('.ta-picked')).toContainText('CodeCalc');
+    },
+  );
+}
+
+for (const area of ['tools', 'actions']) {
+  test(
+    'Back within expanded ' + area + ' restores a noninteractive anchor before Tab',
+    async ({ page }) => {
+      await page.setViewportSize({ width: area === 'tools' ? 320 : 250, height: 178 });
+      await page.route('**/stacks.json*', async (route) => {
+        await route.fulfill({ json: { client: 'cursor', servers: ['codecalc'] } });
+      });
+      const hash = '#stack=b80b20f8-2ff2-4448-bde9-ded892dea163';
+      await page.goto('/tools/' + hash);
+      const remove = page.getByRole('button', { name: 'Remove CodeCalc', exact: true });
+      await expect(remove).toBeEnabled();
+      await page.locator('#server-agent-graph').press('Enter');
+      const tools = page.locator(area === 'tools' ? '.ta-tools' : '.ta-more');
+      await expect(tools).toBeVisible();
+      const place = area === 'tools' ? tools : tools.locator('.ta-anchor').last();
+      // Save a local history entry over the expanded list without collapsing the row.
+      await place.evaluate((el, fragment) => {
+        localStorage.setItem(
+          'the40thieves.stack.v1',
+          JSON.stringify({ client: 'cursor', servers: ['agent-graph'] }),
+        );
+        history.replaceState(null, '', location.pathname);
+        const rect = el.getBoundingClientRect();
+        window.scrollBy({
+          top: rect.top + rect.height / 2 - window.innerHeight / 2,
+          behavior: 'instant',
+        });
+        history.pushState(null, '', fragment);
+      }, hash);
+      await remove.focus();
+      await page.goBack();
+      await expect(tools.locator('span:focus')).toHaveCount(1);
+      const destination = await tools
+        .locator('span:focus')
+        .evaluate((el) => el.querySelector('a,button')?.textContent);
+      await page.keyboard.press('Tab');
+      await expect(page.locator('.ta-extra :focus')).toHaveCount(1);
+      if (destination) await expect(page.locator('.ta-extra :focus')).toHaveText(destination);
+      if (area === 'actions') {
+        const active = await tools
+          .locator(':focus')
+          .evaluate((el) => el.getBoundingClientRect().top);
+        const first = await tools
+          .locator('.ta-anchor')
+          .first()
+          .evaluate((el) => el.getBoundingClientRect().top);
+        expect(active).toBeGreaterThan(first);
+      }
+    },
+  );
+}
 
 test('a pending shared stack respects keyboard navigation on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

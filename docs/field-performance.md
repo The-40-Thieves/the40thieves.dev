@@ -43,28 +43,11 @@ tests in `apps/hub/e2e/google-analytics.spec.ts` intercept the tag locally.
 
 ## Statsig visual gates
 
-Only the browser client key belongs in `PUBLIC_STATSIG_CLIENT_KEY`. The production
-build reads it from the GitHub Actions production environment. For a local build,
-use the ignored `apps/hub/.env.local`. Leave the variable unset to omit the key
-and the extra connection permission. Keep Console API credentials in Siggy.
-
-After page load, eligible production views request flag values from
-`https://featureassets.org/v1/initialize`. As with any direct request the provider
-can see the connection's IP address. The client uses a separate random ID per
-view, omits credentials and referrers, disables storage and event logging, then
-shuts down. No session replay, automatic capture or experiment exposures are
-collected. Percentage rollouts can assign a returning visitor differently.
-
-Both gates were enabled for all eligible views on 2026-12-30. The fallback
-remains off. `hub_stronger_focus_rings` increases the keyboard outline width
-to 3px, including the search field. `hub_search_selection_marker` marks both
-edges of the selected search result. Disable either gate in Statsig to return new page loads to the
-original styling. Missing keys, blocked requests and unknown gates retain the
-original styling. Removing the production variable and rebuilding stops requests.
-
-Check configuration with `siggy config` and the two gates with `siggy gates list`.
-The browser tests in `apps/hub/e2e/vitals.spec.ts` exercise an enabled response
-locally and intercept all outgoing requests. CI uses a placeholder client key.
+The stronger focus ring and search selection marker are standard CSS for every visitor.
+The hub no longer loads Statsig or sends an initialization request for these decisions.
+The dashboard gates and public build variable have no effect on the shipped styles. The
+isolated client tests retain the privacy checks for future experiments. Keep console keys
+out of the browser and add connection permissions only when a new experiment needs them.
 
 ## Check the seven-day interaction target
 

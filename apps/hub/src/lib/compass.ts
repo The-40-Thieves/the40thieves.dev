@@ -361,6 +361,19 @@ function initCompass(stage: HTMLElement) {
       segment.setAttribute('data-reached', '');
   }
   const startTimeline = (openingY?: number) => {
+    if (!motion.matches) {
+      // Leave the static route intact. Only the timeline should mark arrivals.
+      // The timeline manages later preference changes once mounted.
+      motion.addEventListener(
+        'change',
+        () => {
+          // Resume from the current mobile pose, even after a long static scroll.
+          startTimeline(openingY === undefined ? undefined : scrollY);
+        },
+        { once: true },
+      );
+      return;
+    }
     void import('./atlas-motion')
       .then(({ mountAtlasMotion }) => {
         if (!mountAtlasMotion(stage, dial, renderOpening, openingY)) showStaticRoute();

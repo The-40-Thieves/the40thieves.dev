@@ -5,6 +5,9 @@ test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
 test('every copy button on /codecalc/ writes its snippet to the clipboard', async ({ page }) => {
   await page.goto('/codecalc/');
+  const install = page.locator('.install-set');
+  await expect(install.locator('[data-snippet]').first()).toBeAttached();
+  await install.scrollIntoViewIfNeeded();
   const tabs = page.getByRole('tab');
   await expect(tabs.first()).toBeVisible();
   const count = await tabs.count();
@@ -27,7 +30,7 @@ test('every copy button on /codecalc/ writes its snippet to the clipboard', asyn
 });
 
 test('the Claude Code snippet is the one-line claude mcp add command', async ({ page }) => {
-  await page.goto('/codecalc/');
+  await page.goto('/codecalc/#install');
   await page.getByRole('tab', { name: 'Claude Code' }).click();
   const code = page.locator('[data-snippet="claude-code"] code');
   await expect(code).toContainText('claude mcp add codecalc');

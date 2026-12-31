@@ -159,6 +159,8 @@ Use pill shapes for single-line actions and fields, circles for icon buttons and
 
 ## Components
 
+Use free Hugeicons Stroke Rounded for controls. Match the surrounding text color and keep the visible label or accessible name on the control. Preserve the custom project glyphs and Veil artwork. Allow at least 44 by 44 pixels for touch controls. In the CodeCalc demo, wrap the 16 bits into four columns when eight keys and their gaps no longer fit.
+
 Use the existing Astro and shadcn components. Fill the main hero action with the theme’s text color and set its label in the page color. Pair it with a quieter raised secondary action. Keep focus visible even against glass. The search dialog supports keyboard navigation and returns focus on close.
 
 Use subtle reflections or motion to acknowledge interaction. Preserve a static first frame, keyboard access, a still poster and a reduced-motion experience. In Tesseract, keep artwork, logo and type on separate layers. In HyperFrames, animate those same assets and keep navigation and live project data in Astro.

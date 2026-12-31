@@ -17,6 +17,8 @@
     "check:headers": "node scripts/gen-headers.ts --check",
     "gen:design": "node scripts/gen-design.ts",
     "check:design": "node scripts/gen-design.ts --check",
+    "stitch:check": "pnpm check:design && stitch status --flow=design --json && stitch status --flow=loop --json",
+    "stitch:capture": "stitch capture browser --host 127.0.0.1 --port 8787 --wait-for main --output .stitch/captured-dom.html --screenshot .stitch/verify-capture.png --json",
     "audit:headers": "node scripts/audit-headers.ts",
     "verify:release": "node scripts/verify-release.ts",
     "check:actions": "node scripts/check-pinned-actions.ts",

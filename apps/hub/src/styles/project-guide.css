@@ -70,7 +70,7 @@
   font: 400 var(--type-16)/1.4 var(--font-sans);
   background: var(--soft-base);
   box-shadow: var(--soft-well);
-  border: 1px solid var(--control-line);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-pill);
   color: var(--foreground);
   min-height: var(--touch-target);

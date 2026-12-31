@@ -21,7 +21,7 @@ test.describe('native example controls', () => {
         await expect(current).toBeFocused();
         const selected = page.locator('label').filter({ has: current });
         await expect(selected).toHaveCSS('outline-style', 'solid');
-        await expect(selected).toHaveCSS('outline-width', '2px');
+        await expect(selected).toHaveCSS('outline-width', '3px');
       }
     });
   }
@@ -96,6 +96,30 @@ test('sample searches trace back to primary citations without sending a query', 
     await expect(page.locator('.citation:visible')).toHaveAttribute('href', address);
   }
   expect(requests).toEqual([]);
+});
+
+test('the bit register fits whole rows of touch targets on phones and desktops', async ({
+  page,
+}) => {
+  await page.goto('/codecalc/#demo');
+  const keys = page.locator('.register button');
+  await expect(keys.first()).toBeVisible();
+  await expect(keys).toHaveCount(16);
+  for (const width of [320, 360, 390, 430, 480, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const boxes = await keys.evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { width, height, top } = button.getBoundingClientRect();
+        return { width, height, top };
+      }),
+    );
+    expect(
+      Math.min(...boxes.map((b) => Math.min(b.width, b.height))),
+      `viewport ${String(width)}`,
+    ).toBeGreaterThanOrEqual(44);
+    expect(new Set(boxes.map((b) => b.top)).size).toBe(width <= 430 ? 4 : 2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
 });
 
 test('toggling binary keys updates decimal, hex and the project plate', async ({ page }) => {

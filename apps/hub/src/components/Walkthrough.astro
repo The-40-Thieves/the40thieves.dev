@@ -20,7 +20,7 @@ const walkthroughLabel: string = dial ? 'Search the sample vault' : 'Build an Ag
 
 <details class="walk" data-walk={clip}>
   <summary>
-    {walkthroughLabel} <span>Silent walkthrough · 12 s</span>
+    {walkthroughLabel} <span>Silent walkthrough · 12&nbsp;s</span>
   </summary>
   <div>
     <ol>
@@ -90,6 +90,11 @@ const walkthroughLabel: string = dial ? 'Search the sample vault' : 'Build an Ag
   }
   li {
     margin-bottom: var(--space-12);
+  }
+  li a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
   }
   li::marker {
     color: var(--accent);

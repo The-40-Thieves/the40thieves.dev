@@ -90,6 +90,7 @@ function DirectoryRow({
   return (
     <li
       className="ta-row"
+      tabIndex={-1}
       data-selected={selected}
       onMouseEnter={() => {
         point(id);
@@ -152,7 +153,7 @@ function DirectoryRow({
         )}
       </div>
       {expanded && (
-        <div className="ta-extra">
+        <div className="ta-extra" tabIndex={-1}>
           <p className="ta-note">
             <Icon icon={http ? Globe02Icon : TerminalIcon} /> {http ? 'HTTP' : 'stdio'} ·{' '}
             {server.note}
@@ -163,12 +164,14 @@ function DirectoryRow({
           <div className="ta-tools">
             {tools.slice(0, limit).map((t) =>
               t.href ? (
-                <a href={t.href} key={t.name} title={t.summary}>
-                  {t.name}
-                  <Icon icon={ArrowUpRight01Icon} size={14} />
-                </a>
+                <span className="ta-anchor" tabIndex={-1} key={t.name}>
+                  <a href={t.href} title={t.summary}>
+                    {t.name}
+                    <Icon icon={ArrowUpRight01Icon} size={14} />
+                  </a>
+                </span>
               ) : (
-                <span key={t.name} title={t.summary}>
+                <span tabIndex={-1} key={t.name} title={t.summary}>
                   {t.name}
                 </span>
               ),
@@ -176,25 +179,33 @@ function DirectoryRow({
           </div>
           <div className="ta-more">
             {tools.length > limit && (
-              <button
-                onClick={() => {
-                  setLimit(limit + 36);
-                }}
-              >
-                Show more ({tools.length - limit})
-              </button>
+              <span className="ta-anchor" tabIndex={-1}>
+                <button
+                  onClick={() => {
+                    setLimit(limit + 36);
+                  }}
+                >
+                  Show more ({tools.length - limit})
+                </button>
+              </span>
             )}
-            <a href={'/' + id + '/'}>
-              Project <Icon icon={ArrowUpRight01Icon} />
-            </a>
-            <a href={docs}>
-              {docs.startsWith('https://github.com/') ? 'Source' : 'Docs'}{' '}
-              <Icon icon={ArrowUpRight01Icon} />
-            </a>
-            {install && (
-              <a href={install}>
-                Install in {clients[client].label} <Icon icon={ArrowUpRight01Icon} />
+            <span className="ta-anchor" tabIndex={-1}>
+              <a href={'/' + id + '/'}>
+                Project <Icon icon={ArrowUpRight01Icon} />
               </a>
+            </span>
+            <span className="ta-anchor" tabIndex={-1}>
+              <a href={docs}>
+                {docs.startsWith('https://github.com/') ? 'Source' : 'Docs'}{' '}
+                <Icon icon={ArrowUpRight01Icon} />
+              </a>
+            </span>
+            {install && (
+              <span className="ta-anchor" tabIndex={-1}>
+                <a href={install}>
+                  Install in {clients[client].label} <Icon icon={ArrowUpRight01Icon} />
+                </a>
+              </span>
             )}
           </div>
         </div>
@@ -227,6 +238,99 @@ function Preview({ config }: { config: string }) {
 }
 
 const cache = 'the40thieves.stack.v1';
+function fragmentParams(hash: string) {
+  return new URLSearchParams(hash.slice(1));
+}
+// Keep timeouts distinct from navigation cancellation, including in Safari without AbortSignal.any.
+async function stackJSON(url: string, signal: AbortSignal, init?: RequestInit): Promise<unknown> {
+  const request = new AbortController();
+  const stop = () => {
+    request.abort();
+  };
+  if (signal.aborted) stop();
+  signal.addEventListener('abort', stop, { once: true });
+  const timeout = window.setTimeout(stop, 12000);
+  try {
+    const response = await fetch(url, { ...init, signal: request.signal });
+    if (!response.ok) {
+      stop();
+      throw Error();
+    }
+    const data: unknown = await response.json();
+    return data;
+  } finally {
+    window.clearTimeout(timeout);
+    signal.removeEventListener('abort', stop);
+  }
+}
+function historyFocusTarget(builder: HTMLElement) {
+  const main = document.getElementById('main-content');
+  if (location.hash === '#builder') return builder;
+  if (location.hash === '#server-directory') return document.getElementById('server-directory');
+  if (!main || window.scrollY <= 0) return main;
+  // A hashless entry can restore a scrolled directory. Exclude controls behind sticky UI.
+  const masthead = document.querySelector('.masthead')?.getBoundingClientRect();
+  const dock = main.querySelector('.ta-dock')?.getBoundingClientRect();
+  function visible(control: HTMLElement) {
+    const rect = control.getBoundingClientRect();
+    const gap = 6; // Match the focus ring clearance in atlas-intent.js.
+    if (
+      !rect.width ||
+      !rect.height ||
+      rect.top < Math.max(0, masthead?.bottom ?? 0) + gap ||
+      rect.bottom + gap > window.innerHeight
+    )
+      return false;
+    if (
+      dock?.height &&
+      !control.closest('.ta-dock') &&
+      rect.bottom + gap > dock.top &&
+      rect.top - gap < dock.bottom
+    )
+      return false;
+    return control.contains(
+      document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2),
+    );
+  }
+  const client = builder.querySelector('select:enabled');
+  if (client instanceof HTMLElement && visible(client)) return client;
+  const controls = main.querySelectorAll<HTMLElement>('button:enabled, a[href], select:enabled');
+  const nearby = Array.from(controls).find(
+    (control) => !control.closest('.ta-dock') && visible(control),
+  );
+  if (nearby) return nearby;
+  // At the filters, Tab should start at search. Farther down, keep the dock's place in the tab order.
+  const filters = main.querySelector('.ta-filters')?.getBoundingClientRect();
+  if (filters && filters.bottom > (masthead?.bottom ?? 0) && filters.top < window.innerHeight)
+    return document.getElementById('server-directory');
+  // On short screens a row can fill the gap between the masthead and the dock.
+  // Anchor the tab order at the most visible row without scrolling it.
+  const top = Math.max(0, masthead?.bottom ?? 0);
+  const bottom = dock?.height ? Math.min(dock.top, window.innerHeight) : window.innerHeight;
+  function mostVisible(scope: HTMLElement, selector: string) {
+    let anchor: HTMLElement | undefined;
+    let most = 0;
+    for (const item of scope.querySelectorAll<HTMLElement>(selector)) {
+      const rect = item.getBoundingClientRect();
+      const amount = Math.min(rect.bottom, bottom) - Math.max(rect.top, top);
+      if (amount > most) {
+        most = amount;
+        anchor = item;
+      }
+    }
+    return anchor;
+  }
+  const row = mostVisible(main, '.ta-row');
+  if (row) {
+    const extra = row.querySelector<HTMLElement>('.ta-extra');
+    if (extra && extra.getBoundingClientRect().top <= top) {
+      return mostVisible(extra, '.ta-tools > *, .ta-more > *') ?? extra;
+    }
+    return row;
+  }
+  const jump = main.querySelector<HTMLElement>('.ta-jump');
+  return jump && visible(jump) ? jump : main;
+}
 const count = (rows: AtlasRow[]) => rows.reduce((sum, r) => sum + r.tools.length, 0);
 const norm = (s: string) => s.toLowerCase().replace(/[_-]/g, ' ');
 export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
@@ -237,16 +341,17 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
   const [stack, setStack] = useState<Stack>({ client: 'claude-code', servers: [] });
   const [status, setStatus] = useState('');
   const revision = useRef(0);
+  const pendingShare = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState('');
   const [ready, setReady] = useState(false);
   const [preview, setPreview] = useState(true);
   const builder = useRef<HTMLElement>(null);
-  const focusAfterEdit = useRef<number | 'client' | null>(null);
+  const focusAfterEdit = useRef<number | 'client' | Element | null>(null);
   const { client, servers: chosen } = stack;
 
   // Only return keyboard focus when the invoking button disappears or becomes
-  // disabled. Directory edits, pointer input and restored stacks keep their place.
+  // disabled. Preserve focus on surviving controls when history restores a stack.
   function rememberControl(event: ReactMouseEvent<HTMLButtonElement>, position: number | 'client') {
     if (event.detail === 0 && document.activeElement === event.currentTarget) {
       focusAfterEdit.current = position;
@@ -256,6 +361,38 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     const position = focusAfterEdit.current;
     focusAfterEdit.current = null;
     if (position === null || !builder.current) return;
+    if (position instanceof Element) {
+      // History restores scroll asynchronously. Wait for layout and respect intervening focus.
+      const previousFocus = position;
+      let lastY = window.scrollY;
+      let stable = 0;
+      let frame = requestAnimationFrame(restore);
+      function restore() {
+        if (
+          !builder.current ||
+          (document.activeElement !== document.body &&
+            (document.activeElement !== previousFocus || !previousFocus.matches(':disabled')))
+        )
+          return;
+        stable = lastY === window.scrollY ? stable + 1 : 0;
+        lastY = window.scrollY;
+        if (stable < 3) {
+          frame = requestAnimationFrame(restore);
+          return;
+        }
+        const destination = historyFocusTarget(builder.current);
+        if (!destination) return;
+        destination.dataset.historyFocus = 'true';
+        try {
+          destination.focus({ preventScroll: true });
+        } finally {
+          delete destination.dataset.historyFocus;
+        }
+      }
+      return () => {
+        cancelAnimationFrame(frame);
+      };
+    }
     const controls = builder.current.querySelectorAll<HTMLButtonElement>('.ta-picked button');
     const next = position === 'client' ? undefined : (controls[position] ?? controls[position - 1]);
     const target = next ?? builder.current.querySelector('select');
@@ -281,33 +418,31 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    async function open() {
-      const id = new URLSearchParams(location.hash.slice(1)).get('stack');
-      function local() {
-        try {
-          const saved = localStorage.getItem(cache);
-          if (!saved) return false;
-          const loaded = localStackSchema.parse(JSON.parse(saved) as unknown);
-          setStack({
-            ...loaded,
-            servers: loaded.servers.filter((key) => rows.some((r) => r.id === key)),
-          });
-          return true;
-        } catch {
-          return false;
-        }
+    function local() {
+      try {
+        const saved = localStorage.getItem(cache);
+        if (!saved) return false;
+        const loaded = localStackSchema.parse(JSON.parse(saved) as unknown);
+        setStack({
+          ...loaded,
+          servers: loaded.servers.filter((key) => rows.some((r) => r.id === key)),
+        });
+        return true;
+      } catch {
+        return false;
       }
+    }
+    async function open() {
+      const id = fragmentParams(location.hash).get('stack');
       try {
         if (id === null) {
           local();
           return;
         }
         if (!linkId.safeParse(id).success) throw Error();
-        const result = await fetch('/stacks.json?id=' + id, {
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
-        });
-        if (!result.ok) throw Error();
-        const loaded = stackSchema.parse(await result.json());
+        const loaded = stackSchema.parse(
+          await stackJSON('/stacks.json?id=' + id, controller.signal),
+        );
         if (!loaded.servers.every((key) => rows.some((r) => r.id === key))) throw Error();
         if (!controller.signal.aborted) {
           setStack(loaded);
@@ -324,36 +459,29 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
         if (!controller.signal.aborted) setReady(true);
       }
     }
-    function reload(event: HashChangeEvent) {
-      const hash = new URL(event.newURL).hash;
-      if (hash.startsWith('#stack=') || (!hash && new URL(event.oldURL).hash.startsWith('#stack=')))
+    function changeStack(event: HashChangeEvent) {
+      const previous = fragmentParams(new URL(event.oldURL).hash).get('stack');
+      const next = fragmentParams(new URL(event.newURL).hash).get('stack');
+      // atlas-intent.js keeps the stack fragment for skip, directory and builder clicks.
+      // Back to a local section (even #builder) must restore the local selection.
+      if (previous === next) return;
+      controller.abort();
+      if (next !== null) {
         location.reload();
-    }
-    // A skip link should move focus without replacing the shared stack fragment.
-    const skipLink = document.querySelector<HTMLAnchorElement>('a.skip-link[href="#main-content"]');
-    function skip(event: MouseEvent) {
-      if (
-        !location.hash.startsWith('#stack=') ||
-        event.defaultPrevented ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
         return;
-      const main = document.getElementById('main-content');
-      if (!main) return;
-      event.preventDefault();
-      document.documentElement.dataset.atlasInteracted = 'true';
-      main.focus({ preventScroll: true });
-      main.scrollIntoView();
+      }
+      const focused = document.activeElement;
+      if (builder.current?.contains(focused)) focusAfterEdit.current = focused;
+      invalidateShare();
+      if (!local()) setStack({ client: 'claude-code', servers: [] });
+      setReady(true);
     }
-    skipLink?.addEventListener('click', skip, { signal: controller.signal });
-    window.addEventListener('hashchange', reload);
+    window.addEventListener('hashchange', changeStack);
     void open();
     return () => {
       controller.abort();
-      window.removeEventListener('hashchange', reload);
+      pendingShare.current?.abort();
+      window.removeEventListener('hashchange', changeStack);
     };
   }, [rows]);
 
@@ -374,7 +502,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
       button?.focus({ preventScroll: true });
     }
     if (
-      location.hash.startsWith('#stack=') &&
+      fragmentParams(location.hash).has('stack') &&
       !document.documentElement.dataset.atlasInteracted &&
       document.activeElement === document.body &&
       matchMedia('(max-width: 900px)').matches
@@ -388,13 +516,24 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     el?.scrollIntoView({ block: 'start' });
   }
 
-  function update(next: Stack) {
+  function invalidateShare() {
     revision.current++;
-    setStack(next);
+    pendingShare.current?.abort();
+    pendingShare.current = null;
+    setBusy(false);
     setLink('');
     setStatus('');
-    if (location.hash.startsWith('#stack='))
-      history.replaceState(null, '', location.pathname + location.search);
+  }
+  function update(next: Stack) {
+    invalidateShare();
+    setStack(next);
+    const params = fragmentParams(location.hash);
+    if (params.has('stack')) {
+      params.delete('stack');
+      const url = new URL(location.href);
+      url.hash = params.toString();
+      history.replaceState(history.state, '', url);
+    }
     try {
       localStorage.setItem(cache, JSON.stringify(next));
     } catch {
@@ -423,18 +562,18 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     }
   }
   async function share() {
+    if (pendingShare.current) return;
     const version = revision.current;
+    const controller = new AbortController();
+    pendingShare.current = controller;
     setBusy(true);
     setStatus('');
     try {
-      const res = await fetch('/stacks.json', {
+      const data = await stackJSON('/stacks.json', controller.signal, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(stack),
-        signal: AbortSignal.timeout(12000),
       });
-      if (!res.ok) throw Error();
-      const data: unknown = await res.json();
       if (!data || typeof data !== 'object' || !('id' in data)) throw Error();
       const url = location.origin + location.pathname + '#stack=' + linkId.parse(data.id);
       if (version !== revision.current) return;
@@ -444,7 +583,10 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
       if (version === revision.current)
         setStatus('Sharing is unavailable. You can still download the configuration.');
     } finally {
-      setBusy(false);
+      if (pendingShare.current === controller) {
+        pendingShare.current = null;
+        setBusy(false);
+      }
     }
   }
   function download() {
@@ -463,7 +605,12 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     <>
       <AtlasHorizon rows={rows} visible={visible} active={active} pointed={pointed} />
       <div className="ta-work shell">
-        <section id="server-directory" aria-label="Server directory" className="ta-directory">
+        <section
+          id="server-directory"
+          tabIndex={-1}
+          aria-label="Server directory"
+          className="ta-directory"
+        >
           <div className="ta-filters">
             <label className="ta-search">
               <Icon icon={Search01Icon} size={20} />
@@ -540,12 +687,12 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
           </p>
 
           <div className="ta-dock">
-            <button className="ta-jump" onClick={showBuilder}>
+            <a className="ta-jump" href="#builder">
               <Icon icon={Layers01Icon} size={19} /> Stack Builder{' '}
               <span>
                 {active.length} {active.length === 1 ? 'server' : 'servers'}
               </span>
-            </button>
+            </a>
           </div>
         </section>
         <aside

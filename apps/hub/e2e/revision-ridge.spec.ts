@@ -382,7 +382,8 @@ test.describe('Commit Atlas touch input', () => {
         touchPoints: [{ x: 125, y: 690 }],
       });
       touching = true;
-      for (const y of [650, 550, 450, 350, 270]) await move(y);
+      // Leave room for the browser to consume the first move as touch slop.
+      for (const y of [650, 550, 450, 350, 270, 190]) await move(y);
       await expect.poll(position).toBeGreaterThan(350);
       await expect.poll(() => waiting).toBe(true);
       const scrolled = await position();
@@ -391,7 +392,7 @@ test.describe('Commit Atlas touch input', () => {
       await expect(dial).toHaveCSS('--separation', '1');
       expect(await position()).toBe(scrolled);
 
-      for (const y of [360, 460, 560, 660, 760]) await move(y);
+      for (const y of [280, 360, 460, 560, 660, 760]) await move(y);
       await expect.poll(position).toBe(0);
       await expect(dial).toHaveCSS('--separation', '0');
       await endTouch();

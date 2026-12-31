@@ -94,11 +94,6 @@ for (const theme of ['dark', 'light']) {
       test('enhanced search keeps focus and selection distinct', async ({ page }) => {
         await page.route('**/search.json', (route) => route.fulfill({ json: searchItems }));
         await page.goto('/');
-        // Exercise both visual decisions offline, independent of production rollouts.
-        await page.evaluate(() => {
-          document.documentElement.toggleAttribute('data-stronger-focus', true);
-          document.documentElement.toggleAttribute('data-search-marker', true);
-        });
         await page.keyboard.press('Control+k');
         const search = page.locator('#search-dialog');
         const input = search.getByRole('combobox');
