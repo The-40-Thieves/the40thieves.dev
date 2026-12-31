@@ -246,7 +246,6 @@ function initCompass(stage: HTMLElement) {
     const link = document.querySelector<HTMLAnchorElement>('#project-' + slug + ' > .project-link');
     description.textContent = link?.querySelector('.summary')?.textContent.trim() ?? initial;
     open.href = link?.href ?? '#projects';
-    open.textContent = link ? 'Open project ↗' : 'Directory ↓';
     engraving.hidden = !pin;
     revision.textContent = pin?.dataset.revision ?? '';
     commit.textContent = revision.textContent;
@@ -315,10 +314,6 @@ function initCompass(stage: HTMLElement) {
     if (paused) stage.dispatchEvent(new Event('landscape-pause'));
     pause.title = paused ? 'Resume landscape motion' : 'Pause landscape motion';
     pause.setAttribute('aria-label', pause.title);
-    required(pause.querySelector<SVGPathElement>('path')).setAttribute(
-      'd',
-      paused ? 'M4 2l10 6-10 6z' : 'M3 2h3v12H3zm7 0h3v12h-3z',
-    );
   });
   new IntersectionObserver(([entry]) => {
     stage.toggleAttribute('data-resting', !entry.isIntersecting);

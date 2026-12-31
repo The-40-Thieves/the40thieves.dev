@@ -1,4 +1,6 @@
 ---
+import { ArrowUp02Icon } from '@hugeicons/core-free-icons';
+import { Icon } from '../../components/ui/Icon';
 import AlexandriaNav from '../../components/AlexandriaNav.astro';
 import PageIntro from '../../components/PageIntro.astro';
 import { SOURCE_ROUTES } from '@the40thieves/schemas';
@@ -68,7 +70,7 @@ const shortCommit = file.upstream.commit.slice(0, 7);
         <span class="ml-2 text-sm font-normal text-ink/70">{group.sources.length}</span>
       </h2>
       <a class="back" href="#source-index">
-        All topics ↑
+        All topics <Icon icon={ArrowUp02Icon} />
       </a>
       <div class="mt-3 overflow-x-auto">
         <table aria-labelledby={group.cluster} class="w-full text-left text-sm">

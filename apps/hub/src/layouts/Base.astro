@@ -1,4 +1,6 @@
 ---
+import { ArrowUpRight01Icon, Menu09Icon } from '@hugeicons/core-free-icons';
+import { Icon } from '../components/ui/Icon';
 import FontPreloads from '../components/FontPreloads.astro';
 import LightField from '../components/LightField.astro';
 import { twinPath, WEBMCP_TOOLS_META, webmcpToolsFor } from '@the40thieves/manifest';
@@ -217,17 +219,7 @@ if (Astro.csp) {
           aria-controls="main-nav"
           aria-expanded="false"
         >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="1.6"
-            aria-hidden="true"
-          >
-            <path d="M2 8h20" />
-            <path d="M2 16h20" />
-          </svg>
+          <Icon icon={Menu09Icon} size={24} />
         </button>
         <nav id="main-nav" class="site-nav" aria-label="Main navigation">
           {navigation.map((item) => (
@@ -246,7 +238,7 @@ if (Astro.csp) {
             Source directory
           </a>
           <a class="mobile-github" href="https://github.com/The-40-Thieves">
-            GitHub ↗
+            GitHub <Icon icon={ArrowUpRight01Icon} />
           </a>
         </nav>
         <div class="header-actions">
@@ -260,7 +252,10 @@ if (Astro.csp) {
             <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 .5a12 12 0 0 0-3.79 23.38c.6.11.82-.26.82-.58v-2.24c-3.34.73-4.04-1.41-4.04-1.41-.54-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.46-1.33-5.46-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18a4.64 4.64 0 0 1 1.23 3.22c0 4.61-2.8 5.62-5.47 5.92.43.37.81 1.1.81 2.22v3.3c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z" />
             </svg>
-            <span>GitHub</span> <span aria-hidden="true">↗</span>
+            <span>GitHub</span>{' '}
+            <span aria-hidden="true">
+              <Icon icon={ArrowUpRight01Icon} />
+            </span>
           </a>
           <button id="theme-toggle" type="button">
             <span class="on-dark sr-only">Switch to light mode</span>
@@ -441,12 +436,17 @@ if (Astro.csp) {
         </a>
         <a href="/alexandria/sources/">Source directory</a>
         <a href="/changelog/">Changelog</a>
-        <a href="https://github.com/The-40-Thieves">GitHub ↗</a>
+        <a href="https://github.com/The-40-Thieves">
+          GitHub <Icon icon={ArrowUpRight01Icon} />
+        </a>
       </nav>
       <div class="footer-bottom">
         <span>Built in the open.</span>
         <a href="/llms.txt">
-          For humans &amp; agents <span aria-hidden="true">↗</span>
+          For humans &amp; agents{' '}
+          <span aria-hidden="true">
+            <Icon icon={ArrowUpRight01Icon} />
+          </span>
         </a>
       </div>
     </footer>

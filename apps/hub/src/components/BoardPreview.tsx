@@ -1,6 +1,7 @@
+import { ArrowRight02Icon, RotateCcwIcon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import { useEffect, useId, useRef, useState } from 'react';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, RotateCcw } from 'lucide-react';
 
 const lanes = ['Ready', 'In progress', 'Done'];
 const initial = [
@@ -33,7 +34,7 @@ export default function BoardPreview() {
             setMessage('Preview reset.');
           }}
         >
-          <RotateCcw size={15} aria-hidden />
+          <Icon icon={RotateCcwIcon} />
           Reset
         </button>
       </div>
@@ -48,7 +49,7 @@ export default function BoardPreview() {
           href="/reliquary-tc/#sample-vault-search"
           className="inline-flex min-h-11 items-center text-accent hover:underline"
         >
-          Return to the saved decision →
+          Return to the saved decision <Icon icon={ArrowRight02Icon} />
         </a>
       )}
       {task && (
@@ -119,7 +120,7 @@ export default function BoardPreview() {
                         }}
                       >
                         {i === 0 ? 'Start' : 'Complete'}
-                        <ArrowRight aria-hidden size={14} />
+                        <Icon icon={ArrowRight02Icon} />
                       </button>
                     )}
                   </motion.div>

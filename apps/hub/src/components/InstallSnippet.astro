@@ -1,4 +1,6 @@
 ---
+import { ArrowRight02Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import { projectGlyph } from '../lib/project-glyph.ts';
 import type { packageSteps } from '../lib/project-map.ts';
 
@@ -29,7 +31,10 @@ const scoop = source === 'scoop-bucket';
     <div class="bar">
       {!scoop || step.slug !== source ? (
         <a href={'/' + step.slug + '/'}>
-          {step.title} <span aria-hidden="true">→</span>
+          {step.title}{' '}
+          <span aria-hidden="true">
+            <Icon icon={ArrowRight02Icon} />
+          </span>
         </a>
       ) : (
         <span class="panel-label">PowerShell</span>
@@ -69,7 +74,7 @@ const scoop = source === 'scoop-bucket';
   summary::-webkit-details-marker {
     display: none;
   }
-  svg {
+  summary > svg {
     flex: none;
     color: var(--accent);
     fill: none;

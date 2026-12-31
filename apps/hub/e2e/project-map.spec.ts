@@ -14,7 +14,7 @@ test('the project map is optional, keyboard accessible and links to the matching
   await expect(page).toHaveURL(/\/tools\/#server-agent-graph$/);
   const server = page.locator('#server-agent-graph');
   await expect(server).toBeInViewport();
-  await expect(server.locator('.ta-count')).toHaveText(count.split('↗')[0].trim());
+  await expect(server.locator('.ta-count')).toHaveText(count.trim());
   await server.click();
   await expect(server).toHaveAttribute('aria-expanded', 'true');
 });

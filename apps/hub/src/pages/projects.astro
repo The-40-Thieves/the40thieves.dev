@@ -1,4 +1,6 @@
 ---
+import { Search01Icon, Sorting01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from '../components/ui/Icon';
 import { getCollection } from 'astro:content';
 import ProjectFinder from '../components/ProjectFinder.astro';
 import ProjectMap from '../components/ProjectMap.astro';
@@ -40,18 +42,7 @@ const summaries = new Map(
         </h1>
         <div class="search-tools">
           <label inert id="filter-label">
-            <svg
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              aria-hidden="true"
-            >
-              <circle cx="10" cy="10" r="7" />
-              <path d="m15 15 6 6" />
-            </svg>
+            <Icon icon={Search01Icon} size={20} />
             <span class="sr-only">Filter repositories</span>
             <input
               id="repo-filter"
@@ -69,17 +60,7 @@ const summaries = new Map(
         {projects.length > 0 && <ProjectFinder {projects} {guides} />}
         {projects.length > 0 && <ProjectMap {projects} {guides} />}
         <button id="order" type="button" inert aria-label="A – Z, sort in reverse order">
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.4"
-            aria-hidden="true"
-          >
-            <path d="M1 3h8M1 7h6M1 11h4M12 2v11m-3-3 3 3 3-3" />
-          </svg>
+          <Icon icon={Sorting01Icon} size={18} />
           <span> A – Z </span>
         </button>
       </div>
@@ -362,7 +343,7 @@ const summaries = new Map(
   #order:active {
     box-shadow: var(--soft-well);
   }
-  #order.reverse svg {
+  #order.reverse :global(.ui-icon) {
     transform: scaleY(-1);
   }
   .listing :global(.project-link .name) {
@@ -463,8 +444,8 @@ const summaries = new Map(
     #order {
       font-size: var(--type-12);
     }
-    label svg,
-    #order svg {
+    label :global(.ui-icon),
+    #order :global(.ui-icon) {
       display: none;
     }
     .search-tools :global(#guide-open) {

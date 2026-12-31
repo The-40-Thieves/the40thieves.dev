@@ -1,4 +1,6 @@
 ---
+import { ArrowUpRight01Icon, ZoomInIcon, ZoomOutIcon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 const notes = [
   ['Coffee Brewing Methods', 'Two brewing methods and two linked notes.'],
   ['Tea Brewing Methods', 'Green tea uses cooler water than black tea in the sample notes.'],
@@ -11,7 +13,10 @@ const notes = [
 ---
 
 <button id="open-graph" data-vault-topic="" hidden type="button" aria-haspopup="dialog">
-  Explore graph <span aria-hidden="true">↗</span>
+  Explore graph{' '}
+  <span aria-hidden="true">
+    <Icon icon={ArrowUpRight01Icon} />
+  </span>
 </button>
 <dialog class="studio-dialog" id="vault-dialog" aria-label="Explore sample vault">
   <div class="panel-head">
@@ -35,10 +40,10 @@ const notes = [
     </select>
     <div class="flex gap-2">
       <button class="quiet-action" data-zoom="out" aria-label="Zoom out">
-        −
+        <Icon icon={ZoomOutIcon} size={18} />
       </button>
       <button class="quiet-action" data-zoom="in" aria-label="Zoom in">
-        +
+        <Icon icon={ZoomInIcon} size={18} />
       </button>
       <button class="quiet-action" data-zoom="fit">
         Fit

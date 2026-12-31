@@ -1,4 +1,6 @@
 ---
+import { ArrowDown02Icon, ArrowUpRight01Icon, BookOpen01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import type { ProjectEntry } from '@the40thieves/schemas';
 import { revisionRidge } from '../lib/atlas';
 import { heroCopy } from '../lib/hero-copy.ts';
@@ -63,7 +65,10 @@ const action = hasInstall
             <span class="separator" aria-hidden="true">
               /
             </span>
-            {project.release.tag} <span aria-hidden="true">↓</span>
+            {project.release.tag}{' '}
+            <span aria-hidden="true">
+              <Icon icon={ArrowDown02Icon} />
+            </span>
           </a>
         )}
         {project.license && (
@@ -93,7 +98,10 @@ const action = hasInstall
           class={buttonVariants({ size: 'lg', class: 'hero-action button-primary' })}
           href={target}
         >
-          {action} <span aria-hidden="true">{target === project.url ? '↗' : '↓'}</span>
+          {action}{' '}
+          <span aria-hidden="true">
+            <Icon icon={target === project.url ? ArrowUpRight01Icon : ArrowDown02Icon} size={18} />
+          </span>
         </a>
         {docsUrl && (
           <a
@@ -104,17 +112,7 @@ const action = hasInstall
             })}
             href={docsUrl}
           >
-            <svg
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              aria-hidden="true"
-            >
-              <path d="M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1zM12 6v14" />
-            </svg>
+            <Icon icon={BookOpen01Icon} size={18} />
             Documentation
           </a>
         )}
@@ -155,7 +153,10 @@ const action = hasInstall
         <a class="instrument" href={plate.example ? '#demo' : '#first-task'}>
           <ProjectPlate slug={project.slug} />
           <span class="jump-label">
-            {plate.label} <span aria-hidden="true">↓</span>
+            {plate.label}{' '}
+            <span aria-hidden="true">
+              <Icon icon={ArrowDown02Icon} />
+            </span>
           </span>
         </a>
       ) : (
@@ -187,7 +188,7 @@ const action = hasInstall
             />
           ))}
         </svg>
-        {project.head.sha.slice(0, 7)} ↗
+        {project.head.sha.slice(0, 7)} <Icon icon={ArrowUpRight01Icon} />
       </a>
     </div>
   )}
@@ -435,7 +436,7 @@ const action = hasInstall
   .marker {
     color: var(--accent);
   }
-  .stamp svg {
+  .stamp > svg:first-child {
     width: 84px;
     color: var(--accent);
   }
@@ -543,12 +544,12 @@ const action = hasInstall
       gap: var(--space-10);
       padding-block: var(--space-24) var(--space-8);
     }
-    .stamp svg {
+    .stamp > svg:first-child {
       width: 56px;
     }
   }
   @media (max-width: 480px) {
-    .stamp svg {
+    .stamp > svg:first-child {
       display: none;
     }
   }
@@ -559,7 +560,7 @@ const action = hasInstall
     .project-trail {
       font-size: var(--type-11);
     }
-    .stamp svg {
+    .stamp > svg:first-child {
       width: 42px;
     }
   }

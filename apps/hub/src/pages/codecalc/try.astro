@@ -1,4 +1,6 @@
 ---
+import { ArrowLeft02Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from '../../components/ui/Icon';
 import Base from '../../layouts/Base.astro';
 import PageIntro from '../../components/PageIntro.astro';
 import { codecalcLd } from '../../lib/json-ld.ts';
@@ -19,7 +21,7 @@ const description =
 >
   <PageIntro slot="intro" title="CodeCalc" accent="playground" art="codecalc">
     <a slot="label" class="page-label" href="/codecalc/">
-      ← CodeCalc
+      <Icon icon={ArrowLeft02Icon} /> CodeCalc
     </a>
     <p>Run Python, R and WebAssembly right in your browser.</p>
   </PageIntro>
@@ -46,7 +48,7 @@ const description =
     <p>
       Open the standalone app to install it for offline use.{' '}
       <a href={SANDBOX + '/codecalc/'} target="_blank" rel="noreferrer">
-        Open separately ↗
+        Open separately <Icon icon={ArrowUpRight01Icon} />
       </a>
     </p>
   </div>

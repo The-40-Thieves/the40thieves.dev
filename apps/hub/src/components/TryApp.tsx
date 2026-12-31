@@ -1,3 +1,5 @@
+import { Search01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { buttonVariants } from './ui/button';
@@ -471,16 +473,7 @@ export default function TryApp() {
               className={buttonVariants({ size: 'lg', class: 'hero-action button-primary' })}
               disabled={!keysReady || busy || !available}
             >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <circle cx="10" cy="10" r="7" />
-                <path d="m15 15 6 6" />
-              </svg>
+              <Icon icon={Search01Icon} size={18} />
               {busy ? 'Searching…' : 'Search'}
             </button>
           </div>

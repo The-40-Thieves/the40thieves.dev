@@ -14,6 +14,12 @@
 .ta-work :is(button, a, select) {
   touch-action: manipulation;
 }
+.ta-search:focus-within .ui-icon,
+.ta-select:focus-within .ui-icon,
+.ta-info[aria-expanded='true'] .ta-label .ui-icon,
+.ta-preview button:first-child .ui-icon:first-child {
+  color: var(--accent);
+}
 .ta-work button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -127,6 +133,9 @@
   padding-inline: var(--space-6);
 }
 .ta-caption button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
   color: var(--accent);
   text-transform: none;
   font-size: var(--type-13);
@@ -531,8 +540,17 @@
     }
   }
   .ta-mark,
-  .ta-label svg {
+  .ta-label svg,
+  .ta-preview button:first-child .ui-icon:last-child {
     transition: transform var(--motion-control) ease;
+  }
+  .ta-add[aria-pressed='true'] .ui-icon {
+    animation: atlas-check var(--motion-control) ease-out;
+  }
+  @keyframes atlas-check {
+    from {
+      transform: scale(0.8) rotate(-12deg);
+    }
   }
   .ta-info:hover .ta-mark {
     transform: translateY(-2px);

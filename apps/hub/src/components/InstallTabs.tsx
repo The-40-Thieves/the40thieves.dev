@@ -1,3 +1,5 @@
+import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import { useEffect, useState } from 'react';
 import type { InstallClient } from '@the40thieves/schemas';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs';
@@ -57,7 +59,7 @@ export function Snippet({
       </pre>
       {copied && setup && (
         <a className="mt-3 inline-flex min-h-11 items-center text-accent underline" href={setup}>
-          Continue with the installation guide ↗
+          Continue with the installation guide <Icon icon={ArrowUpRight01Icon} />
         </a>
       )}
     </div>

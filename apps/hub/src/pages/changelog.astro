@@ -1,4 +1,6 @@
 ---
+import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from '../components/ui/Icon';
 import ReleaseList from '../components/ReleaseList.astro';
 import ReleaseShow from '../components/ReleaseShow.astro';
 import PageIntro from '../components/PageIntro.astro';
@@ -31,7 +33,9 @@ const day = (iso: string) => iso.slice(0, 10);
   <section class="latest" aria-labelledby="latest-releases">
     <div class="release-heading">
       <h2 id="latest-releases">Latest releases</h2>
-      <a href="/releases.xml">Releases feed ↗</a>
+      <a href="/releases.xml">
+        Releases feed <Icon icon={ArrowUpRight01Icon} />
+      </a>
     </div>
     <ReleaseList {entries} timeline />
     <ReleaseShow {entries} />

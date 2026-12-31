@@ -1,3 +1,8 @@
+---
+import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
+---
+
 <div class="dial">
   <div class="mechanism" aria-hidden="true">
     <svg class="engraving" viewBox="-260 -260 520 520" fill="none" stroke="currentColor">
@@ -41,7 +46,9 @@
     data-vault-topic="Coffee Brewing Methods"
     hidden
   >
-    <span aria-hidden="true">Open vault ↗</span>
+    <span aria-hidden="true">
+      Open vault <Icon icon={ArrowUpRight01Icon} />
+    </span>
   </button>
 </div>
 <script>

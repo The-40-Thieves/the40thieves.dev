@@ -1,3 +1,5 @@
+import { ArrowRight02Icon } from '@hugeicons/core-free-icons';
+import { Icon } from './ui/Icon';
 import { useEffect, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
@@ -153,7 +155,7 @@ export default function AgentHistory({ handoff = true }: { handoff?: boolean }) 
           className="mt-3 inline-flex min-h-11 items-center gap-2 border-t border-border pt-3 text-sm font-medium text-(--board-ink) hover:underline"
           href="/caravanserai/#demo"
         >
-          Finish the task in Caravanserai →
+          Finish the task in Caravanserai <Icon icon={ArrowRight02Icon} />
         </a>
       )}
     </section>

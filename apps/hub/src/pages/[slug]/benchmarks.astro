@@ -1,4 +1,6 @@
 ---
+import { ArrowLeft02Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from '../../components/ui/Icon';
 import { getCollection } from 'astro:content';
 import MetricLens from '../../components/MetricLens.astro';
 import Base from '../../layouts/Base.astro';
@@ -43,7 +45,10 @@ const jsonLd = {
     art={slug === 'alexandria-mcp' ? slug : 'index'}
   >
     <p slot="label" class="page-label">
-      <a href={'/' + slug + '/'}>← {report.name}</a> · Benchmark
+      <a href={'/' + slug + '/'}>
+        <Icon icon={ArrowLeft02Icon} /> {report.name}
+      </a>{' '}
+      · Benchmark
     </p>
     <p>{report.summary}</p>
   </PageIntro>
@@ -104,14 +109,16 @@ const jsonLd = {
         <ul>
           {evidence(slug).map((f) => (
             <li>
-              <a href={f.href}>{f.name} ↗</a>
+              <a href={f.href}>
+                {f.name} <Icon icon={ArrowUpRight01Icon} />
+              </a>
             </li>
           ))}
         </ul>
       </div>
     </section>
     <a class="back" href={'/' + slug + '/'}>
-      ← Back to {report.name}
+      <Icon icon={ArrowLeft02Icon} /> Back to {report.name}
     </a>
   </article>
 </Base>

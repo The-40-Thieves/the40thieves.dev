@@ -373,7 +373,7 @@ test('the saved decision links to the file history and the matching board task',
   await page.goto('/projects/');
   await page.locator('#project-reliquary-tc > a').click();
   await page.getByRole('link', { name: 'Try the vault search example' }).click();
-  await page.getByRole('link', { name: 'Trace search.ts →', exact: true }).click();
+  await page.getByRole('link', { name: 'Trace search.ts', exact: true }).click();
   await expect(page).toHaveURL(/\/agent-graph\/#demo$/);
   await expect(page.getByText('Added prefix matching to vault search.')).toBeVisible();
   await page.getByRole('link', { name: /Finish the task in Caravanserai/ }).click();
