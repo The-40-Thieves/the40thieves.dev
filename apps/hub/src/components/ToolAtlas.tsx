@@ -252,6 +252,25 @@ async function stackJSON(url: string, signal: AbortSignal, init?: RequestInit): 
     signal.removeEventListener('abort', stop);
   }
 }
+function historyFocusTarget(builder: HTMLElement) {
+  const main = document.getElementById('main-content');
+  if (location.hash === '#builder') return builder;
+  if (location.hash === '#server-directory') return document.getElementById('server-directory');
+  if (!main || window.scrollY <= 0) return main;
+  // A hashless entry can restore a scrolled directory. Exclude controls behind sticky UI.
+  function visible(control: HTMLElement) {
+    const rect = control.getBoundingClientRect();
+    if (!rect.width || !rect.height || rect.top < 0 || rect.bottom > window.innerHeight)
+      return false;
+    return control.contains(
+      document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2),
+    );
+  }
+  const client = builder.querySelector('select:enabled');
+  if (client instanceof HTMLElement && visible(client)) return client;
+  const controls = main.querySelectorAll<HTMLElement>('button:enabled, a[href], select:enabled');
+  return Array.from(controls).find(visible) ?? main;
+}
 const count = (rows: AtlasRow[]) => rows.reduce((sum, r) => sum + r.tools.length, 0);
 const norm = (s: string) => s.toLowerCase().replace(/[_-]/g, ' ');
 export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
@@ -283,20 +302,28 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     focusAfterEdit.current = null;
     if (position === null || !builder.current) return;
     if (position instanceof Element) {
-      // Respect native focus and scroll restoration. Replace lost focus at the destination.
-      if (
-        document.activeElement !== document.body &&
-        (document.activeElement !== position || !position.matches(':disabled'))
-      )
-        return;
-      const destination =
-        location.hash === '#builder'
-          ? builder.current
-          : document.getElementById(
-              location.hash === '#server-directory' ? 'server-directory' : 'main-content',
-            );
-      destination?.focus({ preventScroll: true });
-      return;
+      // History restores scroll asynchronously. Wait for layout and respect intervening focus.
+      let lastY = window.scrollY;
+      let stable = 0;
+      let frame = requestAnimationFrame(restore);
+      function restore() {
+        if (
+          !builder.current ||
+          (document.activeElement !== document.body &&
+            (document.activeElement !== position || !position.matches(':disabled')))
+        )
+          return;
+        stable = lastY === window.scrollY ? stable + 1 : 0;
+        lastY = window.scrollY;
+        if (stable < 3) {
+          frame = requestAnimationFrame(restore);
+          return;
+        }
+        historyFocusTarget(builder.current)?.focus({ preventScroll: true });
+      }
+      return () => {
+        cancelAnimationFrame(frame);
+      };
     }
     const controls = builder.current.querySelectorAll<HTMLButtonElement>('.ta-picked button');
     const next = position === 'client' ? undefined : (controls[position] ?? controls[position - 1]);

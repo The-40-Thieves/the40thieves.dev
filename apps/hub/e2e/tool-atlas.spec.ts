@@ -485,11 +485,19 @@ test('skip and builder links work before hydration and preserve a shared stack',
   expect(new URL(page.url()).hash).toBe('#view=directory');
 });
 
-for (const section of ['', '#builder']) {
+for (const { section, width, focus } of [
+  { section: '', width: 390, focus: '#main-content' },
+  { section: '#builder', width: 390, focus: '#builder' },
+  { section: '', width: 1280, focus: '.ta-target select' },
+]) {
   test(
-    'Back from an early shared link restores the local stack at ' + (section || 'the directory'),
+    'Back from an early shared link restores the local stack at ' +
+      (section || 'the directory') +
+      ' at ' +
+      String(width),
     async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 740 });
+      await page.setViewportSize({ width, height: 740 });
+      let savedY = 0;
       await page.addInitScript(() => {
         Object.defineProperty(AbortSignal, 'any', { value: undefined });
       });
@@ -510,6 +518,13 @@ for (const section of ['', '#builder']) {
             JSON.stringify({ client: 'cursor', servers: ['agent-graph'] }),
           );
         });
+        if (width === 1280) {
+          await page.locator('#server-directory').evaluate((el) => {
+            el.scrollIntoView({ block: 'start', behavior: 'instant' });
+          });
+          savedY = await page.evaluate(() => window.scrollY);
+          expect(savedY).toBeGreaterThan(0);
+        }
         if (section) {
           await page.locator('.ta-jump').click();
           await expect(page).toHaveURL(/#builder$/);
@@ -538,9 +553,10 @@ for (const section of ['', '#builder']) {
         expect(new URL(page.url()).hash).toBe(section);
         await expect(page.locator('.ta-picked')).toContainText('Agent Graph');
         await expect(page.locator('.ta-status')).not.toContainText('Shared stack loaded');
-        await expect(page.locator(section || '#main-content')).toBeFocused();
+        await expect(page.locator(focus)).toBeFocused();
+        await expect(page.locator(focus)).toBeInViewport();
         await expect(share).toBeEnabled();
-        if (!section) await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+        if (!section) await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(savedY);
       } finally {
         saving.resolve(true);
         await page.context().setOffline(false);
