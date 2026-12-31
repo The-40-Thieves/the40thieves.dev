@@ -284,22 +284,22 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    function local() {
+      try {
+        const saved = localStorage.getItem(cache);
+        if (!saved) return false;
+        const loaded = localStackSchema.parse(JSON.parse(saved) as unknown);
+        setStack({
+          ...loaded,
+          servers: loaded.servers.filter((key) => rows.some((r) => r.id === key)),
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    }
     async function open() {
       const id = fragmentParams(location.hash).get('stack');
-      function local() {
-        try {
-          const saved = localStorage.getItem(cache);
-          if (!saved) return false;
-          const loaded = localStackSchema.parse(JSON.parse(saved) as unknown);
-          setStack({
-            ...loaded,
-            servers: loaded.servers.filter((key) => rows.some((r) => r.id === key)),
-          });
-          return true;
-        } catch {
-          return false;
-        }
-      }
       try {
         if (id === null) {
           local();
@@ -327,18 +327,28 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
         if (!controller.signal.aborted) setReady(true);
       }
     }
-    function reload(event: HashChangeEvent) {
+    function changeStack(event: HashChangeEvent) {
       const previous = fragmentParams(new URL(event.oldURL).hash).get('stack');
       const next = fragmentParams(new URL(event.newURL).hash).get('stack');
       // atlas-intent.js keeps the stack fragment for skip, directory and builder clicks.
       // Back to a local section (even #builder) must restore the local selection.
-      if (previous !== next) location.reload();
+      if (previous === next) return;
+      controller.abort();
+      if (next !== null) {
+        location.reload();
+        return;
+      }
+      revision.current++;
+      setLink('');
+      setStatus('');
+      if (!local()) setStack({ client: 'claude-code', servers: [] });
+      setReady(true);
     }
-    window.addEventListener('hashchange', reload);
+    window.addEventListener('hashchange', changeStack);
     void open();
     return () => {
       controller.abort();
-      window.removeEventListener('hashchange', reload);
+      window.removeEventListener('hashchange', changeStack);
     };
   }, [rows]);
 

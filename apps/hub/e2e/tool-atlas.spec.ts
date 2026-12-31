@@ -516,9 +516,16 @@ test('Back from an early shared link restores the local stack at the previous se
     gate.resolve(true);
   }
   await expect(page.locator('.ta-picked')).toContainText('CodeCalc');
-  await page.goBack();
-  await expect(page).toHaveURL(/#builder$/);
-  await expect(page.locator('.ta-picked')).toContainText('Agent Graph');
+  await page.context().setOffline(true);
+  try {
+    await page.goBack();
+    await expect(page).toHaveURL(/#builder$/);
+    await expect(page.locator('.ta-picked')).toContainText('Agent Graph');
+    await expect(page.locator('.ta-status')).not.toContainText('Shared stack loaded');
+    await expect(page.locator('.ta-target select')).toBeEnabled();
+  } finally {
+    await page.context().setOffline(false);
+  }
   await page.goForward();
   await expect(page.locator('.ta-picked')).toContainText('CodeCalc');
 });
