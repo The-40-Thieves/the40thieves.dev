@@ -770,6 +770,7 @@ html[data-theme='light'] .theme-track path {
     border-color: var(--accent);
     color: var(--accent);
   }
+  /* Menu09Icon has two strokes at y=8.5 and y=15.5 on a 24-unit canvas. */
   .menu-toggle path {
     transform-origin: center;
     transition: transform var(--motion-control);

@@ -547,6 +547,7 @@ const projects = catalog((await publication()).entries);
   .palette :global(.destination-preview a) {
     display: inline-flex;
     align-items: center;
+    gap: var(--space-4);
     min-height: var(--touch-target);
     color: var(--accent);
     margin-right: var(--space-16);
@@ -578,7 +579,7 @@ const projects = catalog((await publication()).entries);
     .palette :global(.destination-preview) {
       padding: var(--space-12);
     }
-    .palette :global(.destination-preview svg),
+    .palette :global(.destination-preview > svg),
     .palette :global(.destination-preview small),
     .palette :global(.keys) {
       display: none;
