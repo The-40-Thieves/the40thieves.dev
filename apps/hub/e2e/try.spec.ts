@@ -149,6 +149,32 @@ async function mockUpstreams(
   return seen;
 }
 
+test('the provider picker supports keyboard changes and clears the previous key on mobile', async ({
+  page,
+}) => {
+  await mockUpstreams(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(PAGE);
+  await page.getByText('Optional keys').click();
+  const picker = page.getByRole('group', { name: 'Model provider' });
+  const first = picker.getByRole('radio', { name: 'Anthropic' });
+  await expect(first).toBeEnabled();
+  await expect(first).toBeChecked();
+  await page.getByLabel('Anthropic API key').fill('example-anthropic-key');
+  await first.press('ArrowRight');
+  await expect(picker.getByRole('radio', { name: 'OpenAI' })).toBeChecked();
+  await expect(page.getByLabel('OpenAI API key')).toHaveValue('');
+  await expect(picker.getByRole('radio')).toHaveCount(3);
+  await expect(page.locator('.research-panel select')).toHaveCount(0);
+  expect(
+    await picker
+      .locator('label')
+      .evaluateAll((labels) => labels.every((label) => label.getBoundingClientRect().height >= 44)),
+  ).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(await violations(page)).toEqual([]);
+});
+
 async function routerTab(page: Page) {
   const opened = page.context().waitForEvent('page');
   await page.getByRole('button', { name: 'Sign in with OpenRouter' }).click();
@@ -192,7 +218,7 @@ async function setupRouter(page: Page) {
   await page.goto(PAGE);
   await expect(page.locator('astro-island[ssr] .research')).toHaveCount(0);
   await page.getByText('Optional keys').click();
-  await page.getByLabel('Model provider').selectOption('openrouter');
+  await page.getByRole('radio', { name: 'OpenRouter' }).check();
   return { seen, exchanges, answers, errors };
 }
 
@@ -239,7 +265,8 @@ test('OpenRouter authorization keeps the question in the original tab and requir
   expect(errors).toEqual([]);
   await page.reload();
   await expect(page.locator('astro-island[ssr] .research')).toHaveCount(0);
-  await expect(page.getByLabel('Model provider')).toHaveValue('anthropic');
+  await page.getByText('Optional keys').click();
+  await expect(page.getByRole('radio', { name: 'Anthropic' })).toBeChecked();
   await expect(page.getByLabel('Anthropic API key')).toHaveValue('');
 });
 
@@ -283,7 +310,7 @@ test('OpenRouter ignores callbacks after cancel, forgetting keys or changing pro
   const forgotten = await routerTab(page);
   await page.getByRole('button', { name: 'Forget keys' }).click();
   const changed = await routerTab(page);
-  await page.getByLabel('Model provider').selectOption('openai');
+  await page.getByRole('radio', { name: 'OpenAI' }).check();
   for (const tab of [cancelled, forgotten, changed]) {
     const closed = tab.waitForEvent('close');
     await tab.getByText('Approve').click();
@@ -325,7 +352,7 @@ test('OpenRouter ignores unrelated callbacks and allows retry after a denied exc
   await page.reload();
   await page.getByText('Optional keys').click();
   await expect(page.getByLabel('OpenRouter API key')).toHaveValue('sk-or-v1-example');
-  await page.getByLabel('Model provider').selectOption('openai');
+  await page.getByRole('radio', { name: 'OpenAI' }).check();
   await expect(page.getByLabel('OpenAI API key')).toHaveValue('');
   expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain(
     'sk-or-v1-example',
@@ -792,9 +819,9 @@ async function fullSession(page: Page, provider: string, label: string, endpoint
   }
   await page.goto(PAGE);
   await page.getByText('Optional keys').click();
-  const selector = page.getByLabel('Model provider');
+  const selector = page.getByRole('radio', { name: label });
   const key = page.getByLabel(`${label} API key`);
-  await selector.selectOption(provider);
+  await selector.check();
   await key.fill(modelKey);
   await page.getByLabel('CORE API key', { exact: false }).fill('core-e2e-key');
   await page.getByLabel('Question or keywords').fill('relay test');
@@ -841,7 +868,7 @@ async function fullSession(page: Page, provider: string, label: string, endpoint
   expect(await violations(page)).toEqual([]);
   await page.reload();
   await page.getByText('Optional keys').click();
-  await selector.selectOption(provider);
+  await selector.check();
   await expect(key).toHaveValue('');
   await expect(page.getByLabel('CORE API key', { exact: false })).toHaveValue('');
   expect(seen.cspReports).toBe(0);
