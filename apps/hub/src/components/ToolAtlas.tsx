@@ -164,10 +164,12 @@ function DirectoryRow({
           <div className="ta-tools">
             {tools.slice(0, limit).map((t) =>
               t.href ? (
-                <a href={t.href} key={t.name} title={t.summary}>
-                  {t.name}
-                  <Icon icon={ArrowUpRight01Icon} size={14} />
-                </a>
+                <span className="ta-anchor" tabIndex={-1} key={t.name}>
+                  <a href={t.href} title={t.summary}>
+                    {t.name}
+                    <Icon icon={ArrowUpRight01Icon} size={14} />
+                  </a>
+                </span>
               ) : (
                 <span tabIndex={-1} key={t.name} title={t.summary}>
                   {t.name}
@@ -175,27 +177,35 @@ function DirectoryRow({
               ),
             )}
           </div>
-          <div className="ta-more" tabIndex={-1}>
+          <div className="ta-more">
             {tools.length > limit && (
-              <button
-                onClick={() => {
-                  setLimit(limit + 36);
-                }}
-              >
-                Show more ({tools.length - limit})
-              </button>
+              <span className="ta-anchor" tabIndex={-1}>
+                <button
+                  onClick={() => {
+                    setLimit(limit + 36);
+                  }}
+                >
+                  Show more ({tools.length - limit})
+                </button>
+              </span>
             )}
-            <a href={'/' + id + '/'}>
-              Project <Icon icon={ArrowUpRight01Icon} />
-            </a>
-            <a href={docs}>
-              {docs.startsWith('https://github.com/') ? 'Source' : 'Docs'}{' '}
-              <Icon icon={ArrowUpRight01Icon} />
-            </a>
-            {install && (
-              <a href={install}>
-                Install in {clients[client].label} <Icon icon={ArrowUpRight01Icon} />
+            <span className="ta-anchor" tabIndex={-1}>
+              <a href={'/' + id + '/'}>
+                Project <Icon icon={ArrowUpRight01Icon} />
               </a>
+            </span>
+            <span className="ta-anchor" tabIndex={-1}>
+              <a href={docs}>
+                {docs.startsWith('https://github.com/') ? 'Source' : 'Docs'}{' '}
+                <Icon icon={ArrowUpRight01Icon} />
+              </a>
+            </span>
+            {install && (
+              <span className="ta-anchor" tabIndex={-1}>
+                <a href={install}>
+                  Install in {clients[client].label} <Icon icon={ArrowUpRight01Icon} />
+                </a>
+              </span>
             )}
           </div>
         </div>
@@ -314,7 +324,7 @@ function historyFocusTarget(builder: HTMLElement) {
   if (row) {
     const extra = row.querySelector<HTMLElement>('.ta-extra');
     if (extra && extra.getBoundingClientRect().top <= top) {
-      return mostVisible(extra, '.ta-tools > *, .ta-more') ?? extra;
+      return mostVisible(extra, '.ta-tools > *, .ta-more > *') ?? extra;
     }
     return row;
   }

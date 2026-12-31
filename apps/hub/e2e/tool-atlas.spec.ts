@@ -633,32 +633,58 @@ for (const { section, width, focus } of [
   );
 }
 
-test('Back over expanded tools resumes in the list instead of the server header', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 178 });
-  await page.route('**/stacks.json*', async (route) => {
-    await route.fulfill({ json: { client: 'cursor', servers: ['codecalc'] } });
-  });
-  const hash = '#stack=b80b20f8-2ff2-4448-bde9-ded892dea163';
-  await page.goto('/tools/' + hash);
-  const remove = page.getByRole('button', { name: 'Remove CodeCalc', exact: true });
-  await expect(remove).toBeEnabled();
-  await page.locator('#server-agent-graph').press('Enter');
-  const tools = page.locator('.ta-tools');
-  await expect(tools).toBeVisible();
-  // Save a local history entry over the expanded list without collapsing the row.
-  await tools.evaluate((el, fragment) => {
-    history.replaceState(null, '', location.pathname);
-    el.scrollIntoView({ block: 'center', behavior: 'instant' });
-    history.pushState(null, '', fragment);
-  }, hash);
-  await remove.focus();
-  await page.goBack();
-  await expect(tools.locator(':focus')).toHaveCount(1);
-  await page.keyboard.press('Tab');
-  await expect(page.locator('.ta-extra :focus')).toHaveCount(1);
-});
+for (const area of ['tools', 'actions']) {
+  test(
+    'Back within expanded ' + area + ' restores a noninteractive anchor before Tab',
+    async ({ page }) => {
+      await page.setViewportSize({ width: area === 'tools' ? 320 : 250, height: 178 });
+      await page.route('**/stacks.json*', async (route) => {
+        await route.fulfill({ json: { client: 'cursor', servers: ['codecalc'] } });
+      });
+      const hash = '#stack=b80b20f8-2ff2-4448-bde9-ded892dea163';
+      await page.goto('/tools/' + hash);
+      const remove = page.getByRole('button', { name: 'Remove CodeCalc', exact: true });
+      await expect(remove).toBeEnabled();
+      await page.locator('#server-agent-graph').press('Enter');
+      const tools = page.locator(area === 'tools' ? '.ta-tools' : '.ta-more');
+      await expect(tools).toBeVisible();
+      const place = area === 'tools' ? tools : tools.locator('.ta-anchor').last();
+      // Save a local history entry over the expanded list without collapsing the row.
+      await place.evaluate((el, fragment) => {
+        localStorage.setItem(
+          'the40thieves.stack.v1',
+          JSON.stringify({ client: 'cursor', servers: ['agent-graph'] }),
+        );
+        history.replaceState(null, '', location.pathname);
+        const rect = el.getBoundingClientRect();
+        window.scrollBy({
+          top: rect.top + rect.height / 2 - window.innerHeight / 2,
+          behavior: 'instant',
+        });
+        history.pushState(null, '', fragment);
+      }, hash);
+      await remove.focus();
+      await page.goBack();
+      await expect(tools.locator('span:focus')).toHaveCount(1);
+      const destination = await tools
+        .locator('span:focus')
+        .evaluate((el) => el.querySelector('a,button')?.textContent);
+      await page.keyboard.press('Tab');
+      await expect(page.locator('.ta-extra :focus')).toHaveCount(1);
+      if (destination) await expect(page.locator('.ta-extra :focus')).toHaveText(destination);
+      if (area === 'actions') {
+        const active = await tools
+          .locator(':focus')
+          .evaluate((el) => el.getBoundingClientRect().top);
+        const first = await tools
+          .locator('.ta-anchor')
+          .first()
+          .evaluate((el) => el.getBoundingClientRect().top);
+        expect(active).toBeGreaterThan(first);
+      }
+    },
+  );
+}
 
 test('a pending shared stack respects keyboard navigation on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

@@ -294,7 +294,12 @@
   gap: var(--space-6);
   margin-top: var(--space-12);
 }
-.ta-tools > * {
+.ta-anchor {
+  display: grid;
+  min-width: 0;
+}
+.ta-tools > :not(.ta-anchor),
+.ta-tools a {
   font: var(--type-12)/1.5 var(--ui-mono);
   overflow-wrap: anywhere;
   padding: var(--space-6) var(--space-9);
