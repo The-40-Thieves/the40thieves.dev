@@ -330,7 +330,8 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     function reload(event: HashChangeEvent) {
       const previous = fragmentParams(new URL(event.oldURL).hash).get('stack');
       const next = fragmentParams(new URL(event.newURL).hash).get('stack');
-      if (previous !== next) location.reload();
+      // A section jump is not a request to restore the local stack.
+      if (previous !== next && (next !== null || !new URL(event.newURL).hash)) location.reload();
     }
     window.addEventListener('hashchange', reload);
     void open();
@@ -451,7 +452,12 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     <>
       <AtlasHorizon rows={rows} visible={visible} active={active} pointed={pointed} />
       <div className="ta-work shell">
-        <section id="server-directory" aria-label="Server directory" className="ta-directory">
+        <section
+          id="server-directory"
+          tabIndex={-1}
+          aria-label="Server directory"
+          className="ta-directory"
+        >
           <div className="ta-filters">
             <label className="ta-search">
               <Icon icon={Search01Icon} size={20} />

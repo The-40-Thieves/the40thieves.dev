@@ -27,11 +27,16 @@
       event.altKey
     )
       return;
-    const jump = event.target.closest('a.ta-jump[href="#builder"]');
-    const skip = event.target.closest('a.skip-link[href="#main-content"]');
-    if ((!jump && !skip) || !new URLSearchParams(location.hash.slice(1)).has('stack')) return;
+    const anchor = event.target.closest(
+      'a[href="#builder"], a[href="#main-content"], a[href="#server-directory"]',
+    );
+    if (
+      !(anchor instanceof HTMLAnchorElement) ||
+      !new URLSearchParams(location.hash.slice(1)).has('stack')
+    )
+      return;
     event.preventDefault();
-    const target = document.getElementById(jump ? 'builder' : 'main-content');
+    const target = document.getElementById(anchor.hash.slice(1));
     if (!target) return;
     document.documentElement.dataset.atlasInteracted = 'true';
     target.focus({ preventScroll: true });

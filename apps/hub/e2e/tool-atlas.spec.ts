@@ -474,6 +474,11 @@ test('skip and builder links work before hydration and preserve a shared stack',
   }
   await expect(page.locator('.ta-status')).toContainText('Shared stack loaded');
   await expect(page.locator('.ta-picked li')).toHaveCount(1);
+  await page.locator('[data-walk=stack] summary').click();
+  await page.locator('a[href="#server-directory"]').click();
+  await expect(page.locator('#server-directory')).toBeFocused();
+  expect(new URL(page.url()).hash).toBe(hash);
+  await expect(page.locator('.ta-picked li')).toHaveCount(1);
   await page.locator('.ta-jump').click();
   expect(new URL(page.url()).hash).toBe(hash);
   await page.getByRole('button', { name: 'Remove CodeCalc', exact: true }).click();
