@@ -63,7 +63,7 @@ const scoop = source === 'scoop-bucket';
     display: flex;
     align-items: center;
     gap: var(--space-12);
-    min-height: 44px;
+    min-height: var(--touch-target);
     cursor: pointer;
   }
   summary::-webkit-details-marker {
@@ -129,7 +129,7 @@ const scoop = source === 'scoop-bucket';
     user-select: all;
   }
   pre:focus-visible {
-    outline-offset: -3px;
+    outline-offset: calc(-1 * var(--space-3));
   }
   .bar {
     padding: var(--space-6) var(--space-12);
@@ -145,7 +145,7 @@ const scoop = source === 'scoop-bucket';
     display: inline-flex;
     gap: var(--space-6);
     align-items: center;
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
   a:hover {
     text-decoration: underline;

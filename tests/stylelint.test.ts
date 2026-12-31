@@ -26,6 +26,12 @@ test.each(['css', 'astro'])('hub %s uses shared design tokens', async (ext) => {
     'declaration-property-value-disallowed-list',
   );
   for (const [property, value] of [
+    ['outline-offset', '-2px'],
+    ['outline-offset', 'var(--offset, 3px)'],
+    ['min-height', '44px'],
+    ['min-width', '44px'],
+    ['min-block-size', '44px'],
+    ['min-inline-size', '44px'],
     ['font', '500 14px/1.5 var(--font-sans)'],
     ['font-size', 'clamp(1rem, 3cqi, 24px)'],
     ['margin', 'auto -8px 0'],
@@ -53,5 +59,9 @@ test.each(['css', 'astro'])('hub %s uses shared design tokens', async (ext) => {
   expect(
     await rules('var(--ease-scene, cubic-bezier(0, 0, 1, 1))', 'animation-timing-function'),
   ).toContain('function-disallowed-list');
+  expect(await rules('var(--touch-target)', 'min-height')).toEqual([]);
+  expect(await rules('144px', 'min-width')).toEqual([]);
+  expect(await rules('calc(-1 * var(--space-2))', 'outline-offset')).toEqual([]);
+  expect(await rules('0', 'outline-offset')).toEqual([]);
   expect(await rules('none !important', 'animation')).toEqual([]);
 });

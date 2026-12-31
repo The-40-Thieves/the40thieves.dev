@@ -166,9 +166,9 @@ const readings = [
     border-radius: var(--radius-pill);
     background: var(--folio-mark);
   }
-  label:has(:focus-visible) {
+  label:focus-within {
     outline: var(--keyboard-outline) solid var(--focus-ring);
-    outline-offset: 2px;
+    outline-offset: var(--space-2);
   }
   strong {
     display: block;

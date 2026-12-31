@@ -795,7 +795,7 @@ const steps =
     display: flex;
     align-items: center;
     width: fit-content;
-    min-height: 44px;
+    min-height: var(--touch-target);
     margin-top: var(--space-10);
     gap: var(--space-8);
     color: var(--accent);
@@ -834,7 +834,7 @@ const steps =
     padding: var(--space-24) var(--space-20);
   }
   .product :global(.install-set pre:focus-visible) {
-    outline-offset: -3px;
+    outline-offset: calc(-1 * var(--space-3));
   }
   .product :global([data-snippet='shell'] code::before) {
     content: '$ ';
@@ -855,7 +855,7 @@ const steps =
   .product section[aria-labelledby='links'] ul a {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--touch-target);
     text-decoration: none;
     gap: var(--space-8);
   }
@@ -907,7 +907,7 @@ const steps =
     .sections a {
       flex: 0 0 33.33%;
       justify-content: center;
-      min-height: 44px;
+      min-height: var(--touch-target);
       font-size: var(--type-12);
     }
     .sections:has(> :nth-child(7)) a {

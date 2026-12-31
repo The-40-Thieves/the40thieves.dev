@@ -505,8 +505,8 @@ function guideStamp(slug: string) {
     display: grid;
     place-items: center;
     transform: translate(-50%, -50%);
-    height: 44px;
-    width: 44px;
+    height: var(--touch-target);
+    width: var(--touch-target);
     color: var(--atlas-paper);
     font: 600 var(--type-11) var(--code-family);
   }
@@ -555,7 +555,7 @@ function guideStamp(slug: string) {
   .pin:is(:hover, :focus-visible, [aria-current='true'])::before {
     background: var(--atlas-thread);
     outline: 1px solid var(--foreground);
-    outline-offset: 4px;
+    outline-offset: var(--space-4);
   }
   .pin:is(:hover, :focus-visible) b {
     opacity: 1;
@@ -678,7 +678,7 @@ function guideStamp(slug: string) {
     display: flex;
     align-items: center;
     gap: var(--space-12);
-    min-height: 44px;
+    min-height: var(--touch-target);
     border-bottom: 1px solid var(--rule);
     overflow-wrap: anywhere;
   }
@@ -750,7 +750,7 @@ function guideStamp(slug: string) {
   }
   .legend button,
   .atlas-choice {
-    min-height: 44px;
+    min-height: var(--touch-target);
     border: 0;
     border-radius: var(--radius-pill);
     background: transparent;
@@ -764,7 +764,7 @@ function guideStamp(slug: string) {
   .legend button {
     background: var(--soft-face);
     box-shadow: var(--soft-key);
-    width: 44px;
+    width: var(--touch-target);
     display: grid;
     place-items: center;
     font-size: var(--type-18);
@@ -783,8 +783,8 @@ function guideStamp(slug: string) {
     right: 0;
   }
   .effects button {
-    width: 44px;
-    height: 44px;
+    width: var(--touch-target);
+    height: var(--touch-target);
     cursor: pointer;
     color: var(--intro);
     display: grid;
@@ -816,7 +816,7 @@ function guideStamp(slug: string) {
   .open-project {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--touch-target);
     color: var(--accent);
     white-space: nowrap;
   }
@@ -1263,7 +1263,7 @@ function guideStamp(slug: string) {
   .pin.released::before {
     background: var(--folio-gold);
     outline: 1px solid var(--dial-ink);
-    outline-offset: 3px;
+    outline-offset: var(--space-3);
   }
   .pin[data-changes]::after {
     content: '';

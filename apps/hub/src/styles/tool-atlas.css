@@ -20,7 +20,7 @@
 }
 .ta-work button:focus-visible,
 .ta-work a:focus-visible {
-  outline-offset: 1px;
+  outline-offset: var(--space-1);
 }
 .ta-filters,
 .ta-search,
@@ -112,7 +112,7 @@
 .ta-search:focus-within,
 .ta-select:focus-within {
   outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--space-2);
 }
 .ta-caption {
   justify-content: space-between;
@@ -305,7 +305,7 @@
   margin-top: var(--space-4);
 }
 .ta-more a {
-  min-height: 44px;
+  min-height: var(--touch-target);
   gap: var(--space-4);
 }
 .ta-provenance {
@@ -372,7 +372,7 @@
 @media (forced-colors: active) {
   .ta-picked li:focus-within {
     outline: 2px solid var(--forced-ink);
-    outline-offset: -2px;
+    outline-offset: calc(-1 * var(--space-2));
   }
 }
 .ta-picked .ta-mark {

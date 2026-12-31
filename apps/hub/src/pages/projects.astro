@@ -246,7 +246,7 @@ const summaries = new Map(
   }
   label:focus-within {
     outline: var(--keyboard-outline) solid var(--accent);
-    outline-offset: 3px;
+    outline-offset: var(--space-3);
   }
   input:focus-visible {
     outline: none;
@@ -349,7 +349,7 @@ const summaries = new Map(
   #order {
     grid-area: 1/3;
     z-index: 1;
-    min-height: 44px;
+    min-height: var(--touch-target);
     margin-block: var(--space-2);
     padding-inline: var(--space-14);
     border-radius: var(--radius-pill);

@@ -137,7 +137,7 @@ html[data-stronger-focus] {
 }
 :focus-visible {
   outline: var(--keyboard-outline) solid var(--ring);
-  outline-offset: 5px;
+  outline-offset: var(--space-5);
 }
 button,
 summary {
@@ -302,7 +302,7 @@ pre {
   width: 178px;
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--touch-target);
 }
 .brand img {
   width: 100%;
@@ -380,7 +380,7 @@ html[data-theme='light'] :is(.brand img, .footer-brand img, .hero-logo) {
 }
 #theme-toggle,
 .header-github {
-  min-height: 44px;
+  min-height: var(--touch-target);
 }
 .header-github span:last-child {
   color: var(--accent);
@@ -493,7 +493,7 @@ html[data-theme='light'] .theme-track path {
     align-items: center;
     font-size: var(--type-14);
     color: var(--accent);
-    min-height: 44px;
+    min-height: var(--touch-target);
     padding-inline: var(--space-10);
     white-space: nowrap;
   }
@@ -530,7 +530,7 @@ html[data-theme='light'] .theme-track path {
   }
   .masthead .header-github,
   .masthead .header-actions #search-toggle:not([hidden]) {
-    width: 44px;
+    width: var(--touch-target);
     padding: 0;
     justify-content: center;
     border-radius: 50%;
@@ -705,7 +705,7 @@ html[data-theme='light'] .theme-track path {
     gap: 0 var(--space-16);
   }
   .site-footer nav a {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }
 @media (scripting: none) {
@@ -762,7 +762,7 @@ html[data-theme='light'] .theme-track path {
   .menu-toggle:not([hidden]) {
     display: grid;
     place-items: center;
-    width: 44px;
+    width: var(--touch-target);
     order: 2;
     border-radius: 50%;
   }
@@ -850,7 +850,7 @@ html[data-theme='light'] .theme-track path {
   }
   .menu-toggle[aria-expanded='true'] + nav a:focus-visible {
     background: var(--accent-soft);
-    outline-offset: -2px;
+    outline-offset: calc(-1 * var(--space-2));
   }
   .site-nav a[aria-current] {
     color: var(--accent);
@@ -1044,7 +1044,7 @@ body:has(.directory, .project-head, .page-intro) {
   position: relative;
 }
 .page-content > section > h2 a:focus-visible {
-  outline-offset: 3px;
+  outline-offset: var(--space-3);
 }
 .page-content > section > h2 a:hover,
 .site-footer a:hover {

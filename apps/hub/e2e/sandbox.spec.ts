@@ -104,6 +104,10 @@ for (const [width, theme] of [
     );
     await expect.poll(() => rejected.length).toBe(4);
     await expect(doc).toHaveAttribute('data-theme', theme === 'dark' ? 'light' : 'dark');
+    // The theme change can leave a landscape image in flight. Leave the
+    // synthetic origins before removing interception, then drain local fetches.
+    await page.goto('about:blank');
+    await page.unrouteAll({ behavior: 'wait' });
     expect([...errors, ...other]).toEqual([]);
   });
 }

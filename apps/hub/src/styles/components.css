@@ -50,7 +50,7 @@ html:has(dialog[open]) {
 }
 .quiet-action,
 .tool-panel select {
-  min-height: 44px;
+  min-height: var(--touch-target);
   padding: var(--space-8) var(--space-14);
   border: 1px solid var(--control-line);
   border-radius: var(--radius-pill);
@@ -95,7 +95,7 @@ select.quiet-action {
 .install-set [data-slot='tabs-trigger'] {
   border-radius: var(--radius-pill);
   height: auto;
-  min-height: 44px;
+  min-height: var(--touch-target);
   padding: var(--space-6) var(--space-12);
   color: var(--nav-text);
   font-size: var(--type-14);
@@ -331,7 +331,7 @@ select.quiet-action {
   display: flex;
   gap: var(--space-12);
   align-items: center;
-  min-height: 44px;
+  min-height: var(--touch-target);
   font-size: var(--type-15);
   font-weight: 600;
 }
@@ -407,7 +407,7 @@ astro-island[ssr] .research-panel form button:disabled {
   min-height: 52px;
 }
 .page-content .research #question:focus-visible {
-  outline-offset: 2px;
+  outline-offset: var(--space-2);
   outline-color: var(--ring);
 }
 

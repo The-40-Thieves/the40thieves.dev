@@ -363,7 +363,7 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
   .well:focus-within,
   button:focus-visible {
     outline: var(--keyboard-outline) solid var(--focus-ring);
-    outline-offset: 4px;
+    outline-offset: var(--space-4);
   }
   .well svg {
     flex: none;
@@ -405,8 +405,8 @@ const examples = ['Deploy', 'Offline', 'Index', 'Guide', 'All'];
   .examples button,
   .stepper button,
   [data-retry] {
-    min-height: 44px;
-    min-width: 44px;
+    min-height: var(--touch-target);
+    min-width: var(--touch-target);
     background: var(--soft-face);
     box-shadow: var(--soft-key);
     border: 1px solid var(--line);
