@@ -9,7 +9,9 @@ test('keyboard focus clears the sticky Stack Builder dock on narrow screens', as
     const link = page.locator('.ta-more a').first();
     const dock = page.locator('.ta-dock');
     await expect(dock).toBeVisible();
-    await link.evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+    await link.evaluate((el) => {
+      el.scrollIntoView({ block: 'end', behavior: 'instant' });
+    });
     await link.focus();
     await expect(link).toBeFocused();
     const bottom = await link.evaluate((el) => el.getBoundingClientRect().bottom);
