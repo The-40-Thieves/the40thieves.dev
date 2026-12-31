@@ -149,30 +149,61 @@ async function mockUpstreams(
   return seen;
 }
 
-test('the provider picker supports keyboard changes and clears the previous key on mobile', async ({
-  page,
-}) => {
+test(
+  'the provider picker supports keyboard changes and clears the previous key on mobile',
+  { tag: '@provider-csp' },
+  async ({ page, browserName }) => {
+    await mockUpstreams(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    // WebKit upgrades HTTP subresources to HTTPS under the production CSP. Serve the
+    // same Wrangler responses and headers on an intercepted HTTPS test origin.
+    const origin = browserName === 'webkit' ? 'https://alexandria.test' : '';
+    if (origin) {
+      await page.route(origin + '/**', async (route) => {
+        const url = new URL(route.request().url());
+        const response = await page.request.get(url.pathname + url.search);
+        await route.fulfill({ response });
+      });
+    }
+    await page.goto(origin + PAGE);
+    await page.getByText('Optional keys').click();
+    const picker = page.getByRole('group', { name: 'Model provider' });
+    const first = picker.getByRole('radio', { name: 'Anthropic' });
+    await expect(first).toBeEnabled();
+    await expect(first).toBeChecked();
+    await page.getByLabel('Anthropic API key').fill('example-anthropic-key');
+    await first.press('ArrowRight');
+    await expect(picker.getByRole('radio', { name: 'OpenAI' })).toBeChecked();
+    await expect(page.getByLabel('OpenAI API key')).toHaveValue('');
+    await first.check();
+    await expect(page.getByLabel('Anthropic API key')).toHaveValue('');
+    await expect(picker.getByRole('radio')).toHaveCount(3);
+    await expect(page.locator('.research-panel select')).toHaveCount(0);
+    expect(
+      await picker
+        .locator('label')
+        .evaluateAll((labels) =>
+          labels.every((label) => label.getBoundingClientRect().height >= 44),
+        ),
+    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    expect(await violations(page)).toEqual([]);
+  },
+);
+
+test('Add a model key focuses the selected provider after a search', async ({ page }) => {
   await mockUpstreams(page);
-  await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(PAGE);
-  await page.getByText('Optional keys').click();
-  const picker = page.getByRole('group', { name: 'Model provider' });
-  const first = picker.getByRole('radio', { name: 'Anthropic' });
-  await expect(first).toBeEnabled();
-  await expect(first).toBeChecked();
-  await page.getByLabel('Anthropic API key').fill('example-anthropic-key');
-  await first.press('ArrowRight');
-  await expect(picker.getByRole('radio', { name: 'OpenAI' })).toBeChecked();
-  await expect(page.getByLabel('OpenAI API key')).toHaveValue('');
-  await expect(picker.getByRole('radio')).toHaveCount(3);
-  await expect(page.locator('.research-panel select')).toHaveCount(0);
-  expect(
-    await picker
-      .locator('label')
-      .evaluateAll((labels) => labels.every((label) => label.getBoundingClientRect().height >= 44)),
-  ).toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  expect(await violations(page)).toEqual([]);
+  const keys = page.getByText('Optional keys');
+  await keys.click();
+  const provider = page.getByRole('radio', { name: 'OpenAI' });
+  await provider.check();
+  await keys.click();
+  await page.getByLabel('Question or keywords').fill('relay test');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.getByRole('button', { name: 'Add a model key' }).press('Enter');
+  await expect(provider).toBeFocused();
+  await expect(provider).toBeInViewport();
 });
 
 async function routerTab(page: Page) {

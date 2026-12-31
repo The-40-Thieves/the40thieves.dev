@@ -14,7 +14,15 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${String(port)}`,
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+      testMatch: '**/try.spec.ts',
+      grep: /@provider-csp/,
+    },
+  ],
   webServer: [
     {
       // The boom token is a Worker secret in production; here it is a plain var for the spec. The

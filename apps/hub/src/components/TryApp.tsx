@@ -775,7 +775,9 @@ export default function TryApp() {
                 onClick={() => {
                   if (keys.current) {
                     keys.current.open = true;
-                    keys.current.querySelector('select')?.focus();
+                    keys.current
+                      .querySelector<HTMLInputElement>('input[name="model-provider"]:checked')
+                      ?.focus();
                   }
                 }}
               >

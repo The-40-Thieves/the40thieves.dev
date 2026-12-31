@@ -145,8 +145,8 @@ jobs:
           PUBLIC_STATSIG_CLIENT_KEY: client-ci-visual-gates
           GITHUB_TOKEN: ${{ github.token }}
           SANITY_READ_TOKEN: ${{ secrets.SANITY_READ_TOKEN }}
-      - name: Install the Chromium headless shell
-        run: pnpm --filter hub exec playwright install --with-deps chromium
+      - name: Install Chromium and WebKit for the provider CSP check
+        run: pnpm --filter hub exec playwright install --with-deps chromium webkit
       - name: Run Playwright and axe against wrangler dev
         # playwright.config.ts starts `wrangler dev` on the built site; axe must report zero
         # serious or critical violations and every install snippet must copy exactly.
