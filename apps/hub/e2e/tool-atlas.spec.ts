@@ -485,50 +485,67 @@ test('skip and builder links work before hydration and preserve a shared stack',
   expect(new URL(page.url()).hash).toBe('#view=directory');
 });
 
-test('Back from an early shared link restores the local stack at the previous section', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 740 });
-  const gate = Promise.withResolvers<boolean>();
-  await page.route('**/ToolAtlas.*.js', async (route) => {
-    await gate.promise;
-    await route.continue();
-  });
-  await page.route('**/stacks.json*', async (route) => {
-    await route.fulfill({ json: { client: 'cursor', servers: ['codecalc'] } });
-  });
-  const hash = '#stack=b80b20f8-2ff2-4448-bde9-ded892dea163';
-  try {
-    await page.goto('/tools/', { waitUntil: 'domcontentloaded' });
-    await page.evaluate(() => {
-      localStorage.setItem(
-        'the40thieves.stack.v1',
-        JSON.stringify({ client: 'cursor', servers: ['agent-graph'] }),
-      );
-    });
-    await page.locator('.ta-jump').click();
-    await expect(page).toHaveURL(/#builder$/);
-    await page.evaluate((value) => {
-      location.hash = value;
-    }, hash);
-    await expect(page.locator('.ta-target select')).toBeDisabled();
-  } finally {
-    gate.resolve(true);
-  }
-  await expect(page.locator('.ta-picked')).toContainText('CodeCalc');
-  await page.context().setOffline(true);
-  try {
-    await page.goBack();
-    await expect(page).toHaveURL(/#builder$/);
-    await expect(page.locator('.ta-picked')).toContainText('Agent Graph');
-    await expect(page.locator('.ta-status')).not.toContainText('Shared stack loaded');
-    await expect(page.locator('.ta-target select')).toBeEnabled();
-  } finally {
-    await page.context().setOffline(false);
-  }
-  await page.goForward();
-  await expect(page.locator('.ta-picked')).toContainText('CodeCalc');
-});
+for (const section of ['', '#builder']) {
+  test(
+    'Back from an early shared link restores the local stack at ' + (section || 'the directory'),
+    async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 740 });
+      const gate = Promise.withResolvers<boolean>();
+      await page.route('**/ToolAtlas.*.js', async (route) => {
+        await gate.promise;
+        await route.continue();
+      });
+      await page.route('**/stacks.json*', async (route) => {
+        await route.fulfill({ json: { client: 'cursor', servers: ['codecalc'] } });
+      });
+      const hash = '#stack=b80b20f8-2ff2-4448-bde9-ded892dea163';
+      try {
+        await page.goto('/tools/', { waitUntil: 'domcontentloaded' });
+        await page.evaluate(() => {
+          localStorage.setItem(
+            'the40thieves.stack.v1',
+            JSON.stringify({ client: 'cursor', servers: ['agent-graph'] }),
+          );
+        });
+        if (section) {
+          await page.locator('.ta-jump').click();
+          await expect(page).toHaveURL(/#builder$/);
+        }
+        await page.evaluate((value) => {
+          location.hash = value;
+        }, hash);
+        await expect(page.locator('.ta-target select')).toBeDisabled();
+      } finally {
+        gate.resolve(true);
+      }
+      await expect(page.locator('.ta-picked')).toContainText('CodeCalc');
+      const saving = Promise.withResolvers<boolean>();
+      await page.route('**/stacks.json', async (route) => {
+        await saving.promise;
+        await route.fulfill({ json: { id: 'b80b20f8-2ff2-4448-bde9-ded892dea163' } });
+      });
+      const share = page.getByRole('button', { name: 'Share', exact: true });
+      const started = page.waitForRequest('**/stacks.json');
+      await share.click();
+      await started;
+      await page.getByRole('button', { name: 'Remove CodeCalc', exact: true }).focus();
+      await page.context().setOffline(true);
+      try {
+        await page.goBack();
+        expect(new URL(page.url()).hash).toBe(section);
+        await expect(page.locator('.ta-picked')).toContainText('Agent Graph');
+        await expect(page.locator('.ta-status')).not.toContainText('Shared stack loaded');
+        await expect(page.locator('#builder:focus, #builder :focus')).toHaveCount(1);
+        await expect(share).toBeEnabled();
+      } finally {
+        saving.resolve(true);
+        await page.context().setOffline(false);
+      }
+      await page.goForward();
+      await expect(page.locator('.ta-picked')).toContainText('CodeCalc');
+    },
+  );
+}
 
 test('a pending shared stack respects keyboard navigation on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

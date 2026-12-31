@@ -240,16 +240,17 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
   const [stack, setStack] = useState<Stack>({ client: 'claude-code', servers: [] });
   const [status, setStatus] = useState('');
   const revision = useRef(0);
+  const pendingShare = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState('');
   const [ready, setReady] = useState(false);
   const [preview, setPreview] = useState(true);
   const builder = useRef<HTMLElement>(null);
-  const focusAfterEdit = useRef<number | 'client' | null>(null);
+  const focusAfterEdit = useRef<number | 'client' | Element | null>(null);
   const { client, servers: chosen } = stack;
 
   // Only return keyboard focus when the invoking button disappears or becomes
-  // disabled. Directory edits, pointer input and restored stacks keep their place.
+  // disabled. Preserve focus on surviving controls when history restores a stack.
   function rememberControl(event: ReactMouseEvent<HTMLButtonElement>, position: number | 'client') {
     if (event.detail === 0 && document.activeElement === event.currentTarget) {
       focusAfterEdit.current = position;
@@ -260,7 +261,14 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     focusAfterEdit.current = null;
     if (position === null || !builder.current) return;
     const controls = builder.current.querySelectorAll<HTMLButtonElement>('.ta-picked button');
-    const next = position === 'client' ? undefined : (controls[position] ?? controls[position - 1]);
+    if (
+      position instanceof Element &&
+      document.activeElement !== document.body &&
+      !position.matches(':disabled')
+    )
+      return;
+    const next =
+      typeof position === 'number' ? (controls[position] ?? controls[position - 1]) : undefined;
     const target = next ?? builder.current.querySelector('select');
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
@@ -338,9 +346,9 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
         location.reload();
         return;
       }
-      revision.current++;
-      setLink('');
-      setStatus('');
+      const focused = document.activeElement;
+      if (builder.current?.contains(focused)) focusAfterEdit.current = focused;
+      invalidateShare();
       if (!local()) setStack({ client: 'claude-code', servers: [] });
       setReady(true);
     }
@@ -348,6 +356,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     void open();
     return () => {
       controller.abort();
+      pendingShare.current?.abort();
       window.removeEventListener('hashchange', changeStack);
     };
   }, [rows]);
@@ -383,11 +392,17 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     el?.scrollIntoView({ block: 'start' });
   }
 
-  function update(next: Stack) {
+  function invalidateShare() {
     revision.current++;
-    setStack(next);
+    pendingShare.current?.abort();
+    pendingShare.current = null;
+    setBusy(false);
     setLink('');
     setStatus('');
+  }
+  function update(next: Stack) {
+    invalidateShare();
+    setStack(next);
     const params = fragmentParams(location.hash);
     if (params.has('stack')) {
       params.delete('stack');
@@ -423,7 +438,10 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     }
   }
   async function share() {
+    if (pendingShare.current) return;
     const version = revision.current;
+    const controller = new AbortController();
+    pendingShare.current = controller;
     setBusy(true);
     setStatus('');
     try {
@@ -431,7 +449,7 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(stack),
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
       });
       if (!res.ok) throw Error();
       const data: unknown = await res.json();
@@ -444,7 +462,10 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
       if (version === revision.current)
         setStatus('Sharing is unavailable. You can still download the configuration.');
     } finally {
-      setBusy(false);
+      if (pendingShare.current === controller) {
+        pendingShare.current = null;
+        setBusy(false);
+      }
     }
   }
   function download() {
