@@ -538,7 +538,7 @@ for (const section of ['', '#builder']) {
         expect(new URL(page.url()).hash).toBe(section);
         await expect(page.locator('.ta-picked')).toContainText('Agent Graph');
         await expect(page.locator('.ta-status')).not.toContainText('Shared stack loaded');
-        await expect(page.locator('#builder:focus, #builder :focus')).toHaveCount(1);
+        await expect(page.locator(section || '#main-content')).toBeFocused();
         await expect(share).toBeEnabled();
         if (!section) await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
       } finally {

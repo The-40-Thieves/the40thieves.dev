@@ -241,7 +241,10 @@ async function stackJSON(url: string, signal: AbortSignal, init?: RequestInit): 
   const timeout = window.setTimeout(stop, 12000);
   try {
     const response = await fetch(url, { ...init, signal: request.signal });
-    if (!response.ok) throw Error();
+    if (!response.ok) {
+      stop();
+      throw Error();
+    }
     const data: unknown = await response.json();
     return data;
   } finally {
@@ -279,20 +282,27 @@ export default function ToolAtlas({ rows }: { rows: AtlasRow[] }) {
     const position = focusAfterEdit.current;
     focusAfterEdit.current = null;
     if (position === null || !builder.current) return;
-    const controls = builder.current.querySelectorAll<HTMLButtonElement>('.ta-picked button');
-    if (
-      position instanceof Element &&
-      document.activeElement !== document.body &&
-      !position.matches(':disabled')
-    )
+    if (position instanceof Element) {
+      // Respect native focus and scroll restoration. Replace lost focus at the destination.
+      if (
+        document.activeElement !== document.body &&
+        (document.activeElement !== position || !position.matches(':disabled'))
+      )
+        return;
+      const destination =
+        location.hash === '#builder'
+          ? builder.current
+          : document.getElementById(
+              location.hash === '#server-directory' ? 'server-directory' : 'main-content',
+            );
+      destination?.focus({ preventScroll: true });
       return;
-    const next =
-      typeof position === 'number' ? (controls[position] ?? controls[position - 1]) : undefined;
+    }
+    const controls = builder.current.querySelectorAll<HTMLButtonElement>('.ta-picked button');
+    const next = position === 'client' ? undefined : (controls[position] ?? controls[position - 1]);
     const target = next ?? builder.current.querySelector('select');
     target?.focus({ preventScroll: true });
-    // History traversal owns the restored scroll position.
-    if (!(position instanceof Element))
-      target?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    target?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }, [stack]);
   const active = rows.filter(
     (row): row is AtlasRow & { id: ServerId } => buildable(row.id) && chosen.includes(row.id),
