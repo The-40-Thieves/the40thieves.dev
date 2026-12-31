@@ -90,6 +90,7 @@ function DirectoryRow({
   return (
     <li
       className="ta-row"
+      tabIndex={-1}
       data-selected={selected}
       onMouseEnter={() => {
         point(id);
@@ -292,6 +293,21 @@ function historyFocusTarget(builder: HTMLElement) {
   const filters = main.querySelector('.ta-filters')?.getBoundingClientRect();
   if (filters && filters.bottom > (masthead?.bottom ?? 0) && filters.top < window.innerHeight)
     return document.getElementById('server-directory');
+  // On short screens a row can fill the gap between the masthead and the dock.
+  // Anchor the tab order at the most visible row without scrolling it.
+  const top = Math.max(0, masthead?.bottom ?? 0);
+  const bottom = dock?.height ? Math.min(dock.top, window.innerHeight) : window.innerHeight;
+  let anchor: HTMLElement | undefined;
+  let most = 0;
+  for (const row of main.querySelectorAll<HTMLElement>('.ta-row')) {
+    const rect = row.getBoundingClientRect();
+    const amount = Math.min(rect.bottom, bottom) - Math.max(rect.top, top);
+    if (amount > most) {
+      most = amount;
+      anchor = row;
+    }
+  }
+  if (anchor) return anchor;
   const jump = main.querySelector<HTMLElement>('.ta-jump');
   return jump && visible(jump) ? jump : main;
 }

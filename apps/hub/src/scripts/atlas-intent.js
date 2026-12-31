@@ -47,7 +47,7 @@
     const target = event.target;
     if (
       !(target instanceof HTMLElement) ||
-      !target.matches('.ta-directory :focus-visible:not(.ta-jump)')
+      !target.matches('.ta-directory :focus-visible:not(.ta-jump, .ta-row)')
     )
       return;
     requestAnimationFrame(() => {

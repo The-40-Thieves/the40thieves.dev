@@ -489,6 +489,7 @@ for (const { section, width, focus } of [
   { section: '', width: 390, focus: '#main-content' },
   { section: '#builder', width: 390, focus: '#builder' },
   { section: '', width: 375, focus: '#server-directory' },
+  { section: '', width: 320, focus: '.ta-row:nth-child(3)' },
   { section: '', width: 360, focus: '.ta-builder-title button' },
   { section: '', width: 1280, focus: '.ta-target select' },
 ]) {
@@ -498,7 +499,7 @@ for (const { section, width, focus } of [
       ' at ' +
       String(width),
     async ({ page }) => {
-      await page.setViewportSize({ width, height: width <= 375 ? 320 : 740 });
+      await page.setViewportSize({ width, height: width === 320 ? 178 : width <= 375 ? 320 : 740 });
       let savedY = 0;
       await page.addInitScript(() => {
         Object.defineProperty(AbortSignal, 'any', { value: undefined });
@@ -537,6 +538,13 @@ for (const { section, width, focus } of [
           });
           expect(overlap).toBeGreaterThan(0);
           expect(overlap).toBeLessThan(20);
+          savedY = await page.evaluate(() => window.scrollY);
+          expect(savedY).toBeGreaterThan(0);
+        }
+        if (width === 320) {
+          await page.locator(focus).evaluate((el) => {
+            el.scrollIntoView({ block: 'center', behavior: 'instant' });
+          });
           savedY = await page.evaluate(() => window.scrollY);
           expect(savedY).toBeGreaterThan(0);
         }
@@ -591,6 +599,10 @@ for (const { section, width, focus } of [
         await expect(page.locator(focus)).toBeInViewport();
         await expect(share).toBeEnabled();
         if (!section) await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(savedY);
+        if (width === 320) {
+          await page.keyboard.press('Tab');
+          await expect(page.locator(focus + ' .ta-info')).toBeFocused();
+        }
         if (width === 375) {
           await page.keyboard.press('Tab');
           await expect(page.locator('.ta-search input')).toBeFocused();
