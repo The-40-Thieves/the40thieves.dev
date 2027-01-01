@@ -7,6 +7,7 @@ Reviewed December 13, 2026. This inventory covers the names referenced by the [G
 | `CLOUDFLARE_ACCOUNT_ID`         | `production`, `preview` | Select the Cloudflare account for deployment.                                                      |
 | `CLOUDFLARE_API_TOKEN`          | `production`, `preview` | Deploy Workers and assets within the corresponding environment. Production also updates MCP data.  |
 | `CLOUDFLARE_DRIFT_TOKEN`        | Repository              | Read the site zone configuration for drift checks.                                                 |
+| `CODE_MAP_WEBHOOK_SECRET`       | `production`            | Verify GitHub deliveries on the `/code-map` route of the rebuild Worker.                           |
 | `GH_APP_ID`                     | Repository              | Identify the [GitHub App](github-app.md) when requesting installation tokens.                      |
 | `GH_APP_PRIVATE_KEY`            | Repository              | Mint scoped installation tokens in Actions and the rebuild Worker.                                 |
 | `NEON_PUBLICATION_READER`       | `production`            | Stage the [verified guide index](neon-publication.md) from the recovery view before the hub build. |

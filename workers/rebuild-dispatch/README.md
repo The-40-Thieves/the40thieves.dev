@@ -38,11 +38,12 @@ curl -fsS https://the40thieves.dev/search.json | jq '.[] | select(.href == "http
 
 ## Routes
 
-| Route      | Sender         | Signature                                                                           | Replay key          |
-| ---------- | -------------- | ----------------------------------------------------------------------------------- | ------------------- |
-| `/github`  | org webhook    | `X-Hub-Signature-256`, HMAC-SHA256 of the raw body                                  | `X-GitHub-Delivery` |
-| `/sanity`  | Sanity webhook | `sanity-webhook-signature`, `t=<ms>,v1=<HMAC of "<ms>.<body>">`, five-minute window | `idempotency-key`   |
-| `/healthz` | anyone         | none                                                                                |                     |
+| Route       | Sender                                       | Signature                                                                           | Replay key          |
+| ----------- | -------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------- |
+| `/github`   | org webhook                                  | `X-Hub-Signature-256`, HMAC-SHA256 of the raw body                                  | `X-GitHub-Delivery` |
+| `/sanity`   | Sanity webhook                               | `sanity-webhook-signature`, `t=<ms>,v1=<HMAC of "<ms>.<body>">`, five-minute window | `idempotency-key`   |
+| `/code-map` | org webhook and personal repository webhooks | `X-Hub-Signature-256`, with its own secret                                          | `X-GitHub-Delivery` |
+| `/healthz`  | anyone                                       | none                                                                                |                     |
 
 Responses: `202 {"status":"dispatched"|"coalesced"}`, `204` for a verified event the filter
 drops, `401` for a bad or stale signature (logged without the body), `409` for a delivery id seen
@@ -60,6 +61,17 @@ The webhook excludes drafts and release versions. The Worker checks the `the40th
 dataset, operation and document ID, and also skips IDs starting with `drafts.`.
 Publishing a `page` also triggers a build, although the [hub loader](../../apps/hub/src/loaders/sanity.ts)
 currently reads only `spotlight`, `changelogPost`, `projectShowcase` and `hubHome`.
+
+## Code map
+
+A push to a default branch sent to `/code-map` becomes a `repository_dispatch` of type `push` on the
+private `code-map` repository, with the pushed repository's name as `client_payload.repo`. That
+repository decides whether the name is in its index. Deliveries can come from private repositories,
+so the Worker never logs the name. There is no debounce: the receiving workflow runs one job per
+repository at a time. It also checks every repository nightly, which covers a missed delivery.
+
+The secret is `CODE_MAP_WEBHOOK_SECRET` in the `production` environment, and the deploy fails while it
+is missing. The GitHub App must be installed on `code-map`.
 
 ## Debounce
 

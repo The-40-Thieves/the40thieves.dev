@@ -23,6 +23,7 @@ function harness(at = 1_762_300_000_000) {
       sent.push(t);
       return Promise.resolve();
     },
+    reindex: () => Promise.reject(new Error('not expected')),
     now: clock.now,
     log: (entry) => {
       logs.push(entry);
