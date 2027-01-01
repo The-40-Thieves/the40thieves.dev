@@ -18,6 +18,8 @@ Stale deployments record the remaining IDs, preserve the verification timestamp 
 
 For an empty database, apply [publication.sql](../infra/neon/publication.sql) once as its owner. Give separate login roles membership in `publication_reader` and `publication_recorder`, respectively. Keep their connection strings in the [production environment secrets](secrets-inventory.md) only. The reader can select the recovery view. The recorder can insert metadata. Neither login needs ownership or permission to change existing records.
 
+The `pg_jsonschema` extension checks the shape of guide pages, repository heads and retained IDs as they are written. These checks mirror `snapshotSchema` and the recorder. When either changes what it accepts, update the matching constraint in the database and in `publication.sql` first. Otherwise the recorder is refused and the deployment leaves a gap in the history.
+
 Check both Neon steps in the Deploy job. The first deployment can report no recovery point. Subsequent runs should stage a revision, then log a deployment ID and verified or stale status. A Neon error is a warning so website and MCP releases can continue. A missed recording leaves a gap until the next successful deploy. Check role grants, connectivity and artifact consistency before a normal rebuild. Do not mark a fallback fresh manually.
 
 Use this read-only query as an operator to check the latest records.
