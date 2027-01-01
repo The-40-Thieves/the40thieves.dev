@@ -4,7 +4,7 @@ import {
 } from '@the40thieves/github';
 
 import { ActivityAuthError, refreshActivity } from './activity.ts';
-import type { Reindex } from './code-map.ts';
+import { isFullCheck } from './code-map.ts';
 import {
   createEventSender,
   createGitHubDispatcher,
@@ -77,8 +77,8 @@ function sender(env: Env): Dispatch {
 
 let codeMapProvider: InstallationTokenProvider | undefined;
 
-/** Asks the private code-map repository to reindex one repository. */
-function reindexer(env: Env): Reindex {
+/** Sends an event to the private code-map repository: `push` for one repository, `all` for every one. */
+function codeMapSender(env: Env): ReturnType<typeof createEventSender> {
   const { GH_APP_ID, GH_APP_INSTALLATION_ID, GH_APP_PRIVATE_KEY, DISPATCH_OWNER, CODE_MAP_REPO } =
     env;
   if (
@@ -101,9 +101,9 @@ function reindexer(env: Env): Reindex {
     repo: CODE_MAP_REPO,
     token: () => tokens.get(),
   });
-  return async (repo) => {
+  return async (eventType, payload) => {
     try {
-      await sendEvent('push', { repo });
+      await sendEvent(eventType, payload);
     } catch (error) {
       if (String(error).includes('HTTP 401')) tokens.invalidate();
       throw error;
@@ -132,6 +132,16 @@ export async function runScheduled(
   for (const result of results) {
     if (result.status === 'rejected') throw result.reason;
   }
+}
+
+async function checkCodeMap(env: Env): Promise<void> {
+  try {
+    await codeMapSender(env)('all', {});
+  } catch (error) {
+    log({ cron: 'code-map', status: 'failed' });
+    throw error;
+  }
+  log({ cron: 'code-map', status: 'dispatched' });
 }
 
 let reader: InstallationTokenProvider | undefined;
@@ -173,7 +183,7 @@ export default {
     return handleRequest(request, env, {
       store: env.REBUILD_KV,
       send: sender(env),
-      reindex: reindexer(env),
+      reindex: (repo) => codeMapSender(env)('push', { repo }),
       now: Date.now,
       log,
     });
@@ -181,6 +191,7 @@ export default {
   scheduled(controller, env, ctx): Promise<void> {
     if (new Date(controller.scheduledTime).getUTCMinutes() % 5 === 0)
       ctx.waitUntil(refresh(env, controller.scheduledTime));
+    if (isFullCheck(controller.scheduledTime)) ctx.waitUntil(checkCodeMap(env));
     return runScheduled(controller.scheduledTime, env.REBUILD_KV, sender(env));
   },
 } satisfies ExportedHandler<Env>;
