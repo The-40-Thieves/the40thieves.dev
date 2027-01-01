@@ -1,13 +1,36 @@
 -- Apply once as the database owner. The deploy roles never own tables.
 BEGIN;
+CREATE EXTENSION IF NOT EXISTS pg_jsonschema WITH SCHEMA public;
 CREATE SCHEMA publication;
 REVOKE ALL ON SCHEMA publication FROM PUBLIC;
 
 -- The production recorder is trusted to check the three-feed build receipt.
 -- Repeated deployments of identical guides share one copy of their metadata.
+-- The *_shape checks mirror snapshotSchema in apps/hub/src/lib/mintlify.ts and the
+-- head checks in scripts/neon-publication.ts. Extra page fields stay allowed.
 CREATE TABLE publication.guides (
   revision text PRIMARY KEY CHECK (revision ~ '^[0-9a-f]{64}$'),
-  pages jsonb NOT NULL CHECK (jsonb_array_length(pages) > 0)
+  pages jsonb NOT NULL CHECK (jsonb_array_length(pages) > 0),
+  CONSTRAINT guides_pages_shape CHECK (public.jsonb_matches_schema('{
+    "type": "array",
+    "minItems": 1,
+    "items": {
+      "type": "object",
+      "required": ["id", "title", "href", "summary", "revision"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$"},
+        "title": {"type": "string", "minLength": 1},
+        "href": {"type": "string", "pattern": "^https://docs[.]the40thieves[.]dev/"},
+        "summary": {"type": "string"},
+        "revision": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "catalogNames": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"}
+        },
+        "catalogBodyRevision": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    }
+  }', pages))
 );
 
 CREATE TABLE publication.deployments (
@@ -22,7 +45,18 @@ CREATE TABLE publication.deployments (
   verified_revision text REFERENCES publication.guides,
   retained_ids jsonb,
   CHECK ((verified_revision IS NOT NULL AND verified_revision = guide_revision AND retained_ids IS NULL)
-      OR (verified_revision IS NULL AND retained_ids IS NOT NULL AND jsonb_typeof(retained_ids) = 'array'))
+      OR (verified_revision IS NULL AND retained_ids IS NOT NULL AND jsonb_typeof(retained_ids) = 'array')),
+  CONSTRAINT deployments_heads_shape CHECK (public.jsonb_matches_schema('{
+    "type": "object",
+    "minProperties": 1,
+    "propertyNames": {"pattern": "^https://github[.]com/The-40-Thieves/[A-Za-z0-9_.-]+$"},
+    "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{40}$"}
+  }', heads)),
+  CONSTRAINT deployments_retained_ids_shape CHECK (retained_ids IS NULL
+    OR public.jsonb_matches_schema('{
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$"}
+    }', retained_ids))
 );
 CREATE INDEX deployments_latest ON publication.deployments (deployed_at DESC);
 
