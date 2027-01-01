@@ -13,6 +13,15 @@ export const CODE_MAP_ROUTE = 'code-map';
 /** Sends `repository_dispatch` with the repository's `owner/name`. */
 export type Reindex = (repo: string) => Promise<void>;
 
+/**
+ * Every three hours, at 01:23, 04:23 and so on (UTC), the code-map repository checks all of its
+ * repositories. That catches a missed push and a new repository. GitHub's own timer starts hours late.
+ */
+export function isFullCheck(scheduledTime: number): boolean {
+  const at = new Date(scheduledTime);
+  return at.getUTCHours() % 3 === 1 && at.getUTCMinutes() === 23;
+}
+
 export interface CodeMapDeps {
   store: Store;
   reindex: Reindex;

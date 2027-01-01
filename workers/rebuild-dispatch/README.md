@@ -68,7 +68,11 @@ A push to a default branch sent to `/code-map` becomes a `repository_dispatch` o
 private `code-map` repository, with the pushed repository's name as `client_payload.repo`. That
 repository decides whether the name is in its index. Deliveries can come from private repositories,
 so the Worker never logs the name. There is no debounce: the receiving workflow runs one job per
-repository at a time. It also checks every repository nightly, which covers a missed delivery.
+repository at a time.
+
+At 01:23 UTC and every three hours after it, the timer sends the type `all`, and that repository checks every
+repository it holds. This covers a missed delivery and finds new repositories. The log line is `cron=code-map`. A
+failed send is not retried before the next one.
 
 The secret is `CODE_MAP_WEBHOOK_SECRET` in the `production` environment, and the deploy fails while it
 is missing. The GitHub App must be installed on `code-map`.

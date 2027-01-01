@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { pushedRepository } from '../src/code-map.ts';
+import { isFullCheck, pushedRepository } from '../src/code-map.ts';
 import { createEventSender } from '../src/dispatch.ts';
 import { handleRequest, type HandlerDeps, type HandlerEnv } from '../src/handler.ts';
 import { signGitHub } from '../src/signatures.ts';
@@ -120,4 +120,12 @@ test('the event names the repository in the payload', async () => {
       body: { event_type: 'push', client_payload: { repo: 'someone/quiet-repo' } },
     },
   ]);
+});
+
+test('a full check is due eight times a day, every three hours from 01:23 UTC', () => {
+  const day = Date.UTC(2027, 0, 1);
+  const due = Array.from({ length: 1440 }, (_, minute) => day + minute * 60_000)
+    .filter(isFullCheck)
+    .map((at) => new Date(at).toISOString().slice(11, 16));
+  expect(due).toEqual(['01:23', '04:23', '07:23', '10:23', '13:23', '16:23', '19:23', '22:23']);
 });
