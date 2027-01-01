@@ -19,7 +19,7 @@ import {
  */
 
 const ORG = 'The-40-Thieves';
-const INSTALLED_REPOSITORIES = new Set(['the40thieves.dev', '.github']);
+const INSTALLED_REPOSITORIES = new Set(['the40thieves.dev', '.github', 'code-map']);
 const OUTSIDE_REPOSITORY = 'codecalc';
 const EXPECTED_LOGIN = 'the40thieves-bot';
 

@@ -4,7 +4,13 @@ import {
 } from '@the40thieves/github';
 
 import { ActivityAuthError, refreshActivity } from './activity.ts';
-import { createGitHubDispatcher, flushPending, type Dispatch } from './dispatch.ts';
+import type { Reindex } from './code-map.ts';
+import {
+  createEventSender,
+  createGitHubDispatcher,
+  flushPending,
+  type Dispatch,
+} from './dispatch.ts';
 import { handleRequest, type HandlerEnv } from './handler.ts';
 import { claimPublication } from './publication-claim.ts';
 import { reconcile } from './reconcile.ts';
@@ -63,6 +69,42 @@ function sender(env: Env): Dispatch {
       await dispatch(trigger);
     } catch (error) {
       // A rejected token is dropped so the next delivery mints a fresh one.
+      if (String(error).includes('HTTP 401')) tokens.invalidate();
+      throw error;
+    }
+  };
+}
+
+let codeMapProvider: InstallationTokenProvider | undefined;
+
+/** Asks the private code-map repository to reindex one repository. */
+function reindexer(env: Env): Reindex {
+  const { GH_APP_ID, GH_APP_INSTALLATION_ID, GH_APP_PRIVATE_KEY, DISPATCH_OWNER, CODE_MAP_REPO } =
+    env;
+  if (
+    !GH_APP_ID ||
+    !GH_APP_INSTALLATION_ID ||
+    !GH_APP_PRIVATE_KEY ||
+    !DISPATCH_OWNER ||
+    !CODE_MAP_REPO
+  ) {
+    return () => Promise.reject(new Error('code-map dispatch is not configured'));
+  }
+  // Its own token: the rebuild token cannot reach code-map, and this one cannot reach the hub.
+  const tokens = (codeMapProvider ??= createInstallationTokenProvider({
+    credentials: { appId: GH_APP_ID, privateKey: GH_APP_PRIVATE_KEY },
+    installationId: Number(GH_APP_INSTALLATION_ID),
+    scope: { repositories: [CODE_MAP_REPO], permissions: { contents: 'write' } },
+  }));
+  const sendEvent = createEventSender({
+    owner: DISPATCH_OWNER,
+    repo: CODE_MAP_REPO,
+    token: () => tokens.get(),
+  });
+  return async (repo) => {
+    try {
+      await sendEvent('push', { repo });
+    } catch (error) {
       if (String(error).includes('HTTP 401')) tokens.invalidate();
       throw error;
     }
@@ -131,6 +173,7 @@ export default {
     return handleRequest(request, env, {
       store: env.REBUILD_KV,
       send: sender(env),
+      reindex: reindexer(env),
       now: Date.now,
       log,
     });

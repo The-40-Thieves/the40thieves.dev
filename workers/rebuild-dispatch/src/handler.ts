@@ -1,4 +1,5 @@
 import { ACTIVITY_KEY } from './activity.ts';
+import { CODE_MAP_ROUTE, handleCodeMap, type Reindex } from './code-map.ts';
 import { claimNonce, releaseNonce, requestRebuild, type Send } from './dispatch.ts';
 import { classifyGitHub, classifySanity } from './events.ts';
 import { verifyGitHubSignature, verifySanitySignature } from './signatures.ts';
@@ -12,11 +13,15 @@ export interface HandlerEnv {
   /** The hub repository; its own pushes are not dispatched (see classifyGitHub). */
   DISPATCH_OWNER?: string | undefined;
   DISPATCH_REPO?: string | undefined;
+  /** The private index behind `/code-map`, in DISPATCH_OWNER; see code-map.ts. */
+  CODE_MAP_REPO?: string | undefined;
+  CODE_MAP_WEBHOOK_SECRET?: string | undefined;
 }
 
 export interface HandlerDeps {
   store: Store;
   send: Send;
+  reindex: Reindex;
   now: () => number;
   /** Structured log line; never given a body or a secret. */
   log: (entry: Record<string, unknown>) => void;
@@ -25,7 +30,7 @@ export interface HandlerDeps {
 /** Webhook payloads are small; anything larger is not a delivery we want to read. */
 export const MAX_BODY_BYTES = 1024 * 1024;
 
-const ROUTES = new Set(['/github', '/sanity']);
+const ROUTES = new Set(['/github', '/sanity', `/${CODE_MAP_ROUTE}`]);
 
 function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -62,6 +67,19 @@ export async function handleRequest(
   if (!ROUTES.has(pathname)) return json(404, { error: 'not found' });
   if (request.method !== 'POST') {
     return json(405, { error: 'method not allowed' }, { allow: 'POST' });
+  }
+  if (pathname === `/${CODE_MAP_ROUTE}`) {
+    if (!env.CODE_MAP_WEBHOOK_SECRET) {
+      deps.log({ route: CODE_MAP_ROUTE, reason: 'unconfigured' });
+      return json(500, { error: 'webhook not configured' });
+    }
+    const body = await readBody(request);
+    if (body === null) return json(413, { error: 'payload too large' });
+    const self =
+      env.DISPATCH_OWNER && env.CODE_MAP_REPO
+        ? `${env.DISPATCH_OWNER}/${env.CODE_MAP_REPO}`
+        : undefined;
+    return handleCodeMap(request, body, env.CODE_MAP_WEBHOOK_SECRET, self, deps);
   }
   const route = pathname === '/github' ? 'github' : 'sanity';
   const secret = route === 'github' ? env.GITHUB_WEBHOOK_SECRET : env.SANITY_WEBHOOK_SECRET;

@@ -23,12 +23,13 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PublicationClaim"] }],
   // Nonces, debounce state, public activity, and the publication reconciliation checkpoint.
   "kv_namespaces": [{ "binding": "REBUILD_KV", "id": "65536ca576f0402fa4146fa28bba4a5f" }],
-  // Public configuration, not secrets. The secrets GITHUB_WEBHOOK_SECRET, SANITY_WEBHOOK_SECRET
-  // and GH_APP_PRIVATE_KEY are pushed by the deploy job from the repository's secrets.
+  // Public configuration, not secrets. The secrets GITHUB_WEBHOOK_SECRET, SANITY_WEBHOOK_SECRET,
+  // CODE_MAP_WEBHOOK_SECRET and GH_APP_PRIVATE_KEY are pushed by the deploy job from the repository's secrets.
   "vars": {
     "SANITY_DATASET": "the40thieves",
     "DISPATCH_OWNER": "The-40-Thieves",
     "DISPATCH_REPO": "the40thieves.dev",
+    "CODE_MAP_REPO": "code-map",
     "GH_APP_ID": "5593745",
     "GH_APP_INSTALLATION_ID": "178154584",
   },

@@ -202,10 +202,12 @@ jobs:
           secrets: |
             GITHUB_WEBHOOK_SECRET
             SANITY_WEBHOOK_SECRET
+            CODE_MAP_WEBHOOK_SECRET
             GH_APP_PRIVATE_KEY
         env:
           GITHUB_WEBHOOK_SECRET: ${{ secrets.REBUILD_GITHUB_WEBHOOK_SECRET }}
           SANITY_WEBHOOK_SECRET: ${{ secrets.REBUILD_SANITY_WEBHOOK_SECRET }}
+          CODE_MAP_WEBHOOK_SECRET: ${{ secrets.CODE_MAP_WEBHOOK_SECRET }}
           GH_APP_PRIVATE_KEY: ${{ secrets.GH_APP_PRIVATE_KEY }}
       - name: Check the Worker answers on its domain
         # Up to 12 attempts ten seconds apart, as for the hub: the first deploy creates the

@@ -116,14 +116,13 @@ export interface DispatcherOptions {
   now?: () => number;
 }
 
-/**
- * Only rebuild events match deploy.yml. The uptime workflow accepts site-uptime instead.
- */
-export function createGitHubDispatcher(options: DispatcherOptions): Dispatch {
+/** One `repository_dispatch`. Throws unless GitHub accepts it. */
+export function createEventSender(
+  options: Omit<DispatcherOptions, 'now'>,
+): (eventType: string, payload: Record<string, unknown>) => Promise<void> {
   const { owner, repo, token } = options;
   const fetchImpl = options.fetchImpl ?? fetch;
-  const now = options.now ?? Date.now;
-  return async (trigger) => {
+  return async (eventType, payload) => {
     const response = await fetchImpl(`${GITHUB_API}/repos/${owner}/${repo}/dispatches`, {
       method: 'POST',
       headers: {
@@ -133,10 +132,7 @@ export function createGitHubDispatcher(options: DispatcherOptions): Dispatch {
         'user-agent': 'the40thieves-rebuild-dispatch (https://the40thieves.dev)',
         'x-github-api-version': '2022-11-28',
       },
-      body: JSON.stringify({
-        event_type: trigger.source === 'timer' ? 'site-uptime' : 'rebuild',
-        client_payload: { ...trigger, at: new Date(now()).toISOString() },
-      }),
+      body: JSON.stringify({ event_type: eventType, client_payload: payload }),
     });
     if (response.status !== 204) {
       throw new Error(
@@ -144,4 +140,17 @@ export function createGitHubDispatcher(options: DispatcherOptions): Dispatch {
       );
     }
   };
+}
+
+/**
+ * Only rebuild events match deploy.yml. The uptime workflow accepts site-uptime instead.
+ */
+export function createGitHubDispatcher(options: DispatcherOptions): Dispatch {
+  const sendEvent = createEventSender(options);
+  const now = options.now ?? Date.now;
+  return (trigger) =>
+    sendEvent(trigger.source === 'timer' ? 'site-uptime' : 'rebuild', {
+      ...trigger,
+      at: new Date(now()).toISOString(),
+    });
 }
