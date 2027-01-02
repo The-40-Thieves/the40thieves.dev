@@ -26,8 +26,10 @@ const start = (transaction) =>
 
 let worker = await start();
 try {
-  const url = 'http://127.0.0.1:8794/alexandria/testnet/';
-  const r = await fetch(url + 'extract', { method: 'POST' });
+  // Wrangler forwards the original URL. Keep the exact origin checked by both local Workers.
+  const origin = 'http://127.0.0.1:8794';
+  const extract = new URL('/alexandria/testnet/extract', origin);
+  const r = await worker.fetch(extract, { method: 'POST' });
   console.log('challenge', r.status, r.headers.has('payment-required'));
   if (r.status !== 402) throw Error('missing 402');
   const offer = decodePaymentRequiredHeader(r.headers.get('payment-required'));
@@ -45,7 +47,7 @@ try {
   });
   const hits = await Promise.all(
     Array.from({ length: 2 }, () =>
-      fetch(url + 'extract', { method: 'POST', headers: { 'payment-signature': token } }),
+      worker.fetch(extract, { method: 'POST', headers: { 'payment-signature': token } }),
     ),
   );
   const receipts = hits.map((h) => decodePaymentResponseHeader(h.headers.get('payment-response')));
@@ -63,7 +65,7 @@ try {
     throw Error('expected simulated responses');
   await worker.stop();
   worker = await start();
-  const next = await fetch(url + 'extract', { method: 'POST' });
+  const next = await worker.fetch(extract, { method: 'POST' });
   const nextOffer = decodePaymentRequiredHeader(next.headers.get('payment-required'));
   const nextTerms = nextOffer.accepts[0];
   if (nextTerms.network !== 'eip155:84532' || nextTerms.amount !== '10000')
@@ -74,7 +76,7 @@ try {
     resource: nextOffer.resource,
     extensions,
   });
-  const retry = await fetch(url + 'extract', {
+  const retry = await worker.fetch(extract, {
     method: 'POST',
     headers: { 'payment-signature': resigned },
   });
@@ -89,7 +91,7 @@ try {
   for (const amount of [5000, 0]) {
     await worker.stop();
     worker = await start(first.transaction);
-    const op = await fetch('http://127.0.0.1:8794/drill', { method: 'POST' });
+    const op = await worker.fetch(new URL('/drill', origin), { method: 'POST' });
     assert.equal(op.status, 200);
     const report = await op.json();
     assert.deepEqual(report.before, {
@@ -110,7 +112,7 @@ try {
   }
   await worker.stop();
   worker = await start();
-  const fresh = await fetch(url + 'extract', { method: 'POST' });
+  const fresh = await worker.fetch(extract, { method: 'POST' });
   assert.equal(fresh.status, 402);
   const offer3 = decodePaymentRequiredHeader(fresh.headers.get('payment-required'));
   const terms3 = offer3.accepts[0];
@@ -122,7 +124,7 @@ try {
     resource: offer3.resource,
     extensions,
   });
-  const denied = await fetch(url + 'extract', {
+  const denied = await worker.fetch(extract, {
     method: 'POST',
     headers: { 'payment-signature': refundedRetry },
   });
@@ -132,9 +134,9 @@ try {
   console.log(
     'Provider hit reconciled, exactly one persisted refund, zero net, refunded retry refused',
   );
-  const summary = await fetch(url + 'simulate', {
+  const summary = await worker.fetch(new URL('/alexandria/testnet/simulate', origin), {
     method: 'POST',
-    headers: { origin: new URL(url).origin },
+    headers: { origin },
   });
   if (!summary.ok || !(await summary.text()).includes('0.0050 test USDC'))
     throw Error('missing preview receipt');
