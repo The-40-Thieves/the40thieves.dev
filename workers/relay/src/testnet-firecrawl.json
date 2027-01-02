@@ -1,0 +1,11 @@
+{
+  "engine": "firecrawl",
+  "url": "https://www.iana.org/help/example-domains",
+  "http": 200,
+  "origin": 200,
+  "cache": "hit",
+  "credits": 1,
+  "finalUrl": "https://www.iana.org/help/example-domains",
+  "match": true,
+  "hash": "01471dca1b66a8b9aeda2f4a85d72ba4b12f29d27bda015abf337e78911856c3"
+}

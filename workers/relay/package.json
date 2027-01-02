@@ -7,7 +7,9 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "preview": "wrangler dev"
+    "preview": "wrangler dev",
+    "smoke:testnet": "node testnet-smoke.mjs",
+    "preview:testnet": "wrangler dev --config wrangler.testnet.jsonc --ip 127.0.0.1 --port 8794"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
@@ -15,5 +17,10 @@
     "typescript": "catalog:",
     "vitest": "catalog:",
     "wrangler": "catalog:"
+  },
+  "dependencies": {
+    "@x402/core": "2.35.0",
+    "@x402/evm": "2.35.0",
+    "viem": "2.58.15"
   }
 }

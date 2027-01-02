@@ -238,6 +238,12 @@ What the first deploy needs, both in place since 2026-11-10:
 2. `RELAY_SESSION_SECRET` (32 random bytes, hex), generated straight into the same environment,
    never displayed. Changing it ends every live session at once.
 
+## Local alert rehearsal
+
+From the relay workspace run `pnpm exec vitest run tests/local-4xx-drill.test.ts tests/log-event.test.ts tests/pause.test.ts`. The first test uses the relay logger, a synthetic clock, a rolling 15-minute window and a local notification sink. Evaluate every five minutes. At 29 events expect silence. At 30 expect one opening notice. The next evaluation must suppress duplicate notices, and a count below 30 must produce one recovery notice. Failed delivery is retried on the next evaluation. Payloads contain only the event category, transition, window end and count.
+
+On December 30, the loopback hub and configured relay also shared a single local FLAGS store. One pause write produced a static playground response without scripts, HTTP 503 on the session route with `error=paused`, a 300-second retry hint and a paused health response in 1.262 seconds. A local off value restored the page and health flag in 1.233 seconds. The rehearsal never enables an account monitor or sends a message. It measures local behavior only. Live delivery and operational approval remain outstanding.
+
 ## Abuse response
 
 1. In [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/),
