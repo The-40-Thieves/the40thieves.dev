@@ -41,7 +41,7 @@ overrides:
   'fast-xml-parser@5.12.0': 5.12.1
   'minimatch@10.2.6': 11.0.25
   '@ts-morph/common@0.29.1>minimatch': 11.0.25
-  'ws@>=8 <8.23.4': 8.23.4
+  'ws@>=8.21.0 <8.23.4': 8.23.4
   # css-select and htmlparser2 still resolve older domutils through SVG and HTML tooling.
   'domutils@>=3 <4.1.0': 4.1.2
   # Keep the MCP SDK on Hono 4 and reuse the patched selector parser from Stylelint.
