@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "alexandria-local-testnet",
+  "main": "src/testnet-preview.ts",
+  "compatibility_date": "2026-10-26",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "durable_objects": { "bindings": [{ "name": "PREVIEW_METER", "class_name": "PreviewMeter" }] },
+  "migrations": [{ "tag": "preview-v1", "new_sqlite_classes": ["PreviewMeter"] }],
+  "preview_urls": false,
+  "dev": { "ip": "127.0.0.1", "port": 8794, "local_protocol": "http" },
+}
